@@ -1,9 +1,3 @@
-<p align="center">
-  <a href="https://www.lua.org/" target="_blank">
-    <img src="xiyuan-mailbox/docs/images/lua-logo.gif" alt="Lua Logo" width="120">
-  </a>
-</p>
-
 <h1 align="center">汐源邮箱 / XiYuan Mailbox</h1>
 
 <p align="center">

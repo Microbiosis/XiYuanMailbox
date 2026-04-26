@@ -13,7 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Lua-5.5-blue.svg" alt="Lua">
   <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License">
-  <img src="https://img.shields.io/badge/Version-1.0.0-brightgreen.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.0-brightgreen.svg" alt="Version">
 </p>
 
 ---

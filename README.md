@@ -2,7 +2,7 @@
 
 **一个现代、简洁的 Lua 命令行邮件客户端**
 
-[![Lua 5.x](https://img.shields.io/badge/Lua-5.x-blue.svg)](https://www.lua.org/)
+[![Lua 5.5](https://img.shields.io/badge/Lua-5.x-blue.svg)](https://www.lua.org/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---

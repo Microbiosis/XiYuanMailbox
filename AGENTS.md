@@ -101,3 +101,29 @@
   - `large_attachment_download.lua` (403行) - 下载链接和文件管理
   - `large_attachment.lua` (296行) - 统一入口
 - **结果**：代码按职责分离，最大文件从 1269 行降至 490 行，0 warnings / 0 errors
+
+### 2026-04-28 - 3合1跨平台方案
+- **组件**：LuaFileSystem + LuaLanes + 协程
+- **模块**：
+  - `platform/_M/init.lua` - 统一入口
+  - `platform/_M/io.lua` - 跨平台IO封装
+  - `platform/_M/path.lua` - 路径工具
+  - `platform/_M/shell.lua` - Shell命令封装
+- **使用方式**：
+```lua
+local platform = require("xiyuan.platform")
+platform.init()
+
+-- 文件操作
+platform.fs.read("file.txt")
+platform.fs.write("file.txt", "content")
+
+-- 异步任务
+local task = platform.async_task(function() end)
+platform.submit(task, callback)
+
+-- 快捷方法
+platform.read("file.txt")
+platform.mkdir("dir", true)
+platform.sleep(1)
+```

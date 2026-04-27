@@ -45,7 +45,7 @@
 
 | 组件 | 技术 |
 |------|------|
-| 语言 | Lua 5.x |
+| 语言 | Lua 5.5+ |
 | 文件系统 | LuaFileSystem (lfs) |
 | 多线程 | LuaLanes |
 | 配置格式 | YAML |

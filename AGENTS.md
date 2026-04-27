@@ -27,6 +27,16 @@
 │       │   ├── config/    # 配置模块
 │       │   ├── dashboard/ # 仪表盘 Web UI
 │       │   └── ...
+│       ├── gui/           # GUI 前端
+│       │   ├── init.lua    # 模块入口
+│       │   ├── app.lua    # 主应用窗口
+│       │   ├── themes/    # 主题系统
+│       │   └── widgets/   # UI 组件
+│       │       ├── sidebar.lua   # 侧边栏
+│       │       ├── maillist.lua  # 邮件列表
+│       │       └── mailview.lua  # 邮件详情
+│       ├── platform/      # 跨平台方案
+│       │   └── _M/       # 统一跨平台 API
 │       └── ...
 ├── lib/                    # 公共库
 │   ├── commands/          # CLI 命令
@@ -126,4 +136,32 @@ platform.submit(task, callback)
 platform.read("file.txt")
 platform.mkdir("dir", true)
 platform.sleep(1)
+```
+
+### 2026-04-28 - ProtonMail 风格 GUI
+- **功能**：新增跨平台 GUI 模块
+- **模块**：
+  - `gui/init.lua` - 模块入口
+  - `gui/app.lua` - 主应用窗口
+  - `gui/themes/init.lua` - 深色/浅色主题系统
+  - `gui/widgets/sidebar.lua` - 侧边栏导航
+  - `gui/widgets/maillist.lua` - 邮件列表
+  - `gui/widgets/mailview.lua` - 邮件详情（加密视图）
+- **功能特性**：
+  - 深色/浅色主题切换
+  - 加密邮件解密视图
+  - 侧边栏导航（收件箱/草稿/已发送等）
+  - 邮件列表 + 详情布局
+- **使用方式**：
+```lua
+local gui = require("xiyuan.gui")
+
+-- 初始化并加载演示数据
+gui.load_demo_data()
+
+-- 渲染 HTML
+local html = gui.render()
+
+-- 切换主题
+gui.toggle_theme()
 ```

@@ -1,0 +1,35 @@
+# 汐源邮箱配置文件
+# XiYuan Email Configuration
+#
+# 非敏感配置放这里，可提交到版本控制
+# Non-sensitive configs here, safe to commit
+
+# 编辑器设置
+editor=vim
+editor.timeout=30
+
+# 界面设置
+ui.theme=dark
+ui.language=zh_CN
+ui.encoding=UTF-8
+
+# 邮件显示
+mail.page_size=50
+mail.thread_view=true
+mail.html_render=true
+
+# 存储设置
+storage.format=maildir
+storage.max_attachment=25M
+storage.auto_backup=true
+storage.backup_days=30
+
+# 网络设置
+network.timeout=30
+network.retry=3
+network.proxy=
+
+# 日志设置
+log.level=INFO
+log.max_size=10M
+log.backup_count=5

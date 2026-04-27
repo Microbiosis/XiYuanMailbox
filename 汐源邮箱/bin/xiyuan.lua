@@ -1,0 +1,191 @@
+#!/usr/bin/env lua
+--========================================
+-- XiYuan Mailbox CLI
+-- 汐源邮箱命令行工具
+--========================================
+
+-- 设置模块路径
+local sep = package.config:sub(1,1)
+local bin_dir = (arg[0] and arg[0]:match("^(.*[/\\])")) or ("./" .. sep)
+local project_root = bin_dir:gsub(sep .. "$", ""):gsub(sep .. "bin$", "")
+
+-- 引入公共工具模块
+local io_utils = require("utils.io")
+
+package.path = io_utils.normalize_package_path(
+    project_root .. sep .. "lib" .. sep .. "?.lua",
+    project_root .. sep .. "lib" .. sep .. "?/init.lua",
+    project_root .. sep .. "src" .. sep .. "?.lua",
+    project_root .. sep .. "src" .. sep .. "?/init.lua",
+    project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua",
+    package.path
+)
+
+--========================================
+-- 版本信息
+--========================================
+
+local function get_version()
+    local version_file = io_utils.join_path(project_root, "VERSION")
+    local content = io_utils.read_file(version_file)
+    return (content and content:gsub("^v", "")) or "unknown"
+end
+
+--========================================
+-- 命令注册
+--========================================
+
+local commands = {}
+local command_list = {}
+
+local function register_command(name, desc, func)
+    commands[name] = func
+    table.insert(command_list, {name = name, desc = desc})
+end
+
+--========================================
+-- 内置命令
+--========================================
+
+-- help
+register_command("help", "显示帮助 / Show help", function(_)
+    print("汐源邮箱 / XiYuan Mailbox v" .. get_version())
+    print("")
+    print("用法 / Usage:")
+    print("  xiyuan <command> [options]")
+    print("")
+    print("命令 / Commands:")
+
+    -- 按类别分组
+    local categories = {
+        ["账户管理 / Account"] = {"account"},
+        ["邮件操作 / Mail"] = {"send", "list", "read", "search", "delete"},
+        ["文件夹 / Folder"] = {"folder"},
+        ["系统 / System"] = {"install", "config", "doctor", "version", "start", "web"},
+    }
+
+    for category, cmds in pairs(categories) do
+        print("")
+        print("  " .. category .. ":")
+        for _, cmd in ipairs(cmds) do
+            if commands[cmd] then
+                -- 修复：遍历 command_list 查找匹配的描述
+                local desc = ""
+                for _, info in ipairs(command_list) do
+                    if info.name == cmd then
+                        desc = info.desc or ""
+                        break
+                    end
+                end
+                print(string.format("    %-12s %s", cmd, desc))
+            end
+        end
+    end
+
+    print("")
+    print("交互模式 / Interactive:")
+    print("  xiyuan              启动TUI界面")
+    print("")
+    print("详细帮助 / Detailed help:")
+    print("  xiyuan <command> --help")
+end)
+
+-- version
+register_command("version", "显示版本 / Show version", function(_)
+    print(get_version())
+end)
+
+-- install
+register_command("install", "安装依赖 / Install dependencies", function(_)
+    local cmd = require("commands.install")
+    cmd.run(project_root)
+end)
+
+-- config
+register_command("config", "配置向导 / Configuration wizard", function(_)
+    local cmd = require("commands.config")
+    cmd.run(project_root)
+end)
+
+-- doctor
+register_command("doctor", "环境诊断 / Run diagnostics", function(_)
+    local cmd = require("commands.doctor")
+    cmd.run(project_root)
+end)
+
+-- start (TUI)
+register_command("start", "启动TUI界面 / Start TUI", function(args)
+    local cmd = require("commands.start")
+    cmd.run(project_root, args)
+end)
+
+-- account
+register_command("account", "账户管理 / Account management", function(args)
+    local cmd = require("commands.account")
+    cmd.run(project_root, args)
+end)
+
+-- send
+register_command("send", "发送邮件 / Send email", function(args)
+    local cmd = require("commands.send")
+    cmd.run(project_root, args)
+end)
+
+-- list
+register_command("list", "列出邮件 / List emails", function(args)
+    local cmd = require("commands.list")
+    cmd.run(project_root, args)
+end)
+
+-- read
+register_command("read", "读取邮件 / Read email", function(args)
+    local cmd = require("commands.read")
+    cmd.run(project_root, args)
+end)
+
+-- search
+register_command("search", "搜索邮件 / Search emails", function(args)
+    local cmd = require("commands.search")
+    cmd.run(project_root, args)
+end)
+
+-- delete
+register_command("delete", "删除邮件 / Delete email", function(args)
+    local cmd = require("commands.delete")
+    cmd.run(project_root, args)
+end)
+
+-- folder
+register_command("folder", "文件夹管理 / Folder management", function(args)
+    local cmd = require("commands.folder")
+    cmd.run(project_root, args)
+end)
+
+-- web
+register_command("web", "Web界面 / Web UI", function(args)
+    local cmd = require("commands.web")
+    cmd.run(project_root, args)
+end)
+
+--========================================
+-- 命令执行入口
+--========================================
+
+local cmd_name = arg[1] or "help"
+local cmd_args = {}
+for i = 2, #arg do
+    table.insert(cmd_args, arg[i])
+end
+
+if commands[cmd_name] then
+    local ok, err = pcall(commands[cmd_name], cmd_args)
+    if not ok then
+        print("")
+        print("[!] 命令执行错误: " .. tostring(err))
+        os.exit(1)
+    end
+else
+    print("[!] 未知命令: " .. cmd_name)
+    print("    运行 'xiyuan help' 查看可用命令")
+    os.exit(1)
+end

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xiyuan Email - Monitoring Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f1419; color: #e7e9ea; min-height: 100vh; }
+        .header { background: #1a1f26; padding: 20px 40px; border-bottom: 1px solid #2f3336; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 24px; color: #fff; display: flex; align-items: center; gap: 12px; }
+        .header h1::before { content: ''; display: inline-block; width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 8px; }
+        .header .status { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #00ba7c; }
+        .status-dot.warning { background: #ffad1f; }
+        .status-dot.error { background: #f4212e; }
+        .status-dot.loading { background: #71767b; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        .container { max-width: 1600px; margin: 0 auto; padding: 24px 40px; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: #1a1f26; border-radius: 12px; padding: 20px; border: 1px solid #2f3336; transition: transform 0.2s, box-shadow 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .stat-card h3 { font-size: 12px; color: #71767b; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: #fff; }
+        .stat-card .sub { font-size: 12px; color: #71767b; margin-top: 4px; }
+        .stat-card .trend { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-left: 8px; }
+        .stat-card .trend.up { background: rgba(0, 186, 124, 0.2); color: #00ba7c; }
+        .stat-card .trend.down { background: rgba(244, 33, 46, 0.2); color: #f4212e; }
+        
+        .section { background: #1a1f26; border-radius: 12px; margin-bottom: 20px; overflow: hidden; border: 1px solid #2f3336; }
+        .section-header { padding: 16px 20px; border-bottom: 1px solid #2f3336; display: flex; justify-content: space-between; align-items: center; }
+        .section-header h2 { font-size: 16px; color: #fff; }
+        .section-header .actions { display: flex; gap: 8px; }
+        .btn { background: #292f33; color: #e7e9ea; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 12px; transition: background 0.2s; }
+        .btn:hover { background: #3a4046; }
+        .btn.primary { background: #1d9bf0; }
+        .btn.primary:hover { background: #1a8cd8; }
+        .btn.danger { background: #f4212e; }
+        .btn.danger:hover { background: #dc1f2d; }
+        
+        .section-content { padding: 20px; }
+        
+        .module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        .module-card { background: #252b33; border-radius: 8px; padding: 16px; border: 1px solid #2f3336; transition: border-color 0.2s; }
+        .module-card:hover { border-color: #3a4046; }
+        .module-card .header { background: transparent; border: none; padding: 0 0 12px 0; display: flex; justify-content: space-between; align-items: center; }
+        .module-card h3 { font-size: 14px; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .module-card .badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; background: #00ba7c; color: #fff; font-weight: 500; }
+        .module-card .badge.warning { background: #ffad1f; color: #000; }
+        .module-card .badge.error { background: #f4212e; }
+        .module-card .badge.info { background: #1d9bf0; }
+        .module-card .info { font-size: 12px; color: #71767b; line-height: 1.6; }
+        .module-card .metric { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #2f3336; }
+        .module-card .metric:last-child { border-bottom: none; }
+        .module-card .metric-label { color: #71767b; }
+        .module-card .metric-value { color: #fff; font-weight: 500; }
+        
+        .api-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 12px; }
+        .api-endpoint { background: #252b33; padding: 12px 16px; border-radius: 8px; display: flex; align-items: center; gap: 12px; border: 1px solid #2f3336; }
+        .method { font-size: 10px; font-weight: bold; padding: 4px 10px; border-radius: 4px; background: #00ba7c; color: #fff; min-width: 60px; text-align: center; }
+        .method.get { background: #00ba7c; }
+        .method.post { background: #1d9bf0; }
+        .method.put { background: #ffad1f; color: #000; }
+        .method.delete { background: #f4212e; }
+        .endpoint-path { font-family: 'SF Mono', Monaco, 'Courier New', monospace; color: #e7e9ea; font-size: 13px; flex: 1; }
+        .endpoint-desc { color: #71767b; font-size: 12px; }
+        
+        .tabs { display: flex; gap: 4px; padding: 0 20px; background: #1a1f26; border-bottom: 1px solid #2f3336; }
+        .tab { padding: 12px 20px; color: #71767b; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .tab:hover { color: #e7e9ea; }
+        .tab.active { color: #fff; border-bottom-color: #1d9bf0; }
+        
+        .circuit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+        .circuit-card { background: #252b33; border-radius: 8px; padding: 16px; border: 1px solid #2f3336; }
+        .circuit-card .name { font-size: 14px; color: #fff; margin-bottom: 12px; font-weight: 500; }
+        .circuit-card .state-indicator { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .circuit-card .state-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .circuit-card .state-dot.closed { background: #00ba7c; }
+        .circuit-card .state-dot.open { background: #f4212e; }
+        .circuit-card .state-dot.half-open { background: #ffad1f; }
+        .circuit-card .state-text { font-size: 12px; color: #71767b; text-transform: uppercase; }
+        .circuit-card .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .circuit-card .stat { background: #1a1f26; padding: 8px; border-radius: 4px; }
+        .circuit-card .stat-label { font-size: 10px; color: #71767b; }
+        .circuit-card .stat-value { font-size: 14px; color: #fff; font-weight: 500; }
+        
+        .dlq-list { max-height: 400px; overflow-y: auto; }
+        .dlq-item { background: #252b33; padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; border-left: 3px solid #ffad1f; }
+        .dlq-item .subject { font-size: 13px; color: #fff; margin-bottom: 4px; }
+        .dlq-item .meta { font-size: 11px; color: #71767b; display: flex; gap: 16px; }
+        .dlq-item .reason { color: #f4212e; }
+        
+        .footer { text-align: center; padding: 24px; color: #71767b; font-size: 12px; border-top: 1px solid #2f3336; margin-top: 24px; }
+        .footer a { color: #1d9bf0; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+        
+        /* Loading state */
+        .loading { display: flex; align-items: center; justify-content: center; padding: 40px; color: #71767b; }
+        .loading::before { content: ''; width: 24px; height: 24px; border: 2px solid #2f3336; border-top-color: #1d9bf0; border-radius: 50%; animation: spin 1s linear infinite; margin-right: 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Error state */
+        .error-state { background: rgba(244, 33, 46, 0.1); border: 1px solid #f4212e; border-radius: 8px; padding: 16px; color: #f4212e; text-align: center; }
+        
+        /* Refresh indicator */
+        .refresh-indicator { font-size: 11px; color: #71767b; }
+        .refresh-indicator.updating { color: #1d9bf0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Xiyuan Email Monitor</h1>
+        <div class="status">
+            <div class="status-dot loading" id="statusDot"></div>
+            <span id="statusText">Connecting...</span>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Requests</h3>
+                <div class="value" id="totalRequests">-</div>
+                <div class="sub">All time</div>
+            </div>
+            <div class="stat-card">
+                <h3>Success Rate</h3>
+                <div class="value" id="successRate">-</div>
+                <div class="sub">Last 24h</div>
+            </div>
+            <div class="stat-card">
+                <h3>Avg Response</h3>
+                <div class="value" id="avgResponse">-</div>
+                <div class="sub">Milliseconds</div>
+            </div>
+            <div class="stat-card">
+                <h3>Uptime</h3>
+                <div class="value" id="uptime">-</div>
+                <div class="sub" id="uptimeSub">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Modules</h3>
+                <div class="value" id="moduleCount">-</div>
+                <div class="sub" id="moduleStatus">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Active Circuits</h3>
+                <div class="value" id="circuitCount">-</div>
+                <div class="sub">Circuit Breakers</div>
+            </div>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="section">
+            <div class="tabs">
+                <div class="tab active" data-tab="modules">Modules</div>
+                <div class="tab" data-tab="circuits">Circuit Breakers</div>
+                <div class="tab" data-tab="dlq">Dead Letter Queue</div>
+                <div class="tab" data-tab="api">API Reference</div>
+            </div>
+            
+            <!-- Modules Tab -->
+            <div class="tab-content" id="tab-modules">
+                <div class="section-header">
+                    <h2>Registered Modules</h2>
+                    <div class="actions">
+                        <span class="refresh-indicator" id="refreshIndicator">Last updated: -</span>
+                        <button class="btn primary" onclick="refreshData()">Refresh</button>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <div class="module-grid" id="moduleGrid">
+                        <div class="loading">Loading modules...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Circuit Breakers Tab -->
+            <div class="tab-content" id="tab-circuits" style="display:none;">
+                <div class="section-header">
+                    <h2>Circuit Breaker Status</h2>
+                    <div class="actions">
+                        <button class="btn" onclick="resetAllCircuits()">Reset All</button>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <div class="circuit-grid" id="circuitGrid">
+                        <div class="loading">Loading circuit breakers...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- DLQ Tab -->
+            <div class="tab-content" id="tab-dlq" style="display:none;">
+                <div class="section-header">
+                    <h2>Dead Letter Queue</h2>
+                    <div class="actions">
+                        <button class="btn" onclick="processDLQ()">Process Selected</button>
+                    </div>
+                </div>
+                <div class="section-content">
+                    <div class="dlq-list" id="dlqList">
+                        <div class="loading">Loading DLQ entries...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- API Reference Tab -->
+            <div class="tab-content" id="tab-api" style="display:none;">
+                <div class="section-header">
+                    <h2>API Endpoints</h2>
+                </div>
+                <div class="section-content">
+                    <div class="api-grid">
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/health</span>
+                            <span class="endpoint-desc">Health check</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/api/v1/dashboard</span>
+                            <span class="endpoint-desc">Full dashboard data</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/api/v1/summary</span>
+                            <span class="endpoint-desc">Summary statistics</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/api/v1/modules</span>
+                            <span class="endpoint-desc">List all modules</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/api/v1/modules/:name</span>
+                            <span class="endpoint-desc">Get module details</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/api/v1/stats</span>
+                            <span class="endpoint-desc">Request statistics</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/api/v1/config</span>
+                            <span class="endpoint-desc">Dashboard configuration</span>
+                        </div>
+                        <div class="api-endpoint">
+                            <span class="method get">GET</span>
+                            <span class="endpoint-path">/metrics</span>
+                            <span class="endpoint-desc">Prometheus metrics</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        Xiyuan Email System v2.0 | <a href="/metrics">Prometheus Metrics</a> | 
+        Monitoring Dashboard
+    </div>
+    
+    <script>
+        const API_BASE = '/api/v1';
+        let lastUpdate = null;
+        let refreshTimer = null;
+        
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+                tab.classList.add('active');
+                document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+            });
+        });
+        
+        async function refreshData() {
+            const indicator = document.getElementById('refreshIndicator');
+            indicator.textContent = 'Updating...';
+            indicator.classList.add('updating');
+            
+            try {
+                const [summaryRes, dashboardRes, statsRes] = await Promise.all([
+                    fetch(API_BASE + '/summary'),
+                    fetch(API_BASE + '/dashboard'),
+                    fetch(API_BASE + '/stats')
+                ]);
+                
+                const summary = await summaryRes.json();
+                const dashboard = await dashboardRes.json();
+                const stats = await statsRes.json();
+                
+                // Update stats cards
+                document.getElementById('totalRequests').textContent = formatNumber(stats.total_requests || 0);
+                
+                const successRate = stats.total_requests > 0 
+                    ? ((stats.successful_requests / stats.total_requests) * 100).toFixed(1) 
+                    : 100;
+                document.getElementById('successRate').textContent = successRate + '%';
+                
+                document.getElementById('avgResponse').textContent = (stats.average_response_time || 0).toFixed(2) + 'ms';
+                
+                // Format uptime
+                const uptime = summary.uptime || 0;
+                document.getElementById('uptime').textContent = formatUptime(uptime);
+                document.getElementById('uptimeSub').textContent = 'Since ' + new Date(summary.timestamp * 1000 - uptime * 1000).toLocaleTimeString();
+                
+                // Update status indicator
+                const dot = document.getElementById('statusDot');
+                const text = document.getElementById('statusText');
+                const moduleCount = dashboard.modules ? dashboard.modules.length : 0;
+                const errorModules = dashboard.modules ? dashboard.modules.filter(m => m.status === 'error').length : 0;
+                
+                document.getElementById('moduleCount').textContent = moduleCount;
+                document.getElementById('moduleStatus').textContent = errorModules > 0 ? errorModules + ' errors' : 'All healthy';
+                
+                // Circuit breakers
+                if (summary.circuit_breakers) {
+                    const circuits = Object.values(summary.circuit_breakers);
+                    const openCircuits = circuits.filter(c => c.state === 'open').length;
+                    document.getElementById('circuitCount').textContent = circuits.length;
+                    updateCircuitGrid(circuits);
+                }
+                
+                // Update status
+                if (errorModules > 0 || openCircuits > 0) {
+                    dot.className = 'status-dot error';
+                    text.textContent = 'Degraded';
+                } else if (moduleCount > 0) {
+                    dot.className = 'status-dot';
+                    text.textContent = 'Healthy';
+                }
+                
+                // Update modules grid
+                updateModulesGrid(dashboard.modules || []);
+                
+                // Update refresh indicator
+                lastUpdate = new Date();
+                indicator.textContent = 'Last updated: ' + lastUpdate.toLocaleTimeString();
+                indicator.classList.remove('updating');
+                
+            } catch (err) {
+                console.error('Failed to refresh:', err);
+                indicator.textContent = 'Update failed';
+                indicator.classList.remove('updating');
+            }
+        }
+        
+        function updateModulesGrid(modules) {
+            const grid = document.getElementById('moduleGrid');
+            
+            if (modules.length === 0) {
+                grid.innerHTML = '<div class="error-state">No modules registered</div>';
+                return;
+            }
+            
+            grid.innerHTML = modules.map(m => {
+                const badgeClass = m.status === 'ok' ? '' : (m.status === 'error' ? 'error' : 'warning');
+                return '<div class="module-card">' +
+                    '<div class="header">' +
+                    '<h3>' + m.name + '</h3>' +
+                    '<span class="badge ' + badgeClass + '">' + (m.status || 'unknown') + '</span>' +
+                    '</div>' +
+                    '<div class="info">' +
+                    '<div class="metric">' +
+                    '<span class="metric-label">Category</span>' +
+                    '<span class="metric-value">' + (m.category || 'General') + '</span>' +
+                    '</div>' +
+                    '<div class="metric">' +
+                    '<span class="metric-label">Priority</span>' +
+                    '<span class="metric-value">' + (m.priority || 100) + '</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+        }
+        
+        function updateCircuitGrid(circuits) {
+            const grid = document.getElementById('circuitGrid');
+            
+            if (circuits.length === 0) {
+                grid.innerHTML = '<div class="error-state">No circuit breakers configured</div>';
+                return;
+            }
+            
+            grid.innerHTML = circuits.map(c => {
+                const stateClass = c.state === 'closed' ? '' : (c.state === 'open' ? 'open' : 'half-open');
+                return '<div class="circuit-card">' +
+                    '<div class="name">' + (c.service || 'Unknown') + '</div>' +
+                    '<div class="state-indicator">' +
+                    '<div class="state-dot ' + stateClass + '"></div>' +
+                    '<span class="state-text">' + (c.state || 'unknown') + '</span>' +
+                    '</div>' +
+                    '<div class="stats">' +
+                    '<div class="stat">' +
+                    '<div class="stat-label">Total Requests</div>' +
+                    '<div class="stat-value">' + formatNumber(c.total_requests || 0) + '</div>' +
+                    '</div>' +
+                    '<div class="stat">' +
+                    '<div class="stat-label">Failures</div>' +
+                    '<div class="stat-value">' + formatNumber(c.total_failures || 0) + '</div>' +
+                    '</div>' +
+                    '<div class="stat">' +
+                    '<div class="stat-label">Failure Rate</div>' +
+                    '<div class="stat-value">' + ((c.failure_rate || 0) * 100).toFixed(1) + '%</div>' +
+                    '</div>' +
+                    '<div class="stat">' +
+                    '<div class="stat-label">Consecutive</div>' +
+                    '<div class="stat-value">' + (c.consecutive_failures || 0) + '</div>' +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+        }
+        
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+        
+        function formatUptime(seconds) {
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            
+            if (days > 0) return days + 'd ' + hours + 'h';
+            if (hours > 0) return hours + 'h ' + minutes + 'm';
+            return minutes + 'm';
+        }
+        
+        function resetAllCircuits() {
+            // Would call API to reset all circuits
+            alert('Reset all circuits functionality would call /api/v1/circuits/reset');
+        }
+        
+        function processDLQ() {
+            // Would call API to process DLQ
+            alert('Process DLQ functionality would call /api/v1/dlq/process');
+        }
+        
+        // Initial load
+        refreshData();
+        
+        // Auto refresh every 30 seconds
+        setInterval(refreshData, 30000);
+        
+        // Visibility change - refresh when tab becomes visible
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                refreshData();
+            }
+        });
+    </script>
+</body>
+</html>

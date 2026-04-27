@@ -1,0 +1,72 @@
+# 汐源邮箱 (XiYuan Mailbox)
+
+## 项目概述
+汐源邮箱是一个 Lua 实现的命令行邮件客户端，支持 IMAP/POP3/SMTP 协议，提供账户管理、邮件收发、搜索、文件夹管理等功能。
+
+## 技术栈
+- **语言**：Lua
+- **运行时**：Lua 5.x（当前平台不支持部署）
+- **入口**：`bin/xiyuan.lua`
+
+## 目录结构
+```
+汐源邮箱/
+├── bin/                    # CLI 入口
+│   └── xiyuan.lua          # 主入口脚本
+├── config/                 # 配置目录
+│   ├── config.yaml         # 明文配置
+│   ├── secrets.enc         # 加密配置
+│   └── loader.lua          # 配置加载器
+├── src/                    # 源码目录
+│   ├── main.lua           # 主入口
+│   └── xiyuan/            # 核心模块
+│       ├── core/          # 核心功能
+│       │   ├── imap/      # IMAP 协议
+│       │   ├── smtp/      # SMTP 协议
+│       │   ├── pop3/      # POP3 协议
+│       │   ├── config/    # 配置模块
+│       │   ├── dashboard/ # 仪表盘 Web UI
+│       │   └── ...
+│       └── ...
+├── lib/                    # 公共库
+│   ├── commands/          # CLI 命令
+│   └── utils/             # 工具函数
+├── scripts/               # 脚本
+│   └── encrypt_config.sh  # 配置加密工具
+├── data/                  # 数据目录
+│   ├── bounce/           # 退信
+│   ├── delivery/         # 投递
+│   ├── drafts/           # 草稿
+│   └── ...
+└── tests/                 # 测试
+```
+
+## 关键入口
+- **CLI 入口**：`bin/xiyuan.lua <command>`
+- **命令列表**：
+  - `account` - 账户管理
+  - `send` - 发送邮件
+  - `list` - 列出邮件
+  - `read` - 阅读邮件
+  - `search` - 搜索邮件
+  - `delete` - 删除邮件
+  - `folder` - 文件夹管理
+  - `config` - 配置管理
+  - `doctor` - 诊断检查
+  - `install` - 安装依赖
+  - `start` - 启动服务
+  - `web` - 启动 Web 界面
+
+## 运行与预览
+- **本地运行**：`lua bin/xiyuan.lua <command>`
+- **帮助信息**：`lua bin/xiyuan.lua help`
+- **注意**：当前平台不支持 Lua 运行时，无法部署
+
+## 用户偏好与长期约束
+- 配置优先级：环境变量 > 加密配置 > 明文配置 > 默认值
+- 敏感信息（密码、密钥）需加密存储
+- 支持多语言界面（zh_CN, en_US）
+
+## 平台限制
+- **部署**：不支持（Lua 不在平台 runtime whitelist 中）
+- **预览**：不支持（纯 CLI 工具，无 Web 界面）

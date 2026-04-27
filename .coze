@@ -1,0 +1,10 @@
+[project]
+sub_id = "a9022635"
+requires = ["lua"]
+project_type = ""
+
+[preview]
+preview_enable = "disabled"
+
+[subprojects]
+path = ["汐源邮箱"]

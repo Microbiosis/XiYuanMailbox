@@ -70,3 +70,13 @@
 ## 平台限制
 - **部署**：不支持（Lua 不在平台 runtime whitelist 中）
 - **预览**：不支持（纯 CLI 工具，无 Web 界面）
+
+## 代码优化记录
+### 2026-04-27 - 清理重复 mail_tracker 模块
+- **问题**：存在两处 `mask_ip` 函数实现（`src/xiyuan/core/mail_tracker.lua` 和 `src/xiyuan/core/mail_tracker/mail_tracker_constants.lua`）
+- **原因**：项目同时存在单文件版本（1222行）和模块化子目录版本
+- **解决**：
+  - 删除根目录单文件 `mail_tracker.lua`
+  - 将子目录入口 `mail_tracker.lua` 重命名为 `init.lua`
+  - 合并 `mask_ip` 函数到 `mail_tracker_constants.lua`
+- **结果**：代码重复消除，模块结构统一

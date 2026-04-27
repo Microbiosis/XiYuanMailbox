@@ -80,3 +80,14 @@
   - 将子目录入口 `mail_tracker.lua` 重命名为 `init.lua`
   - 合并 `mask_ip` 函数到 `mail_tracker_constants.lua`
 - **结果**：代码重复消除，模块结构统一
+
+### 2026-04-27 - 修复 luacheck 警告
+- **问题**：mail_tracker 模块存在 5 处 luacheck 警告
+- **文件**：`mail_tracker_constants.lua`, `mail_tracker_dsn.lua`
+- **修复**：
+  - `mail_tracker_constants.lua`:
+    - 删除未使用的 `error_codes` 和 `logger` 变量
+    - 添加缺失的 `deep_copy` 函数定义
+  - `mail_tracker_dsn.lua`:
+    - 删除未使用的 `_logger` 变量
+- **结果**：mail_tracker 模块 0 warnings / 0 errors

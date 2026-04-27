@@ -20,17 +20,7 @@ local TrackingStatus = constants.TrackingStatus
 local _M = constants._M
 
 local platform = require("xiyuan.lib.utils.platform")
-
-local logger = {
-    debug = function() end,
-    info = function() end,
-    warn = function() end,
-    error = function() end
-}
-local ok, logger_mod = pcall(require, "xiyuan.core.logger")
-if ok and logger_mod then
-    logger = logger_mod
-end
+pcall(require, "xiyuan.core.logger")
 -- ============================================================================
 -- DSN Notification Types / DSN通知类型
 -- ============================================================================

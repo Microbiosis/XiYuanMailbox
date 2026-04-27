@@ -13,19 +13,8 @@
 -- ============================================================================
 -- Module Dependencies / 模块依赖
 -- ============================================================================
-local ok_ec, error_codes = pcall(require, "xiyuan.core.error_codes")
-if not ok_ec or not error_codes then
-    error_codes = {new = function(code, msg) return {code = code, message = msg} end}
-end
-local _, logger = pcall(require, "xiyuan.core.logger")
-if not _ then
-    logger = {
-        debug = function() end,
-        info = function() end,
-        warn = function() end,
-        error = function() end
-    }
-end
+pcall(require, "xiyuan.core.error_codes")
+pcall(require, "xiyuan.core.logger")
 -- ============================================================================
 -- Tracking status / 追踪状态
 -- ============================================================================
@@ -128,6 +117,18 @@ local aggregate_stats = {}
     @param orig table original table
     @return table copied table
 ]]
+local function deep_copy(orig)
+    local copy
+    if type(orig) == "table" then
+        copy = {}
+        for orig_key, orig_value in pairs(orig) do
+            copy[deep_copy(orig_key)] = deep_copy(orig_value)
+        end
+    else
+        copy = orig
+    end
+    return copy
+end
 --[[
     Mask IP address
     掩码IP地址

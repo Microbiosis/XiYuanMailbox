@@ -91,3 +91,13 @@
   - `mail_tracker_dsn.lua`:
     - 删除未使用的 `_logger` 变量
 - **结果**：mail_tracker 模块 0 warnings / 0 errors
+
+### 2026-04-28 - 拆分 large_attachment.lua
+- **问题**：单一文件 1269 行，功能混杂
+- **拆分方案**：
+  - `large_attachment_constants.lua` (128行) - 常量、枚举、配置
+  - `large_attachment_utils.lua` (294行) - 工具函数
+  - `large_attachment_upload.lua` (490行) - 上传功能
+  - `large_attachment_download.lua` (403行) - 下载链接和文件管理
+  - `large_attachment.lua` (296行) - 统一入口
+- **结果**：代码按职责分离，最大文件从 1269 行降至 490 行，0 warnings / 0 errors

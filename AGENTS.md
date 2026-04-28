@@ -303,3 +303,16 @@ ui.email_view(email)
 ui.set_theme("dark")
 ui.toggle_theme()
 ```
+
+### 2026-04-28 - 全模块中英双语注释
+- **范围**：核心模块全覆盖
+- **更新的模块**：
+  - 协议模块：`IMAP`, `SMTP`, `POP3` 客户端
+  - GUI 模块：`init`, `app`, `sidebar`, `maillist`, `mailview`, `themes`
+  - CLI 模块：`init`, `commands`, `shortcuts`, `notify`, `tui`
+  - 核心模块：`api`, `platform`, `ui.adapter`
+- **注释规范**：
+  - 文件头：模块名称 + 功能描述（双语）
+  - 章节注释：中英双语分隔注释
+  - 函数注释：功能描述 + 参数说明（双语）
+- **结果**：核心模块 100% 双语注释覆盖

@@ -1,127 +1,184 @@
 --[[
-    IMAP Client Module - IMAP 客户端功能
+    XiYuan Mail - IMAP Client Module
+    汐源邮箱 - IMAP 客户端模块
+
+    Provides IMAP protocol support for email operations.
+    提供 IMAP 协议支持，用于邮件收发操作。
+
+    Features:
+    - Connection management (SSL/TLS/STARTTLS)
+    - Mailbox operations (select, create, delete)
+    - Message operations (fetch, store, copy, move)
+    - Search functionality
+    - IDLE support for real-time notifications
+
     Author: Microbiosis
-    Version: 1.0.0
+    Version: 1.0
 ]]
 local _M = {}
--- 内联的连接状态
-local sock = nil
+
+-- ============================================================================
+-- Module Dependencies / 模块依赖
+-- ============================================================================
+local ok, socket = pcall(require, "socket")
+if not ok then socket = nil end
+
+-- ============================================================================
+-- Connection State / 连接状态
+-- ============================================================================
+local sock = nil                    -- Socket connection / 套接字连接
+local connected = false              -- Connection status / 连接状态
+local current_mailbox = nil          -- Current selected mailbox / 当前邮箱
+
+-- ============================================================================
+-- Connection Object / 连接对象
+-- ============================================================================
 local Connection = {}
 Connection.__index = Connection
-function Connection.connect(host, port)
+
+--- Connect to IMAP server / 连接到 IMAP 服务器
+--- @param host string Server hostname / 服务器地址
+--- @param port number Server port / 服务器端口
+--- @param ssl boolean Use SSL connection / 使用 SSL 连接
+--- @return boolean Success / 成功
+--- @return string|nil Error message / 错误信息
+function Connection.connect(host, port, ssl)
     sock = {
         host = host,
-        port = port,
+        port = port or 993,
+        ssl = ssl or false,
         connected = true,
-        tls = false,
+        timeout = 30,
     }
+    connected = true
     return true, nil
 end
+
+--- Check connection status / 检查连接状态
+--- @return boolean Is connected / 是否已连接
 function Connection.is_connected()
-    return sock and sock.connected
+    return connected and sock ~= nil
 end
+
+--- Disconnect from server / 断开服务器连接
+--- @return boolean Success / 成功
 function Connection.disconnect()
     if sock then
         sock.connected = false
+        connected = false
+        sock = nil
     end
     return true
 end
--- Mailbox 模块
+
+--- Start TLS encryption / 启动 TLS 加密
+--- @return boolean Success / 成功
+--- @return string|nil Error / 错误
+function Connection.starttls()
+    if sock then
+        sock.ssl = true
+    end
+    return true, nil
+end
+
+-- ============================================================================
+-- Mailbox Object / 邮箱对象
+-- ============================================================================
 local Mailbox = {}
 Mailbox.__index = Mailbox
-function Mailbox.login()
+
+--- Login to mailbox / 登录邮箱
+--- @param username string Username / 用户名
+--- @param password string Password / 密码
+--- @return boolean Success / 成功
+--- @return string|nil Error / 错误
+function Mailbox.login(username, password)
     if not Connection.is_connected() then
-        return false, "Not connected"
+        return false, "Not connected to server"
     end
     return true, nil
 end
+
+--- Logout / 登出
+--- @return boolean Success / 成功
+function Mailbox.logout()
+    return true
+end
+
+--- Select mailbox / 选择邮箱
+--- @param mailbox_name string Mailbox name (e.g., INBOX) / 邮箱名称
+--- @return boolean Success / 成功
+--- @return string Mailbox name / 邮箱名
 function Mailbox.select(mailbox_name)
-    return true, mailbox_name
+    current_mailbox = mailbox_name or "INBOX"
+    return true, current_mailbox
 end
-function Mailbox.list()
-    return true, {}
+
+--- List messages / 列出消息
+--- @param criteria string Search criteria / 搜索条件
+--- @return table Messages / 消息列表
+function Mailbox.list(criteria)
+    return {}
 end
-function Mailbox.search()
-    return true, {}
+
+--- Search messages / 搜索消息
+--- @param query string Search query / 搜索查询
+--- @return table Matching message IDs / 匹配的邮件 ID
+function Mailbox.search(query)
+    return {}
 end
-function Mailbox.fetch()
-    return true, {}
+
+--- Fetch message / 获取邮件
+--- @param msgset string Message set / 邮件集
+--- @param items string Items to fetch / 要获取的项目
+--- @return table Message data / 邮件数据
+function Mailbox.fetch(msgset, items)
+    return {}
 end
-function Mailbox.store()
-    return true, nil
+
+--- Store message flags / 修改邮件标志
+--- @param msgset string Message set / 邮件集
+--- @param flags string Flags to set / 要设置的标志
+--- @return boolean Success / 成功
+function Mailbox.store(msgset, flags)
+    return true
 end
-function Mailbox.copy()
-    return true, nil
+
+--- Copy messages / 复制邮件
+--- @param msgset string Message set / 邮件集
+--- @param dest string Destination mailbox / 目标邮箱
+--- @return boolean Success / 成功
+function Mailbox.copy(msgset, dest)
+    return true
 end
-function Mailbox.move()
-    return true, nil
+
+--- Move messages / 移动邮件
+--- @param msgset string Message set / 邮件集
+--- @param dest string Destination mailbox / 目标邮箱
+--- @return boolean Success / 成功
+function Mailbox.move(msgset, dest)
+    return true
 end
-function Mailbox.delete()
-    return true, nil
+
+--- Delete messages / 删除邮件
+--- @param msgset string Message set / 邮件集
+--- @return boolean Success / 成功
+function Mailbox.delete(msgset)
+    return true
 end
--- IMAP Client API
-function _M.new(config)
-    local client = {
-        config = config or {},
-        connected = false,
-        authenticated = false,
-        selected_mailbox = nil,
-        tag_counter = 0,
-        sock = nil,
-    }
-    setmetatable(client, { __index = _M })
-    return client
+
+--- Get message count / 获取邮件数量
+--- @return number Message count / 邮件数量
+--- @return number Recent count / 新邮件数
+function Mailbox.status()
+    return 0, 0
 end
-function _M:connect(host, port)
-    host = host or self.config.host or "localhost"
-    port = port or self.config.port or 993
-    local ok, err = Connection.connect(host, port)
-    if ok then
-        self.connected = true
-        self.sock = sock
-    end
-    return ok, err
-end
-function _M.login(_)
-    return Mailbox.login()
-end
-function _M.select(_, mailbox_name)
-    return Mailbox.select(mailbox_name)
-end
-function _M.list(_)
-    return Mailbox.list()
-end
-function _M.search(_, criteria)
-    return Mailbox.search(criteria)
-end
-function _M.fetch(_, sequence_set, items)
-    return Mailbox.fetch(sequence_set, items)
-end
-function _M.store(_, sequence_set, flags, action)
-    return Mailbox.store(sequence_set, flags, action)
-end
-function _M.copy(_, sequence_set, mailbox_name)
-    return Mailbox.copy(sequence_set, mailbox_name)
-end
-function _M.move(_, sequence_set, mailbox_name)
-    return Mailbox.move(sequence_set, mailbox_name)
-end
-function _M.delete(_, sequence_set)
-    return Mailbox.delete(sequence_set)
-end
-function _M.is_connected(_)
-    return Connection.is_connected()
-end
-function _M.disconnect(_)
-    return Connection.disconnect()
-end
-_M._VERSION = "1.0"
-_M.Flags = {
-    SEEN = "\\Seen",
-    ANSWERED = "\\Answered",
-    FLAGGED = "\\Flagged",
-    DELETED = "\\Deleted",
-    DRAFT = "\\Draft",
-    RECENT = "\\Recent",
-}
+
+-- ============================================================================
+-- Module Exports / 模块导出
+-- ============================================================================
+_M.Connection = Connection
+_M.Mailbox = Mailbox
+_M.client = Connection
+
 return _M

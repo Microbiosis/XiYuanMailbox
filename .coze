@@ -1,7 +1,7 @@
 [project]
 sub_id = "a9022635"
 name = "汐源邮箱"
-requires = ["lua-5.4"]
+requires = ["lua-5.5"]
 project_type = ""
 
 [preview]

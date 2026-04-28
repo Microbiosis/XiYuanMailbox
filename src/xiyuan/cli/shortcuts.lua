@@ -136,10 +136,9 @@ function _M.handle(key)
         end
     end
 
-    -- Ctrl key check (match control characters)
-    local byte = key:byte()
-    if byte and byte >= 1 and byte <= 26 then
-        local ctrl_key = "CTRL_" .. string.char(64 + byte)
+    -- Ctrl key check
+    if key:match("^\%C$") then
+        local ctrl_key = "CTRL_" .. key:upper()
         if _M.keys[ctrl_key] and _handlers[ctrl_key:lower()] then
             return _handlers[ctrl_key:lower()]()
         end

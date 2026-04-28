@@ -107,66 +107,8 @@
 
 ### 十一、跨平台
 - [x] Linux/macOS/Windows/BSD全适配
-
----
-
-### 云存储配置（用户自定义后端）
-
-支持用户自定义云存储后端，提供统一的云存储接口：
-
-| 提供商 | 说明 |
-|--------|------|
-| AWS S3 | AWS S3、MinIO、Backblaze B2 等兼容 S3 的对象存储 |
-| 阿里云 OSS | 阿里云对象存储服务 |
-| 华为云 OBS | 华为云对象存储服务 |
-| 腾讯云 COS | 腾讯云对象存储服务 |
-| 自定义 API | 使用自定义 HTTP API 作为存储后端 |
-
-**配置示例：**
-
-```lua
-local transfer = require("xiyuan.lib.transfer")
-local backup = require("xiyuan.lib.backup")
-
--- 配置 AWS S3
-transfer.configure_cloud({
-    provider = "s3",
-    enabled = true,
-    region = "us-west-2",
-    bucket = "my-bucket",
-    access_key = "AKIA...",
-    secret_key = "..."
-})
-
--- 配置阿里云 OSS
-transfer.configure_cloud({
-    provider = "oss",
-    enabled = true,
-    endpoint = "https://oss-cn-hangzhou.aliyuncs.com",
-    bucket = "my-bucket",
-    access_key = "...",
-    secret_key = "..."
-})
-
--- 配置自定义 API
-transfer.configure_cloud({
-    provider = "custom",
-    enabled = true,
-    base_url = "https://api.example.com/storage",
-    headers = {Authorization = "Bearer ..."}
-})
-```
-
-**获取支持的提供商列表：**
-
-```lua
-local transfer = require("xiyuan.lib.transfer")
-local providers = transfer.get_cloud_providers()
-
-for _, p in ipairs(providers) do
-    print(p.id, p.name, p.description)
-end
-```
+- [x] 自动检测最佳后端
+- [x] 统一库加载（无硬编码路径）
 
 ---
 
@@ -175,10 +117,136 @@ end
 | 组件 | 技术 |
 |------|------|
 | 语言 | Lua 5.5+ |
-| 文件系统 | LuaFileSystem (lfs) |
-| 多线程 | LuaLanes |
+| 文件系统 | LuaFileSystem (源代码集成) |
+| 多线程 | LuaLanes (源代码集成) |
 | 配置格式 | YAML |
 | 加密 | AES-256-GCM |
+
+---
+
+## 跨平台兼容层
+
+汐源邮箱提供完整的跨平台兼容层，自动检测运行环境并选择最佳后端。
+
+### 自动检测功能
+
+```lua
+local platform = require("xiyuan.platform")
+
+-- 初始化（自动检测）
+platform.init({verbose = true})
+
+-- 输出:
+-- [platform] Initializing...
+--   OS: linux
+--   Lua: 5.5
+--   LuaFileSystem: yes
+--   LuaLanes: yes
+--   Async backend: lanes
+-- [platform] Initialization complete
+```
+
+### 运行时检测 API
+
+```lua
+local runtime = require("xiyuan.platform.runtime")
+
+runtime.os()              -- "linux" | "macos" | "windows" | "bsd"
+runtime.arch()            -- "x64" | "x86" | "arm"
+runtime.lua_version()     -- "5.5"
+runtime.has_lfs()         -- boolean
+runtime.has_lanes()       -- boolean
+runtime.lanes_version()   -- "3.16.0"
+```
+
+### 统一库加载
+
+```lua
+local libs = require("xiyuan.libs")
+
+-- 自动检测并加载，无硬编码路径
+libs.lfs()                -- LuaFileSystem
+libs.lanes()              -- LuaLanes
+libs.socket()             -- LuaSocket
+libs.openssl()            -- OpenSSL
+libs.json()               -- dkjson/cjson
+
+-- 状态查询
+libs.has_lfs()            -- boolean
+libs.has_lanes()          -- boolean
+libs.status()             -- {lfs, lanes, socket, ...}
+```
+
+### 文件系统 API
+
+```lua
+local platform = require("xiyuan.platform")
+platform.init()
+
+local fs = platform.fs
+
+-- 基础操作
+fs.currentdir()           -- 获取当前目录
+fs.read("file.txt")      -- 读取文件
+fs.write("file.txt", "content")  -- 写入文件
+fs.remove("file.txt")     -- 删除文件
+
+-- 目录操作
+fs.mkdir("dir")           -- 创建目录
+fs.mkdir("a/b/c", true)   -- 递归创建
+fs.rmdir("dir")           -- 删除目录
+fs.listdir("dir")         -- 列出目录内容
+fs.is_dir("path")         -- 检查是否为目录
+```
+
+### 路径工具
+
+```lua
+local path = platform.path
+
+path.join("a", "b", "c")   -- 路径拼接: "a/b/c"
+path.basename("/a/b.txt")  -- 文件名: "b.txt"
+path.dirname("/a/b.txt")   -- 目录: "/a"
+path.extname("b.txt")      -- 扩展名: ".txt"
+path.is_absolute("/a")     -- 是否绝对路径
+path.sep()                 -- 路径分隔符
+```
+
+### 异步并发
+
+```lua
+local async = platform.async
+
+-- 异步后端自动选择
+async.init({backend = "auto"})  -- 自动检测最佳后端
+async.backend()                 -- "lanes" | "coroutine"
+
+-- LuaLanes 多线程（优先）
+async.has_lanes()               -- boolean
+async.lanes_task(fn, ...)       -- 创建并行任务
+async.lanes_join(task, timeout) -- 等待任务完成
+async.lanes_parallel(tasks)     -- 并行执行
+
+-- 示例
+local task = async.lanes_task(function(n)
+    local sum = 0
+    for i = 1, n do sum = sum + i end
+    return sum
+end, 1000000)
+
+local ok, result = async.lanes_join(task, 5)
+print(result)  -- 500000500000
+```
+
+### Shell 命令
+
+```lua
+local shell = platform.shell
+
+shell.which("lua")        -- 查找命令路径
+shell.exec("ls -la")      -- 执行命令
+shell.escape("arg")      -- 转义参数
+```
 
 ---
 
@@ -234,56 +302,72 @@ xiyuan/
 │   ├── config.yaml             # 配置文件
 │   └── loader.lua              # 配置加载器
 ├── src/                        # 源码目录
-│   ├── main.lua               # 主入口
-│   └── xiyuan/                # 核心模块
-│       ├── core/              # 核心功能
-│       │   ├── pop3/         # POP3 协议
-│       │   ├── config/        # 配置模块
-│       │   ├── error/         # 错误处理
-│       │   └── logger/        # 日志模块
-│       ├── gui/               # GUI 前端
-│       │   ├── init.lua       # 模块入口
-│       │   ├── app.lua        # 主应用窗口
-│       │   ├── themes/        # 主题系统
-│       │   └── widgets/       # UI 组件
-│       ├── cli/               # 命令行工具
-│       │   ├── init.lua       # CLI 核心
-│       │   ├── commands.lua    # 快捷命令
-│       │   ├── shortcuts.lua   # 键盘快捷键
-│       │   ├── notify.lua      # 通知系统
-│       │   └── tui.lua        # TUI 组件
-│       ├── lib/               # 公共库
-│       │   ├── net/          # 网络协议 (IMAP/SMTP)
-│       │   ├── crypto/        # 加密模块
-│       │   ├── security/      # 安全模块
-│       │   ├── auth/          # 认证模块
-│       │   ├── storage/       # 存储模块
-│       │   └── utils/        # 工具函数
-│       ├── platform/          # 跨平台方案
-│       │   ├── _M/           # 统一跨平台 API
-│       │   ├── runtime/       # 运行时封装
-│       │   └── utils/        # 平台工具
-│       ├── web/              # Web 界面
-│       ├── api.lua           # 简洁 API
-│       ├── platform.lua      # 跨平台兼容层
-│       └── version.lua       # 版本信息
-├── lib/                       # CLI 命令库
-│   └── commands/             # CLI 命令
-├── data/                     # 数据目录
-│   ├── bounce/              # 退信
-│   ├── delivery/            # 投递
-│   └── drafts/              # 草稿
-└── tests/                   # 测试
-```
-│   └── utils/                 # 工具函数
-├── scripts/                   # 脚本
-│   └── encrypt_config.sh      # 配置加密工具
-├── data/                      # 数据目录
-│   ├── bounce/               # 退信
-│   ├── delivery/              # 投递
-│   ├── drafts/                # 草稿
+│   └── xiyuan/                 # 核心模块
+│       ├── libs/               # 第三方库（源代码集成）
+│       │   ├── init.lua        # 统一库加载模块
+│       │   ├── _lfs.lua        # LuaFileSystem 包装器
+│       │   ├── lfs.so          # LuaFileSystem 源代码
+│       │   ├── lanes.lua        # LuaLanes 模块
+│       │   └── lanes_core.so    # LuaLanes 核心
+│       ├── core/                # 核心功能
+│       │   ├── config/          # 配置模块
+│       │   ├── logger/          # 日志模块
+│       │   └── error/           # 错误处理
+│       ├── gui/                 # GUI 前端
+│       │   ├── init.lua         # 模块入口
+│       │   ├── app.lua          # 主应用窗口
+│       │   ├── themes/          # 主题系统
+│       │   └── widgets/         # UI 组件
+│       ├── cli/                 # 命令行工具
+│       │   ├── init.lua         # CLI 核心
+│       │   ├── commands.lua      # 快捷命令
+│       │   ├── shortcuts.lua     # 键盘快捷键
+│       │   ├── notify.lua        # 通知系统
+│       │   └── tui.lua          # TUI 组件
+│       ├── lib/                 # 公共库
+│       │   ├── net/             # 网络协议 (IMAP/SMTP/POP3)
+│       │   ├── crypto/          # 加密模块
+│       │   ├── security/         # 安全模块
+│       │   ├── auth/             # 认证模块 (SPF/DKIM/DMARC)
+│       │   ├── storage/          # 存储模块
+│       │   ├── classifier/       # 智能分类
+│       │   ├── priority/         # 重要联系人
+│       │   ├── bulk/             # 批量邮件
+│       │   ├── auto_reply/       # 自动回复
+│       │   ├── calendar/         # 日历集成
+│       │   ├── contacts/         # 联系人
+│       │   ├── snooze/           # 稍后处理
+│       │   ├── smart_parse/      # 智能解析
+│       │   ├── anti_spam/       # 反垃圾邮件
+│       │   ├── backup/           # 数据备份
+│       │   ├── recall/          # 邮件撤回
+│       │   ├── transfer/        # 附件中转站
+│       │   ├── resumable/       # 断点续传
+│       │   ├── file_manager/     # 文件管理
+│       │   ├── login_security/   # 登录安全
+│       │   ├── virus_scan/      # 病毒查杀
+│       │   ├── cloud/           # 云存储适配器
+│       │   └── utils/           # 工具函数
+│       ├── platform/             # 跨平台兼容层
+│       │   ├── init.lua         # 统一入口
+│       │   ├── runtime.lua       # 运行时检测
+│       │   ├── fs.lua           # 文件系统
+│       │   ├── path.lua         # 路径工具
+│       │   ├── shell.lua        # Shell 命令
+│       │   └── async.lua        # 异步/并发
+│       ├── api.lua              # 简洁 API
+│       ├── platform.lua         # 跨平台兼容层（别名）
+│       └── version.lua          # 版本信息
+├── lib/                        # CLI 命令库
+│   └── commands/              # CLI 命令
+├── scripts/                    # 脚本
+│   └── encrypt_config.sh       # 配置加密工具
+├── data/                       # 数据目录
+│   ├── bounce/                # 退信
+│   ├── delivery/               # 投递
+│   ├── drafts/                 # 草稿
 │   └── ...
-└── tests/                      # 测试
+└── tests/                       # 测试
 ```
 
 ---
@@ -292,8 +376,9 @@ xiyuan/
 
 ### 环境要求
 
-- Lua 5.3+ 或 LuaJIT
-- LuaFileSystem (lfs)
+- Lua 5.5+ (推荐)
+- LuaFileSystem (已集成源代码)
+- LuaLanes (已集成源代码)
 - LuaSocket (可选，SMTP 支持)
 - OpenSSL (加密支持)
 
@@ -480,6 +565,55 @@ xi.ok()                      -- 健康检查
 
 ---
 
+## 云存储配置（用户自定义后端）
+
+支持用户自定义云存储后端，提供统一的云存储接口：
+
+| 提供商 | 说明 |
+|--------|------|
+| AWS S3 | AWS S3、MinIO、Backblaze B2 等兼容 S3 的对象存储 |
+| 阿里云 OSS | 阿里云对象存储服务 |
+| 华为云 OBS | 华为云对象存储服务 |
+| 腾讯云 COS | 腾讯云对象存储服务 |
+| 自定义 API | 使用自定义 HTTP API 作为存储后端 |
+
+**配置示例：**
+
+```lua
+local transfer = require("xiyuan.lib.transfer")
+local backup = require("xiyuan.lib.backup")
+
+-- 配置 AWS S3
+transfer.configure_cloud({
+    provider = "s3",
+    enabled = true,
+    region = "us-west-2",
+    bucket = "my-bucket",
+    access_key = "AKIA...",
+    secret_key = "..."
+})
+
+-- 配置阿里云 OSS
+transfer.configure_cloud({
+    provider = "oss",
+    enabled = true,
+    endpoint = "https://oss-cn-hangzhou.aliyuncs.com",
+    bucket = "my-bucket",
+    access_key = "...",
+    secret_key = "..."
+})
+
+-- 配置自定义 API
+transfer.configure_cloud({
+    provider = "custom",
+    enabled = true,
+    base_url = "https://api.example.com/storage",
+    headers = {Authorization = "Bearer ..."}
+})
+```
+
+---
+
 ## 配置说明
 
 ### 配置优先级
@@ -497,59 +631,19 @@ xi.ok()                      -- 健康检查
 ./scripts/encrypt_config.sh
 
 # 解密配置
-./scripts/encrypt_config.sh --decrypt
 ```
-
----
-
-## 代码质量
-
-项目使用 luacheck 进行静态代码检查：
-
-```bash
-# 安装 luacheck
-luarocks install luacheck
-
-# 检查代码
-luacheck src/
-```
-
-**当前状态**: 0 warnings / 0 errors
-
----
-
-## 开发指南
-
-### 模块结构
-
-- `src/xiyuan/` - 核心业务逻辑
-- `lib/` - 公共库和工具
-- `bin/` - CLI 入口
-
-### 添加新命令
-
-1. 在 `lib/commands/` 创建命令文件
-2. 注册命令到 `bin/xiyuan.lua`
-3. 添加帮助文档
-
-### 代码规范
-
-- 遵循 Lua 5.3+ 标准
-- 使用 snake_case 命名
-- 添加类型注解（注释）
-- 通过 luacheck 检查
 
 ---
 
 ## 许可证
 
-MIT License - 详见 [LICENSE](LICENSE) 文件
+MIT License
 
 ---
 
 ## 致谢
 
-- [Lua](https://www.lua.org/) - 轻量高效的脚本语言
-- [LuaFileSystem](https://github.com/lunarmodules/luafilesystem) - 文件系统扩展
-- [LuaLanes](https://lualanes.github.io/lanes/) - 多线程支持
-- [ProtonMail](https://proton.me/mail) - 界面设计灵感
+- [Lua](https://www.lua.org/) - 轻量级脚本语言
+- [LuaFileSystem](https://github.com/lunarmodules/luafilesystem) - 文件系统操作
+- [LuaLanes](https://github.com/LuaLanes/lanes) - 多线程并发
+- [ProtonMail](https://protonmail.com/) - 设计灵感

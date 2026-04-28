@@ -61,7 +61,7 @@ register_command("help", "显示帮助 / Show help", function(_)
 
     -- 按类别分组
     local categories = {
-        ["账户管理 / Account"] = {"account", "who"},
+        ["账户管理 / Account"] = {"account", "accounts", "who"},
         ["邮件操作 / Mail"] = {"send", "list", "ls", "read", "cat", "search", "delete"},
         ["文件夹 / Folder"] = {"folder", "folders"},
         ["快捷命令 / Quick"] = {"status", "shell"},
@@ -218,6 +218,16 @@ end)
 register_command("who", "当前账户 / Current account", function(args)
     local ok, cli = pcall(require, "xiyuan.cli.commands")
     if ok and cli then
+        cli.who()
+    end
+end)
+
+-- accounts - 账户列表
+register_command("accounts", "账户列表 / List accounts", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli and cli.accounts then
+        cli.accounts()
+    else
         cli.who()
     end
 end)

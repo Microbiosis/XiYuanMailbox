@@ -245,11 +245,18 @@ lfs.mkdir("dir")
 - **修复问题**：
   - `path.basename()` 默认移除扩展名问题
   - LuaLanes 3.16.0 + Lua 5.5 兼容性
+  - `fs.is_dir()` 返回 nil 问题
+  - 异步后端硬编码为 coroutine 问题
 - **智能路径检测**：
   - 从调用栈获取脚本目录
   - 从 `package.path` 推断 libs 目录
   - 从 `package.cpath` 提取标准路径
   - 逐级向上查找 `.so` 文件
+- **跨平台兼容层自动检测**：
+  - `runtime.os()` - 自动检测操作系统
+  - `runtime.has_lfs()` - LuaFileSystem 可用性
+  - `runtime.has_lanes()` - LuaLanes 可用性
+  - `async.init({backend="auto"})` - 自动选择最佳后端
 - **使用方式**：
 ```lua
 local libs = require("xiyuan.libs")
@@ -257,12 +264,11 @@ local libs = require("xiyuan.libs")
 -- 无需指定路径，自动检测
 local lfs = libs.lfs()
 local lanes = libs.lanes()
-local socket = libs.socket()
-local json = libs.json()
 
--- 状态查询
-if libs.has_lfs() then end
-if libs.has_lanes() then end
+-- 跨平台兼容层
+local platform = require("xiyuan.platform")
+platform.init({verbose = true})
+-- 自动检测: OS=Lua, LFS=Lanes, 后端=Lanes
 ```
 
 ### 2026-04-28 - ProtonMail 风格 GUI

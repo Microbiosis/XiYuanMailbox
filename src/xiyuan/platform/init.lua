@@ -69,23 +69,22 @@ function _M.init(options)
     -- 检测运行时环境
     runtime.detect()
 
+    -- 初始化文件系统
+    fs.init()
+
+    -- 初始化异步模块（自动检测最佳后端）
+    local async_backend = async.has_lanes() and "lanes" or "coroutine"
+    async.init({
+        backend = async_backend,
+        verbose = options.verbose
+    })
+
     if options.verbose then
         print("[platform] Initializing...")
         print("  OS: " .. runtime.os())
         print("  Lua: " .. runtime.lua_version())
         print("  LuaFileSystem: " .. (runtime.has_lfs() and "yes" or "no"))
-    end
-
-    -- 初始化文件系统
-    fs.init()
-
-    -- 初始化异步模块（使用协程后端）
-    async.init({
-        backend = "coroutine",
-        verbose = options.verbose
-    })
-
-    if options.verbose then
+        print("  LuaLanes: " .. (runtime.has_lanes() and "yes" or "no"))
         print("  Async backend: " .. async.backend())
         print("[platform] Initialization complete")
     end

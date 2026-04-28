@@ -329,7 +329,7 @@ local initialized = false
     初始化异步模块
 
     @param options table 配置选项
-        - backend: string "coroutine" | "lua"
+        - backend: string "auto" | "lanes" | "coroutine" | "lua"
         - verbose: boolean 是否输出详细信息
     @return boolean 是否成功
     @return string|nil 错误信息
@@ -342,12 +342,40 @@ function _M.init(options)
         return true
     end
 
-    -- 总是使用协程后端
-    backend = "coroutine"
+    -- 自动检测最佳后端
+    local requested_backend = options.backend or "auto"
+
+    if requested_backend == "auto" then
+        -- 优先使用 LuaLanes（真正多线程）
+        if lanes_available then
+            backend = "lanes"
+            if options.verbose then
+                print("[async] Auto-detected LuaLanes backend")
+            end
+        else
+            backend = "coroutine"
+            if options.verbose then
+                print("[async] Falling back to coroutine backend")
+            end
+        end
+    elseif requested_backend == "lanes" then
+        if lanes_available then
+            backend = "lanes"
+        else
+            backend = "coroutine"
+            if options.verbose then
+                print("[async] LuaLanes not available, using coroutine")
+            end
+        end
+    else
+        backend = "coroutine"
+    end
+
+    -- 初始化协程后端
     coroutine_backend.init()
 
     if options.verbose then
-        print("[async] Using coroutine backend")
+        print("[async] Using " .. backend .. " backend")
     end
 
     initialized = true
@@ -356,7 +384,7 @@ end
 
 --[[
     获取当前后端
-    @return string "coroutine" | "lua"
+    @return string "lanes" | "coroutine" | "lua"
 ]]
 function _M.backend()
     return backend or "unknown"

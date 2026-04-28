@@ -218,7 +218,7 @@ end
 function _M.isdir(filepath)
     if use_lfs then
         local attr = lfs.attributes(filepath)
-        return attr and attr.mode == "directory"
+        return attr ~= nil and attr.mode == "directory"
     end
 
     -- 简化检测
@@ -598,6 +598,12 @@ _M.save = _M.write
     @see listdir
 ]]
 _M.ls = _M.listdir
+
+--[[
+    检查是否为目录（别名）
+    @see isdir
+]]
+_M.is_dir = _M.isdir
 
 --[[
     创建目录（别名）

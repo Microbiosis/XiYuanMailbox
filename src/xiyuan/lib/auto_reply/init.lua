@@ -350,63 +350,53 @@ function _M.check_need_reply(email)
     for _, rule in pairs(rules) do
         -- 检查状态 / Check status
         if rule.status ~= _M.STATUS.ACTIVE then
-            goto continue
-        end
-
-        -- 检查时间范围 / Check time range
-        if rule.start_time and now < rule.start_time then
-            goto continue
-        end
-        if rule.end_time and now > rule.end_time then
+        -- 不匹配，检查下一个 / Not match, check next
+        elseif rule.start_time and now < rule.start_time then
+        -- 尚未开始 / Not started yet
+        elseif rule.end_time and now > rule.end_time then
+            -- 已过期，标记并检查下一个 / Expired, mark and check next
             rule.status = _M.STATUS.EXPIRED
-            goto continue
-        end
+        else
+            -- 检查回复限制 / Check reply limits
+            local date_key = get_date_key()
+            reply_counts[rule.id] = reply_counts[rule.id] or {}
+            reply_counts[rule.id][date_key] = reply_counts[rule.id][date_key] or 0
 
-        -- 检查回复限制 / Check reply limits
-        local date_key = get_date_key()
-        reply_counts[rule.id] = reply_counts[rule.id] or {}
-        reply_counts[rule.id][date_key] = reply_counts[rule.id][date_key] or 0
+            if reply_counts[rule.id][date_key] < rule.config.max_replies_per_day then
+                -- 检查间隔 / Check interval
+                local pass_interval = true
+                if rule.stats.last_reply_at then
+                    local elapsed = now - rule.stats.last_reply_at
+                    if elapsed < rule.config.reply_interval * 3600 then
+                        pass_interval = false
+                    end
+                end
 
-        if reply_counts[rule.id][date_key] >= rule.config.max_replies_per_day then
-            goto continue
-        end
+                if pass_interval then
+                    -- 检查过滤条件 / Check filter conditions
+                    local pass = true
+                    for _, filter in ipairs(rule.filters) do
+                        if filter.type == "from" then
+                            if not string.match(email.from, filter.value) then
+                                pass = false
+                                break
+                            end
+                        elseif filter.type == "subject" then
+                            if not string.match(email.subject or "", filter.value) then
+                                pass = false
+                                break
+                            end
+                        end
+                    end
 
-        -- 检查间隔 / Check interval
-        if rule.stats.last_reply_at then
-            local elapsed = now - rule.stats.last_reply_at
-            if elapsed < rule.config.reply_interval * 3600 then
-                goto continue
+                    if pass then
+                        -- 检查只回复给我的 / Check only reply to me
+                        -- 简化实现 / Simplified implementation
+                        return rule
+                    end
+                end
             end
         end
-
-        -- 检查过滤条件 / Check filter conditions
-        local pass = true
-        for _, filter in ipairs(rule.filters) do
-            if filter.type == "from" then
-                if not string.match(email.from, filter.value) then
-                    pass = false
-                    break
-                end
-            elseif filter.type == "subject" then
-                if not string.match(email.subject or "", filter.value) then
-                    pass = false
-                    break
-                end
-            end
-        end
-
-        if not pass then
-            goto continue
-        end
-
-        -- 检查只回复给我的 / Check only reply to me
-        if rule.config.only_to_me then
-            -- 简化实现 / Simplified implementation
-        end
-
-        return rule
-
-        ::continue::
     end
 
     return nil

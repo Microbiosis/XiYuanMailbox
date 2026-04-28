@@ -596,7 +596,7 @@ function _M.detect(email)
             level = _M.SPAM_LEVEL.SAFE,
             score = 0,
             breakdown = {},
-            reasons = []
+            reasons = {}
         }
     end
 

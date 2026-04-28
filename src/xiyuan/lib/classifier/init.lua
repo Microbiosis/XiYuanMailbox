@@ -247,9 +247,9 @@ end
 ]]
 local function add_score(score, weight, matched)
     if matched then
-        return score + weight
+        return (score or 0) + weight
     end
-    return score
+    return score or 0
 end
 
 --------------------------------------------------------------------------------
@@ -275,7 +275,7 @@ function _M.classify(email)
     -- 初始化得分 / Initialize scores
     local scores = {}
     for cat, _ in pairs(_M.CATEGORY) do
-        scores[cat] = 0
+        scores[cat] = scores[cat] or 0
     end
 
     -- 分析结果 / Analysis result
@@ -310,7 +310,9 @@ function _M.classify(email)
                 table.insert(all_rules[cat].domains, dm)
             end
         else
+            -- 新类别，添加到分数表 / New category, add to scores table
             all_rules[cat] = rule
+            scores[cat] = 0
         end
     end
 

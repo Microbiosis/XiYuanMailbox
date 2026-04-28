@@ -57,9 +57,6 @@ _M.DEFAULT_CONFIG = {
 -- 传输任务
 local tasks = {}
 
--- 配置
-local config = deep_copy(_M.DEFAULT_CONFIG)
-
 --------------------------------------------------------------------------------
 -- 工具函数
 --------------------------------------------------------------------------------
@@ -78,6 +75,9 @@ local function deep_copy(obj)
     end
     return copy
 end
+
+-- 配置 (在 deep_copy 定义之后)
+local config = deep_copy(_M.DEFAULT_CONFIG)
 
 local function calculate_chunks(total_size, chunk_size)
     return math.ceil(total_size / chunk_size)

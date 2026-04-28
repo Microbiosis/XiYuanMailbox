@@ -13,19 +13,16 @@
     Author: Microbiosis (明微)
 ]]
 local _M = {}
+
+-- 统一库加载
+local libs = require("xiyuan.libs")
+
 -- 路径分隔符
 local sep = package.config:sub(1, 1)
 -- Cross-platform module / 跨平台模块
 local platform = require("xiyuan.lib.utils.platform")
 -- LuaFileSystem module / LuaFileSystem 模块
--- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-local lfs_ok, lfs = pcall(require, "_lfs")
-if not lfs_ok then
-    lfs_ok, lfs = pcall(require, "lfs")
-end
-if not lfs_ok then
-    lfs = nil
-end
+local lfs = libs.lfs()
 -- Security utilities module / 安全工具模块
 local common = require("xiyuan.lib.utils.common")
 -- Maildir 子目录
@@ -327,13 +324,9 @@ function _M.list_dir(self, subdir)
         end
     end
 
-    -- Fallback: Use LuaFileSystem / 回退：使用 LuaFileSystem
-    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-    local has_lfs, lfs = pcall(require, "_lfs")
-    if not has_lfs then
-        has_lfs, lfs = pcall(require, "lfs")
-    end
-    if has_lfs and lfs then
+    -- Fallback: Use LuaFileSystem / 回退：使用统一模块
+    local lfs = libs.lfs()
+    if lfs then
         local iter_ok, iter, state, var = pcall(lfs.dir, dirpath)
         if iter_ok and iter then
             for file in iter, state, var do

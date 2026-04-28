@@ -24,6 +24,7 @@ local _M = {}
 --------------------------------------------------------------------------------
 
 local runtime = require("xiyuan.platform.runtime")
+local libs = require("xiyuan.libs")  -- 统一库加载
 
 --------------------------------------------------------------------------------
 -- Lua 5.5 兼容：unpack 移到了 table.unpack
@@ -32,33 +33,10 @@ local runtime = require("xiyuan.platform.runtime")
 local unpack = unpack or table.unpack
 
 --------------------------------------------------------------------------------
--- 尝试加载 LuaLanes
+-- 尝试加载 LuaLanes（使用统一模块）
 --------------------------------------------------------------------------------
 
-local lanes = nil
-local lanes_available = false
-
--- 设置 LuaLanes 路径
-local lua_cpath = "./src/xiyuan/libs/?.so;" .. (package.cpath or "")
-local lua_path = "./src/xiyuan/libs/?.lua;" .. (package.path or "")
-
--- 保存原始路径
-local orig_cpath = package.cpath
-local orig_path = package.path
-
--- 设置路径并尝试加载
-package.cpath = lua_cpath
-package.path = lua_path
-
-local lanes_ok, lanes_module = pcall(require, "lanes")
-if lanes_ok then
-    lanes = lanes_module
-    lanes_available = true
-end
-
--- 恢复原始路径
-package.cpath = orig_cpath
-package.path = orig_path
+local lanes, lanes_available = libs.lanes()
 
 --------------------------------------------------------------------------------
 -- 常量

@@ -22,6 +22,12 @@
 local _M = {}
 
 --------------------------------------------------------------------------------
+-- 统一库加载
+--------------------------------------------------------------------------------
+
+local libs = require("xiyuan.libs")
+
+--------------------------------------------------------------------------------
 -- 平台信息
 --------------------------------------------------------------------------------
 
@@ -43,9 +49,7 @@ local platform = {
 
 -- 检测操作系统
 local function detect_os()
-    local raw = _G.jit and _G.jit.os or nil
-                  or os.getenv("OS")
-                  or ""
+    local raw = _G.jit and _G.jit.os or os.getenv("OS") or ""
 
     raw = raw:lower()
 
@@ -125,45 +129,16 @@ local function detect_lua_version()
     end
 end
 
--- 检测 LuaFileSystem
+-- 检测 LuaFileSystem (使用统一模块)
 local function detect_lfs()
-    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-    local ok, lfs = pcall(require, "_lfs")
-    if not ok then
-        ok, lfs = pcall(require, "lfs")
-    end
-    if ok and lfs then
-        return true, lfs
-    end
-    return false, nil
+    local lfs, ok = libs.lfs()
+    return ok, lfs
 end
 
--- 检测 LuaLanes
+-- 检测 LuaLanes (使用统一模块)
 local function detect_lanes()
-    -- 保存原始路径
-    local orig_cpath = package.cpath
-    local orig_path = package.path
-
-    -- 设置 LuaLanes 路径
-    local script_dir = debug.getinfo(1, "S").source:match("@(.*)")
-    if script_dir then
-        script_dir = script_dir:match("(.*/)") or "."
-        package.cpath = script_dir .. "/?.so;" .. orig_cpath
-        package.path = script_dir .. "/?.lua;" .. orig_path
-    end
-
-    local ok, lanes = pcall(require, "lanes")
-    if not ok then
-        package.cpath = orig_cpath
-        package.path = orig_path
-        return false, nil, nil
-    end
-
-    package.cpath = orig_cpath
-    package.path = orig_path
-
-    local version = lanes and lanes.version or "3.16.0"
-    return true, lanes, version
+    local lanes, ok, version = libs.lanes()
+    return ok, lanes, version
 end
 
 --------------------------------------------------------------------------------
@@ -257,11 +232,7 @@ end
 function _M.get_lfs()
     if not platform.detected then _M.detect() end
     if platform.has_lfs then
-        -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-        local ok, lfs = pcall(require, "_lfs")
-        if not ok then
-            ok, lfs = pcall(require, "lfs")
-        end
+        local lfs, ok = libs.lfs()
         if ok then return lfs end
     end
     return nil
@@ -292,17 +263,7 @@ end
 function _M.get_lanes()
     if not platform.detected then _M.detect() end
     if platform.has_lanes then
-        local orig_cpath = package.cpath
-        local orig_path = package.path
-        local script_dir = debug.getinfo(1, "S").source:match("@(.*)")
-        if script_dir then
-            script_dir = script_dir:match("(.*/)") or "."
-            package.cpath = script_dir .. "/?.so;" .. orig_cpath
-            package.path = script_dir .. "/?.lua;" .. orig_path
-        end
-        local ok, lanes = pcall(require, "lanes")
-        package.cpath = orig_cpath
-        package.path = orig_path
+        local lanes, ok = libs.lanes()
         if ok then return lanes end
     end
     return nil

@@ -9,6 +9,10 @@
     - table.create() - 高效表创建
 ]]
 local _M = {}
+
+-- 统一库加载
+local libs = require("xiyuan.libs")
+
 -- Path separator / 路径分隔符
 local sep = package.config:sub(1, 1)
 -- Dependencies / 依赖
@@ -141,13 +145,9 @@ function _M.list_files(self, subdir)
         end
     end
 
-    -- Fallback: Use LuaFileSystem / 回退：使用 LuaFileSystem
-    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-    local lfs_ok, lfs = pcall(require, "_lfs")
-    if not lfs_ok then
-        lfs_ok, lfs = pcall(require, "lfs")
-    end
-    if lfs_ok and lfs then
+    -- Fallback: Use LuaFileSystem / 回退：使用统一模块
+    local lfs = libs.lfs()
+    if lfs then
         local dir_ok, iter, state, var = pcall(lfs.dir, dirpath)
         if dir_ok and iter then
             for file in iter, state, var do

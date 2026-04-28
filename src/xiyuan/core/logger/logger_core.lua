@@ -84,14 +84,11 @@ _M.dump_data = dump_data
 -- Disk Space Checking / 磁盘空间检查
 -- ============================================================================
 local common = require("xiyuan.lib.utils.common")
+local libs = require("xiyuan.libs")
 
+-- 统一获取 lfs
 local function get_lfs_if_available()
-    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-    local lfs_ok, lfs = pcall(require, "_lfs")
-    if not lfs_ok then
-        lfs_ok, lfs = pcall(require, "lfs")
-    end
-    if not lfs_ok or not lfs then return nil end
+    local lfs = libs.lfs()
     return lfs
 end
 

@@ -44,7 +44,11 @@ end
 ]]
 function _M.get_cwd()
     -- Try LuaFileSystem first / 优先使用 LuaFileSystem
-    local lfs_loaded, lfs = pcall(require, "lfs")
+    -- 优先项目内 libs/_lfs.lua，兼容系统 lfs
+    local lfs_loaded, lfs = pcall(require, "_lfs")
+    if not lfs_loaded then
+        lfs_loaded, lfs = pcall(require, "lfs")
+    end
     if lfs_loaded and lfs then
         local cwd = lfs.currentdir()
         if cwd then

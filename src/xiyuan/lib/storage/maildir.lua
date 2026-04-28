@@ -18,7 +18,11 @@ local sep = package.config:sub(1, 1)
 -- Cross-platform module / 跨平台模块
 local platform = require("xiyuan.lib.utils.platform")
 -- LuaFileSystem module / LuaFileSystem 模块
-local lfs_ok, _ = pcall(require, "lfs")
+-- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
+local lfs_ok, lfs = pcall(require, "_lfs")
+if not lfs_ok then
+    lfs_ok, lfs = pcall(require, "lfs")
+end
 if not lfs_ok then
     lfs = nil
 end
@@ -324,7 +328,11 @@ function _M.list_dir(self, subdir)
     end
 
     -- Fallback: Use LuaFileSystem / 回退：使用 LuaFileSystem
-    local has_lfs, lfs = pcall(require, "lfs")
+    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
+    local has_lfs, lfs = pcall(require, "_lfs")
+    if not has_lfs then
+        has_lfs, lfs = pcall(require, "lfs")
+    end
     if has_lfs and lfs then
         local iter_ok, iter, state, var = pcall(lfs.dir, dirpath)
         if iter_ok and iter then

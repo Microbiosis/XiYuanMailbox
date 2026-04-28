@@ -142,7 +142,11 @@ function _M.list_files(self, subdir)
     end
 
     -- Fallback: Use LuaFileSystem / 回退：使用 LuaFileSystem
-    local lfs_ok, lfs = pcall(require, "lfs")
+    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
+    local lfs_ok, lfs = pcall(require, "_lfs")
+    if not lfs_ok then
+        lfs_ok, lfs = pcall(require, "lfs")
+    end
     if lfs_ok and lfs then
         local dir_ok, iter, state, var = pcall(lfs.dir, dirpath)
         if dir_ok and iter then

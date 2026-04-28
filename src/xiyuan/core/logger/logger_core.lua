@@ -86,7 +86,11 @@ _M.dump_data = dump_data
 local common = require("xiyuan.lib.utils.common")
 
 local function get_lfs_if_available()
-    local lfs_ok, lfs = pcall(require, "lfs")
+    -- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
+    local lfs_ok, lfs = pcall(require, "_lfs")
+    if not lfs_ok then
+        lfs_ok, lfs = pcall(require, "lfs")
+    end
     if not lfs_ok or not lfs then return nil end
     return lfs
 end

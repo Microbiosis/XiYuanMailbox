@@ -12,8 +12,13 @@ local _M = {}
 local platform = require("xiyuan.lib.utils.platform")
 -- ============================================================================
 -- LuaFileSystem (必需依赖)
+-- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
 -- ============================================================================
-local lfs_ok, lfs = pcall(require, "lfs")
+local lfs_ok, lfs = pcall(require, "_lfs")
+if not lfs_ok then
+    -- 回退到系统 lfs
+    lfs_ok, lfs = pcall(require, "lfs")
+end
 if not lfs_ok then
     error("【致命错误】缺少 LuaFileSystem (lfs) 依赖\n" ..
           "请安装: luarocks install luafilesystem\n" ..

@@ -231,6 +231,8 @@ function _M.info()
         lua_version = runtime.lua_version(),
         lua_jit = runtime.has_jit(),
         lfs = runtime.has_lfs(),
+        lanes = runtime.has_lanes(),
+        lanes_version = runtime.lanes_version(),
         async_backend = async.backend(),
         initialized = initialized
     }

@@ -23,6 +23,8 @@
 │   ├── main.lua            # 主入口
 │   └── xiyuan/             # 核心模块
 │       ├── libs/           # 第三方库
+│       │   ├── _lfs.lua    # LuaFileSystem 包装器
+│       │   ├── lfs.so      # LuaFileSystem 源代码编译
 │       │   ├── lanes.lua   # LuaLanes 多线程
 │       │   └── lanes_core.so # LuaLanes 核心
 │       ├── core/           # 核心功能
@@ -206,6 +208,29 @@ local r = gen(1, 2)
 local linda = lanes.linda()
 linda:set("key", "value")
 local val = linda:get("key")
+```
+
+### 2026-04-29 - LuaFileSystem 源代码集成
+- **来源**：luafilesystem-master v1.9.0 (GitHub lunarmodules)
+- **文件**：`src/xiyuan/libs/lfs.so`（源代码编译版本，28,168 bytes）
+- **包装器**：`src/xiyuan/libs/_lfs.lua`（优先项目内，兼容系统）
+- **跨平台支持**：Windows/Linux/macOS/BSD/AIX
+- **Lua 版本**：Lua 5.1-5.5 完整兼容
+- **API 覆盖**：attributes, chdir, currentdir, dir, mkdir, rmdir
+- **集成模块**：
+  - `platform/fs.lua` - 统一文件系统 API
+  - `platform/runtime.lua` - 运行时检测
+  - `lib/utils/platform_fs.lua` - 旧版兼容
+  - `core/config/config_path.lua` - 配置路径
+  - `core/logger/logger_core.lua` - 日志模块
+  - `lib/storage/maildir.lua` - Maildir 存储
+  - `lib/storage/multi_tenant.lua` - 多租户
+- **使用方式**：
+```lua
+-- 自动加载（优先项目内，兼容系统）
+local lfs = require("_lfs")
+lfs.currentdir()
+lfs.mkdir("dir")
 ```
 
 ### 2026-04-28 - ProtonMail 风格 GUI

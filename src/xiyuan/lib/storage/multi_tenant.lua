@@ -35,7 +35,15 @@ local string_format = string.format
 -- ============================================================================
 -- Cross-platform module for OS detection / 跨平台操作系统检测模块
 local platform = require("xiyuan.lib.utils.platform")
-local lfs = pcall(require, "lfs")
+-- LuaFileSystem module / LuaFileSystem 模块
+-- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
+local lfs_ok, lfs = pcall(require, "_lfs")
+if not lfs_ok then
+    lfs_ok, lfs = pcall(require, "lfs")
+end
+if not lfs_ok then
+    lfs = nil
+end
 -- LuaFileSystem: MIT License - File system operations
 -- LuaFileSystem: MIT 许可证 - 文件系统操作
 -- ============================================================================

@@ -3,7 +3,7 @@
     核心常量、工具函数和状态管理
 ]]
 local _M = {
-    _VERSION = "1.1.0",
+    _VERSION = "1.0.0",
     _AUTHOR = "Microbiosis"
 }
 

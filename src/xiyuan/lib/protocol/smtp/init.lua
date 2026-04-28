@@ -113,7 +113,7 @@ function _M.send_email(options)
     return true, nil
 end
 -- 版本信息
-_M._VERSION = "1.1.0"
+_M._VERSION = "1.0.0"
 --- 获取 SMTP 模块信息
 ---@return table 模块信息
 function _M.info()

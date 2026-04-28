@@ -83,7 +83,7 @@ function _M.connect(options)
     return c, nil
 end
 -- 版本信息
-_M._VERSION = "1.1.0"
+_M._VERSION = "1.0.0"
 --- 获取 IMAP 模块信息
 ---@return table 模块信息
 function _M.info()

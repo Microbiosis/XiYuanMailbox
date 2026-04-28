@@ -191,12 +191,12 @@ function _M.exec(cmd)
 end
 
 --[[
-    异步执行函数
+    异步执行函数（快捷方法）
     @param fn function 要执行的函数
     @param ... any 参数
     @return async.task 任务对象
 ]]
-function _M.async(fn, ...)
+function _M.task(fn, ...)
     return async.task(fn, ...)
 end
 

@@ -40,6 +40,8 @@
 │       ├── cli/            # 命令行工具
 │       │   ├── init.lua    # CLI 核心
 │       │   ├── commands.lua # 快捷命令
+│       │   ├── shortcuts.lua # 键盘快捷键
+│       │   ├── notify.lua   # 通知系统
 │       │   └── tui.lua     # TUI 组件
 │       ├── platform/      # 跨平台方案
 │       │   └── _M/       # 统一跨平台 API
@@ -227,3 +229,50 @@ local idx, item = cli.select("选择项目", items)
   - `xi.folders()` - 文件夹列表
   - `xi.whoami()` - 当前账户
 - **跨平台**：自动检测 Linux/macOS/Windows/BSD
+
+### 2026-04-28 - 键盘快捷键系统
+- **功能**：新增键盘快捷键模块
+- **模块**：`src/xiyuan/cli/shortcuts.lua`
+- **功能**：
+  - 导航快捷键（j/k/gg/G/h/l）
+  - 邮件操作（r/R/f/d/s/u/a）
+  - 编辑快捷键（c/m/Ctrl+d）
+  - 文件夹跳转（gi/gs/gd/gt/ga）
+  - 系统快捷键（q/Ctrl+r/t/p）
+- **使用方式**：
+```lua
+local shortcuts = require("xiyuan.cli.shortcuts")
+
+-- 注册处理函数
+shortcuts.on("reply", function()
+    -- 处理回复
+end)
+
+-- 处理按键
+shortcuts.handle(key)
+
+-- 显示帮助
+shortcuts.help()
+```
+
+### 2026-04-28 - 通知系统
+- **功能**：新增通知模块
+- **模块**：`src/xiyuan/cli/notify.lua`
+- **功能**：
+  - 新邮件提醒
+  - 成功/警告/错误通知
+  - 提醒功能
+  - 通知队列管理
+- **使用方式**：
+```lua
+local notify = require("xiyuan.cli.notify")
+
+-- 新邮件通知
+notify.new_mail("sender@example.com", "Hello", 3)
+
+-- 其他通知
+notify.success("发送成功")
+notify.error("连接失败")
+notify.warning("存储空间不足")
+notify.info("系统更新可用")
+```

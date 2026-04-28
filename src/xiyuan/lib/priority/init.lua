@@ -5,7 +5,7 @@
     为重要联系人设置特殊提醒，确保不遗漏关键邮件
     Set special alerts for important contacts to ensure no critical emails are missed
 
-    @module xiyuan.lib.vip
+    @module xiyuan.lib.priority
     @version 1.0
 ]]
 

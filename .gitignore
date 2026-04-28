@@ -48,7 +48,23 @@ node_modules/
 # Lua cache / Lua 缓存
 .luacheckcache
 
-# 敏感配置文件（不提交）
+# ============================================================================
+# AI Generated Files (Do not commit) / AI 生成的文件（不要提交）
+# ============================================================================
+
+# Coze project configuration / Coze 项目配置
+.coze
+
+# AI project specification / AI 项目规范
+AGENTS.md
+
+# Session context files / 会话上下文文件
+*.context
+*.session
+
+# ============================================================================
+
+# Sensitive config files / 敏感配置文件（不提交）
 config/secrets.yaml
 config/secrets.enc
 config/secrets.key

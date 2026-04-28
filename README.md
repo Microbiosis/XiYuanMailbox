@@ -2,7 +2,7 @@
 
 **一个现代、简洁的 Lua 命令行邮件客户端**
 
-[![Lua 5.5+](https://img.shields.io/badge/Lua-5.5-blue.svg)](https://www.lua.org/)
+[![Lua 5.4+](https://img.shields.io/badge/Lua-5.4-blue.svg)](https://www.lua.org/)
 [![Version](https://img.shields.io/badge/Version-1.0-green.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -64,7 +64,7 @@
 
 | 组件 | 技术 |
 |------|------|
-| 语言 | Lua 5.5+ |
+| 语言 | Lua 5.4+ |
 | 文件系统 | LuaFileSystem (lfs) |
 | 多线程 | LuaLanes |
 | 配置格式 | YAML |

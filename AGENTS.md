@@ -20,18 +20,21 @@
 │   ├── secrets.enc         # 加密配置
 │   └── loader.lua          # 配置加载器
 ├── src/                    # 源码目录
-│   ├── main.lua           # 主入口
-│   └── xiyuan/            # 核心模块
-│       ├── core/          # 核心功能
-│       │   ├── pop3/      # POP3 协议
-│       │   ├── config/    # 配置模块
-│       │   ├── error/     # 错误处理
-│       │   └── logger/    # 日志模块
-│       ├── gui/           # GUI 前端
-│       │   ├── init.lua   # 模块入口
-│       │   ├── app.lua    # 主应用窗口
-│       │   ├── themes/    # 主题系统
-│       │   └── widgets/    # UI 组件
+│   ├── main.lua            # 主入口
+│   └── xiyuan/             # 核心模块
+│       ├── libs/           # 第三方库
+│       │   ├── lanes.lua   # LuaLanes 多线程
+│       │   └── lanes_core.so # LuaLanes 核心
+│       ├── core/           # 核心功能
+│       │   ├── pop3/       # POP3 协议
+│       │   ├── config/     # 配置模块
+│       │   ├── error/      # 错误处理
+│       │   └── logger/     # 日志模块
+│       ├── gui/            # GUI 前端
+│       │   ├── init.lua    # 模块入口
+│       │   ├── app.lua     # 主应用窗口
+│       │   ├── themes/     # 主题系统
+│       │   └── widgets/     # UI 组件
 │       ├── cli/            # 命令行工具
 │       │   ├── init.lua    # CLI 核心
 │       │   ├── commands.lua # 快捷命令
@@ -44,10 +47,9 @@
 │       │   ├── security/   # 安全模块 (密码/配置)
 │       │   ├── auth/       # 认证模块 (SPF/DKIM/DMARC)
 │       │   ├── storage/    # 存储模块
-│       │   ├── classifier/  # 智能分类
-│       │   ├── priority/  # 重要联系人 (Priority Contacts)
+│       │   ├── classifier/ # 智能分类
+│       │   ├── priority/   # 重要联系人 (Priority Contacts)
 │       │   ├── bulk/       # 批量邮件
-│       │   ├── auto_reply/ # 自动回复
 │       │   ├── calendar/    # 日历集成
 │       │   ├── contacts/   # 联系人集成
 │       │   ├── snooze/     # 稍后处理
@@ -164,7 +166,7 @@
 - **结果**：代码按职责分离，最大文件从 1269 行降至 490 行，0 warnings / 0 errors
 
 ### 2026-04-28 - 跨平台方案
-- **组件**：LuaFileSystem + 协程
+- **组件**：LuaFileSystem + 协程 + LuaLanes
 - **模块**：
   - `platform/init.lua` - 统一入口
   - `platform/runtime.lua` - 运行时检测（OS、Lua 版本、LuaFileSystem）
@@ -173,8 +175,14 @@
   - `platform/shell.lua` - Shell 命令封装（exec/which/escape 等）
   - `platform/async.lua` - 异步/并发（task/join/sleep/parallel 等）
 - **后端选择**：
-  1. 协程 - 协作式多任务（Lua 5.5 原生支持）
-  2. 纯 Lua - 单线程模拟（兜底）
+  1. LuaLanes - 真正的多线程（充分利用多核 CPU）✓ Lua 5.5 兼容
+  2. 协程 - 协作式多任务（Lua 5.5 原生支持）
+  3. 纯 Lua - 单线程模拟（兜底）
+- **LuaLanes 集成**：
+  - `libs/lanes.lua` - LuaLanes 模块
+  - `libs/lanes_core.so` - LuaLanes C 核心
+  - 支持真正的并行执行
+  - 支持 Linda 消息队列
 - **使用方式**：
 ```lua
 local platform = require("xiyuan.platform")
@@ -189,14 +197,15 @@ platform.mkdir("dir", true)
 local path = platform.join("a", "b", "c")
 local name = platform.basename("/path/to/file.txt")
 
--- 异步任务
-local task = platform.async(function() end)
-async.join(task, timeout)
+-- 异步任务（使用 LuaLanes）
+local lanes = require("lanes")
+local gen = lanes.gen(function(a, b) return a + b end)
+local r = gen(1, 2)
 
--- 快捷方法
-platform.read("file.txt")
-platform.mkdir("dir", true)
-platform.sleep(1)
+-- 消息队列
+local linda = lanes.linda()
+linda:set("key", "value")
+local val = linda:get("key")
 ```
 
 ### 2026-04-28 - ProtonMail 风格 GUI

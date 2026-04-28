@@ -59,7 +59,7 @@ local NotifyType = {
 -- Module Definition / 模块定义
 -- ============================================================================
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     _AUTHOR = "Microbiosis"
 }
 -- Default configuration / 默认配置

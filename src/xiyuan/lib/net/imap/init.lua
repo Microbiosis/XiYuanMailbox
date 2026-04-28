@@ -52,5 +52,5 @@ _M.commands = _preloaded.commands
 _M.new = _preloaded.client.new
 _M.connect = _preloaded.client.connect
 -- 版本信息
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

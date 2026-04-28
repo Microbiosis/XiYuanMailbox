@@ -254,6 +254,6 @@ function _M.disable_raw_mode()
     os.execute("stty -raw echo 2>/dev/null")
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 _M.Buffer = Buffer
 return _M

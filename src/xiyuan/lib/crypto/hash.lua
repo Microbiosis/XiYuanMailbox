@@ -130,7 +130,7 @@ function _M.hmac_sha256(message, key)
     return _M.sha256(outer)
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 _M.to_hex = to_hex
 _M.from_hex = from_hex
 return _M

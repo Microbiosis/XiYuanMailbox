@@ -145,5 +145,5 @@ function _M:get_data()
     return table.concat(self.data, "\r\n")
 end
 -- 模块版本
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

@@ -27,7 +27,7 @@ local RuleCategory = {
     CONTENT = "content", LINK = "link", ATTACHMENT = "attachment"
 }
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     Level = SpamLevel,
     Action = SpamAction,
     RuleCategory = RuleCategory

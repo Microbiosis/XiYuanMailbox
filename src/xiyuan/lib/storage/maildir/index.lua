@@ -198,5 +198,5 @@ function MaildirIndex:clear()
     self.dirty = false
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

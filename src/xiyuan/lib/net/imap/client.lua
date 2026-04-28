@@ -115,7 +115,7 @@ end
 function _M.disconnect(_)
     return Connection.disconnect()
 end
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 _M.Flags = {
     SEEN = "\\Seen",
     ANSWERED = "\\Answered",

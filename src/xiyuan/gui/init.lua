@@ -6,7 +6,7 @@
     Version: 1.0.0
 ]]
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     _DESCRIPTION = "汐源邮箱 GUI 模块"
 }
 

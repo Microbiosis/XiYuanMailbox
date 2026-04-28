@@ -6,7 +6,7 @@
 local _M = {
     NAME = "XiYuan Mailbox",
     NAME_CN = "汐源邮箱",
-    VERSION = "1.0.0",
+    VERSION = "1.0",
     BUILD = "stable",
     AUTHOR = "Microbiosis",
     AUTHOR_CN = "Microbiosis",

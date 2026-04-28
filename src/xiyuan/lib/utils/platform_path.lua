@@ -7,6 +7,10 @@
     Author: Microbiosis (明微)
 ]]
 local _M = {}
+
+-- 统一库加载
+local libs = require("xiyuan.libs")
+
 -- Get platform_os for OS detection
 local platform_os = require("xiyuan.lib.utils.platform_os")
 local sep = package.config:sub(1, 1)
@@ -43,13 +47,9 @@ end
     @return string 当前工作目录路径
 ]]
 function _M.get_cwd()
-    -- Try LuaFileSystem first / 优先使用 LuaFileSystem
-    -- 优先项目内 libs/_lfs.lua，兼容系统 lfs
-    local lfs_loaded, lfs = pcall(require, "_lfs")
-    if not lfs_loaded then
-        lfs_loaded, lfs = pcall(require, "lfs")
-    end
-    if lfs_loaded and lfs then
+    -- Try LuaFileSystem first / 优先使用统一模块
+    local lfs = libs.lfs()
+    if lfs then
         local cwd = lfs.currentdir()
         if cwd then
             return cwd

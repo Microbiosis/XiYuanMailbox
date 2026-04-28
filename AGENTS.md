@@ -23,6 +23,7 @@
 │   ├── main.lua            # 主入口
 │   └── xiyuan/             # 核心模块
 │       ├── libs/           # 第三方库
+│       │   ├── init.lua    # 统一库加载模块
 │       │   ├── _lfs.lua    # LuaFileSystem 包装器
 │       │   ├── lfs.so      # LuaFileSystem 源代码编译
 │       │   ├── lanes.lua   # LuaLanes 多线程
@@ -231,6 +232,45 @@ local val = linda:get("key")
 local lfs = require("_lfs")
 lfs.currentdir()
 lfs.mkdir("dir")
+```
+
+### 2026-04-29 - 代码优化（统一库加载）
+- **问题**：多处重复的库加载逻辑、硬编码路径设置
+- **解决**：创建 `libs/init.lua` 统一管理
+- **优化内容**：
+  - 统一库加载模块（缓存 + 路径管理）
+  - 消除 11+ 处重复的 pcall require 代码
+  - 减少硬编码路径设置 23 处
+  - 模块数量：5（lfs, lanes, socket, openssl, json）
+- **更新文件**：
+  - `platform/fs.lua` - 使用 libs.lfs()
+  - `platform/runtime.lua` - 使用 libs.lfs/lanes()
+  - `platform/async.lua` - 使用 libs.lanes()
+  - `lib/utils/platform_fs.lua` - 使用 libs.lfs()
+  - `lib/utils/platform_path.lua` - 使用 libs.lfs()
+  - `core/config/config_path.lua` - 使用 libs.lfs()
+  - `core/logger/logger_core.lua` - 使用 libs.lfs()
+  - `lib/storage/maildir.lua` - 使用 libs.lfs()
+  - `lib/storage/multi_tenant.lua` - 使用 libs.lfs()
+  - `lib/storage/maildir/reader.lua` - 使用 libs.lfs()
+- **使用方式**：
+```lua
+local libs = require("xiyuan.libs")
+
+-- LuaFileSystem
+local lfs = libs.lfs()
+if libs.has_lfs() then end
+
+-- LuaLanes
+local lanes = libs.lanes()
+if libs.has_lanes() then
+    local ver = libs.lanes_version()
+end
+
+-- 其他库
+local socket = libs.socket()
+local openssl = libs.openssl()
+local json = libs.json()
 ```
 
 ### 2026-04-28 - ProtonMail 风格 GUI

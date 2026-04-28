@@ -2,7 +2,7 @@
     跨平台文件系统模块 / Cross-Platform File System Module
 
     支持：
-    - LuaFileSystem (优先) - 来自 src/xiyuan/libs/_lfs.lua
+    - LuaFileSystem (优先) - 来自 xiyuan.libs
     - 纯 Lua 回退方案
 
     @module xiyuan.platform.fs
@@ -10,6 +10,12 @@
 ]]
 
 local _M = {}
+
+--------------------------------------------------------------------------------
+-- 统一库加载
+--------------------------------------------------------------------------------
+
+local libs = require("xiyuan.libs")
 
 --------------------------------------------------------------------------------
 -- 内部状态
@@ -25,30 +31,17 @@ local cwd = "."           -- 当前工作目录
 --------------------------------------------------------------------------------
 
 function _M.init()
-    -- 尝试加载 LuaFileSystem
-    local ok
-    ok, lfs = pcall(require, "_lfs")
-    use_lfs = ok and lfs ~= nil
-
-    if not use_lfs then
-        -- 尝试直接加载
-        ok, lfs = pcall(require, "lfs")
-        use_lfs = ok and lfs ~= nil
-    end
+    -- 使用统一的 libs 模块加载 LuaFileSystem
+    lfs, use_lfs = libs.lfs()
 
     if use_lfs then
-        -- 设置 LuaFileSystem 工作目录
         lfs.chdir(".")
     end
 
     -- 检测路径分隔符
     if package.config then
         local sep = package.config:sub(1,1)
-        if sep == "\\" then
-            path_sep = "\\"
-        else
-            path_sep = "/"
-        end
+        path_sep = (sep == "\\") and "\\" or "/"
     end
 
     -- 获取当前工作目录

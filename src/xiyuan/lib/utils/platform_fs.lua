@@ -7,18 +7,16 @@
     Author: Microbiosis (明微)
 ]]
 local _M = {}
--- LuaFileSystem Module (Cross-platform File System Access)
--- 优先使用项目内 libs/_lfs.lua，兼容系统 lfs
-local lfs_ok, lfs = pcall(require, "_lfs")
-if not lfs_ok then
-    -- 回退到系统 lfs
-    lfs_ok, lfs = pcall(require, "lfs")
-end
+
+-- 统一库加载
+local libs = require("xiyuan.libs")
+local lfs, lfs_ok = libs.lfs()
 if not lfs_ok then
     error("【致命错误】缺少 LuaFileSystem (lfs) 依赖\n" ..
           "请安装: luarocks install luafilesystem\n" ..
           "或联系开发者获取支持。")
 end
+
 -- Get platform_os for OS detection
 local platform_os = require("xiyuan.lib.utils.platform_os")
 local sep = package.config:sub(1, 1)

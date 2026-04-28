@@ -37,6 +37,7 @@
 │       │       ├── sidebar.lua   # 侧边栏
 │       │       ├── maillist.lua  # 邮件列表
 │       │       └── mailview.lua  # 邮件详情
+│       │   └── adapter.lua       # UI 适配层
 │       ├── cli/            # 命令行工具
 │       │   ├── init.lua    # CLI 核心
 │       │   ├── commands.lua # 快捷命令
@@ -275,4 +276,30 @@ notify.success("发送成功")
 notify.error("连接失败")
 notify.warning("存储空间不足")
 notify.info("系统更新可用")
+```
+
+### 2026-04-28 - UI 适配层
+- **功能**：统一 UI 适配层
+- **模块**：`src/xiyuan/ui/adapter.lua`
+- **支持模式**：CLI / TUI / GUI
+- **功能**：
+  - 统一输出接口
+  - 组件渲染适配
+  - 主题切换
+  - 输入适配
+- **使用方式**：
+```lua
+local ui = require("xiyuan.ui.adapter")
+
+-- 设置模式
+ui.set_mode("tui")  -- cli/tui/gui
+
+-- 渲染组件
+ui.sidebar(folders, current)
+ui.email_list(emails, 1)
+ui.email_view(email)
+
+-- 主题
+ui.set_theme("dark")
+ui.toggle_theme()
 ```

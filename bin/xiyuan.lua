@@ -49,7 +49,9 @@ end
 
 -- help
 register_command("help", "显示帮助 / Show help", function(_)
-    print("汐源邮箱 / XiYuan Mailbox v" .. get_version())
+    print("╔══════════════════════════════════════════════════════════════╗")
+    print("║           汐源邮箱 / XiYuan Mailbox v" .. get_version() .. "                   ║")
+    print("╚══════════════════════════════════════════════════════════════╝")
     print("")
     print("用法 / Usage:")
     print("  xiyuan <command> [options]")
@@ -58,10 +60,11 @@ register_command("help", "显示帮助 / Show help", function(_)
 
     -- 按类别分组
     local categories = {
-        ["账户管理 / Account"] = {"account"},
-        ["邮件操作 / Mail"] = {"send", "list", "read", "search", "delete"},
-        ["文件夹 / Folder"] = {"folder"},
-        ["系统 / System"] = {"install", "config", "doctor", "version", "start", "web"},
+        ["账户管理 / Account"] = {"account", "who"},
+        ["邮件操作 / Mail"] = {"send", "list", "ls", "read", "cat", "search", "delete"},
+        ["文件夹 / Folder"] = {"folder", "folders"},
+        ["快捷命令 / Quick"] = {"status", "shell"},
+        ["系统 / System"] = {"install", "config", "doctor", "version", "start", "gui", "web"},
     }
 
     for category, cmds in pairs(categories) do
@@ -69,7 +72,6 @@ register_command("help", "显示帮助 / Show help", function(_)
         print("  " .. category .. ":")
         for _, cmd in ipairs(cmds) do
             if commands[cmd] then
-                -- 修复：遍历 command_list 查找匹配的描述
                 local desc = ""
                 for _, info in ipairs(command_list) do
                     if info.name == cmd then
@@ -84,7 +86,15 @@ register_command("help", "显示帮助 / Show help", function(_)
 
     print("")
     print("交互模式 / Interactive:")
-    print("  xiyuan              启动TUI界面")
+    print("  xiyuan shell       启动交互式命令行")
+    print("")
+    print("快捷键 / Shortcuts (在 TUI/GUI 中):")
+    print("  j/k          上/下移动        r/R        回复/全部回复")
+    print("  gg/G         首/末项          f         转发")
+    print("  o/Enter     打开              d         删除")
+    print("  c           新邮件            s         星标")
+    print("  /           搜索              t         切换主题")
+    print("  gi/gs/gd    收件箱/已发送/草稿  q         退出")
     print("")
     print("详细帮助 / Detailed help:")
     print("  xiyuan <command> --help")

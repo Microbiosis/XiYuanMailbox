@@ -1,13 +1,12 @@
 --[[
     平台兼容层统一入口 / Platform Abstraction Layer Entry Point
 
-    三合一方案：LuaFileSystem + 协程 + 优雅降级
-    Three-in-one: LuaFileSystem + Coroutines + Graceful Degradation
+    双方案：LuaFileSystem + 协程
+    Dual: LuaFileSystem + Coroutines
 
     特性：
     - 统一的跨平台 API
     - 自动检测可用功能
-    - 优雅降级（无 LuaLanes 时使用协程）
     - Lua 5.5 标准兼容
 
     @module xiyuan.platform
@@ -53,14 +52,11 @@ local initialized = false
     自动检测可用功能并设置最佳配置
 
     @param options table 配置选项
-        - lfs_priority: boolean 是否优先使用 LuaFileSystem
-        - async_backend: string "lanes" | "coroutine" | "auto"
         - verbose: boolean 是否输出详细信息
     @return boolean 是否成功
 ]]
 function _M.init(options)
     options = options or {}
-    options.async_backend = options.async_backend or "auto"
     options.verbose = options.verbose or false
 
     if initialized then
@@ -76,46 +72,25 @@ function _M.init(options)
     if options.verbose then
         print("[platform] Initializing...")
         print("  OS: " .. runtime.os())
-        print("  Lua: " .. runtime.lua_version)
+        print("  Lua: " .. runtime.lua_version())
         print("  LuaFileSystem: " .. (runtime.has_lfs() and "yes" or "no"))
-        print("  LuaLanes: " .. (runtime.has_lanes() and "yes" or "no"))
     end
 
     -- 初始化文件系统
     fs.init()
 
-    -- 选择异步后端
-    local async_backend = options.async_backend
-    if async_backend == "auto" then
-        if runtime.has_lanes() then
-            async_backend = "lanes"
-        else
-            async_backend = "coroutine"
-        end
-    end
-
-    -- 初始化异步模块
-    local ok, err = async.init({
-        backend = async_backend,
+    -- 初始化异步模块（使用协程后端）
+    async.init({
+        backend = "coroutine",
         verbose = options.verbose
     })
 
-    if not ok then
-        if options.verbose then
-            print("[platform] Async init failed: " .. tostring(err))
-            print("[platform] Falling back to coroutine backend")
-        end
-        async.init({ backend = "coroutine", verbose = options.verbose })
-    elseif options.verbose then
-        print("  Async backend: " .. async.backend())
-    end
-
-    initialized = true
-
     if options.verbose then
+        print("  Async backend: " .. async.backend())
         print("[platform] Initialization complete")
     end
 
+    initialized = true
     return true
 end
 
@@ -256,7 +231,6 @@ function _M.info()
         lua_version = runtime.lua_version(),
         lua_jit = runtime.has_jit(),
         lfs = runtime.has_lfs(),
-        lanes = runtime.has_lanes(),
         async_backend = async.backend(),
         initialized = initialized
     }

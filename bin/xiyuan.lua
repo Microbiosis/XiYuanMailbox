@@ -168,6 +168,66 @@ register_command("web", "Web界面 / Web UI", function(args)
 end)
 
 --========================================
+-- 快捷命令 (Quick Commands)
+--========================================
+
+-- ls - 列出邮件
+register_command("ls", "列出邮件 / List emails", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.ls(args[1], tonumber(args[2]))
+    end
+end)
+
+-- cat - 读取邮件
+register_command("cat", "读取邮件 / Read email", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.cat(args[1])
+    end
+end)
+
+-- search - 搜索邮件
+register_command("search", "搜索邮件 / Search emails", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.search(args[1])
+    end
+end)
+
+-- folders - 文件夹列表
+register_command("folders", "文件夹列表 / List folders", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.folders()
+    end
+end)
+
+-- who - 当前账户
+register_command("who", "当前账户 / Current account", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.who()
+    end
+end)
+
+-- status - 系统状态
+register_command("status", "系统状态 / System status", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.status()
+    end
+end)
+
+-- shell - 交互模式
+register_command("shell", "交互模式 / Interactive shell", function(args)
+    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    if ok and cli then
+        cli.shell()
+    end
+end)
+
+--========================================
 -- 命令执行入口
 --========================================
 

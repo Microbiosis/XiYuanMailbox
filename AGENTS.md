@@ -37,6 +37,10 @@
 │       │       ├── sidebar.lua   # 侧边栏
 │       │       ├── maillist.lua  # 邮件列表
 │       │       └── mailview.lua  # 邮件详情
+│       ├── cli/            # 命令行工具
+│       │   ├── init.lua    # CLI 核心
+│       │   ├── commands.lua # 快捷命令
+│       │   └── tui.lua     # TUI 组件
 │       ├── platform/      # 跨平台方案
 │       │   └── _M/       # 统一跨平台 API
 │       └── ...
@@ -174,4 +178,36 @@ local html = gui.render()
 
 -- 切换主题
 gui.toggle_theme()
+```
+
+### 2026-04-28 - TUI/CLI 命令行工具
+- **功能**：新增简便的命令行工具套件
+- **模块**：
+  - `cli/init.lua` - CLI 核心（颜色、表格、进度条）
+  - `cli/commands.lua` - 快捷命令（ls/cat/search/folders）
+  - `cli/tui.lua` - TUI 组件（侧边栏、邮件列表、邮件视图）
+- **快捷命令**：
+  | 命令 | 说明 |
+  |------|------|
+  | `xiyuan ls` | 列出邮件 |
+  | `xiyuan cat <id>` | 读取邮件 |
+  | `xiyuan search <keyword>` | 搜索邮件 |
+  | `xiyuan folders` | 文件夹列表 |
+  | `xiyuan who` | 当前账户 |
+  | `xiyuan status` | 系统状态 |
+  | `xiyuan shell` | 交互模式 |
+- **使用方式**：
+```lua
+local cli = require("xiyuan.cli")
+
+-- 输出
+cli.success("操作成功")
+cli.error("错误信息")
+cli.table(data, headers)
+cli.bar(data)
+
+-- 交互
+local name = cli.input("请输入名称")
+local confirmed = cli.confirm("确认删除?")
+local idx, item = cli.select("选择项目", items)
 ```

@@ -11,7 +11,7 @@
     Version: 1.0.0
 ]]
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     _DESCRIPTION = "3合1跨平台方案: LuaFileSystem + LuaLanes + 协程"
 }
 

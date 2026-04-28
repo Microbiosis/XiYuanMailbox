@@ -524,5 +524,5 @@ function Connection._base64_encode(data)
     return table.concat(result)
 end
 _M.Connection = Connection
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

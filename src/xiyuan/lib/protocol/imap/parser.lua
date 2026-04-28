@@ -441,5 +441,5 @@ function _M.build_store(sequence, flags, action)
         return "STORE " .. sequence .. " " .. cmd .. " " .. flags_str
     end
 end
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

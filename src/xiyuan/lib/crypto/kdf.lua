@@ -82,6 +82,6 @@ function _M.generate_salt(length)
     return random.bytes(length)
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 _M.xor_strings = xor_strings
 return _M

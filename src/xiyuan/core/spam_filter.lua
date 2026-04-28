@@ -23,7 +23,7 @@ local spam_filter_lists = require("xiyuan.core.spam_filter.spam_filter_lists")
 -- Re-export core functions / 重导出核心函数
 -- ============================================================================
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     Level = spam_filter_core.Level,
     Action = spam_filter_core.Action,
     RuleCategory = spam_filter_core.RuleCategory

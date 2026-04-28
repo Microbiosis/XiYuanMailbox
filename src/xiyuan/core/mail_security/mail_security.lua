@@ -34,7 +34,7 @@ local main_ok, main = pcall(require, "xiyuan.core.mail_security.mail_security_ma
 -- Module Definition / 模块定义
 -- ============================================================================
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     _AUTHOR = "Microbiosis",
     -- Export enums from constants module
     -- 从常量模块导出枚举

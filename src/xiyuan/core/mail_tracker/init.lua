@@ -30,7 +30,7 @@ local dsn = require("xiyuan.core.mail_tracker_dsn")
 -- Create unified module / 创建统一模块
 -- ============================================================================
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     _AUTHOR = "Microbiosis",
     -- Export enums / 导出枚举
     TrackingStatus = constants.TrackingStatus,

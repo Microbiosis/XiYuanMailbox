@@ -158,5 +158,5 @@ App.pause = function(self) return self.lifecycle:pause() end
 App.resume = function(self) return self.lifecycle:resume() end
 App.shutdown = function(self) return self.lifecycle:stop() end
 -- 版本信息
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

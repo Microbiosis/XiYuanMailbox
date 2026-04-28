@@ -39,7 +39,7 @@ local MetricType = {
 -- Module Definition / 模块定义
 -- ============================================================================
 local _M = {
-    _VERSION = "1.0.0",
+    _VERSION = "1.0",
     _AUTHOR = "Microbiosis",
     -- Export enums / 导出枚举
     MetricType = MetricType

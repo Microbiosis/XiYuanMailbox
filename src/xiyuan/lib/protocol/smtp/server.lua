@@ -330,5 +330,5 @@ function Server.send_response(_, client, response)
     return false
 end
 _M.Server = Server
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

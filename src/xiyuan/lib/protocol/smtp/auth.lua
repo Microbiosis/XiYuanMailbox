@@ -352,5 +352,5 @@ function _M.get_available_methods(handler)
 
     return methods
 end
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

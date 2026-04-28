@@ -66,5 +66,5 @@ function _M.integer(min, max)
     return math.random(min or 1, max or 2147483647)
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

@@ -375,5 +375,5 @@ function _M.sequence_to_range(sequence)
 
     return table.concat(ranges, ",")
 end
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 return _M

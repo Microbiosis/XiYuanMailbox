@@ -483,7 +483,7 @@ end
 --============================================
 -- Module Export
 --============================================
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 _M.SourcePriority = SourcePriority
 -- Initialize on load / 加载时初始化
 _M.init()

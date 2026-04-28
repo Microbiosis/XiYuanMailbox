@@ -139,6 +139,6 @@ function _M.aes_cbc_decrypt(ciphertext, key, iv)
     return result
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0.0"
+_M._VERSION = "1.0"
 _M.xor_strings = xor_strings
 return _M

@@ -231,6 +231,57 @@ function _M.isdir(filepath)
 end
 
 --[[
+    检查是否为文件
+    @param filepath string 路径
+    @return boolean 是否文件
+]]
+function _M.isfile(filepath)
+    if use_lfs then
+        local attr = lfs.attributes(filepath)
+        return attr ~= nil and attr.mode == "file"
+    end
+    -- Fallback: 检查是否为文件（非目录）
+    local ok, attr = pcall(io.open, filepath, "r")
+    if ok and attr then
+        attr:close()
+        return true
+    end
+    return false
+end
+_M.is_file = _M.isfile
+
+--[[
+    检查是否为符号链接
+    @param filepath string 路径
+    @return boolean 是否符号链接
+]]
+function _M.islink(filepath)
+    if use_lfs then
+        local attr = lfs.symlinkattributes(filepath)
+        return attr ~= nil and attr.mode == "link"
+    end
+    return false
+end
+
+--[[
+    检查路径是否存在
+    @param filepath string 路径
+    @return boolean 是否存在
+]]
+function _M.exists(filepath)
+    if use_lfs then
+        return lfs.attributes(filepath) ~= nil
+    end
+    -- Fallback: 尝试打开文件
+    local ok = io.open(filepath, "r")
+    if ok then
+        ok:close()
+        return true
+    end
+    return false
+end
+
+--[[
     创建目录
     @param dirpath string 目录路径
     @param recursive boolean 是否递归创建

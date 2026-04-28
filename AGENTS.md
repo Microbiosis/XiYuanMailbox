@@ -53,6 +53,13 @@
 │       │   ├── snooze/     # 稍后处理
 │       │   ├── smart_parse/# 智能解析
 │       │   ├── anti_spam/  # 反垃圾邮件
+│       │   ├── backup/     # 数据备份与恢复
+│       │   ├── recall/     # 邮件撤回
+│       │   ├── transfer/   # 附件中转站
+│       │   ├── resumable/  # 断点续传
+│       │   ├── file_manager/ # 文件管理
+│       │   ├── login_security/ # 登录安全
+│       │   ├── virus_scan/ # 病毒查杀
 │       │   └── utils/      # 工具函数
 │       ├── platform/       # 跨平台方案
 │       │   ├── _M/        # 统一跨平台 API
@@ -427,3 +434,86 @@ secure.save(config, "config.yaml", master_key)
   - `math.type()` - integer/float 类型检测
   - `utf8.len()` - UTF-8 字符串长度
   - 所有模块语法检查通过
+
+### 2026-04-29 - 数据安全与恢复模块
+- **功能**：新增数据安全与恢复相关模块
+- **新增模块**：
+  - `lib/backup/init.lua` - 数据备份与恢复
+    - 一键备份/恢复、定时备份
+    - 全量/增量/差量备份
+    - 备份压缩与加密
+    - 自动清理旧备份
+  - `lib/recall/init.lua` - 邮件撤回
+    - 发送后撤回邮件
+    - 撤回并替换新邮件
+    - 批量撤回支持
+    - 条件检查（未读/时间/同域）
+  - `lib/transfer/init.lua` - 超大附件中转站
+    - 云端中转大文件
+    - 自动适配服务器限制
+    - 文件有效期设置
+    - 过期自动清理
+  - `lib/resumable/init.lua` - 断点续传
+    - 大文件分块传输
+    - 断点保存与恢复
+    - 暂停/恢复/取消
+    - 重试机制
+- **使用方式**：
+```lua
+-- 备份恢复
+local backup = require("xiyuan.lib.backup")
+backup.quick_backup()
+backup.quick_restore()
+
+-- 邮件撤回
+local recall = require("xiyuan.lib.recall")
+recall.create_recall(email_id)
+recall.execute_recall(recall_id)
+
+-- 附件中转
+local transfer = require("xiyuan.lib.transfer")
+transfer.upload(file_path, {expiry_days = 7})
+
+-- 断点续传
+local resumable = require("xiyuan.lib.resumable")
+local task = resumable.create_task(file_path)
+resumable.start(task_id)
+```
+
+### 2026-04-29 - 文件管理与登录安全模块
+- **功能**：新增文件管理和登录安全模块
+- **新增模块**：
+  - `lib/file_manager/init.lua` - 文件管理
+    - 文件有效期设置
+    - 过期自动清理
+    - 星标文件保留
+    - 存储统计
+  - `lib/login_security/init.lua` - 登录安全
+    - 登录防爆（多次错误锁定）
+    - 异地登录告警
+    - 新设备检测
+    - 敏感操作验证
+  - `lib/virus_scan/init.lua` - 病毒查杀
+    - 邮件病毒扫描
+    - 附件安全检测
+    - 恶意链接识别
+    - 启发式扫描
+    - 威胁隔离
+- **使用方式**：
+```lua
+-- 文件管理
+local fm = require("xiyuan.lib.file_manager")
+fm.add_file({name = "doc.pdf", size = 1024})
+fm.set_expiry(file_id, 30)
+fm.cleanup({condition = "expired"})
+
+-- 登录安全
+local ls = require("xiyuan.lib.login_security")
+ls.record_login_attempt(account_id, success, info)
+ls.lock_account(account_id, "manual", 3600)
+
+-- 病毒查杀
+local vs = require("xiyuan.lib.virus_scan")
+vs.scan_email(email)
+vs.scan_attachment(attachment)
+```

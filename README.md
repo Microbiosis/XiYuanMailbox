@@ -91,10 +91,17 @@ xiyuan/
 │       │   ├── init.lua       # 模块入口
 │       │   ├── app.lua        # 主应用窗口
 │       │   ├── themes/        # 主题系统
-│       │   └── widgets/       # UI 组件
-│       ├── platform/          # 跨平台方案
+│       │   ├── widgets/       # UI 组件
+│       │   └── adapter.lua    # UI 适配层
+│       ├── cli/               # 命令行工具
+│       │   ├── init.lua       # CLI 核心
+│       │   ├── commands.lua    # 快捷命令
+│       │   ├── shortcuts.lua   # 键盘快捷键
+│       │   ├── notify.lua      # 通知系统
+│       │   └── tui.lua        # TUI 组件
+│       ├── platform/           # 跨平台方案
 │       │   └── _M/           # 统一跨平台 API
-│       └── ...
+│       └── api.lua            # 简洁 API
 ├── lib/                        # 公共库
 │   ├── commands/              # CLI 命令
 │   └── utils/                 # 工具函数

@@ -99,8 +99,8 @@ function _M.run(project_root)
     print("[*] Lua 环境:")
     print("    版本: " .. env.lua_impl)
     if env.is_luajit then
-        print("    ✓ LuaJIT 兼容 Lua 5.1，本项目推荐 Lua 5.5+")
-        print("    (提示) LuaJIT 性能优秀，但部分 Lua 5.5 新特性可能不可用")
+        print("    [!] LuaJIT 兼容 Lua 5.1，本项目需要 Lua 5.5+")
+        table.insert(issues, "Lua 版本不兼容")
     elseif not check_lua_version(env.lua_version) then
         print("    [!] 版本过低，需要 5.5+")
         table.insert(issues, "Lua 版本过低")

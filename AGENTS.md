@@ -417,3 +417,13 @@ secure.save(config, "config.yaml", master_key)
   - 稍后处理：多时间预设（今天/明天/下周/自定义）
   - 智能解析：自动识别账单、快递单号、订单信息
   - 反垃圾邮件：内容检测、发件人检测、链接检测、头部检测
+
+### 2026-04-28 - Lua 5.5 标准合规
+- **修复问题**：
+  - `auto_reply` - 移除 `goto` 语句（Lua 5.5 不支持）
+  - `anti_spam` - 修复 `[]` → `{}`（Lua 使用花括号定义 table）
+  - `classifier` - 添加 nil 安全检查
+- **验证通过**：
+  - `math.type()` - integer/float 类型检测
+  - `utf8.len()` - UTF-8 字符串长度
+  - 所有模块语法检查通过

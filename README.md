@@ -20,25 +20,29 @@
 
 | 功能 | 说明 |
 |------|------|
-| **协议支持** | IMAP / POP3 / SMTP 全协议支持 |
-| **账户管理** | 多账户切换、配置加密存储 |
-| **邮件操作** | 收发、阅读、回复、转发、删除 |
-| **搜索功能** | 全文搜索、过滤器、标签 |
-| **文件夹管理** | 自定义文件夹、邮件归档 |
-| **加密支持** | 端到端加密邮件、敏感信息加密存储 |
+| **协议支持** | IMAP / POP3 / SMTP 全协议 |
+| **账户管理** | 多账户、配置加密 |
+| **邮件操作** | 收发、阅读、搜索、标签 |
+| **文件夹** | 自定义、归档、星标 |
+| **安全** | SPF / DKIM / DMARC / 加密存储 |
 
-### 跨平台方案
+### 跨平台
 
-- **LuaFileSystem** - 文件系统操作
-- **LuaLanes** - 多线程并发
-- **协程** - 轻量级异步任务
+| 平台 | 支持 |
+|------|------|
+| Linux | 完全支持 |
+| macOS | 完全支持 |
+| Windows | 完全支持 |
+| BSD | 支持 |
 
-### GUI 界面
+### 界面
 
-- 深色/浅色主题切换
-- 侧边栏导航（收件箱/草稿/已发送/星标/归档）
-- 邮件列表 + 详情布局
-- 加密邮件解锁视图
+| 界面 | 说明 |
+|------|------|
+| CLI | 快捷命令 (`ls`, `cat`, `search`) |
+| TUI | 终端界面、侧边栏、邮件列表 |
+| GUI | 深色/浅色主题、加密视图 |
+| API | 统一简洁 API |
 
 ---
 
@@ -255,6 +259,37 @@ local name = cli.input("名称", "默认")
 local pass = cli.password("密码")
 local ok = cli.confirm("确认?")
 local idx, item = cli.select("选择", {"A", "B", "C"})
+```
+
+---
+
+## 简洁 API
+
+使用统一的简洁 API，一行代码完成邮件操作：
+
+```lua
+local xi = require("xiyuan.api")
+
+-- 初始化
+xi.init({host = "imap.example.com", user = "me@example.com", pass = "***"})
+
+-- 邮件操作
+xi.list()                    -- 列出邮件
+xi.read(1)                   -- 读取第1封
+xi.search("meeting")         -- 搜索
+xi.send_to("friend@ex.com", "Hi", "Hello!")  -- 发送
+
+-- 文件夹操作
+xi.folders()                 -- 所有文件夹
+xi.create_folder("Work")     -- 创建文件夹
+
+-- 账户
+xi.whoami()                  -- 当前账户
+xi.accounts()                -- 所有账户
+
+-- 工具
+xi.version()                 -- 版本
+xi.ok()                      -- 健康检查
 ```
 
 ---

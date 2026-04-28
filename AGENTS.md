@@ -59,6 +59,7 @@
 
 ## 关键入口
 - **CLI 入口**：`bin/xiyuan.lua <command>`
+- **简洁 API**：`require("xiyuan.api")`
 - **命令列表**：
   - `account` - 账户管理
   - `send` - 发送邮件
@@ -211,3 +212,18 @@ local name = cli.input("请输入名称")
 local confirmed = cli.confirm("确认删除?")
 local idx, item = cli.select("选择项目", items)
 ```
+
+### 2026-04-28 - 简洁 API 封装
+- **问题**：API 分散，需要简化
+- **解决**：创建统一简洁 API (`xiyuan.api`)
+- **模块**：
+  - `src/xiyuan/api.lua` - 统一 API 入口
+  - `src/xiyuan/platform.lua` - 跨平台兼容层
+- **功能**：
+  - `xi.list()` - 列出邮件
+  - `xi.read(id)` - 读取邮件
+  - `xi.search(q)` - 搜索邮件
+  - `xi.send_to(to, sub, body)` - 发送邮件
+  - `xi.folders()` - 文件夹列表
+  - `xi.whoami()` - 当前账户
+- **跨平台**：自动检测 Linux/macOS/Windows/BSD

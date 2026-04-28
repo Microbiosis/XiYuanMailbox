@@ -25,7 +25,7 @@ local REQUIRED_DEPS = {
 }
 
 local CONFIG_FILE = "secrets.key"
-local MIN_LUA_VERSION = 5.5
+local MIN_LUA_VERSION = 505  -- Lua 5.5 = 505 (major*100 + minor)
 
 --========================================
 -- 私有函数
@@ -65,7 +65,7 @@ local function check_lua_version(version)
     local major, minor = version:match("(%d+)%.(%d+)")
     if not major or not minor then return false end
     local num = tonumber(major) * 100 + tonumber(minor)
-    return num >= MIN_LUA_VERSION * 100
+    return num >= MIN_LUA_VERSION
 end
 
 --========================================

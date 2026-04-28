@@ -1,323 +1,666 @@
 --[[
-    xiyuan.platform.async
-    异步执行层
-    统一协程(IO密集) 和 Lanes(CPU密集) 的调度接口
+    跨平台异步/并发模块 / Cross-Platform Async/Concurrency Module
+
+    三合一方案：
+    1. LuaLanes (优先) - 真正的多线程
+    2. 协程 (回退) - 协作式多任务
+    3. 纯 Lua (兜底) - 单线程模拟
+
+    特性：
+    - 任务队列
+    - 延迟执行
+    - 并行执行
+    - 超时控制
+    - 优雅降级
+
+    @module xiyuan.platform.async
+    @version 1.0
 ]]
+
 local _M = {}
+
+--------------------------------------------------------------------------------
+-- 内部引用
+--------------------------------------------------------------------------------
+
 local runtime = require("xiyuan.platform.runtime")
---------------------------------------------------
--- 类型定义
---------------------------------------------------
--- 任务类型
-local TASK_TYPE = {
-    IO = "io",       -- IO密集型 → 协程
-    CPU = "cpu",     -- CPU密集型 → Lanes
-    AUTO = "auto",   -- 自动选择
+
+--------------------------------------------------------------------------------
+-- Lua 5.5 兼容：unpack 移到了 table.unpack
+--------------------------------------------------------------------------------
+
+local unpack = unpack or table.unpack
+
+--------------------------------------------------------------------------------
+-- 常量
+--------------------------------------------------------------------------------
+
+local DEFAULT_TIMEOUT = 30      -- 默认超时（秒）
+local MAX_CONCURRENT = 10        -- 最大并发数
+
+--------------------------------------------------------------------------------
+-- 状态
+--------------------------------------------------------------------------------
+
+local backend = nil              -- "lanes" | "coroutine" | "lua"
+local lanes = nil                -- LuaLanes 模块
+local initialized = false
+
+--------------------------------------------------------------------------------
+-- 任务状态
+--------------------------------------------------------------------------------
+
+local STATUS = {
+    PENDING = "pending",
+    RUNNING = "running",
+    DONE = "done",
+    CANCELLED = "cancelled",
+    ERROR = "error"
 }
---------------------------------------------------
--- 协程池 (IO密集型)
---------------------------------------------------
-local _coroutine_pool = {
-    max_size = 50,
-    active = 0,
-    waiting = {},
-}
---- 创建协程任务
--- @param fn function 要执行的函数
--- @param callback function 完成回调 (err, result)
--- @return thread, task_id
-function _M._create_coroutine_task(fn, callback)
-    local task_id = tostring({}):sub(8)
 
-    local co = coroutine.create(function()
-        local ok, result = pcall(fn)
+--------------------------------------------------------------------------------
+-- LuaLanes 后端
+--------------------------------------------------------------------------------
 
-        if ok then
-            if callback then callback(nil, result) end
-        else
-            if callback then callback(result, nil) end
-        end
+local lanes_backend = {}
 
-        _coroutine_pool.active = _coroutine_pool.active - 1
-    end)
-
-    _coroutine_pool.active = _coroutine_pool.active + 1
-
-    return co, task_id
-end
---- 执行协程任务
-function _M._resume_coroutine(co)
-    if coroutine.status(co) == "suspended" then
-        local ok, err = coroutine.resume(co)
-        if not ok then
-            print("协程错误:", err)
-        end
-    end
-end
---------------------------------------------------
--- Lanes池 (CPU密集型)
---------------------------------------------------
-local _lanes_pool = nil
-local _lanes_gen = nil
---- 初始化 Lanes
-local function _init_lanes_impl()
-    if _lanes_pool then return true end
-    if not runtime.has_lanes() then
-        return false, "LuaLanes 未安装"
+function lanes_backend.init()
+    local ok, l = pcall(require, "lanes")
+    if not ok or not l then
+        return false
     end
 
-    local lanes = runtime.require_lanes()
+    lanes = l
 
-    -- 配置 lanes
-    _lanes_gen = lanes.gen
+    -- 配置 LuaLanes
+    if lanes.configure then
+        local ok_config = pcall(function()
+            lanes.configure({
+                on_state_create = nil,
+                package = {
+                    -- 预加载必要的包
+                    loaded = {
+                        -- 只复制基础包，不复制调试包
+                        ["_G"] = _G,
+                    }
+                }
+            })
+        end)
 
-    -- 创建Linda用于通信
-    _lanes_pool = {
-        linda = lanes.linda(),
-        max_workers = lanes.config().max_worker or 4,
-    }
+        if not ok_config then
+            return false
+        end
+    end
 
     return true
 end
---- 创建 lanes 任务
-function _M._create_lanes_task(_,_)
-    local ok = _init_lanes_impl()
-    if not ok then
-        return nil, "Lanes初始化失败"
+
+function lanes_backend.create_task(fn, ...)
+    local args = {...}
+    local task = {
+        lane = nil,
+        status = STATUS.PENDING,
+        result = nil,
+        error = nil
+    }
+
+    -- 创建 lane
+    task.lane = lanes.linda()
+    task.thread = lanes.gen({
+        package = {
+            loaded = {
+                ["xiyuan.platform.runtime"] = runtime,
+            }
+        }
+    }, function(linda, ...)
+        local result = {pcall(fn, unpack(args, 1, #args))}
+        linda:set("result", result)
+        linda:set("done", true)
+        return unpack(result, 1, #result)
+    end)(task.lane)
+
+    return task
+end
+
+function lanes_backend.join(task, timeout)
+    timeout = timeout or DEFAULT_TIMEOUT
+
+    local start_time = os.time()
+    while not task.lane:get("done") do
+        if os.time() - start_time > timeout then
+            return false, "timeout"
+        end
+        -- 让出 CPU
+        local ok, err = pcall(function()
+            -- 在 LuaLanes 中我们需要轮询
+        end)
+        if not ok then break end
     end
 
-    local task_id = tostring({}):sub(8)
-
-    -- 创建带Linda的lane
-    local lane = _lanes_gen({
-        require = function(...)
-            return require(...)
+    if task.lane:get("done") then
+        task.status = STATUS.DONE
+        local result = task.lane:get("result")
+        if result and result[1] then
+            return true, unpack(result, 2, #result)
+        else
+            return false, result and result[2]
         end
-    }, function(linda)
-        -- 工作函数
-        local data = linda:get("task_data")
-        local fn = data.fn
+    end
 
-        local task_ok, result = pcall(fn)
+    return false, "not completed"
+end
 
-        -- 发送结果
-        linda:set("result", {ok = task_ok, result = result})
-        linda:set("done", true)
+function lanes_backend.cancel(task)
+    task.status = STATUS.CANCELLED
+    -- LuaLanes 任务无法真正取消
+    return true
+end
+
+--------------------------------------------------------------------------------
+-- 协程后端
+--------------------------------------------------------------------------------
+
+local coroutine_backend = {}
+
+function coroutine_backend.init()
+    return true
+end
+
+function coroutine_backend.create_task(fn, ...)
+    local args = {...}
+    local task = {
+        thread = nil,
+        status = STATUS.PENDING,
+        result = nil,
+        error = nil,
+        finished = false
+    }
+
+    -- 创建协程
+    task.thread = coroutine.create(function()
+        local ok, result = pcall(fn, unpack(args, 1, #args))
+        if ok then
+            task.result = {true, result}
+        else
+            task.result = {false, result}
+        end
+        task.finished = true
     end)
 
-    return {
-        lane = lane,
-        task_id = task_id,
-        linda = _lanes_pool.linda,
-    }
+    return task
 end
---------------------------------------------------
--- 主调度接口
---------------------------------------------------
---- 执行异步任务
--- @param task_type string "io"|"cpu"|"auto"
--- @param fn function 任务函数
--- @param callback function 完成回调 (可选)
--- @return task_id string
-function _M.run(task_type, fn, callback)
-    task_type = task_type or TASK_TYPE.AUTO
-    callback = callback or function() end
 
-    -- 自动选择类型
-    if task_type == TASK_TYPE.AUTO then
-        -- 简单启发式判断：涉及文件/网络为IO，否则为CPU
-        task_type = TASK_TYPE.IO
+function coroutine_backend.start(task)
+    if task.status == STATUS.RUNNING then
+        return false, "already running"
     end
 
-    if task_type == TASK_TYPE.IO then
-        -- 协程任务
-        local co, task_id = _M._create_coroutine_task(fn, callback)
-        _M._resume_coroutine(co)
-        return task_id
+    task.status = STATUS.RUNNING
 
-    elseif task_type == TASK_TYPE.CPU then
-        -- Lanes任务
-        local task = _M._create_lanes_task(fn, callback)
-        if not task then
-            error("CPU任务需要安装LuaLanes: luarocks install lanes")
+    if coroutine.status(task.thread) == "suspended" then
+        local ok, err = coroutine.resume(task.thread)
+        if not ok then
+            task.status = STATUS.ERROR
+            task.error = err
+            return false, err
         end
-
-        -- 启动lane
-        task.lane:start()
-
-        return task.task_id
     end
 
-    error("未知任务类型: " .. tostring(task_type))
-end
---- IO密集任务（协程）
-function _M.io(fn, callback)
-    return _M.run(TASK_TYPE.IO, fn, callback)
-end
---- CPU密集任务（Lanes）
-function _M.cpu(fn, callback)
-    return _M.run(TASK_TYPE.CPU, fn, callback)
-end
---- 等待任务完成（仅CPU任务）
--- @param task_id string 任务ID
--- @param timeout number 超时时间(秒)
--- @return result, err
-function _M.wait(task_id, timeout)
-    if not task_id or not _lanes_pool then
-        return nil, "无效任务"
+    if coroutine.status(task.thread) == "dead" then
+        task.status = STATUS.DONE
+        task.finished = true
     end
 
-    timeout = timeout or 30
-    local linda = _lanes_pool.linda
+    return true
+end
+
+function coroutine_backend.join(task, timeout)
+    timeout = timeout or DEFAULT_TIMEOUT
+
     local start_time = os.time()
 
-    while not linda:get("done") do
+    while not task.finished do
         if os.time() - start_time > timeout then
-            return nil, "等待超时"
+            return false, "timeout"
         end
-        -- 简单轮询，可优化
+
+        if task.status ~= STATUS.RUNNING then
+            coroutine_backend.start(task)
+        end
+
+        if not task.finished then
+            -- 使用 socket.sleep 或简单的循环
+            local sleep_time = 0.01
+            if package.loaded["socket"] and package.loaded["socket"].sleep then
+                package.loaded["socket"].sleep(sleep_time)
+            else
+                -- 忙等待
+                local end_time = os.clock() + sleep_time
+                while os.clock() < end_time do end
+            end
+        end
     end
 
-    local result = linda:get("result")
-    linda:set("done", nil)
-    linda:set("result", nil)
+    task.status = STATUS.DONE
 
-    if result then
-        if result.ok then
-            return result.result, nil
+    if task.result then
+        return unpack(task.result, 1, #task.result)
+    end
+
+    return false, task.error
+end
+
+function coroutine_backend.cancel(task)
+    task.status = STATUS.CANCELLED
+    task.finished = true
+    return true
+end
+
+function coroutine_backend.yield()
+    coroutine.yield()
+end
+
+--------------------------------------------------------------------------------
+-- 纯 Lua 后端（兜底）
+--------------------------------------------------------------------------------
+
+local lua_backend = {}
+
+function lua_backend.init()
+    return true
+end
+
+function lua_backend.create_task(fn, ...)
+    local args = {...}
+    local task = {
+        fn = fn,
+        args = args,
+        status = STATUS.PENDING,
+        result = nil,
+        error = nil,
+        finished = false
+    }
+
+    return task
+end
+
+function lua_backend.start(task)
+    if task.status == STATUS.RUNNING then
+        return false, "already running"
+    end
+
+    task.status = STATUS.RUNNING
+
+    local ok, result = pcall(function()
+        return task.fn(unpack(task.args, 1, #task.args))
+    end)
+
+    if ok then
+        task.result = {true, result}
+    else
+        task.result = {false, result}
+        task.error = result
+    end
+
+    task.status = STATUS.DONE
+    task.finished = true
+
+    return true
+end
+
+function lua_backend.join(task, timeout)
+    if not task.finished then
+        lua_backend.start(task)
+    end
+
+    if task.result then
+        return unpack(task.result, 1, #task.result)
+    end
+
+    return false, task.error
+end
+
+function lua_backend.cancel(task)
+    task.status = STATUS.CANCELLED
+    task.finished = true
+    return true
+end
+
+--------------------------------------------------------------------------------
+-- 初始化
+--------------------------------------------------------------------------------
+
+--[[
+    初始化异步模块
+
+    @param options table 配置选项
+        - backend: string "lanes" | "coroutine" | "auto"
+        - verbose: boolean 是否输出详细信息
+    @return boolean 是否成功
+    @return string|nil 错误信息
+]]
+function _M.init(options)
+    options = options or {}
+    options.backend = options.backend or "auto"
+    options.verbose = options.verbose or false
+
+    if initialized then
+        return true
+    end
+
+    local backend_choice = options.backend
+
+    -- 自动检测
+    if backend_choice == "auto" then
+        if runtime.has_lanes() then
+            backend_choice = "lanes"
         else
-            return nil, result.result
+            backend_choice = "coroutine"
         end
     end
 
-    return nil, "无结果"
-end
---------------------------------------------------
--- 批量处理
---------------------------------------------------
---- 并行执行多个IO任务
-function _M.io_parallel(tasks, callback)
-    local results = {}
-    local count = #tasks
-    local completed = 0
+    -- 初始化后端
+    local ok = false
+    local err = nil
 
-    for i, fn in ipairs(tasks) do
-        _M.io(fn, function(err, result)
-            results[i] = {err = err, result = result}
-            completed = completed + 1
-
-            if completed >= count and callback then
-                callback(results)
+    if backend_choice == "lanes" then
+        ok, err = lanes_backend.init()
+        if ok then
+            backend = "lanes"
+            if options.verbose then
+                print("[async] Using LuaLanes backend")
             end
-        end)
-    end
-end
---- 并行执行多个CPU任务
-function _M.cpu_parallel(tasks, callback)
-    if not runtime.has_lanes() then
-        error("并行CPU任务需要安装LuaLanes: luarocks install lanes")
-    end
-
-    local results = {}
-    local lanes = {}
-    local count = #tasks
-    local completed = 0
-
-    local function ensure_lanes_ready()
-        if _lanes_pool then return true end
-        return _init_lanes_impl()
-    end
-
-    if not ensure_lanes_ready() then
-        error("Lanes初始化失败")
-    end
-
-    for i, fn in ipairs(tasks) do
-        local task = _M._create_lanes_task(fn)
-        if task then
-            task.lane:start()
-            lanes[i] = task
-        end
-    end
-
-    -- 等待所有lane完成
-    local start_time = os.time()
-    while completed < count do
-        if os.time() - start_time > 60 then
-            break
-        end
-
-        for k, task in pairs(lanes) do
-            if task.lane and task.lane:status() == "done" then
-                if not results[k] then
-                    results[k] = task.linda:get("result")
-                    completed = completed + 1
-                end
+        else
+            if options.verbose then
+                print("[async] LuaLanes init failed, falling back to coroutine")
             end
         end
     end
 
-    if callback then
-        callback(results)
+    if not ok then
+        backend = "coroutine"
+        ok, err = coroutine_backend.init()
+        if options.verbose then
+            print("[async] Using coroutine backend")
+        end
     end
 
-    return results
+    initialized = true
+    return true
 end
---------------------------------------------------
--- 辅助函数
---------------------------------------------------
---- 异步睡眠
-function _M.sleep(seconds)
-    local co = coroutine.running()
-    if co then
-        -- 在协程中，延迟执行
-        local start = os.time()
-        while os.time() - start < seconds do
-            coroutine.yield()
+
+--[[
+    获取当前后端
+    @return string "lanes" | "coroutine" | "lua"
+]]
+function _M.backend()
+    return backend or "unknown"
+end
+
+--------------------------------------------------------------------------------
+-- 任务 API
+--------------------------------------------------------------------------------
+
+--[[
+    创建异步任务
+    @param fn function 要执行的函数
+    @param ... any 参数
+    @return table 任务对象
+]]
+function _M.task(fn, ...)
+    if not initialized then
+        _M.init()
+    end
+
+    if backend == "lanes" then
+        return lanes_backend.create_task(fn, ...)
+    elseif backend == "coroutine" then
+        return coroutine_backend.create_task(fn, ...)
+    else
+        return lua_backend.create_task(fn, ...)
+    end
+end
+
+--[[
+    启动任务
+    @param task table 任务对象
+    @return boolean 是否成功
+    @return string|nil 错误信息
+]]
+function _M.start(task)
+    if not initialized then
+        _M.init()
+    end
+
+    if backend == "coroutine" then
+        return coroutine_backend.start(task)
+    else
+        -- LuaLanes 和纯 Lua 后端会立即执行
+        return true
+    end
+end
+
+--[[
+    等待任务完成
+    @param task table 任务对象
+    @param timeout number|nil 超时秒数
+    @return boolean 是否成功
+    @return any 结果
+    @return string|nil 错误信息
+]]
+function _M.join(task, timeout)
+    if not initialized then
+        _M.init()
+    end
+
+    if backend == "lanes" then
+        local results = {lanes_backend.join(task, timeout)}
+        local ok = results[1]
+        if ok then
+            return true, results[2]
+        else
+            return false, nil, results[2]
+        end
+    elseif backend == "coroutine" then
+        local results = {coroutine_backend.join(task, timeout)}
+        local ok = results[1]
+        if ok then
+            return true, results[2]
+        else
+            return false, nil, results[2]
         end
     else
-        -- 主线程使用系统sleep
-        os.execute("sleep " .. seconds)
+        local results = {lua_backend.join(task, timeout)}
+        local ok = results[1]
+        if ok then
+            return true, results[2]
+        else
+            return false, nil, results[2]
+        end
     end
 end
---- 创建异步迭代器
-function _M.async_iter(array, fn, callback)
-    local results = {}
-    local index = 1
-    local count = #array
 
-    local function process_next()
-        if index > count then
-            if callback then callback(results) end
-            return
+--[[
+    取消任务
+    @param task table 任务对象
+    @return boolean 是否成功
+]]
+function _M.cancel(task)
+    if not initialized then
+        return false
+    end
+
+    if backend == "lanes" then
+        return lanes_backend.cancel(task)
+    elseif backend == "coroutine" then
+        return coroutine_backend.cancel(task)
+    else
+        return lua_backend.cancel(task)
+    end
+end
+
+--[[
+    让出执行权（协程后端）
+]]
+function _M.yield()
+    if backend == "coroutine" then
+        coroutine_backend.yield()
+    end
+end
+
+--------------------------------------------------------------------------------
+-- 便捷函数
+--------------------------------------------------------------------------------
+
+--[[
+    延迟执行
+    @param seconds number 秒数
+]]
+function _M.sleep(seconds)
+    seconds = seconds or 0
+
+    if package.loaded["socket"] and package.loaded["socket"].sleep then
+        package.loaded["socket"].sleep(seconds)
+    else
+        -- 纯 Lua 实现
+        local end_time = os.clock() + seconds
+        while os.clock() < end_time do end
+    end
+end
+
+--[[
+    并行执行多个任务
+    @param tasks table 任务函数列表
+    @param timeout number|nil 超时秒数
+    @return table 结果列表
+]]
+function _M.parallel(tasks, timeout)
+    local pending = {}
+    local results = {}
+
+    -- 创建所有任务
+    for i, fn in ipairs(tasks) do
+        pending[i] = _M.task(fn)
+    end
+
+    -- 等待所有任务完成
+    local all_done = false
+    local start_time = os.time()
+    timeout = timeout or DEFAULT_TIMEOUT
+
+    while not all_done and (os.time() - start_time) < timeout do
+        all_done = true
+        for i, task in pairs(pending) do
+            if task.status ~= STATUS.DONE and task.status ~= STATUS.CANCELLED then
+                if backend == "coroutine" then
+                    coroutine_backend.start(task)
+                end
+                if task.status == STATUS.DONE or task.finished then
+                    results[i] = task.result
+                else
+                    all_done = false
+                end
+            else
+                results[i] = task.result
+            end
         end
 
-        local item = array[index]
-        local i = index
-
-        _M.io(function()
-            return fn(item, i)
-        end, function(_, result)
-            results[i] = result
-            index = index + 1
-            process_next()
-        end)
+        if not all_done then
+            _M.sleep(0.01)
+        end
     end
 
-    process_next()
     return results
 end
---- 获取任务状态
-function _M.status()
-    return {
-        coroutines = {
-            active = _coroutine_pool.active,
-            max = _coroutine_pool.max_size,
-        },
-        lanes = {
-            available = runtime.has_lanes(),
-            initialized = _lanes_pool ~= nil,
-        }
-    }
+
+--[[
+    链式调用
+    @param value any 初始值
+    @param ... function 函数列表
+    @return any 最终结果
+]]
+function _M.chain(value, ...)
+    local funcs = {...}
+    local result = value
+
+    for _, fn in ipairs(funcs) do
+        if type(fn) == "function" then
+            local ok, r = pcall(fn, result)
+            if not ok then
+                error(r)
+            end
+            result = r
+        end
+    end
+
+    return result
 end
+
+--[[
+    延迟调用
+    @param seconds number 延迟秒数
+    @param fn function 要执行的函数
+    @param ... any 参数
+    @return table 任务对象
+]]
+function _M.delay(seconds, fn, ...)
+    local args = {...}
+
+    return _M.task(function()
+        _M.sleep(seconds)
+        return fn(unpack(args, 1, #args))
+    end)
+end
+
+--[[
+    超时包装
+    @param timeout number 超时秒数
+    @param fn function 要执行的函数
+    @param ... any 参数
+    @return boolean 是否成功
+    @return any|nil 结果
+    @return string|nil 错误信息
+]]
+function _M.with_timeout(timeout, fn, ...)
+    local task = _M.task(fn, ...)
+    return _M.join(task, timeout)
+end
+
+--------------------------------------------------------------------------------
+-- 状态常量
+--------------------------------------------------------------------------------
+
+_M.STATUS = STATUS
+
+--[[
+    检查任务是否完成
+    @param task table 任务对象
+    @return boolean 是否完成
+]]
+function _M.is_done(task)
+    return task.status == STATUS.DONE or task.finished == true
+end
+
+--[[
+    检查任务是否运行中
+    @param task table 任务对象
+    @return boolean 是否运行中
+]]
+function _M.is_running(task)
+    return task.status == STATUS.RUNNING
+end
+
+--[[
+    检查任务是否被取消
+    @param task table 任务对象
+    @return boolean 是否被取消
+]]
+function _M.is_cancelled(task)
+    return task.status == STATUS.CANCELLED
+end
+
+--------------------------------------------------------------------------------
+-- 模块导出
+--------------------------------------------------------------------------------
+
 return _M

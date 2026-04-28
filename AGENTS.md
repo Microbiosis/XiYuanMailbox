@@ -62,7 +62,13 @@
 │       │   ├── virus_scan/ # 病毒查杀
 │       │   ├── cloud/     # 云存储适配器 (支持 S3/OSS/OBS/COS/Custom)
 │       │   └── utils/      # 工具函数
-│       ├── platform/       # 跨平台方案
+│       ├── platform/       # 跨平台方案 (三合一：LuaFileSystem + 协程 + 优雅降级)
+│       │   ├── init.lua   # 统一入口
+│       │   ├── runtime.lua # 运行时检测
+│       │   ├── fs.lua     # 文件系统
+│       │   ├── path.lua   # 路径工具
+│       │   ├── shell.lua  # Shell 命令
+│       │   ├── async.lua  # 异步/并发
 │       │   ├── _M/        # 统一跨平台 API
 │       │   ├── runtime/   # 运行时封装
 │       │   └── utils/     # 平台工具
@@ -158,9 +164,41 @@
 - **结果**：代码按职责分离，最大文件从 1269 行降至 490 行，0 warnings / 0 errors
 
 ### 2026-04-28 - 3合1跨平台方案
-- **组件**：LuaFileSystem + LuaLanes + 协程
+- **组件**：LuaFileSystem + LuaLanes + 协程 + 优雅降级
 - **模块**：
-  - `platform/_M/init.lua` - 统一入口
+  - `platform/init.lua` - 统一入口
+  - `platform/runtime.lua` - 运行时检测（OS、Lua 版本、LuaFileSystem、LuaLanes）
+  - `platform/fs.lua` - 文件系统（read/write/mkdir/rmdir/listdir 等）
+  - `platform/path.lua` - 路径工具（join/basename/dirname/extname 等）
+  - `platform/shell.lua` - Shell 命令封装（exec/which/escape 等）
+  - `platform/async.lua` - 异步/并发（task/join/sleep/parallel 等）
+- **后端选择**：
+  1. LuaLanes（优先）- 真正的多线程
+  2. 协程（回退）- 协作式多任务
+  3. 纯 Lua（兜底）- 单线程模拟
+- **使用方式**：
+```lua
+local platform = require("xiyuan.platform")
+platform.init()
+
+-- 文件操作
+platform.fs.read("file.txt")
+platform.fs.write("file.txt", "content")
+platform.mkdir("dir", true)
+
+-- 路径操作
+local path = platform.join("a", "b", "c")
+local name = platform.basename("/path/to/file.txt")
+
+-- 异步任务
+local task = platform.async(function() end)
+async.join(task, timeout)
+
+-- 快捷方法
+platform.read("file.txt")
+platform.mkdir("dir", true)
+platform.sleep(1)
+```
   - `platform/_M/io.lua` - 跨平台IO封装
   - `platform/_M/path.lua` - 路径工具
   - `platform/_M/shell.lua` - Shell命令封装

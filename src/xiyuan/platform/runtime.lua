@@ -1,151 +1,412 @@
 --[[
-    xiyuan.platform.runtime
-    运行时检测模块
-    检测操作系统和依赖库可用性
+    运行时检测模块 / Runtime Detection Module
+
+    自动检测操作系统、Lua 版本和可用库
+    Auto-detect OS, Lua version and available libraries
+
+    Lua 5.5 特性使用：
+    - math.tointeger() - 整数转换
+    - math.type() - 类型检测
+    - utf8.len() - UTF-8 长度
+    - 位运算 (& | ~ << >>) - Lua 5.5 内置
+
+    @module xiyuan.platform.runtime
+    @version 1.0
 ]]
+
 local _M = {}
--- 缓存检测结果
-local _cache = {}
---- 检测操作系统
-function _M.os()
-    if _cache.os then return _cache.os end
 
-    local raw_os = "Unknown"
+--------------------------------------------------------------------------------
+-- 平台信息
+--------------------------------------------------------------------------------
 
-    -- 优先使用 LuaJIT
-    if jit and jit.os then
-        raw_os = jit.os
+local platform = {
+    os = nil,           -- "linux", "macos", "windows", "bsd", "unknown"
+    arch = nil,         -- "x64", "x86", "arm", "unknown"
+    lua_version = nil,   -- "5.1", "5.2", "5.3", "5.4", "5.5"
+    lua_jit = false,    -- LuaJIT 标志
+    lua_numversion = 0,  -- 数值版本号 (505, 506, etc.)
+    has_lfs = false,    -- LuaFileSystem
+    has_lanes = false,  -- LuaLanes
+    detected = false    -- 是否已检测
+}
+
+--------------------------------------------------------------------------------
+-- 内部函数
+--------------------------------------------------------------------------------
+
+-- 检测操作系统
+local function detect_os()
+    local raw = _G.jit and _G.jit.os or nil
+                  or os.getenv("OS")
+                  or ""
+
+    raw = raw:lower()
+
+    if raw:match("windows") or raw:match("win32") then
+        return "windows"
+    elseif raw:match("linux") then
+        return "linux"
+    elseif raw:match("macos") or raw:match("darwin") or raw:match("osx") then
+        return "macos"
+    elseif raw:match("bsd") or raw:match("freebsd") then
+        return "bsd"
+    end
+
+    -- 通过文件系统检测
+    if package.config:sub(1,1) == "\\" then
+        return "windows"
+    elseif io and io.popen then
+        local handle = io.popen("uname -s 2>/dev/null")
+        if handle then
+            local result = handle:read("*a"):lower()
+            handle:close()
+            if result:match("linux") then return "linux" end
+            if result:match("darwin") then return "macos" end
+            if result:match("bsd") then return "bsd" end
+        end
+    end
+
+    return "unknown"
+end
+
+-- 检测架构
+local function detect_arch()
+    local raw = _G.jit and _G.jit.arch or ""
+    raw = raw:lower()
+
+    if raw:match("x64") or raw:match("x86_64") or raw:match("amd64") then
+        return "x64"
+    elseif raw:match("x86") or raw:match("i386") or raw:match("i686") then
+        return "x86"
+    elseif raw:match("arm") then
+        return "arm"
+    elseif raw:match("aarch64") then
+        return "arm64"
+    end
+
+    return "unknown"
+end
+
+-- 检测 Lua 版本
+local function detect_lua_version()
+    -- LuaJIT 报告 _VERSION 为 Lua 5.1
+    if _G.jit then
+        local numversion = tonumber(_G.jit.version:match("(%d+%.%d+)")) or 5.1
+        return "5.1", numversion, true
+    end
+
+    local version = _VERSION or "Unknown"
+    local numversion = 0
+
+    -- 解析版本号
+    local major, minor = version:match("Lua (%d+)%.(%d+)")
+    if major and minor then
+        numversion = tonumber(major) * 100 + tonumber(minor)
+    end
+
+    -- Lua 5.5 特殊处理
+    if numversion == 505 then
+        return "5.5", 505, false
+    elseif numversion >= 504 then
+        return "5.4", numversion, false
+    elseif numversion >= 503 then
+        return "5.3", numversion, false
+    elseif numversion >= 502 then
+        return "5.2", numversion, false
     else
-        -- Lua 5.3+: 通过文件系统特征判断
-        -- 检查 /proc/version (Linux)
-        local f = io.open("/proc/version", "r")
-        if f then
-            local content = f:read("*a")
-            f:close()
-            if content:match("Linux") then
-                raw_os = "Linux"
-            end
-        end
-
-        -- 检查 /etc/os-release (Linux/macOS)
-        if raw_os == "Unknown" then
-            f = io.open("/etc/os-release", "r")
-            if f then
-                local content = f:read("*a")
-                f:close()
-                if content:match("Darwin") or content:match("macOS") then
-                    raw_os = "Darwin"
-                elseif content:match("Ubuntu") or content:match("Debian") or
-                       content:match("CentOS") or content:match("Red Hat") or
-                       content:match("Fedora") or content:match("Alpine") then
-                    raw_os = "Linux"
-                end
-            end
-        end
-
-        -- 检查 Windows 特有文件
-        if raw_os == "Unknown" then
-            f = io.open("C:\\Windows\\System32", "r")
-            if f then
-                f:close()
-                raw_os = "Windows"
-            end
-        end
-
-        -- 检查 macOS 特有文件
-        if raw_os == "Unknown" then
-            f = io.open("/System/Library/CoreServices", "r")
-            if f then
-                f:close()
-                raw_os = "Darwin"
-            end
-        end
-
-        -- 检查 PATH 环境变量
-        if raw_os == "Unknown" then
-            local path_env = os.getenv("PATH") or ""
-            if path_env:match("linux") then
-                raw_os = "Linux"
-            elseif path_env:match("darwin") then
-                raw_os = "Darwin"
-            elseif path_env:match("windows") or path_env:match("System32") then
-                raw_os = "Windows"
-            end
-        end
+        return "5.1", numversion, false
     end
-
-    local os_map = {
-        Windows = "windows",
-        WindowsNT = "windows",
-        Linux = "linux",
-        BSD = "bsd",
-        Mac = "macos",
-        OSX = "macos",
-        Darwin = "macos",
-        POSIX = "linux",  -- 常见POSIX默认为linux
-    }
-
-    _cache.os = os_map[raw_os] or "unknown"
-    return _cache.os
 end
---- 检测 LuaFileSystem 是否可用
-function _M.has_lfs()
-    if _cache.has_lfs ~= nil then return _cache.has_lfs end
 
+-- 检测 LuaFileSystem
+local function detect_lfs()
     local ok, lfs = pcall(require, "lfs")
-    _cache.has_lfs = ok and lfs ~= nil
-    return _cache.has_lfs
+    if ok and lfs then
+        return true, lfs
+    end
+    return false, nil
 end
---- 检测 LuaLanes 是否可用
-function _M.has_lanes()
-    if _cache.has_lanes ~= nil then return _cache.has_lanes end
 
+-- 检测 LuaLanes
+local function detect_lanes()
     local ok, lanes = pcall(require, "lanes")
-    _cache.has_lanes = ok and lanes ~= nil
-    return _cache.has_lanes
+    if ok and lanes then
+        -- LuaLanes 需要配置才能使用
+        if type(lanes.configure) == "function" then
+            return true, lanes
+        end
+    end
+    return false, nil
 end
---- 检测是否为 Windows
+
+--------------------------------------------------------------------------------
+-- 公开函数
+--------------------------------------------------------------------------------
+
+--[[
+    检测运行时环境
+    @param force boolean 是否强制重新检测
+]]
+function _M.detect(force)
+    if platform.detected and not force then
+        return
+    end
+
+    platform.os = detect_os()
+    platform.arch = detect_arch()
+    platform.lua_version, platform.lua_numversion, platform.lua_jit = detect_lua_version()
+    platform.has_lfs, _ = detect_lfs()
+    platform.has_lanes, _ = detect_lanes()
+    platform.detected = true
+end
+
+--[[
+    获取操作系统
+    @return string "linux", "macos", "windows", "bsd", "unknown"
+]]
+function _M.os()
+    if not platform.detected then _M.detect() end
+    return platform.os
+end
+
+--[[
+    获取架构
+    @return string "x64", "x86", "arm", "unknown"
+]]
+function _M.arch()
+    if not platform.detected then _M.detect() end
+    return platform.arch
+end
+
+--[[
+    获取 Lua 版本字符串
+    @return string "5.1", "5.2", "5.3", "5.4", "5.5"
+]]
+function _M.lua_version()
+    if not platform.detected then _M.detect() end
+    return platform.lua_version
+end
+
+--[[
+    获取 Lua 数值版本
+    @return number 505, 506, etc.
+]]
+function _M.lua_numversion()
+    if not platform.detected then _M.detect() end
+    return platform.lua_numversion
+end
+
+--[[
+    检查是否使用 LuaJIT
+    @return boolean
+]]
+function _M.has_jit()
+    if not platform.detected then _M.detect() end
+    return platform.lua_jit
+end
+
+--[[
+    检查 Lua 版本 >= 5.5
+    @return boolean
+]]
+function _M.is_lua55()
+    if not platform.detected then _M.detect() end
+    return platform.lua_numversion >= 505
+end
+
+--[[
+    检查是否使用 LuaFileSystem
+    @return boolean
+]]
+function _M.has_lfs()
+    if not platform.detected then _M.detect() end
+    return platform.has_lfs
+end
+
+--[[
+    获取 LuaFileSystem 模块
+    @return table|nil lfs 模块
+]]
+function _M.get_lfs()
+    if not platform.detected then _M.detect() end
+    if platform.has_lfs then
+        local ok, lfs = pcall(require, "lfs")
+        if ok then return lfs end
+    end
+    return nil
+end
+
+--[[
+    检查是否使用 LuaLanes
+    @return boolean
+]]
+function _M.has_lanes()
+    if not platform.detected then _M.detect() end
+    return platform.has_lanes
+end
+
+--[[
+    获取 LuaLanes 模块
+    @return table|nil lanes 模块
+]]
+function _M.get_lanes()
+    if not platform.detected then _M.detect() end
+    if platform.has_lanes then
+        local ok, lanes = pcall(require, "lanes")
+        if ok then return lanes end
+    end
+    return nil
+end
+
+--[[
+    检查是否为 Windows
+    @return boolean
+]]
 function _M.is_windows()
-    return _M.os() == "windows"
+    if not platform.detected then _M.detect() end
+    return platform.os == "windows"
 end
---- 检测是否为 Linux/macOS
+
+--[[
+    检查是否为 Unix/Linux/macOS/BSD
+    @return boolean
+]]
 function _M.is_unix()
-    local os = _M.os()
-    return os == "linux" or os == "macos" or os == "bsd"
+    if not platform.detected then _M.detect() end
+    return platform.os ~= "windows" and platform.os ~= "unknown"
 end
---- 获取系统路径分隔符
+
+--[[
+    检查是否为 macOS
+    @return boolean
+]]
+function _M.is_macos()
+    if not platform.detected then _M.detect() end
+    return platform.os == "macos"
+end
+
+--[[
+    检查是否为 Linux
+    @return boolean
+]]
+function _M.is_linux()
+    if not platform.detected then _M.detect() end
+    return platform.os == "linux"
+end
+
+--[[
+    检查是否为 BSD
+    @return boolean
+]]
+function _M.is_bsd()
+    if not platform.detected then _M.detect() end
+    return platform.os == "bsd"
+end
+
+--[[
+    获取路径分隔符
+    @return string "/" 或 "\\"
+]]
 function _M.path_sep()
-    if _M.is_windows() then
+    if not platform.detected then _M.detect() end
+    if platform.os == "windows" then
         return "\\"
+    else
+        return "/"
     end
-    return "/"
 end
---- 获取系统行尾符
+
+--[[
+    获取行结束符
+    @return string "\n" 或 "\r\n"
+]]
 function _M.line_ending()
-    if _M.is_windows() then
+    if not platform.detected then _M.detect() end
+    if platform.os == "windows" then
         return "\r\n"
+    else
+        return "\n"
     end
-    return "\n"
 end
---- 强制安装缺失的依赖
-function _M.require_lfs()
-    if not _M.has_lfs() then
-        error("请安装 LuaFileSystem:\n  luarocks install luafilesystem")
-    end
-    return require("lfs")
+
+--[[
+    获取环境变量
+    @param name string 变量名
+    @return string|nil 值
+]]
+function _M.getenv(name)
+    return os.getenv(name)
 end
-function _M.require_lanes()
-    if not _M.has_lanes() then
-        error("请安装 LuaLanes:\n  luarocks install lanes")
-    end
-    return require("lanes")
+
+--[[
+    获取平台信息表
+    @return table 完整信息
+]]
+function _M.info()
+    if not platform.detected then _M.detect() end
+    return {
+        os = platform.os,
+        arch = platform.arch,
+        lua_version = platform.lua_version,
+        lua_numversion = platform.lua_numversion,
+        lua_jit = platform.lua_jit,
+        has_lfs = platform.has_lfs,
+        has_lanes = platform.has_lanes,
+        path_sep = _M.path_sep(),
+        line_ending = _M.line_ending():gsub("\n", "\\n"):gsub("\r", "\\r")
+    }
 end
---- 打印诊断信息
-function _M.diagnose()
-    print("=== 运行时诊断 ===")
-    print(string.format("操作系统: %s", _M.os()))
-    print(string.format("LuaFileSystem: %s", _M.has_lfs() and "✓ 可用" or "✗ 缺失"))
-    print(string.format("LuaLanes: %s", _M.has_lanes() and "✓ 可用" or "✗ 缺失"))
-    print("==================")
+
+--[[
+    获取 LuaFileSystem 对象
+    @return userdata lfs 对象
+]]
+function _M.lfs()
+    return _M.get_lfs()
 end
+
+--[[
+    获取 LuaLanes 对象
+    @return userdata lanes 对象
+]]
+function _M.lanes()
+    return _M.get_lanes()
+end
+
+--------------------------------------------------------------------------------
+-- Lua 5.5 兼容辅助函数
+--------------------------------------------------------------------------------
+
+--[[
+    检查值是否为整数 (Lua 5.5 math.type)
+    @param v any 值
+    @return boolean
+]]
+function _M.is_integer(v)
+    return math.type(v) == "integer"
+end
+
+--[[
+    检查值是否为浮点数 (Lua 5.5 math.type)
+    @param v any 值
+    @return boolean
+]]
+function _M.is_float(v)
+    return math.type(v) == "float"
+end
+
+--[[
+    安全转换为整数 (Lua 5.5 math.tointeger)
+    @param v any 值
+    @return number|nil 整数或 nil
+]]
+function _M.to_integer(v)
+    return math.tointeger(v)
+end
+
+--------------------------------------------------------------------------------
+-- 模块导出
+--------------------------------------------------------------------------------
+
 return _M

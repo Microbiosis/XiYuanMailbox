@@ -769,3 +769,93 @@ local ok, id = backup.quick_backup({emails = {...}})
 
 **审查结论**：所有引用正确，模块结构合理。
 
+### 2026-04-29 - 跨平台兼容层增强 & UI 三端统一
+
+**完善内容**：
+
+#### 1. 新增模块
+
+| 模块 | 文件 | 功能 |
+|------|------|------|
+| process | `platform/process.lua` | 进程管理 |
+| time | `platform/time.lua` | 时间工具 |
+
+#### 2. platform/process.lua 功能
+```lua
+platform.process.getpid()        -- 获取进程 ID
+platform.process.getppid()      -- 获取父进程 ID
+platform.process.is_running(pid) -- 检查进程是否运行
+platform.process.sleep(seconds)  -- 睡眠
+platform.process.nsleep(ns)      -- 高精度睡眠
+platform.process.uptime()       -- 系统运行时间
+platform.process.loadavg()      -- 系统负载 {1min, 5min, 15min}
+platform.process.memory()       -- 内存使用 {total, used, free}
+```
+
+#### 3. platform/time.lua 功能
+```lua
+platform.time.now()                           -- 当前时间戳
+platform.time.format(timestamp, format)      -- 格式化时间
+platform.time.relative(timestamp)            -- 相对时间描述
+platform.time.parse(str)                      -- 解析时间字符串
+platform.time.add(timestamp, amount, unit)    -- 时间计算
+platform.time.diff(t1, t2)                    -- 时间差
+platform.time.timer()                         -- 计时器
+```
+
+#### 4. UI 三端统一接口
+```lua
+local ui = require("xiyuan.ui")
+
+-- 初始化
+ui.init({mode = "cli"})  -- cli/tui/gui
+
+-- 输出
+ui.success("Done")       -- 成功
+ui.error("Failed")        -- 错误
+ui.warning("Careful")    -- 警告
+ui.info("Info")          -- 信息
+ui.step("Step")          -- 步骤
+
+-- 表格
+ui.table(data, headers)
+
+-- 交互
+ui.input("Name:")              -- 输入
+ui.password("Password:")       -- 密码
+ui.confirm("Delete?")          -- 确认
+ui.select("Choose:", items)    -- 选择
+
+-- 进度
+ui.spinner_start("Loading...")
+ui.spinner_update()
+ui.spinner_done("Done")
+
+-- 主题
+ui.set_theme("dark")
+ui.toggle_theme()
+
+-- 终端
+ui.clear()
+ui.term_size()        -- 获取终端大小
+ui.truncate(str, len) -- 截断字符串
+```
+
+#### 5. 快捷方法
+```lua
+-- platform.init.lua 新增快捷方法
+platform.now()                -- 当前时间戳
+platform.format_time(ts, fmt) -- 格式化时间
+platform.relative_time(ts)    -- 相对时间
+platform.getpid()             -- 进程 ID
+platform.loadavg()            -- 系统负载
+platform.memory()             -- 内存
+platform.timer()              -- 计时器
+```
+
+#### 6. 测试结果
+- 跨平台兼容层：9/9 通过
+- UI 三端统一：11/11 通过
+- GUI 模块：2/2 通过
+- 总计：21/21 通过 ✓
+

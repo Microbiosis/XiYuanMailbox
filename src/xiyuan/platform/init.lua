@@ -26,6 +26,8 @@ local fs = require("xiyuan.platform.fs")
 local path = require("xiyuan.platform.path")
 local shell = require("xiyuan.platform.shell")
 local async = require("xiyuan.platform.async")
+local process = require("xiyuan.platform.process")
+local time = require("xiyuan.platform.time")
 
 --------------------------------------------------------------------------------
 -- 导出子模块
@@ -36,6 +38,8 @@ _M.fs = fs
 _M.path = path
 _M.shell = shell
 _M.async = async
+_M.process = process
+_M.time = time
 
 --------------------------------------------------------------------------------
 -- 初始化状态
@@ -271,6 +275,85 @@ end
 ]]
 function _M.is_linux()
     return runtime.is_linux()
+end
+
+--------------------------------------------------------------------------------
+-- 模块导出
+--------------------------------------------------------------------------------
+
+--[[
+    睡眠（秒）
+    @param seconds number 秒数
+]]
+function _M.sleep(seconds)
+    async.sleep(seconds)
+end
+
+--[[
+    高精度睡眠（纳秒）
+    @param nanoseconds number 纳秒数
+]]
+function _M.nsleep(nanoseconds)
+    process.nsleep(nanoseconds)
+end
+
+--[[
+    获取当前时间戳
+    @return number 秒数
+]]
+function _M.now()
+    return time.now()
+end
+
+--[[
+    格式化时间
+    @param timestamp number|nil 时间戳
+    @param format string|nil 格式
+    @return string 格式化后的时间
+]]
+function _M.format_time(timestamp, format)
+    return time.format(timestamp, format)
+end
+
+--[[
+    获取相对时间描述
+    @param timestamp number 时间戳
+    @return string 相对描述
+]]
+function _M.relative_time(timestamp)
+    return time.relative(timestamp)
+end
+
+--[[
+    获取进程 ID
+    @return number PID
+]]
+function _M.getpid()
+    return process.getpid()
+end
+
+--[[
+    获取系统负载
+    @return table {1min, 5min, 15min}
+]]
+function _M.loadavg()
+    return process.loadavg()
+end
+
+--[[
+    获取内存使用情况
+    @return table {total, used, free}
+]]
+function _M.memory()
+    return process.memory()
+end
+
+--[[
+    创建计时器
+    @return function 计时函数
+]]
+function _M.timer()
+    return time.timer()
 end
 
 --------------------------------------------------------------------------------

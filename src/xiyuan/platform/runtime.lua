@@ -4,6 +4,11 @@
     自动检测操作系统、Lua 版本和可用库
     Auto-detect OS, Lua version and available libraries
 
+    Lua 版本支持：
+    - LuaJIT (推荐): 完整的 Lua 5.1 兼容 + LuaLanes 支持
+    - Lua 5.5: 标准兼容，但 LuaLanes 暂不支持
+    - Lua 5.4/5.3/5.2/5.1: 标准兼容 + LuaLanes 支持
+
     Lua 5.5 特性使用：
     - math.tointeger() - 整数转换
     - math.type() - 类型检测

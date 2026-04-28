@@ -1,6 +1,7 @@
 --[[
-    VIP 联系人模块 / VIP Contact Module
+    重要联系人模块 / Important Contacts Module
 
+    VIP = Very Important Person / 重要人物
     为重要联系人设置特殊提醒，确保不遗漏关键邮件
     Set special alerts for important contacts to ensure no critical emails are missed
 
@@ -17,7 +18,7 @@ _M._VERSION = "1.0"
 -- 常量定义 / Constants
 --------------------------------------------------------------------------------
 
--- VIP 提醒级别 / VIP Alert Levels
+-- 重要联系人提醒级别 / Important Contact Alert Levels
 _M.ALERT_LEVEL = {
     NORMAL = "normal",        -- 普通提醒 / Normal alert
     STRONG = "strong",       -- 强提醒（声音+震动）/ Strong alert (sound+vibrate)
@@ -25,7 +26,7 @@ _M.ALERT_LEVEL = {
     SILENT = "silent"        -- 静默（仅标记）/ Silent (mark only)
 }
 
--- VIP 状态 / VIP Status
+-- 重要联系人状态 / Important Contact Status
 _M.STATUS = {
     ACTIVE = "active",       -- 激活 / Active
     INACTIVE = "inactive",   -- 未激活 / Inactive
@@ -45,13 +46,13 @@ _M.DEFAULT_SETTINGS = {
 }
 
 --------------------------------------------------------------------------------
--- VIP 数据结构 / VIP Data Structure
+-- 重要联系人数据结构 / Important Contact Data Structure
 --------------------------------------------------------------------------------
 
--- VIP 联系人列表 / VIP Contact List
+-- 重要联系人列表 / Important Contact List
 local vip_contacts = {}
 
--- VIP 域名列表 / VIP Domain List
+-- 重要联系人域名列表 / Important Contact Domain List
 local vip_domains = {}
 
 -- VIP 统计数据 / VIP Statistics
@@ -145,7 +146,7 @@ function _M.add_contact(contact)
         return false, "Contact already exists"
     end
 
-    -- 创建 VIP 联系人 / Create VIP contact
+    -- 创建重要联系人 / Create important contact
     local vip_contact = {
         id = generate_id(),
         email = email,
@@ -336,7 +337,7 @@ function _M.search_contacts(query)
 end
 
 --------------------------------------------------------------------------------
--- VIP 域名管理 / VIP Domain Management
+-- 重要联系人域名管理 / Important Contact Domain Management
 --------------------------------------------------------------------------------
 
 --[[
@@ -402,7 +403,7 @@ function _M.get_all_domains()
 end
 
 --------------------------------------------------------------------------------
--- VIP 邮件处理 / VIP Mail Processing
+-- 重要联系人邮件处理 / Important Contact Mail Processing
 --------------------------------------------------------------------------------
 
 --[[

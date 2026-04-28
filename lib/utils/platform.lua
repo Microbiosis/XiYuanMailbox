@@ -32,9 +32,18 @@ end
 -- 检测是否为 macOS
 function _M.is_macos()
     if _M.is_windows() then return false end
-    local home = os.getenv("HOME")
-    if home and jit and jit.os then
+    if jit and jit.os then
         return jit.os:find("Darwin") ~= nil
+    end
+    -- Fallback: 检查 HOME 环境变量和文件系统
+    local home = os.getenv("HOME")
+    if home then
+        local handle = io.popen("uname -s 2>/dev/null")
+        if handle then
+            local result = handle:read("*a"):lower()
+            handle:close()
+            if result:match("darwin") then return true end
+        end
     end
     return false
 end
@@ -44,6 +53,13 @@ function _M.is_linux()
     if _M.is_windows() then return false end
     if jit and jit.os then
         return jit.os:find("Linux") ~= nil
+    end
+    -- Fallback: 使用 uname 检测
+    local handle = io.popen("uname -s 2>/dev/null")
+    if handle then
+        local result = handle:read("*a"):lower()
+        handle:close()
+        if result:match("linux") then return true end
     end
     return false
 end

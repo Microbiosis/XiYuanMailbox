@@ -173,7 +173,7 @@
   - `platform/shell.lua` - Shell 命令封装（exec/which/escape 等）
   - `platform/async.lua` - 异步/并发（task/join/sleep/parallel 等）
 - **后端选择**：
-  1. LuaLanes（优先）- 真正的多线程
+  1. LuaLanes（优先）- 真正的多线程（仅 LuaJIT 或 PUC-Lua 5.1-5.3）
   2. 协程（回退）- 协作式多任务
   3. 纯 Lua（兜底）- 单线程模拟
 - **使用方式**：
@@ -193,27 +193,6 @@ local name = platform.basename("/path/to/file.txt")
 -- 异步任务
 local task = platform.async(function() end)
 async.join(task, timeout)
-
--- 快捷方法
-platform.read("file.txt")
-platform.mkdir("dir", true)
-platform.sleep(1)
-```
-  - `platform/_M/io.lua` - 跨平台IO封装
-  - `platform/_M/path.lua` - 路径工具
-  - `platform/_M/shell.lua` - Shell命令封装
-- **使用方式**：
-```lua
-local platform = require("xiyuan.platform")
-platform.init()
-
--- 文件操作
-platform.fs.read("file.txt")
-platform.fs.write("file.txt", "content")
-
--- 异步任务
-local task = platform.async_task(function() end)
-platform.submit(task, callback)
 
 -- 快捷方法
 platform.read("file.txt")
@@ -628,3 +607,26 @@ local link = transfer.create_download_link(file_id)
 backup.configure_cloud({provider = "s3", ...})
 local ok, id = backup.quick_backup({emails = {...}})
 ```
+
+### 2026-04-29 - LuaLanes 多线程支持
+- **问题**：异步/并发模块需要真正的多线程支持
+- **解决**：
+  - 安装 LuaJIT 2.1 作为高性能运行时
+  - 为 LuaJIT 编译 LuaFileSystem
+  - 为 LuaJIT 编译 LuaLanes 3.16.0
+- **安装步骤**：
+```bash
+# 1. 安装 LuaJIT
+cd /tmp/LuaJIT && make && make install
+
+# 2. 安装 LuaFileSystem for LuaJIT
+cd /tmp/luafilesystem && make && make install
+
+# 3. 安装 LuaLanes for LuaJIT
+cd /tmp/lanes/src && make && make install
+```
+- **限制**：
+  - Lua 5.5 不支持 LuaLanes（API 变化太大）
+  - 使用 LuaJIT 时 LuaLanes 需要 LuaJIT 2.1+
+  - 使用 PUC-Lua 时 LuaLanes 支持 5.1-5.3
+- **结果**：跨平台并发模块可使用 LuaLanes 进行真正的多线程处理

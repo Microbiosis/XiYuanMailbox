@@ -2,9 +2,13 @@
     跨平台异步/并发模块 / Cross-Platform Async/Concurrency Module
 
     三合一方案：
-    1. LuaLanes (优先) - 真正的多线程
+    1. LuaLanes (优先) - 真正的多线程（仅在 LuaJIT 或 PUC-Lua 5.1-5.3 下可用）
     2. 协程 (回退) - 协作式多任务
     3. 纯 Lua (兜底) - 单线程模拟
+
+    注意：LuaLanes 目前不支持 Lua 5.5
+    - 如果使用 LuaJIT：LuaLanes 需要 LuaJIT 2.1+
+    - 如果使用 PUC-Lua：LuaLanes 支持 5.1-5.3
 
     特性：
     - 任务队列

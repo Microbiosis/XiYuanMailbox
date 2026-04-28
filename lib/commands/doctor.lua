@@ -17,11 +17,17 @@ local check_module = io_utils.check_module
 -- 模块常量
 --========================================
 
-local REQUIRED_DEPS = {
+-- 需要系统安装的依赖
+local SYSTEM_DEPS = {
     {name = "socket", display = "LuaSocket"},
     {name = "ssl", display = "LuaSec"},
-    {name = "lfs", display = "LuaFileSystem"},
     {name = "openssl", display = "lua-openssl"},
+}
+
+-- 已集成源码的依赖（不需要编译）
+local INTEGRATED_DEPS = {
+    {name = "lfs", display = "LuaFileSystem", source = "luafilesystem-master v1.9.0"},
+    {name = "lanes", display = "LuaLanes", source = "lanes-master v3.16.0"},
 }
 
 local CONFIG_FILE = "secrets.key"
@@ -102,26 +108,59 @@ function _M.run(project_root)
         print("    ✓ 版本符合要求")
     end
 
-    -- LuaRocks
+    -- LuaRocks（可选，用于安装额外依赖）
     print("")
     print("[*] LuaRocks:")
     if env.has_luarocks then
         print("    ✓ 已安装")
     else
-        print("    [!] 未安装")
-        table.insert(issues, "LuaRocks 未安装")
+        print("    (可选) 未安装，不影响核心功能")
     end
 
-    -- 依赖
+    -- 已集成的源码模块（无需编译）
     print("")
-    print("[*] 依赖:")
-    for _, dep in ipairs(REQUIRED_DEPS) do
+    print("[*] 已集成源码（无需编译）:")
+    for _, dep in ipairs(INTEGRATED_DEPS) do
+        -- 先尝试标准 require
+        local ok = check_module(dep.name)
+        if ok then
+            print("    ✓ " .. dep.display .. " (系统安装)")
+        else
+            -- 检查项目内集成的模块
+            local sep = package.config:sub(1,1)
+            local libs_path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs"
+            local so_file = libs_path .. sep .. dep.name .. ".so"
+            local lua_file = libs_path .. sep .. dep.name .. ".lua"
+            
+            if file_exists(so_file) or file_exists(lua_file) then
+                print("    ✓ " .. dep.display .. " (源码集成: " .. dep.source .. ")")
+            else
+                print("    ✗ " .. dep.display .. " (未找到)")
+                table.insert(issues, dep.display .. " 未集成")
+            end
+        end
+    end
+
+    -- 需要系统安装的依赖
+    print("")
+    print("[*] 可选依赖（增强功能）:")
+    local optional_count = 0
+    for _, dep in ipairs(SYSTEM_DEPS) do
         if check_module(dep.name) then
             print("    ✓ " .. dep.display)
         else
-            print("    ✗ " .. dep.display .. " (缺失)")
-            table.insert(issues, dep.display .. " 缺失")
+            print("    (可选) " .. dep.display .. " (缺失)")
+            optional_count = optional_count + 1
         end
+    end
+    
+    if optional_count > 0 then
+        print("    ")
+        print("    注: 以上为可选依赖，缺失不影响核心功能")
+        print("        如需加密邮件或 TSL 连接，请安装:")
+        print("        luarocks install luasocket")
+        print("        luarocks install luasec")
+        print("        luarocks install lua-openssl")
     end
 
     -- 配置
@@ -131,15 +170,20 @@ function _M.run(project_root)
     if file_exists(secrets) then
         print("    ✓ secrets.key 已配置")
     else
-        print("    [!] secrets.key 未配置")
-        table.insert(issues, "配置文件缺失")
+        print("    (可选) secrets.key 未配置")
+        print("    运行 xiyuan config 进行配置")
     end
 
     -- 汇总
     print("")
     print("========================================")
     if #issues == 0 then
-        print("✓ 环境检查通过")
+        print("✓ 环境检查通过，核心功能可用")
+        print("")
+        print("快速开始:")
+        print("  xiyuan account   # 添加账户")
+        print("  xiyuan list     # 查看邮件")
+        print("  xiyuan status   # 系统状态")
     else
         print("[!] 发现 " .. #issues .. " 个问题:")
         for _, issue in ipairs(issues) do
@@ -147,8 +191,7 @@ function _M.run(project_root)
         end
         print("")
         print("建议运行:")
-        print("  xiyuan install    # 安装依赖")
-        print("  xiyuan config     # 配置向导")
+        print("  xiyuan config   # 配置向导")
     end
 
     return #issues

@@ -70,15 +70,6 @@ local calendars = {}
 -- 事件列表 / Event list
 local events = {}
 
--- 配置 / Configuration
-local config = {
-    default_provider = _M.PROVIDER.LOCAL,
-    default_reminders = deep_copy(_M.DEFAULT_REMINDERS),
-    sync_interval = 300,  -- 同步间隔（秒）/ Sync interval (seconds)
-    auto_detect_events = true,  -- 自动检测邮件中的事件 / Auto detect events in emails
-    timezone = "UTC"
-}
-
 --------------------------------------------------------------------------------
 -- 工具函数 / Utility Functions
 --------------------------------------------------------------------------------
@@ -88,7 +79,7 @@ local config = {
     @param obj object 源对象 / Source object
     @return object 拷贝对象 / Copied object
 ]]
-function deep_copy(obj)
+local function deep_copy(obj)
     if type(obj) ~= "table" then
         return obj
     end
@@ -98,6 +89,15 @@ function deep_copy(obj)
     end
     return copy
 end
+
+-- 配置 / Configuration (在 deep_copy 定义之后)
+local config = {
+    default_provider = _M.PROVIDER.LOCAL,
+    default_reminders = deep_copy(_M.DEFAULT_REMINDERS),
+    sync_interval = 300,  -- 同步间隔（秒）/ Sync interval (seconds)
+    auto_detect_events = true,  -- 自动检测邮件中的事件 / Auto detect events in emails
+    timezone = "UTC"
+}
 
 --[[
     生成唯一 ID / Generate unique ID

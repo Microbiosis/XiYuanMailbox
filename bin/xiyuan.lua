@@ -7,19 +7,20 @@
 -- 设置模块路径
 local sep = package.config:sub(1,1)
 local bin_dir = (arg[0] and arg[0]:match("^(.*[/\\])")) or ("./" .. sep)
-local project_root = bin_dir:gsub(sep .. "$", ""):gsub(sep .. "bin$", "")
+-- 去掉末尾分隔符和 bin 目录名
+local project_root = bin_dir:gsub("[\\/]?bin[\\/]?$", ""):gsub("[\\/]$", "")
+if project_root == "" then project_root = "." end
+
+-- 优先设置 package.path
+package.path = project_root .. sep .. "lib" .. sep .. "?.lua;" ..
+               project_root .. sep .. "lib" .. sep .. "?/init.lua;" ..
+               project_root .. sep .. "src" .. sep .. "?.lua;" ..
+               project_root .. sep .. "src" .. sep .. "?/init.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua;" ..
+               package.path
 
 -- 引入公共工具模块
 local io_utils = require("utils.io")
-
-package.path = io_utils.normalize_package_path(
-    project_root .. sep .. "lib" .. sep .. "?.lua",
-    project_root .. sep .. "lib" .. sep .. "?/init.lua",
-    project_root .. sep .. "src" .. sep .. "?.lua",
-    project_root .. sep .. "src" .. sep .. "?/init.lua",
-    project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua",
-    package.path
-)
 
 --========================================
 -- 版本信息

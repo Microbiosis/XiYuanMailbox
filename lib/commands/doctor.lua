@@ -19,15 +19,15 @@ local check_module = io_utils.check_module
 
 -- 需要系统安装的依赖
 local SYSTEM_DEPS = {
-    {name = "socket", display = "LuaSocket"},
-    {name = "ssl", display = "LuaSec"},
     {name = "openssl", display = "lua-openssl"},
 }
 
 -- 已集成源码的依赖（不需要编译）
 local INTEGRATED_DEPS = {
-    {name = "lfs", display = "LuaFileSystem", source = "luafilesystem-master v1.9.0"},
-    {name = "lanes", display = "LuaLanes", source = "lanes-master v3.16.0"},
+    {name = "lfs", display = "LuaFileSystem", source = "luafilesystem v1.9.0"},
+    {name = "lanes", display = "LuaLanes", source = "lanes v3.16.0"},
+    {name = "socket", display = "LuaSocket", source = "luasocket v3.1.0"},
+    {name = "ssl", display = "LuaSec", source = "luasec v1.3.2"},
 }
 
 local CONFIG_FILE = "secrets.key"

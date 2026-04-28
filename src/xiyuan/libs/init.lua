@@ -1,10 +1,28 @@
 --[[
     统一库加载模块 / Unified Library Loader
 
-    统一管理第三方库加载，消除重复代码
-    - 缓存已加载的模块
-    - 统一错误处理
-    - 自动路径设置（无硬编码）
+    提供统一的库加载接口，支持缓存和路径自动检测
+    Unified library loader with caching and auto path detection
+
+    使用方式 / Usage:
+        local libs = require("xiyuan.libs")
+
+        -- 加载 LuaFileSystem
+        local lfs, ok = libs.lfs()
+        if ok then
+            print("LuaFileSystem loaded")
+        end
+
+        -- 加载 LuaLanes
+        local lanes, ok = libs.lanes()
+        if ok then
+            print("LuaLanes loaded")
+        end
+
+        -- 检查模块是否可用
+        if libs.has_lfs() then
+            print("LuaFileSystem is available")
+        end
 
     @module xiyuan.libs
     @version 1.0
@@ -13,120 +31,162 @@
 local _M = {}
 
 --------------------------------------------------------------------------------
--- 内部缓存
+-- 版本信息
 --------------------------------------------------------------------------------
 
+_M._VERSION = "1.0"
+_M._DESCRIPTION = "XiYuan Mailbox - Unified Library Loader"
+
+--------------------------------------------------------------------------------
+-- 常量
+--------------------------------------------------------------------------------
+
+-- 缓存已加载的模块
 local cache = {
     lfs = nil,
     lanes = nil,
     socket = nil,
+    ssl = nil,
     openssl = nil,
+    mime = nil,
+    ltn12 = nil,
     dkjson = nil,
     json = nil
 }
 
+-- Lua 路径分隔符
+local SEP = package.config:sub(1, 1)
+
 --------------------------------------------------------------------------------
--- 路径工具（无硬编码）
+-- 工具函数
 --------------------------------------------------------------------------------
 
--- 获取 libs 目录路径
-local function get_libs_dir()
-    -- 方法1: 从调用栈获取
-    local info = debug.getinfo(2, "S")
-    if info then
-        local path = info.source:match("@(.*)")
+--[[
+    获取调用栈中最近的脚本目录
+    @return string|nil 脚本目录
+]]
+local function get_script_dir()
+    -- 从调试信息获取
+    local info = debug.getinfo(3, "S")
+    if info and info.source then
+        local path = info.source:match("@(.+)")
         if path then
-            return path:match("(.*/)") or "."
+            return path:gsub("[^" .. SEP .. "]+$", "")
         end
     end
-    -- 方法2: 从已加载的包路径推断
-    for p in package.path:gmatch("[^;]+") do
-        local libs_path = p:gsub("/?[^/]+/?init%.lua$", "")
-        if libs_path ~= p and libs_path ~= "" then
-            return libs_path
-        end
-    end
-    -- 方法3: 回退到当前工作目录下的相对位置
-    return "./src/xiyuan/libs"
+    return nil
 end
 
--- 搜索 .so 文件位置
-local function find_so_path(name, search_dirs)
-    for _, dir in ipairs(search_dirs) do
-        local path = dir .. "/" .. name .. ".so"
-        local f = loadfile(path)
-        if f then
+--[[
+    从 package.path 推断 libs 目录
+    @return string|nil libs 目录
+]]
+local function get_libs_dir_from_path()
+    for p in package.path:gmatch("[^;]+") do
+        local dir = p:gsub("[^" .. SEP .. "]+$", ""):gsub("/?$", "")
+        if dir:match("libs$") or dir:match("xiyuan/lua$") then
             return dir
         end
     end
     return nil
 end
 
--- 获取搜索目录列表
-local function get_search_dirs()
-    local dirs = {}
+--[[
+    搜索 .so 文件路径
+    @param name string 模块名
+    @return string|nil, boolean 路径, 是否成功
+]]
+local function load_so_library(name)
+    local search_dirs = {}
 
-    -- libs 目录
-    local libs_dir = get_libs_dir()
-    table.insert(dirs, libs_dir)
-
-    -- 父目录的 libs
-    local parent = libs_dir:gsub("[^/]+$", "")
-    if parent ~= libs_dir then
-        table.insert(dirs, parent .. "libs")
+    -- 1. 从调用栈获取脚本目录
+    local script_dir = get_script_dir()
+    if script_dir then
+        table.insert(search_dirs, script_dir)
+        -- 尝试上一级目录
+        local parent = script_dir:gsub("[^" .. SEP .. "]+$", "")
+        if parent ~= script_dir then
+            table.insert(search_dirs, parent)
+        end
     end
 
-    -- 从 package.cpath 提取标准路径
+    -- 2. 从 package.cpath 获取标准目录
     for p in package.cpath:gmatch("[^;]+") do
-        if p:match("%?%.") then
-            local dir = p:gsub("/?%?%.[^/]+$", "")
-            if dir and dir ~= "" and dir ~= "." then
-                table.insert(dirs, dir)
+        local dir = p:gsub("[^" .. SEP .. "]+$", "")
+        table.insert(search_dirs, dir)
+    end
+
+    -- 3. 常见目录
+    table.insert(search_dirs, "./src/xiyuan/libs")
+    table.insert(search_dirs, "./libs")
+    table.insert(search_dirs, "/usr/local/lib/lua/5.5")
+    table.insert(search_dirs, "/usr/lib/lua/5.5")
+
+    -- 去重
+    local seen = {}
+    local unique_dirs = {}
+    for _, dir in ipairs(search_dirs) do
+        if not seen[dir] and dir ~= "" then
+            seen[dir] = true
+            table.insert(unique_dirs, dir)
+        end
+    end
+
+    -- 搜索 .so 文件
+    for _, dir in ipairs(unique_dirs) do
+        -- 尝试直接加载（package.cpath 方式）
+        local so_path = dir .. SEP .. name .. ".so"
+        local f = loadfile(so_path)
+        if f then
+            return so_path, true
+        end
+
+        -- 尝试 _name.so 格式
+        so_path = dir .. SEP .. "_" .. name .. ".so"
+        f = loadfile(so_path)
+        if f then
+            return so_path, true
+        end
+    end
+
+    return nil, false
+end
+
+--[[
+    加载 Lua 库文件
+    @param name string 模块名
+    @return table|nil, boolean
+]]
+local function load_lua_library(name)
+    -- 先尝试标准 require
+    local ok, lib = pcall(require, name)
+    if ok and lib then
+        return lib, true
+    end
+
+    -- 尝试从 libs 目录加载
+    local search_dirs = {
+        "./src/xiyuan/libs",
+        "./libs",
+        get_script_dir() or ".",
+    }
+
+    for _, dir in ipairs(search_dirs) do
+        local lua_path = dir .. SEP .. name .. ".lua"
+        local f = loadfile(lua_path)
+        if f then
+            local ok, lib = pcall(f)
+            if ok and lib then
+                return lib, true
             end
         end
     end
 
-    return dirs
+    return nil, false
 end
 
 --------------------------------------------------------------------------------
--- 基础加载器
---------------------------------------------------------------------------------
-
---[[
-    加载 C 库（无硬编码路径）
-    @param name string 库名
-    @return table|nil, boolean 模块和是否成功
-]]
-local function load_so_library(name)
-    local dirs = get_search_dirs()
-    local so_dir = find_so_path(name, dirs)
-
-    if so_dir then
-        local orig_cpath = package.cpath
-        package.cpath = so_dir .. "/?.so;" .. orig_cpath
-        local ok, lib = pcall(require, name)
-        package.cpath = orig_cpath
-        return ok and lib or nil, ok
-    end
-
-    -- 回退：直接 require（使用 package.cpath）
-    local ok, lib = pcall(require, name)
-    return ok and lib or nil, ok
-end
-
---[[
-    加载 Lua 库
-    @param name string 库名
-    @return table|nil, boolean 模块和是否成功
-]]
-local function load_lua_library(name)
-    local ok, lib = pcall(require, name)
-    return ok and lib or nil, ok
-end
-
---------------------------------------------------------------------------------
--- 公共 API
+-- LuaFileSystem
 --------------------------------------------------------------------------------
 
 --[[
@@ -138,62 +198,81 @@ function _M.lfs()
         return cache.lfs, true
     end
 
-    -- 优先 _lfs 包装器
-    local ok, lfs = pcall(require, "_lfs")
-    if ok and lfs then
-        cache.lfs = lfs
-        return lfs, true
+    -- 直接 require _lfs 包装器
+    local ok, result = pcall(require, "_lfs")
+    if ok and result then
+        cache.lfs = result
+        return result, true
     end
 
-    -- 回退：直接加载
-    lfs, ok = load_so_library("lfs")
-    if ok and lfs then
-        cache.lfs = lfs
-        return lfs, true
+    -- 尝试直接 require lfs
+    ok, result = pcall(require, "lfs")
+    if ok and result then
+        cache.lfs = result
+        return result, true
     end
 
     return nil, false
 end
 
+--[[
+    检查 LuaFileSystem 是否可用
+    @return boolean
+]]
 function _M.has_lfs()
     local _, ok = _M.lfs()
     return ok
 end
 
+--------------------------------------------------------------------------------
+-- LuaLanes
+--------------------------------------------------------------------------------
+
 --[[
     安全加载 LuaLanes
-    @return table|nil, boolean, string|nil
+    @return table|nil, boolean
 ]]
 function _M.lanes()
     if cache.lanes then
-        return cache.lanes, true, cache.lanes.version or "3.16.0"
+        return cache.lanes, true
     end
 
+    -- 先尝试 lanes.lua（需要设置正确的路径）
+    local lanes_path = load_so_library("lanes")
+    if lanes_path then
+        -- 直接加载 lanes.lua
+        local f = loadfile(lanes_path:gsub("lanes$", "lanes.lua"))
+        if f then
+            local ok, lanes = pcall(f)
+            if ok and lanes then
+                cache.lanes = lanes
+                return lanes, true
+            end
+        end
+    end
+
+    -- 尝试直接 require
     local ok, lanes = pcall(require, "lanes")
     if ok and lanes then
         cache.lanes = lanes
-        return lanes, true, lanes.version or "3.16.0"
+        return lanes, true
     end
 
-    -- 尝试从 libs 目录加载
-    lanes, ok = load_so_library("lanes")
-    if ok and lanes then
-        cache.lanes = lanes
-        return lanes, true, lanes.version or "3.16.0"
-    end
-
-    return nil, false, nil
+    return nil, false
 end
 
+--[[
+    检查 LuaLanes 是否可用
+    @return boolean
+]]
 function _M.has_lanes()
     local _, ok = _M.lanes()
     return ok
 end
 
-function _M.lanes_version()
-    local _, ok, ver = _M.lanes()
-    return ok and ver or nil
-end
+--------------------------------------------------------------------------------
+-- LuaSocket
+--------------------------------------------------------------------------------
 
 --[[
     安全加载 LuaSocket
@@ -213,6 +292,86 @@ function _M.socket()
     return nil, false
 end
 
+function _M.has_socket()
+    local _, ok = _M.socket()
+    return ok
+end
+
+--------------------------------------------------------------------------------
+-- LuaSec (SSL/TLS)
+--------------------------------------------------------------------------------
+
+--[[
+    安全加载 LuaSec (SSL/TLS)
+    @return table|nil, boolean
+]]
+function _M.ssl()
+    if cache.ssl then
+        return cache.ssl, true
+    end
+
+    local ssl, ok = load_lua_library("ssl")
+    if ok and ssl then
+        cache.ssl = ssl
+        return ssl, true
+    end
+
+    return nil, false
+end
+
+function _M.has_ssl()
+    local _, ok = _M.ssl()
+    return ok
+end
+
+--------------------------------------------------------------------------------
+-- mime
+--------------------------------------------------------------------------------
+
+--[[
+    安全加载 mime
+    @return table|nil, boolean
+]]
+function _M.mime()
+    if cache.mime then
+        return cache.mime, true
+    end
+
+    local mime, ok = load_lua_library("mime")
+    if ok and mime then
+        cache.mime = mime
+        return mime, true
+    end
+
+    return nil, false
+end
+
+--------------------------------------------------------------------------------
+-- ltn12
+--------------------------------------------------------------------------------
+
+--[[
+    安全加载 ltn12
+    @return table|nil, boolean
+]]
+function _M.ltn12()
+    if cache.ltn12 then
+        return cache.ltn12, true
+    end
+
+    local ltn12, ok = load_lua_library("ltn12")
+    if ok and ltn12 then
+        cache.ltn12 = ltn12
+        return ltn12, true
+    end
+
+    return nil, false
+end
+
+--------------------------------------------------------------------------------
+-- OpenSSL
+--------------------------------------------------------------------------------
+
 --[[
     安全加载 OpenSSL
     @return table|nil, boolean
@@ -222,7 +381,7 @@ function _M.openssl()
         return cache.openssl, true
     end
 
-    local openssl, ok = load_so_library("openssl")
+    local ok, openssl = pcall(require, "openssl")
     if ok and openssl then
         cache.openssl = openssl
         return openssl, true
@@ -231,26 +390,17 @@ function _M.openssl()
     return nil, false
 end
 
---[[
-    安全加载 dkjson
-    @return table|nil, boolean
-]]
-function _M.dkjson()
-    if cache.dkjson then
-        return cache.dkjson, true
-    end
-
-    local dkjson, ok = load_lua_library("dkjson")
-    if ok and dkjson then
-        cache.dkjson = dkjson
-        return dkjson, true
-    end
-
-    return nil, false
+function _M.has_openssl()
+    local _, ok = _M.openssl()
+    return ok
 end
 
+--------------------------------------------------------------------------------
+-- JSON
+--------------------------------------------------------------------------------
+
 --[[
-    安全加载 JSON (优先 dkjson)
+    安全加载 JSON（dkjson 或 cjson）
     @return table|nil, boolean
 ]]
 function _M.json()
@@ -258,21 +408,16 @@ function _M.json()
         return cache.json, true
     end
 
-    local json, ok = _M.dkjson()
+    -- 尝试 dkjson
+    local ok, json = pcall(require, "dkjson")
     if ok and json then
         cache.json = json
+        cache.dkjson = json
         return json, true
     end
 
-    -- 回退到 cjson
-    json, ok = load_so_library("cjson")
-    if ok and json then
-        cache.json = json
-        return json, true
-    end
-
-    -- 回退到 lua-cjson
-    json, ok = load_lua_library("cjson.safe")
+    -- 尝试 cjson
+    ok, json = pcall(require, "cjson")
     if ok and json then
         cache.json = json
         return json, true
@@ -281,32 +426,14 @@ function _M.json()
     return nil, false
 end
 
---[[
-    通用安全加载
-    @param mod_name string 模块名
-    @return any, boolean
-]]
-function _M.require(mod_name)
-    if cache[mod_name] then
-        return cache[mod_name], true
-    end
-
-    local ok, result = pcall(require, mod_name)
-    if ok then
-        cache[mod_name] = result
-        return result, true
-    end
-    return nil, false
+function _M.has_json()
+    local _, ok = _M.json()
+    return ok
 end
 
---[[
-    重置缓存（用于测试）
-]]
-function _M.reset()
-    for k in pairs(cache) do
-        cache[k] = nil
-    end
-end
+--------------------------------------------------------------------------------
+-- 状态
+--------------------------------------------------------------------------------
 
 --[[
     获取缓存状态
@@ -317,10 +444,17 @@ function _M.status()
         lfs = cache.lfs ~= nil,
         lanes = cache.lanes ~= nil,
         socket = cache.socket ~= nil,
+        ssl = cache.ssl ~= nil,
         openssl = cache.openssl ~= nil,
+        mime = cache.mime ~= nil,
+        ltn12 = cache.ltn12 ~= nil,
         dkjson = cache.dkjson ~= nil,
         json = cache.json ~= nil
     }
 end
+
+--------------------------------------------------------------------------------
+-- 模块导出
+--------------------------------------------------------------------------------
 
 return _M

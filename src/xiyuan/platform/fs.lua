@@ -32,7 +32,9 @@ local cwd = "."           -- 当前工作目录
 
 function _M.init()
     -- 使用统一的 libs 模块加载 LuaFileSystem
-    lfs, use_lfs = libs.lfs()
+    local loaded_lfs, ok = libs.lfs()
+    lfs = loaded_lfs
+    use_lfs = ok
 
     if use_lfs then
         lfs.chdir(".")

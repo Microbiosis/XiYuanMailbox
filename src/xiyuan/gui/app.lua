@@ -100,7 +100,7 @@ function _M.get_theme() return theme.get_name() end
 function _M.load_emails(folder_id, emails)
     sidebar.set_current_folder(folder_id)
     maillist.set_emails(emails or {})
-    mailview.clear()
+    mailview.close()
 end
 
 function _M.get_current_folder()

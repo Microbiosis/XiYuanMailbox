@@ -316,3 +316,36 @@ ui.toggle_theme()
   - 章节注释：中英双语分隔注释
   - 函数注释：功能描述 + 参数说明（双语）
 - **结果**：核心模块 100% 双语注释覆盖
+
+### 2026-04-28 - 安全模块增强
+- **功能**：全面的密码安全和配置加密
+- **模块**：
+  - `lib/security/password.lua` - 安全密码管理
+  - `lib/security/config.lua` - 安全配置管理
+- **功能**：
+  - 密码强度验证（5 级评分）
+  - 安全密码生成器（可自定义字符集）
+  - PBKDF2 安全哈希（100k 迭代）
+  - AES-256-GCM 配置加密
+  - TOTP 多因素认证支持
+  - 登录失败锁定机制
+- **使用方式**：
+```lua
+local password = require("xiyuan.lib.security.password")
+
+-- 密码强度检查
+local strength, name, tips = password.check_strength("Myp@ss123")
+print(name)  -- "Good / 良好"
+
+-- 安全密码生成
+local pw = password.generate(16, {special = true})
+local phrase = password.generate_passphrase(4)
+
+-- PBKDF2 哈希
+local hash = password.hash("secret")
+local ok = password.verify("secret", hash)
+
+-- 配置加密
+local secure = require("xiyuan.lib.security.config")
+secure.save(config, "config.yaml", master_key)
+```

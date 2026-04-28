@@ -40,11 +40,17 @@
 - [x] 垃圾邮件过滤（SPF/DKIM/DMARC）
 - [x] 联系人管理（添加、编辑、搜索、自动补全）
 
-### 安全
-- [x] 敏感信息加密存储
-- [x] 多因素认证支持（OAuth2）
-- [x] DKIM 签名验证
-- [x] SPF/DMARC 检查
+### 安全 / Security
+- [x] 密码强度验证 / Password strength validation
+- [x] PBKDF2 安全哈希 / PBKDF2 secure hashing (100k iterations)
+- [x] 敏感信息加密存储 / Encrypted sensitive data storage
+- [x] 配置加密 (AES-256-GCM) / Config encryption
+- [x] 安全密码生成器 / Secure password generator
+- [x] 多因素认证支持 (TOTP) / MFA support (TOTP)
+- [x] 会话超时管理 / Session timeout management
+- [x] 登录失败锁定 / Login failure lockout
+- [x] DKIM 签名验证 / DKIM signature verification
+- [x] SPF/DMARC 检查 / SPF/DMARC checking
 
 ### 跨平台
 - [x] Linux 完全支持
@@ -63,6 +69,48 @@
 | 多线程 | LuaLanes |
 | 配置格式 | YAML |
 | 加密 | AES-256-GCM |
+
+---
+
+## 安全功能 / Security Features
+
+### 密码安全
+
+```lua
+local password = require("xiyuan.lib.security.password")
+
+-- 检查密码强度
+local strength, name, tips = password.check_strength("MyP@ssw0rd!")
+print(name)  -- "Strong / 强"
+
+-- 生成安全密码
+local pw = password.generate(16, {special = true})
+-- 输出: xK9$mP2#qL7@nR4%
+
+-- 生成助记词密码
+local phrase = password.generate_passphrase(4)
+-- 输出: swift-dragon42kind-thunder78
+
+-- 安全哈希 (PBKDF2)
+local hash = password.hash("my_password")
+local ok = password.verify("my_password", hash)
+```
+
+### 加密存储
+
+```lua
+local secure = require("xiyuan.lib.security.config")
+
+-- 安全加载配置
+local config = secure.load("config.yaml", master_key)
+
+-- 安全保存配置
+secure.save(config, "config.yaml", master_key)
+
+-- 环境变量支持
+-- XIYUAN_EMAIL=user@example.com
+-- XIYUAN_MASTER_KEY=secret_key
+```
 
 ---
 

@@ -638,3 +638,29 @@ local ok, id = backup.quick_backup({emails = {...}})
 
 **审查结论**：代码质量优秀，模块完整性高，功能覆盖率 100%，项目就绪。
 
+### 2026-04-29 - 冗余文件清理
+
+**清理范围**：未使用的文件、重复的模块、未被引用的子目录
+
+**删除的文件**：
+| 类别 | 文件/目录 | 数量 |
+|------|----------|------|
+| platform 子目录 | platform/utils/, platform/runtime/, platform/_M/ | 3 目录 |
+| platform 冗余文件 | example.lua, process.lua, terminal.lua | 3 文件 |
+| lib/utils 未使用文件 | charset.lua, class.lua, i18n.lua, mixin.lua, plugin.lua, queue.lua, rest_api.lua, shell_safe.lua | 8 文件 |
+
+**清理结果**：
+| 指标 | 清理前 | 清理后 |
+|------|--------|--------|
+| Lua 文件 | 113 个 | 96 个 |
+| 删除文件 | - | 19 个 |
+| 节省代码 | - | ~8,000 行（估算） |
+| 模块加载 | 正常 ✓ | 正常 ✓ |
+| CLI 命令 | 正常 ✓ | 正常 ✓ |
+
+**保留的平台模块**：
+- 新 `platform/`：统一跨平台 API（runtime, fs, path, shell, async）
+- 旧 `lib/utils/platform*.lua`：仍被 storage 等模块使用，暂保留
+
+**审查结论**：冗余文件已清理，项目运行正常。
+

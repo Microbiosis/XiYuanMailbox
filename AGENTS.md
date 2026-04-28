@@ -45,7 +45,7 @@
 │       │   ├── auth/       # 认证模块 (SPF/DKIM/DMARC)
 │       │   ├── storage/    # 存储模块
 │       │   ├── classifier/  # 智能分类
-│       │   ├── vip/        # 重要联系人 (Priority Contacts)
+│       │   ├── priority/  # 重要联系人 (Priority Contacts)
 │       │   ├── bulk/       # 批量邮件
 │       │   ├── auto_reply/ # 自动回复
 │       │   ├── calendar/    # 日历集成
@@ -399,7 +399,7 @@ secure.save(config, "config.yaml", master_key)
 - **功能**：新增高级功能模块，完善邮件客户端功能集
 - **新增模块**：
   - `lib/classifier/init.lua` - 智能邮件分类（重要/社交/促销/新闻/论坛）
-  - `lib/vip/init.lua` - 重要联系人管理（Priority/优先提醒、强提醒、紧急提醒）
+  - `lib/priority/init.lua` - 重要联系人管理（Priority/优先提醒、强提醒、紧急提醒）
   - `lib/bulk/init.lua` - 批量邮件发送（防垃圾策略、定时发送、追踪）
   - `lib/auto_reply/init.lua` - 自动回复（假期/出差/会议模式）
   - `lib/calendar/init.lua` - 日历集成（邮件事件同步、iCalendar 支持）

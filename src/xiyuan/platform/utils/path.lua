@@ -148,4 +148,16 @@ function _M.posix_to_list(path)
     end
     return parts
 end
+--- 检查是否为绝对路径
+function _M.is_absolute(path)
+    if not path then return false end
+    local sep = package.config:sub(1, 1)
+    if sep == "\\" then
+        -- Windows: A:\, C:\, \\server\share
+        return path:match("^[A-Za-z]:\\") ~= nil or path:match("^\\\\") ~= nil
+    else
+        -- Unix: /path
+        return path:sub(1, 1) == "/"
+    end
+end
 return _M

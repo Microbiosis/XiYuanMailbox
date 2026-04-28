@@ -415,4 +415,35 @@ function _M.ensure_dir(dir_path)
     end
     return true
 end
+--- 获取当前工作目录
+function _M.currentdir()
+    return lfs.currentdir()
+end
+--- 获取当前工作目录 (别名)
+function _M.cwd()
+    return lfs.currentdir()
+end
+--- 获取临时目录
+function _M.tempdir()
+    -- 尝试 lfs
+    if lfs.tmpdir then
+        return lfs.tmpdir()
+    end
+    -- 回退: 环境变量
+    return os.getenv("TMPDIR") or os.getenv("TMP") or os.getenv("TEMP") or "/tmp"
+end
+--- 获取驱动器列表 (Windows)
+function _M.drives()
+    if runtime.is_windows() then
+        local drives = {}
+        for i = 65, 90 do  -- A-Z
+            local drive = string.char(i) .. ":"
+            if lfs.attributes(drive) then
+                table.insert(drives, drive)
+            end
+        end
+        return drives
+    end
+    return {"/"}
+end
 return _M

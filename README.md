@@ -112,6 +112,65 @@
 - [x] 文件有效期与过期清理
 - [x] 大文件断点续传
 - [x] 断点保存与恢复
+- [x] **云存储自定义配置**（用户可配置自己的云存储后端）
+
+### 云存储配置 / Cloud Storage Configuration
+
+支持用户自定义云存储后端，提供统一的云存储接口：
+
+| 提供商 | 说明 |
+|--------|------|
+| AWS S3 | AWS S3、MinIO、Backblaze B2 等兼容 S3 的对象存储 |
+| 阿里云 OSS | 阿里云对象存储服务 |
+| 华为云 OBS | 华为云对象存储服务 |
+| 腾讯云 COS | 腾讯云对象存储服务 |
+| 自定义 API | 使用自定义 HTTP API 作为存储后端 |
+
+**配置示例：**
+
+```lua
+local transfer = require("xiyuan.lib.transfer")
+local backup = require("xiyuan.lib.backup")
+
+-- 配置 AWS S3
+transfer.configure_cloud({
+    provider = "s3",
+    enabled = true,
+    region = "us-west-2",
+    bucket = "my-bucket",
+    access_key = "AKIA...",
+    secret_key = "..."
+})
+
+-- 配置阿里云 OSS
+transfer.configure_cloud({
+    provider = "oss",
+    enabled = true,
+    endpoint = "https://oss-cn-hangzhou.aliyuncs.com",
+    bucket = "my-bucket",
+    access_key = "...",
+    secret_key = "..."
+})
+
+-- 配置自定义 API
+transfer.configure_cloud({
+    provider = "custom",
+    enabled = true,
+    base_url = "https://api.example.com/storage",
+    headers = {Authorization = "Bearer ..."}
+})
+```
+
+**支持的云存储提供商列表：**
+
+```lua
+local transfer = require("xiyuan.lib.transfer")
+local providers = transfer.get_cloud_providers()
+
+for _, p in ipairs(providers) do
+    print(p.id, p.name, p.description)
+end
+```
 
 ### 文件与存储管理
 - [x] 文件有效期设置

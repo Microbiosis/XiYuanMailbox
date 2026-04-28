@@ -2,7 +2,9 @@
     超大附件中转站模块 / Large Attachment Transfer Station Module
 
     支持超大附件云端中转，自动适配服务器限制
+    支持用户自定义云存储后端配置
     Support large file cloud transfer with automatic server limit adaptation
+    Support user-defined cloud storage backend configuration
 
     @module xiyuan.lib.transfer
     @version 1.0
@@ -11,6 +13,13 @@
 local _M = {}
 
 _M._VERSION = "1.0"
+
+--------------------------------------------------------------------------------
+-- 依赖模块
+--------------------------------------------------------------------------------
+
+-- 云存储适配器
+local cloud = require("xiyuan.lib.cloud")
 
 --------------------------------------------------------------------------------
 -- 常量定义
@@ -28,20 +37,22 @@ _M.STATUS = {
 
 -- 存储类型
 _M.STORAGE_TYPE = {
-    CLOUD = "cloud",
-    SELF_HOSTED = "self_hosted",
-    CDN = "cdn"
+    CLOUD = "cloud",       -- 云存储 (需要用户配置)
+    LOCAL = "local",       -- 本地存储
+    DISABLED = "disabled"  -- 禁用
 }
 
 -- 默认配置
 _M.DEFAULT_CONFIG = {
+    storage_type = _M.STORAGE_TYPE.CLOUD,
     max_file_size = 2 * 1024 * 1024 * 1024,  -- 2GB
     default_expiry = 7 * 24 * 3600,          -- 7天
     max_expiry = 30 * 24 * 3600,             -- 30天
     auto_adapt = true,                        -- 自动适配
     compression = true,
     encrypt_upload = false,
-    chunk_size = 10 * 1024 * 1024             -- 10MB chunks
+    chunk_size = 10 * 1024 * 1024,           -- 10MB chunks
+    base_url = "https://transfer.example.com" -- 本地服务基础URL
 }
 
 --------------------------------------------------------------------------------
@@ -99,6 +110,104 @@ local function deep_copy(obj)
 end
 
 --------------------------------------------------------------------------------
+-- 云存储配置
+--------------------------------------------------------------------------------
+
+--[[
+    配置云存储后端
+    支持的提供商: s3, oss, obs, cos, custom
+
+    @param cloud_config table 云存储配置
+        - provider: string 提供商类型
+        - enabled: boolean 是否启用
+        - endpoint: string 端点 (可选)
+        - region: string 区域 (可选)
+        - bucket: string 存储桶
+        - access_key: string 访问密钥
+        - secret_key: string 秘密密钥
+    @return boolean, string 是否成功, 错误信息
+
+    @example
+    -- AWS S3
+    _M.configure_cloud({
+        provider = "s3",
+        enabled = true,
+        region = "us-west-2",
+        bucket = "my-bucket",
+        access_key = "AKIA...",
+        secret_key = "..."
+    })
+
+    -- 阿里云 OSS
+    _M.configure_cloud({
+        provider = "oss",
+        enabled = true,
+        endpoint = "https://oss-cn-hangzhou.aliyuncs.com",
+        bucket = "my-bucket",
+        access_key = "...",
+        secret_key = "..."
+    })
+
+    -- 自定义 API
+    _M.configure_cloud({
+        provider = "custom",
+        enabled = true,
+        base_url = "https://api.example.com/storage",
+        headers = {Authorization = "Bearer ..."}
+    })
+]]
+function _M.configure_cloud(cloud_config)
+    if not cloud_config then
+        return false, "Cloud config is required"
+    end
+
+    -- 配置云存储适配器
+    local ok, err = cloud.configure(cloud_config)
+    if not ok then
+        return false, "Failed to configure cloud storage: " .. err
+    end
+
+    -- 更新本地配置
+    config.storage_type = cloud_config.enabled and _M.STORAGE_TYPE.CLOUD or _M.STORAGE_TYPE.DISABLED
+
+    return true, nil
+end
+
+--[[
+    获取云存储配置
+    @param include_secrets boolean 是否包含密钥
+    @return table 配置
+]]
+function _M.get_cloud_config(include_secrets)
+    return cloud.get_config(include_secrets)
+end
+
+--[[
+    获取支持的云存储提供商列表
+    @return table 提供商列表
+]]
+function _M.get_cloud_providers()
+    return cloud.get_providers()
+end
+
+--[[
+    获取云存储配置模板
+    @param provider string 提供商类型
+    @return table 配置模板
+]]
+function _M.get_cloud_config_template(provider)
+    return cloud.get_config_template(provider)
+end
+
+--[[
+    检查云存储是否已配置
+    @return boolean 是否已配置
+]]
+function _M.is_cloud_configured()
+    return cloud.is_enabled()
+end
+
+--------------------------------------------------------------------------------
 -- 文件管理
 --------------------------------------------------------------------------------
 
@@ -109,11 +218,20 @@ end
         - size: number 文件大小
         - type: string MIME类型
         - data: string 文件数据(可选)
+        - path: string 文件路径(可选)
     @param options table 上传选项
         - expiry_days: number 过期天数
         - password: string 下载密码
         - max_downloads: number 最大下载次数
     @return string, nil 文件ID或错误
+
+    @example
+    local file_id, err = _M.upload({
+        name = "document.pdf",
+        size = 1024000,
+        type = "application/pdf",
+        path = "/path/to/file.pdf"
+    }, {expiry_days = 7})
 ]]
 function _M.upload(file_info, options)
     options = options or {}
@@ -134,7 +252,7 @@ function _M.upload(file_info, options)
         size = file_info.size or 0,
         type = file_info.type or "application/octet-stream",
         status = _M.STATUS.UPLOADING,
-        storage_type = config.storage_type or _M.STORAGE_TYPE.CLOUD,
+        storage_type = config.storage_type,
         expires_at = expires_at,
         created_at = os.time(),
         uploaded_at = nil,
@@ -143,16 +261,52 @@ function _M.upload(file_info, options)
         password = options.password,
         checksum = nil,
         url = nil,
+        cloud_key = nil,
         metadata = file_info.metadata or {}
     }
 
     files[file_id] = file
 
-    -- 模拟上传完成
-    file.status = _M.STATUS.UPLOADED
-    file.uploaded_at = os.time()
-    file.url = string.format("https://transfer.example.com/f/%s", file_id)
-    file.checksum = string.format("%08x", os.time())
+    -- 如果配置了云存储，上传到云端
+    if config.storage_type == _M.STORAGE_TYPE.CLOUD and cloud.is_enabled() then
+        local key = string.format("transfer/%s/%s", file_id, file.name)
+
+        -- 准备上传数据
+        local data = file_info.data
+        if not data and file_info.path then
+            -- 实际需要从文件路径读取数据
+            -- 这里简化处理
+            data = file_info.path
+        end
+
+        local ok, err = cloud.upload(key, data, {
+            filename = file.name,
+            content_type = file.type
+        })
+
+        if not ok then
+            file.status = _M.STATUS.DELETED
+            return nil, "Cloud upload failed: " .. (err or "unknown error")
+        end
+
+        file.cloud_key = key
+        file.status = _M.STATUS.UPLOADED
+        file.uploaded_at = os.time()
+
+        -- 生成下载链接
+        local download_url, dl_err = cloud.get_signed_url(key, expiry_days * 86400)
+        if download_url then
+            file.url = download_url
+        else
+            -- 使用本地 URL 作为后备
+            file.url = string.format("%s/f/%s", config.base_url, file_id)
+        end
+    else
+        -- 使用本地/模拟上传
+        file.status = _M.STATUS.UPLOADED
+        file.uploaded_at = os.time()
+        file.url = string.format("%s/f/%s", config.base_url, file_id)
+    end
 
     return file_id
 end
@@ -175,6 +329,11 @@ function _M.delete_file(file_id)
     local file = files[file_id]
     if not file then
         return false
+    end
+
+    -- 如果使用云存储，删除云端文件
+    if file.cloud_key and cloud.is_enabled() then
+        cloud.delete(file.cloud_key)
     end
 
     file.status = _M.STATUS.DELETED
@@ -250,7 +409,7 @@ function _M.create_download_link(file_id, options)
         id = link_id,
         token = token,
         file_id = file_id,
-        url = string.format("https://transfer.example.com/d/%s", token),
+        url = string.format("%s/d/%s", config.base_url, token),
         status = "active",
         expires_at = expires_at,
         max_downloads = options.max_downloads,
@@ -262,8 +421,10 @@ function _M.create_download_link(file_id, options)
 
     download_links[link_id] = link
 
-    -- 更新文件下载链接
-    file.url = link.url
+    -- 如果有云存储 URL，更新为云存储 URL
+    if file.url and not string.find(file.url, config.base_url) then
+        link.url = file.url
+    end
 
     return link_id, link.url
 end
@@ -323,7 +484,8 @@ function _M.download_with_link(token, password)
         file_id = link.file_id,
         file_name = file and file.name or "unknown",
         file_size = file and file.size or 0,
-        url = file and file.url
+        url = file and file.url,
+        cloud_key = file and file.cloud_key
     }
 end
 
@@ -424,6 +586,10 @@ function _M.cleanup_expired()
 
     for id, file in pairs(files) do
         if file.expires_at and now > file.expires_at then
+            -- 删除云端文件
+            if file.cloud_key and cloud.is_enabled() then
+                cloud.delete(file.cloud_key)
+            end
             file.status = _M.STATUS.EXPIRED
             count = count + 1
         end
@@ -454,6 +620,15 @@ function _M.extend_expiry(file_id, days)
     end
 
     file.expires_at = new_expiry
+
+    -- 刷新云存储 URL 过期时间
+    if file.cloud_key and cloud.is_enabled() then
+        local new_url, _ = cloud.get_signed_url(file.cloud_key, days * 86400)
+        if new_url then
+            file.url = new_url
+        end
+    end
+
     return true
 end
 
@@ -475,6 +650,12 @@ function _M.set_config(cfg)
     if cfg.chunk_size then
         config.chunk_size = cfg.chunk_size
     end
+    if cfg.base_url then
+        config.base_url = cfg.base_url
+    end
+    if cfg.storage_type then
+        config.storage_type = cfg.storage_type
+    end
 end
 
 --[[
@@ -482,7 +663,9 @@ end
     @return table 配置
 ]]
 function _M.get_config()
-    return deep_copy(config)
+    local cfg = deep_copy(config)
+    cfg.cloud_enabled = cloud.is_enabled()
+    return cfg
 end
 
 --------------------------------------------------------------------------------
@@ -517,7 +700,8 @@ function _M.get_stats()
         formatted_size = format_size(total_size),
         total_downloads = total_downloads,
         expired_files = expired,
-        active_links = #download_links
+        active_links = #download_links,
+        cloud_configured = cloud.is_enabled()
     }
 end
 

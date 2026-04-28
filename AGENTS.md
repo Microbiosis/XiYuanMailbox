@@ -60,6 +60,7 @@
 │       │   ├── file_manager/ # 文件管理
 │       │   ├── login_security/ # 登录安全
 │       │   ├── virus_scan/ # 病毒查杀
+│       │   ├── cloud/     # 云存储适配器 (支持 S3/OSS/OBS/COS/Custom)
 │       │   └── utils/      # 工具函数
 │       ├── platform/       # 跨平台方案
 │       │   ├── _M/        # 统一跨平台 API
@@ -516,4 +517,76 @@ ls.lock_account(account_id, "manual", 3600)
 local vs = require("xiyuan.lib.virus_scan")
 vs.scan_email(email)
 vs.scan_attachment(attachment)
+```
+
+### 2026-04-29 - 云存储适配器 (Cloud Storage Adapter)
+- **功能**：新增统一的云存储接口，支持用户自定义后端配置
+- **新增模块**：
+  - `lib/cloud/init.lua` - 模块入口
+  - `lib/cloud/adapter.lua` - 云存储适配器
+- **支持的提供商**：
+  - `s3`: AWS S3, MinIO, Backblaze B2, 其他兼容 S3 的对象存储
+  - `oss`: 阿里云 OSS
+  - `obs`: 华为云 OBS
+  - `cos`: 腾讯云 COS
+  - `custom`: 自定义 HTTP API
+- **接口**：
+  - `upload(key, data, options)` - 上传文件
+  - `download(key)` - 下载文件
+  - `delete(key)` - 删除文件
+  - `get_signed_url(key, expires)` - 获取签名 URL
+  - `exists(key)` - 检查文件是否存在
+  - `list(prefix, options)` - 列出文件
+- **使用方式**：
+```lua
+local cloud = require("xiyuan.lib.cloud")
+
+-- 配置云存储
+cloud.configure({
+    provider = "s3",
+    enabled = true,
+    region = "us-west-2",
+    bucket = "my-bucket",
+    access_key = "...",
+    secret_key = "..."
+})
+
+-- 上传文件
+cloud.upload("path/to/file.txt", "file content")
+
+-- 获取下载链接
+local url = cloud.get_signed_url("path/to/file.txt", 3600)
+```
+
+### 2026-04-29 - 模块云存储集成
+- **修改的模块**：
+  - `lib/transfer/init.lua` - 附件中转站支持云存储后端
+    - `configure_cloud(config)` - 配置云存储
+    - `get_cloud_providers()` - 获取支持的提供商
+    - `is_cloud_configured()` - 检查是否已配置
+  - `lib/backup/init.lua` - 备份恢复支持云存储后端
+    - `configure_cloud(config)` - 配置云存储
+    - `export_to_cloud(backup_id)` - 导出到云端
+    - `import_from_cloud(key)` - 从云端导入
+- **使用方式**：
+```lua
+local transfer = require("xiyuan.lib.transfer")
+local backup = require("xiyuan.lib.backup")
+
+-- 配置云存储
+transfer.configure_cloud({
+    provider = "oss",
+    endpoint = "https://oss-cn-hangzhou.aliyuncs.com",
+    bucket = "my-bucket",
+    access_key = "...",
+    secret_key = "..."
+})
+
+-- 上传到云端
+local file_id = transfer.upload({name = "large.pdf", path = "/path/to/file.pdf"})
+local link = transfer.create_download_link(file_id)
+
+-- 备份到云端
+backup.configure_cloud({provider = "s3", ...})
+local ok, id = backup.quick_backup({emails = {...}})
 ```

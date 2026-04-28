@@ -158,6 +158,8 @@ lua bin/xiyuan.lua gui
 
 ## 命令列表
 
+### 完整命令
+
 | 命令 | 说明 |
 |------|------|
 | `account` | 账户管理（添加/删除/切换） |
@@ -172,6 +174,18 @@ lua bin/xiyuan.lua gui
 | `install` | 安装依赖 |
 | `start` | 启动服务 |
 | `gui` | 启动 GUI 界面 |
+
+### 快捷命令
+
+| 命令 | 说明 |
+|------|------|
+| `ls [folder] [n]` | 列出 n 封邮件（默认 INBOX, 10封） |
+| `cat <id>` | 查看邮件内容 |
+| `search <keyword>` | 搜索邮件 |
+| `folders` | 显示所有文件夹 |
+| `who` | 显示当前账户 |
+| `status` | 系统状态 |
+| `shell` | 交互式命令行 |
 
 ---
 
@@ -191,6 +205,56 @@ gui.toggle_theme()
 
 -- 获取当前主题
 local theme = gui.get_theme()
+```
+
+---
+
+### 交互模式
+
+```bash
+# 启动交互模式
+lua bin/xiyuan.lua shell
+
+# 在交互模式中
+xiyuan> ls                    # 列出邮件
+xiyuan> cat 1                 # 读取第1封邮件
+xiyuan> search meeting         # 搜索会议邮件
+xiyuan> folders               # 查看文件夹
+xiyuan> status                # 系统状态
+xiyuan> help                  # 帮助
+xiyuan> exit                  # 退出
+```
+
+---
+
+## CLI 工具
+
+```lua
+local cli = require("xiyuan.cli")
+
+-- 输出函数
+cli.success("操作成功")
+cli.error("错误信息")
+cli.warning("警告")
+cli.info("提示")
+cli.step("步骤")
+
+-- 表格输出
+local data = {{"INBOX", "15"}, {"Sent", "42"}}
+cli.table(data, {"Folder", "Count"})
+
+-- 柱状图
+local stats = {{label = "邮件", value = 42}, {label = "附件", value = 15}}
+cli.bar(stats, 20)
+
+-- 键值对
+cli.kv({Name = "XiYuan", Version = "1.0"})
+
+-- 交互式输入
+local name = cli.input("名称", "默认")
+local pass = cli.password("密码")
+local ok = cli.confirm("确认?")
+local idx, item = cli.select("选择", {"A", "B", "C"})
 ```
 
 ---

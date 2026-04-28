@@ -167,13 +167,16 @@ function _M.basename(filepath, ext)
     -- 获取最后一部分
     local name = filepath:gsub("[\\/]+$", ""):match("[^/\\]+$") or ""
 
-    -- 移除扩展名
-    if ext then
-        local ext_pattern = ext:gsub("%", "%%")
-        name = name:gsub(ext_pattern .. "$", "")
-    else
-        -- 移除一个扩展名
-        name = name:gsub("%.[^.]+$", "")
+    -- 仅在明确指定 ext 时移除扩展名
+    if ext ~= nil then
+        if ext == true then
+            -- ext == true 时移除扩展名
+            name = name:gsub("%.[^.]+$", "")
+        elseif type(ext) == "string" then
+            -- 指定扩展名
+            local ext_pattern = ext:gsub("%", "%%")
+            name = name:gsub(ext_pattern .. "$", "")
+        end
     end
 
     return name

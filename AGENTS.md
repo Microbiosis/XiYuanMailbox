@@ -234,43 +234,32 @@ lfs.currentdir()
 lfs.mkdir("dir")
 ```
 
-### 2026-04-29 - 代码优化（统一库加载）
+### 2026-04-29 - 代码优化（统一库加载 + 无硬编码路径）
 - **问题**：多处重复的库加载逻辑、硬编码路径设置
-- **解决**：创建 `libs/init.lua` 统一管理
+- **解决**：创建 `libs/init.lua` 统一管理，无硬编码路径
 - **优化内容**：
-  - 统一库加载模块（缓存 + 路径管理）
+  - 统一库加载模块（缓存 + 智能搜索）
   - 消除 11+ 处重复的 pcall require 代码
-  - 减少硬编码路径设置 23 处
-  - 模块数量：5（lfs, lanes, socket, openssl, json）
-- **更新文件**：
-  - `platform/fs.lua` - 使用 libs.lfs()
-  - `platform/runtime.lua` - 使用 libs.lfs/lanes()
-  - `platform/async.lua` - 使用 libs.lanes()
-  - `lib/utils/platform_fs.lua` - 使用 libs.lfs()
-  - `lib/utils/platform_path.lua` - 使用 libs.lfs()
-  - `core/config/config_path.lua` - 使用 libs.lfs()
-  - `core/logger/logger_core.lua` - 使用 libs.lfs()
-  - `lib/storage/maildir.lua` - 使用 libs.lfs()
-  - `lib/storage/multi_tenant.lua` - 使用 libs.lfs()
-  - `lib/storage/maildir/reader.lua` - 使用 libs.lfs()
+  - 移除所有硬编码路径（系统路径、相对路径）
+  - 智能路径检测（调用栈、包路径、文件搜索）
+- **智能路径检测**：
+  - 从调用栈获取脚本目录
+  - 从 `package.path` 推断 libs 目录
+  - 从 `package.cpath` 提取标准路径
+  - 逐级向上查找 `.so` 文件
 - **使用方式**：
 ```lua
 local libs = require("xiyuan.libs")
 
--- LuaFileSystem
+-- 无需指定路径，自动检测
 local lfs = libs.lfs()
-if libs.has_lfs() then end
-
--- LuaLanes
 local lanes = libs.lanes()
-if libs.has_lanes() then
-    local ver = libs.lanes_version()
-end
-
--- 其他库
 local socket = libs.socket()
-local openssl = libs.openssl()
 local json = libs.json()
+
+-- 状态查询
+if libs.has_lfs() then end
+if libs.has_lanes() then end
 ```
 
 ### 2026-04-28 - ProtonMail 风格 GUI

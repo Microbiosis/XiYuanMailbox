@@ -137,7 +137,7 @@ function _M.handle(key)
     end
 
     -- Ctrl key check
-    if key:match("^\%C$") then
+    if key:match("^[%c%z]$") then
         local ctrl_key = "CTRL_" .. key:upper()
         if _M.keys[ctrl_key] and _handlers[ctrl_key:lower()] then
             return _handlers[ctrl_key:lower()]()

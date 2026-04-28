@@ -121,37 +121,50 @@ xiyuan/
 ├── bin/                        # CLI 入口
 │   └── xiyuan.lua              # 主入口脚本
 ├── config/                     # 配置目录
-│   ├── config.yaml             # 明文配置
-│   ├── secrets.enc             # 加密配置
+│   ├── config.yaml             # 配置文件
 │   └── loader.lua              # 配置加载器
 ├── src/                        # 源码目录
 │   ├── main.lua               # 主入口
 │   └── xiyuan/                # 核心模块
 │       ├── core/              # 核心功能
-│       │   ├── imap/          # IMAP 协议
-│       │   ├── smtp/          # SMTP 协议
-│       │   ├── pop3/          # POP3 协议
+│       │   ├── pop3/         # POP3 协议
 │       │   ├── config/        # 配置模块
-│       │   ├── mail_tracker/  # 邮件追踪
-│       │   ├── large_attachment/ # 大附件
-│       │   └── dashboard/     # 仪表盘
+│       │   ├── error/         # 错误处理
+│       │   └── logger/        # 日志模块
 │       ├── gui/               # GUI 前端
 │       │   ├── init.lua       # 模块入口
 │       │   ├── app.lua        # 主应用窗口
 │       │   ├── themes/        # 主题系统
-│       │   ├── widgets/       # UI 组件
-│       │   └── adapter.lua    # UI 适配层
+│       │   └── widgets/       # UI 组件
 │       ├── cli/               # 命令行工具
 │       │   ├── init.lua       # CLI 核心
 │       │   ├── commands.lua    # 快捷命令
 │       │   ├── shortcuts.lua   # 键盘快捷键
 │       │   ├── notify.lua      # 通知系统
 │       │   └── tui.lua        # TUI 组件
-│       ├── platform/           # 跨平台方案
-│       │   └── _M/           # 统一跨平台 API
-│       └── api.lua            # 简洁 API
-├── lib/                        # 公共库
-│   ├── commands/              # CLI 命令
+│       ├── lib/               # 公共库
+│       │   ├── net/          # 网络协议 (IMAP/SMTP)
+│       │   ├── crypto/        # 加密模块
+│       │   ├── security/      # 安全模块
+│       │   ├── auth/          # 认证模块
+│       │   ├── storage/       # 存储模块
+│       │   └── utils/        # 工具函数
+│       ├── platform/          # 跨平台方案
+│       │   ├── _M/           # 统一跨平台 API
+│       │   ├── runtime/       # 运行时封装
+│       │   └── utils/        # 平台工具
+│       ├── web/              # Web 界面
+│       ├── api.lua           # 简洁 API
+│       ├── platform.lua      # 跨平台兼容层
+│       └── version.lua       # 版本信息
+├── lib/                       # CLI 命令库
+│   └── commands/             # CLI 命令
+├── data/                     # 数据目录
+│   ├── bounce/              # 退信
+│   ├── delivery/            # 投递
+│   └── drafts/              # 草稿
+└── tests/                   # 测试
+```
 │   └── utils/                 # 工具函数
 ├── scripts/                   # 脚本
 │   └── encrypt_config.sh      # 配置加密工具

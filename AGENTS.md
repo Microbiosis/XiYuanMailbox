@@ -23,33 +23,43 @@
 │   ├── main.lua           # 主入口
 │   └── xiyuan/            # 核心模块
 │       ├── core/          # 核心功能
-│       │   ├── imap/      # IMAP 协议
-│       │   ├── smtp/      # SMTP 协议
 │       │   ├── pop3/      # POP3 协议
 │       │   ├── config/    # 配置模块
-│       │   ├── dashboard/ # 仪表盘 Web UI
-│       │   └── ...
+│       │   ├── error/     # 错误处理
+│       │   └── logger/    # 日志模块
 │       ├── gui/           # GUI 前端
-│       │   ├── init.lua    # 模块入口
+│       │   ├── init.lua   # 模块入口
 │       │   ├── app.lua    # 主应用窗口
 │       │   ├── themes/    # 主题系统
-│       │   └── widgets/   # UI 组件
-│       │       ├── sidebar.lua   # 侧边栏
-│       │       ├── maillist.lua  # 邮件列表
-│       │       └── mailview.lua  # 邮件详情
-│       │   └── adapter.lua       # UI 适配层
+│       │   └── widgets/    # UI 组件
 │       ├── cli/            # 命令行工具
 │       │   ├── init.lua    # CLI 核心
 │       │   ├── commands.lua # 快捷命令
 │       │   ├── shortcuts.lua # 键盘快捷键
 │       │   ├── notify.lua   # 通知系统
 │       │   └── tui.lua     # TUI 组件
-│       ├── platform/      # 跨平台方案
-│       │   └── _M/       # 统一跨平台 API
-│       └── ...
-├── lib/                    # 公共库
-│   ├── commands/          # CLI 命令
-│   └── utils/             # 工具函数
+│       ├── lib/            # 公共库
+│       │   ├── net/        # 网络协议 (IMAP/SMTP)
+│       │   ├── crypto/     # 加密模块
+│       │   ├── security/   # 安全模块
+│       │   ├── auth/       # 认证模块
+│       │   ├── storage/   # 存储模块
+│       │   └── utils/      # 工具函数
+│       ├── platform/       # 跨平台方案
+│       │   ├── _M/        # 统一跨平台 API
+│       │   ├── runtime/   # 运行时封装
+│       │   └── utils/     # 平台工具
+│       ├── web/           # Web 界面
+│       ├── api.lua        # 简洁 API
+│       ├── platform.lua   # 跨平台兼容层
+│       └── version.lua    # 版本信息
+├── bin/                    # CLI 入口
+│   └── xiyuan.lua         # 主入口脚本
+├── config/                 # 配置目录
+│   ├── config.yaml        # 配置文件
+│   └── loader.lua         # 配置加载器
+├── lib/                    # CLI 命令库
+│   └── commands/          # CLI 命令
 ├── scripts/               # 脚本
 │   └── encrypt_config.sh  # 配置加密工具
 ├── data/                  # 数据目录
@@ -349,3 +359,21 @@ local ok = password.verify("secret", hash)
 local secure = require("xiyuan.lib.security.config")
 secure.save(config, "config.yaml", master_key)
 ```
+
+### 2026-04-28 - 代码清理
+- **问题**：项目中存在大量冗余文件，降低可维护性
+- **删除的目录/文件**：
+  - `lib/protocol/` - 与 `lib/net/` 功能重复（15 文件, 6066 行）
+  - `lib/interfaces/` - 未被引用（5 文件）
+  - `ui/` - 另一套 UI 系统，未被引用（54 文件, 17536 行）
+  - `core/calendar/` - 日历功能（邮件客户端不需要）
+  - `core/degradation/` - 降级功能
+  - `core/distributed_pool/` - 分布式池
+  - `core/dlq/` - 死信队列
+  - `core/mail_export/` - 邮件导出
+  - `core/rate_limiter/` - 限流器
+  - `core/` 下未被引用的文件（55 文件）
+- **结果**：
+  - 文件数：297 → 92（减少 205 文件）
+  - 代码行数：~92,000 → ~25,799（减少 ~66,000 行）
+  - 语法检查：全部通过

@@ -5,9 +5,9 @@
     Auto-detect OS, Lua version and available libraries
 
     Lua 版本支持：
-    - LuaJIT (推荐): 完整的 Lua 5.1 兼容 + LuaLanes 支持
-    - Lua 5.5: 标准兼容，但 LuaLanes 暂不支持
-    - Lua 5.4/5.3/5.2/5.1: 标准兼容 + LuaLanes 支持
+    - Lua 5.5: 标准兼容（推荐）
+    - Lua 5.4/5.3/5.2/5.1: 标准兼容
+    - LuaJIT: Lua 5.1 兼容
 
     Lua 5.5 特性使用：
     - math.tointeger() - 整数转换
@@ -32,7 +32,6 @@ local platform = {
     lua_jit = false,    -- LuaJIT 标志
     lua_numversion = 0,  -- 数值版本号 (505, 506, etc.)
     has_lfs = false,    -- LuaFileSystem
-    has_lanes = false,  -- LuaLanes
     detected = false    -- 是否已检测
 }
 
@@ -110,9 +109,9 @@ local function detect_lua_version()
         numversion = tonumber(major) * 100 + tonumber(minor)
     end
 
-    -- Lua 5.5 特殊处理
-    if numversion == 505 then
-        return "5.5", 505, false
+    -- Lua 版本处理
+    if numversion >= 505 then
+        return "5.5", numversion, false
     elseif numversion >= 504 then
         return "5.4", numversion, false
     elseif numversion >= 503 then
@@ -129,18 +128,6 @@ local function detect_lfs()
     local ok, lfs = pcall(require, "lfs")
     if ok and lfs then
         return true, lfs
-    end
-    return false, nil
-end
-
--- 检测 LuaLanes
-local function detect_lanes()
-    local ok, lanes = pcall(require, "lanes")
-    if ok and lanes then
-        -- LuaLanes 需要配置才能使用
-        if type(lanes.configure) == "function" then
-            return true, lanes
-        end
     end
     return false, nil
 end
@@ -162,7 +149,6 @@ function _M.detect(force)
     platform.arch = detect_arch()
     platform.lua_version, platform.lua_numversion, platform.lua_jit = detect_lua_version()
     platform.has_lfs, _ = detect_lfs()
-    platform.has_lanes, _ = detect_lanes()
     platform.detected = true
 end
 
@@ -238,28 +224,6 @@ function _M.get_lfs()
     if platform.has_lfs then
         local ok, lfs = pcall(require, "lfs")
         if ok then return lfs end
-    end
-    return nil
-end
-
---[[
-    检查是否使用 LuaLanes
-    @return boolean
-]]
-function _M.has_lanes()
-    if not platform.detected then _M.detect() end
-    return platform.has_lanes
-end
-
---[[
-    获取 LuaLanes 模块
-    @return table|nil lanes 模块
-]]
-function _M.get_lanes()
-    if not platform.detected then _M.detect() end
-    if platform.has_lanes then
-        local ok, lanes = pcall(require, "lanes")
-        if ok then return lanes end
     end
     return nil
 end
@@ -357,7 +321,6 @@ function _M.info()
         lua_numversion = platform.lua_numversion,
         lua_jit = platform.lua_jit,
         has_lfs = platform.has_lfs,
-        has_lanes = platform.has_lanes,
         path_sep = _M.path_sep(),
         line_ending = _M.line_ending():gsub("\n", "\\n"):gsub("\r", "\\r")
     }
@@ -369,14 +332,6 @@ end
 ]]
 function _M.lfs()
     return _M.get_lfs()
-end
-
---[[
-    获取 LuaLanes 对象
-    @return userdata lanes 对象
-]]
-function _M.lanes()
-    return _M.get_lanes()
 end
 
 --------------------------------------------------------------------------------

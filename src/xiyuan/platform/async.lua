@@ -1,21 +1,16 @@
 --[[
     跨平台异步/并发模块 / Cross-Platform Async/Concurrency Module
 
-    三合一方案：
-    1. LuaLanes (优先) - 真正的多线程（仅在 LuaJIT 或 PUC-Lua 5.1-5.3 下可用）
-    2. 协程 (回退) - 协作式多任务
-    3. 纯 Lua (兜底) - 单线程模拟
-
-    注意：LuaLanes 目前不支持 Lua 5.5
-    - 如果使用 LuaJIT：LuaLanes 需要 LuaJIT 2.1+
-    - 如果使用 PUC-Lua：LuaLanes 支持 5.1-5.3
+    双方案：
+    1. 协程 - 协作式多任务（Lua 5.5 原生支持）
+    2. 纯 Lua - 单线程模拟（兜底）
 
     特性：
     - 任务队列
     - 延迟执行
     - 并行执行
     - 超时控制
-    - 优雅降级
+    - 跨平台兼容
 
     @module xiyuan.platform.async
     @version 1.0
@@ -40,15 +35,7 @@ local unpack = unpack or table.unpack
 --------------------------------------------------------------------------------
 
 local DEFAULT_TIMEOUT = 30      -- 默认超时（秒）
-local MAX_CONCURRENT = 10        -- 最大并发数
-
---------------------------------------------------------------------------------
--- 状态
---------------------------------------------------------------------------------
-
-local backend = nil              -- "lanes" | "coroutine" | "lua"
-local lanes = nil                -- LuaLanes 模块
-local initialized = false
+local MAX_CONCURRENT = 10       -- 最大并发数
 
 --------------------------------------------------------------------------------
 -- 任务状态
@@ -61,104 +48,6 @@ local STATUS = {
     CANCELLED = "cancelled",
     ERROR = "error"
 }
-
---------------------------------------------------------------------------------
--- LuaLanes 后端
---------------------------------------------------------------------------------
-
-local lanes_backend = {}
-
-function lanes_backend.init()
-    local ok, l = pcall(require, "lanes")
-    if not ok or not l then
-        return false
-    end
-
-    lanes = l
-
-    -- 配置 LuaLanes
-    if lanes.configure then
-        local ok_config = pcall(function()
-            lanes.configure({
-                on_state_create = nil,
-                package = {
-                    -- 预加载必要的包
-                    loaded = {
-                        -- 只复制基础包，不复制调试包
-                        ["_G"] = _G,
-                    }
-                }
-            })
-        end)
-
-        if not ok_config then
-            return false
-        end
-    end
-
-    return true
-end
-
-function lanes_backend.create_task(fn, ...)
-    local args = {...}
-    local task = {
-        lane = nil,
-        status = STATUS.PENDING,
-        result = nil,
-        error = nil
-    }
-
-    -- 创建 lane
-    task.lane = lanes.linda()
-    task.thread = lanes.gen({
-        package = {
-            loaded = {
-                ["xiyuan.platform.runtime"] = runtime,
-            }
-        }
-    }, function(linda, ...)
-        local result = {pcall(fn, unpack(args, 1, #args))}
-        linda:set("result", result)
-        linda:set("done", true)
-        return unpack(result, 1, #result)
-    end)(task.lane)
-
-    return task
-end
-
-function lanes_backend.join(task, timeout)
-    timeout = timeout or DEFAULT_TIMEOUT
-
-    local start_time = os.time()
-    while not task.lane:get("done") do
-        if os.time() - start_time > timeout then
-            return false, "timeout"
-        end
-        -- 让出 CPU
-        local ok, err = pcall(function()
-            -- 在 LuaLanes 中我们需要轮询
-        end)
-        if not ok then break end
-    end
-
-    if task.lane:get("done") then
-        task.status = STATUS.DONE
-        local result = task.lane:get("result")
-        if result and result[1] then
-            return true, unpack(result, 2, #result)
-        else
-            return false, result and result[2]
-        end
-    end
-
-    return false, "not completed"
-end
-
-function lanes_backend.cancel(task)
-    task.status = STATUS.CANCELLED
-    -- LuaLanes 任务无法真正取消
-    return true
-end
 
 --------------------------------------------------------------------------------
 -- 协程后端
@@ -233,15 +122,10 @@ function coroutine_backend.join(task, timeout)
         end
 
         if not task.finished then
-            -- 使用 socket.sleep 或简单的循环
+            -- 简单延迟
             local sleep_time = 0.01
-            if package.loaded["socket"] and package.loaded["socket"].sleep then
-                package.loaded["socket"].sleep(sleep_time)
-            else
-                -- 忙等待
-                local end_time = os.clock() + sleep_time
-                while os.clock() < end_time do end
-            end
+            local end_time = os.clock() + sleep_time
+            while os.clock() < end_time do end
         end
     end
 
@@ -258,10 +142,6 @@ function coroutine_backend.cancel(task)
     task.status = STATUS.CANCELLED
     task.finished = true
     return true
-end
-
-function coroutine_backend.yield()
-    coroutine.yield()
 end
 
 --------------------------------------------------------------------------------
@@ -331,6 +211,13 @@ function lua_backend.cancel(task)
 end
 
 --------------------------------------------------------------------------------
+-- 状态
+--------------------------------------------------------------------------------
+
+local backend = "coroutine"
+local initialized = false
+
+--------------------------------------------------------------------------------
 -- 初始化
 --------------------------------------------------------------------------------
 
@@ -338,55 +225,25 @@ end
     初始化异步模块
 
     @param options table 配置选项
-        - backend: string "lanes" | "coroutine" | "auto"
+        - backend: string "coroutine" | "lua"
         - verbose: boolean 是否输出详细信息
     @return boolean 是否成功
     @return string|nil 错误信息
 ]]
 function _M.init(options)
     options = options or {}
-    options.backend = options.backend or "auto"
     options.verbose = options.verbose or false
 
     if initialized then
         return true
     end
 
-    local backend_choice = options.backend
+    -- 总是使用协程后端
+    backend = "coroutine"
+    coroutine_backend.init()
 
-    -- 自动检测
-    if backend_choice == "auto" then
-        if runtime.has_lanes() then
-            backend_choice = "lanes"
-        else
-            backend_choice = "coroutine"
-        end
-    end
-
-    -- 初始化后端
-    local ok = false
-    local err = nil
-
-    if backend_choice == "lanes" then
-        ok, err = lanes_backend.init()
-        if ok then
-            backend = "lanes"
-            if options.verbose then
-                print("[async] Using LuaLanes backend")
-            end
-        else
-            if options.verbose then
-                print("[async] LuaLanes init failed, falling back to coroutine")
-            end
-        end
-    end
-
-    if not ok then
-        backend = "coroutine"
-        ok, err = coroutine_backend.init()
-        if options.verbose then
-            print("[async] Using coroutine backend")
-        end
+    if options.verbose then
+        print("[async] Using coroutine backend")
     end
 
     initialized = true
@@ -395,7 +252,7 @@ end
 
 --[[
     获取当前后端
-    @return string "lanes" | "coroutine" | "lua"
+    @return string "coroutine" | "lua"
 ]]
 function _M.backend()
     return backend or "unknown"
@@ -416,9 +273,7 @@ function _M.task(fn, ...)
         _M.init()
     end
 
-    if backend == "lanes" then
-        return lanes_backend.create_task(fn, ...)
-    elseif backend == "coroutine" then
+    if backend == "coroutine" then
         return coroutine_backend.create_task(fn, ...)
     else
         return lua_backend.create_task(fn, ...)
@@ -439,7 +294,6 @@ function _M.start(task)
     if backend == "coroutine" then
         return coroutine_backend.start(task)
     else
-        -- LuaLanes 和纯 Lua 后端会立即执行
         return true
     end
 end
@@ -457,15 +311,7 @@ function _M.join(task, timeout)
         _M.init()
     end
 
-    if backend == "lanes" then
-        local results = {lanes_backend.join(task, timeout)}
-        local ok = results[1]
-        if ok then
-            return true, results[2]
-        else
-            return false, nil, results[2]
-        end
-    elseif backend == "coroutine" then
+    if backend == "coroutine" then
         local results = {coroutine_backend.join(task, timeout)}
         local ok = results[1]
         if ok then
@@ -494,21 +340,10 @@ function _M.cancel(task)
         return false
     end
 
-    if backend == "lanes" then
-        return lanes_backend.cancel(task)
-    elseif backend == "coroutine" then
+    if backend == "coroutine" then
         return coroutine_backend.cancel(task)
     else
         return lua_backend.cancel(task)
-    end
-end
-
---[[
-    让出执行权（协程后端）
-]]
-function _M.yield()
-    if backend == "coroutine" then
-        coroutine_backend.yield()
     end
 end
 

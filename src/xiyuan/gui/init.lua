@@ -15,21 +15,24 @@
     Author: XiYuan Mail Team / 汐源邮箱团队
     Version: 1.0
 ]]
-local _M = {
-    _VERSION = "1.0",                -- Module version / 模块版本
-    _DESCRIPTION = "XiYuan Mail GUI Module"  -- Module description / 模块描述
-}
+local _M = {}
+
+-- ============================================================================
+-- Module Version / 模块版本
+-- ============================================================================
+_M._VERSION = "1.0"
+_M._DESCRIPTION = "XiYuan Mail GUI Module"
 
 -- ============================================================================
 -- Module Dependencies / 模块依赖
 -- ============================================================================
-_M.themes = require("xiyuan.gui.themes")              -- Theme system / 主题系统
+_M.themes = require("xiyuan.gui.themes")
 _M.widgets = {
-    sidebar = require("xiyuan.gui.widgets.sidebar"),  -- Sidebar component / 侧边栏组件
-    maillist = require("xiyuan.gui.widgets.maillist"), -- Mail list component / 邮件列表组件
-    mailview = require("xiyuan.gui.widgets.mailview")  -- Mail view component / 邮件详情组件
+    sidebar = require("xiyuan.gui.widgets.sidebar"),
+    maillist = require("xiyuan.gui.widgets.maillist"),
+    mailview = require("xiyuan.gui.widgets.mailview"),
 }
-_M.app = require("xiyuan.gui.app")                    -- Main application / 主应用
+_M.app = require("xiyuan.gui.app")
 
 -- ============================================================================
 -- Public API / 公共 API

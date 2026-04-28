@@ -39,11 +39,20 @@
 │       │   ├── notify.lua   # 通知系统
 │       │   └── tui.lua     # TUI 组件
 │       ├── lib/            # 公共库
-│       │   ├── net/        # 网络协议 (IMAP/SMTP)
+│       │   ├── net/        # 网络协议 (IMAP/SMTP/POP3)
 │       │   ├── crypto/     # 加密模块
-│       │   ├── security/   # 安全模块
-│       │   ├── auth/       # 认证模块
-│       │   ├── storage/   # 存储模块
+│       │   ├── security/   # 安全模块 (密码/配置)
+│       │   ├── auth/       # 认证模块 (SPF/DKIM/DMARC)
+│       │   ├── storage/    # 存储模块
+│       │   ├── classifier/  # 智能分类
+│       │   ├── vip/        # VIP联系人
+│       │   ├── bulk/       # 批量邮件
+│       │   ├── auto_reply/ # 自动回复
+│       │   ├── calendar/    # 日历集成
+│       │   ├── contacts/   # 联系人集成
+│       │   ├── snooze/     # 稍后处理
+│       │   ├── smart_parse/# 智能解析
+│       │   ├── anti_spam/  # 反垃圾邮件
 │       │   └── utils/      # 工具函数
 │       ├── platform/       # 跨平台方案
 │       │   ├── _M/        # 统一跨平台 API
@@ -385,3 +394,26 @@ secure.save(config, "config.yaml", master_key)
 - **常量命名**：统一使用 `UPPER_SNAKE_CASE`
 - **注释规范**：中英双语注释
 - **规范文档**：`CODE_STYLE.md`（AI 生成，不提交）
+
+### 2026-04-28 - 功能模块扩展
+- **功能**：新增高级功能模块，完善邮件客户端功能集
+- **新增模块**：
+  - `lib/classifier/init.lua` - 智能邮件分类（重要/社交/促销/新闻/论坛）
+  - `lib/vip/init.lua` - VIP 联系人管理（特殊提醒、强提醒、紧急提醒）
+  - `lib/bulk/init.lua` - 批量邮件发送（防垃圾策略、定时发送、追踪）
+  - `lib/auto_reply/init.lua` - 自动回复（假期/出差/会议模式）
+  - `lib/calendar/init.lua` - 日历集成（邮件事件同步、iCalendar 支持）
+  - `lib/contacts/init.lua` - 联系人管理（自动补全、快速填充）
+  - `lib/snooze/init.lua` - 稍后处理（提醒时间设置、快捷操作）
+  - `lib/smart_parse/init.lua` - 智能解析（账单/快递/订单识别）
+  - `lib/anti_spam/init.lua` - 反垃圾邮件（钓鱼检测、链接分析）
+- **功能特性**：
+  - 智能分类：自动识别重要邮件、社交通知、促销邮件
+  - VIP联系人：为重要联系人设置强提醒，确保不遗漏关键邮件
+  - 批量邮件：支持群发，支持防垃圾策略（限流、个性化）
+  - 自动回复：假期/出差/会议模式，支持定时开关
+  - 日历集成：邮件事件一键同步，支持 Google/Outlook/Apple 日历
+  - 联系人集成：自动匹配通讯录，快速填充收件人
+  - 稍后处理：多时间预设（今天/明天/下周/自定义）
+  - 智能解析：自动识别账单、快递单号、订单信息
+  - 反垃圾邮件：内容检测、发件人检测、链接检测、头部检测

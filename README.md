@@ -264,6 +264,6 @@ MIT License - 详见 [LICENSE](LICENSE) 文件
 ## 致谢
 
 - [Lua](https://www.lua.org/) - 轻量高效的脚本语言
-- [LuaFileSystem](https://keplerproject.github.io/luafilesystem/) - 文件系统扩展
+- [LuaFileSystem](https://github.com/lunarmodules/luafilesystem) - 文件系统扩展
 - [LuaLanes](https://lualanes.github.io/lanes/) - 多线程支持
 - [ProtonMail](https://proton.me/mail) - 界面设计灵感

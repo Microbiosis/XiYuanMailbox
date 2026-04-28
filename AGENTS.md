@@ -664,3 +664,36 @@ local ok, id = backup.quick_backup({emails = {...}})
 
 **审查结论**：冗余文件已清理，项目运行正常。
 
+### 2026-04-29 - 模块引用审查
+
+**审查范围**：各模块引用情况、跨平台模块使用情况
+
+**审查结果**：
+
+| 模块类别 | 引用情况 | 状态 |
+|---------|---------|------|
+| 跨平台 - 新 platform | 1 处 (lib/security/config.lua) | ✓ |
+| 跨平台 - 旧 utils/platform | 6 处 (storage, secrets, config_path) | ✓ |
+| 协议 - IMAP | 10 处引用 | ✓ |
+| 协议 - SMTP | 11 处引用 | ✓ |
+| 协议 - POP3 | 1 处引用 | ✓ |
+| GUI - themes | 5 处引用 | ✓ |
+| 安全 - password | 1 处引用 | ✓ |
+| 安全 - config | 0 处外部引用（高级功能） | ✓ |
+| 工具 - common | 9 处引用 | ✓ |
+| 工具 - secrets | 2 处引用 | ✓ |
+
+**跨平台模块分析**：
+| 模块 | 功能 | 适用场景 |
+|------|------|---------|
+| 新 platform | init, info, cwd, read, write | 简单场景 |
+| 旧 lib/utils/platform | get_config_dir, execute, dns_lookup | 复杂场景 |
+
+**引用正确性**：
+- 无循环引用 ✓
+- 无缺失模块 ✓
+- 无路径错误 ✓
+- 无混用新旧模块 ✓
+
+**审查结论**：所有引用正确，模块结构合理。
+

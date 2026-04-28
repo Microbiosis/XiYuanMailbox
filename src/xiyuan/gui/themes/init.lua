@@ -301,8 +301,8 @@ function _M.to_css(style_table)
     local parts = {}
     for key, value in pairs(style_table) do
         -- 转换下划线为连字符
-        key = key:gsub("_", "-")
-        table.insert(parts, key .. ": " .. value)
+        local css_key = key:gsub("_", "-")
+        table.insert(parts, css_key .. ": " .. value)
     end
     return table.concat(parts, "; ")
 end
@@ -315,8 +315,8 @@ function _M.generate_css()
     -- 全局变量
     table.insert(css, ":root {")
     for key, value in pairs(t) do
-        key = key:gsub("_", "-")
-        table.insert(css, "  --" .. key .. ": " .. value .. ";")
+        local css_key = key:gsub("_", "-")
+        table.insert(css, "  --" .. css_key .. ": " .. value .. ";")
     end
     table.insert(css, "}")
 
@@ -325,8 +325,8 @@ function _M.generate_css()
     table.insert(css, "  :root.auto-theme {")
     local dark = themes.dark
     for key, value in pairs(dark) do
-        key = key:gsub("_", "-")
-        table.insert(css, "    --" .. key .. ": " .. value .. ";")
+        local css_key = key:gsub("_", "-")
+        table.insert(css, "    --" .. css_key .. ": " .. value .. ";")
     end
     table.insert(css, "  }")
     table.insert(css, "}")

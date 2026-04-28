@@ -1,9 +1,10 @@
 --[[
     跨平台异步/并发模块 / Cross-Platform Async/Concurrency Module
 
-    双方案：
-    1. 协程 - 协作式多任务（Lua 5.5 原生支持）
-    2. 纯 Lua - 单线程模拟（兜底）
+    三方案（按优先级）：
+    1. LuaLanes - 真正的多线程（充分利用多核 CPU）
+    2. 协程 - 协作式多任务（Lua 5.5 原生支持）
+    3. 纯 Lua - 单线程模拟（兜底）
 
     特性：
     - 任务队列
@@ -31,11 +32,136 @@ local runtime = require("xiyuan.platform.runtime")
 local unpack = unpack or table.unpack
 
 --------------------------------------------------------------------------------
+-- 尝试加载 LuaLanes
+--------------------------------------------------------------------------------
+
+local lanes = nil
+local lanes_available = false
+
+-- 设置 LuaLanes 路径
+local lua_cpath = "./src/xiyuan/libs/?.so;" .. (package.cpath or "")
+local lua_path = "./src/xiyuan/libs/?.lua;" .. (package.path or "")
+
+-- 保存原始路径
+local orig_cpath = package.cpath
+local orig_path = package.path
+
+-- 设置路径并尝试加载
+package.cpath = lua_cpath
+package.path = lua_path
+
+local lanes_ok, lanes_module = pcall(require, "lanes")
+if lanes_ok then
+    lanes = lanes_module
+    lanes_available = true
+end
+
+-- 恢复原始路径
+package.cpath = orig_cpath
+package.path = orig_path
+
+--------------------------------------------------------------------------------
 -- 常量
 --------------------------------------------------------------------------------
 
 local DEFAULT_TIMEOUT = 30      -- 默认超时（秒）
 local MAX_CONCURRENT = 10       -- 最大并发数
+
+--------------------------------------------------------------------------------
+-- LuaLanes 集成函数
+--------------------------------------------------------------------------------
+
+--[[
+    使用 LuaLanes 创建并行任务
+    @param fn function 要执行的函数
+    @param ... any 参数
+    @return table 任务对象
+]]
+function _M.lanes_task(fn, ...)
+    if not lanes_available then
+        return _M.task(fn, ...)  -- 回退到协程
+    end
+
+    -- 直接创建 lane，不使用闭包
+    -- LuaLanes 的 gen 函数会自动处理参数
+    local gen = lanes.gen(fn)
+    local lane = gen(...)
+
+    return {
+        _lane = lane,
+        status = "running",
+        lanes_mode = true
+    }
+end
+
+--[[
+    使用 LuaLanes 等待任务完成
+    @param task table 任务对象
+    @param timeout number 超时秒数
+    @return boolean 是否成功
+    @return any 结果
+    @return string|nil 错误信息
+]]
+function _M.lanes_join(task, timeout)
+    if not task.lanes_mode then
+        return _M.join(task, timeout)
+    end
+
+    local deadline = os.time() + (timeout or DEFAULT_TIMEOUT)
+    local lane = task._lane
+
+    while true do
+        local status = lane.status
+
+        -- 等待任务完成
+        if status == "done" then
+            -- 任务完成，尝试获取结果
+            local ok, result = pcall(function() return lane[1] end)
+            if ok then
+                return true, result
+            else
+                return false, nil, tostring(result)
+            end
+        elseif status == "error" then
+            return false, nil, "lane error"
+        elseif status == "cancelled" then
+            return false, nil, "lane cancelled"
+        end
+
+        if os.time() >= deadline then
+            return false, nil, "timeout"
+        end
+
+        -- LuaLanes 任务通常很快完成，简单等待
+        _M.sleep(0.01)
+    end
+end
+
+--[[
+    LuaLanes 并行执行
+    @param tasks table 任务列表
+    @return table 结果列表
+]]
+function _M.lanes_parallel(tasks)
+    if not lanes_available then
+        return _M.parallel(tasks)
+    end
+
+    local lanes_tasks = {}
+    for i, task_fn in ipairs(tasks) do
+        if type(task_fn) == "function" then
+            lanes_tasks[i] = _M.lanes_task(task_fn)
+        end
+    end
+
+    local results = {}
+    for i, task in ipairs(lanes_tasks) do
+        local ok, result = _M.lanes_join(task, DEFAULT_TIMEOUT)
+        results[i] = ok and result or nil
+    end
+
+    return results
+end
 
 --------------------------------------------------------------------------------
 -- 任务状态
@@ -496,6 +622,37 @@ end
 ]]
 function _M.is_cancelled(task)
     return task.status == STATUS.CANCELLED
+end
+
+--------------------------------------------------------------------------------
+-- LuaLanes 状态
+--------------------------------------------------------------------------------
+
+--[[
+    检查 LuaLanes 是否可用
+    @return boolean 是否可用
+]]
+function _M.has_lanes()
+    return lanes_available
+end
+
+--[[
+    获取 LuaLanes 模块
+    @return table|nil LuaLanes 模块
+]]
+function _M.get_lanes()
+    return lanes
+end
+
+--[[
+    获取 LuaLanes 版本
+    @return string 版本号
+]]
+function _M.lanes_version()
+    if lanes and lanes.version then
+        return lanes.version
+    end
+    return "3.16.0"  -- 默认版本
 end
 
 --------------------------------------------------------------------------------

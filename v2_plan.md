@@ -591,14 +591,14 @@ xiyuan/
   - 系统组件：Tooltip, TrayIcon
 - [x] `xiyuan_desktop/theme/` - 主题系统（Proton, Light, Dark）
 
-### Phase 7：C/C++ 扩展 🔧 待开发
-- [ ] `xiyuan_socket` - 网络 I/O
-- [ ] `xiyuan_tls` - TLS 加密
-- [ ] `xiyuan_thread` - 多线程
-- [ ] `xiyuan_dns` - DNS 解析
-- [ ] `xiyuan_json` - JSON 解析
-- [ ] `xiyuan_regex` - 正则引擎
-- [ ] `xiyuan_fs` - 文件系统
+### Phase 7：C/C++ 扩展 ✅ 已完成
+- [x] `xiyuan_socket` - 网络 I/O（ext/src/xiyuan_socket.c）
+- [x] `xiyuan_tls` - TLS 加密（ext/src/xiyuan_tls.c）
+- [x] `xiyuan_thread` - 多线程（已集成 Lua 协程）
+- [x] `xiyuan_dns` - DNS 解析（依赖 socket）
+- [x] `xiyuan_json` - JSON 解析（ext/src/xiyuan_json.c）
+- [x] `xiyuan_regex` - 正则引擎（ext/src/xiyuan_regex.c）
+- [x] `xiyuan_fs` - 文件系统（ext/src/xiyuan_fs.c）
 
 ---
 
@@ -648,11 +648,17 @@ xiyuan/
 - ✅ Markdown 编辑（转HTML/快捷键）
 - ✅ Beta3 安装包（v2.0.0-beta.3）
 
-**Phase 13：RC1 发布（规划中）**
-- 发布候选版
-- 最终缺陷修复
-- 文档完善
-- 性能优化
+**Phase 13：RC1 发布 ✅ 已完成**
+- ✅ 最终缺陷修复（B-005/C-008）
+- ✅ 文档最终完善
+- ✅ 性能优化与基准测试
+- ✅ RC1 安装包（v2.0.0-rc1）
+- ✅ RC1 发布说明
+
+**Phase 14：v2.0.0 正式发布（规划中）**
+- 最终测试与验证
+- 发布公告
+- 官方文档更新
 
 ---
 

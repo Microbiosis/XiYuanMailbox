@@ -1,8 +1,8 @@
-# 汐源邮箱 2.0.0-beta.3 发布说明
+# 汐源邮箱 2.0.0-rc1 发布说明
 
 ## 版本信息
 
-- **版本**: 2.0.0-beta.3
+- **版本**: 2.0.0-rc1
 - **发布日期**: 2026-04-29
 - **许可证**: MIT
 
@@ -35,7 +35,7 @@
 
 ```bash
 # 解压安装包
-tar -xzf xiyuan-mailbox-2.0.0-beta.3-linux-x64.tar.gz
+tar -xzf xiyuan-mailbox-2.0.0-rc1-linux-x64.tar.gz
 
 # 运行安装脚本
 ./install.sh
@@ -49,7 +49,7 @@ sudo ln -s /usr/local/lib/xiyuan/init.lua /usr/local/bin/xiyuan
 
 ```powershell
 # 使用 Git Bash 或 WSL
-tar -xzf xiyuan-mailbox-2.0.0-beta.3-windows-x64.tar.gz
+tar -xzf xiyuan-mailbox-2.0.0-rc1-windows-x64.tar.gz
 ./install.sh
 ```
 
@@ -99,9 +99,9 @@ tar -xzf xiyuan-mailbox-2.0.0-beta.3-windows-x64.tar.gz
 
 | 文件名 | 平台 | 说明 |
 |--------|------|------|
-| xiyuan-mailbox-2.0.0-beta.3-linux-x64.tar.gz | - | 0.6 KB |
-| xiyuan-mailbox-2.0.0-beta.3-macos-universal.tar.gz | - | 0.6 KB |
-| xiyuan-mailbox-2.0.0-beta.3-windows-x64.tar.gz | - | 0.6 KB |
+| xiyuan-mailbox-2.0.0-rc1-linux-x64.tar.gz | - | 10.1 KB |
+| xiyuan-mailbox-2.0.0-rc1-macos-universal.tar.gz | - | 10.1 KB |
+| xiyuan-mailbox-2.0.0-rc1-windows-x64.tar.gz | - | 10.1 KB |
 
 ## 联系我们
 

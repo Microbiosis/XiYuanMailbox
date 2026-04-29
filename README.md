@@ -381,14 +381,14 @@ xiyuan/
 
 | 库 | 优先级1 | 优先级2 | 优先级3 |
 |----|---------|---------|---------|
-| LuaFileSystem | 内置 .so | 系统安装 | 纯 Lua 回退 |
-| LuaSocket | 内置 .so | 系统安装 | - |
-| LuaSec | 内置 .so | 系统安装 | - |
-| MIME | 内置 .so | 系统安装 | 纯 Lua 回退 |
-| LuaLanes | 系统安装 | - | - |
+| LuaFileSystem | 源码集成 | 系统安装 | 纯 Lua 回退 |
+| LuaSocket | 源码集成 | 系统安装 | - |
+| LuaSec | 源码集成 | 系统安装 | - |
+| MIME | 源码集成 | 系统安装 | 纯 Lua 回退 |
+| LuaLanes | 源码集成 | 系统安装 | - |
 
 - **跨平台**：Windows/Linux/macOS 全支持
-- Windows 用户如果网络库不可用，会自动提示安装 LuaRocks
+- 源码已集成，无需编译即可运行
 
 ### 快速运行
 

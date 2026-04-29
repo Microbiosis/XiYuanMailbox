@@ -12,7 +12,9 @@ local project_root = bin_dir:gsub("[\\/]?bin[\\/]?$", ""):gsub("[\\/]$", "")
 if project_root == "" then project_root = "." end
 
 -- 设置 package.path 以加载 .lua 文件
-package.path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?.lua;" ..
+package.path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "_vendors" .. sep .. "?.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "_vendors" .. sep .. "?/init.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?.lua;" ..
                project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?/init.lua;" ..
                project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua;" ..
                project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?/init.lua;" ..

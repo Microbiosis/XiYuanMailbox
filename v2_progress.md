@@ -385,6 +385,7 @@ src/service/
 | **Phase 13** | RC1 发布 (rc1/) | ✅ 已完成 | 100% |
 | **Phase 14** | v2.0.0 正式发布 | 🔄 进行中 | 0% |
 | **Phase 15** | 补全缺失模块 | ✅ 已完成 | 100% |
+| **Phase 16** | 规范化补丁命名 | ✅ 已完成 | 100% |
 
 ---
 
@@ -988,6 +989,32 @@ local token = oauth:get_access_token()
 - ✅ 更新开发文档
   - `v2_plan.md` - 添加 Phase 15 完成状态
   - `v2_progress.md` - 统计表扩展至 Phase 15
+
+---
+
+**Phase 16：规范化补丁命名**
+
+- ✅ 补丁命名规范化
+  - 统一 `xiyuan_patch_<功能>_<版本>.lua` 命名规范
+  - 10 个补丁文件重命名：
+    - `A001_idle_reconnect.lua` → `xiyuan_patch_idle_reconnect_beta2.lua`
+    - `A002_memory_leak_fix.lua` → `xiyuan_patch_event_listener_beta2.lua`
+    - `B001_config_merge.lua` → `xiyuan_patch_config_merge_beta2.lua`
+    - `B004_search_escape.lua` → `xiyuan_patch_search_escape_beta2.lua`
+    - `B005_oauth_race_fix.lua` → `xiyuan_patch_oauth_sync_rc1.lua`
+    - `C008_attachment_preview.lua` → `xiyuan_patch_attachment_viewer_rc1.lua`
+    - `D006_auto_archive.lua` → `xiyuan_patch_archive_beta3.lua`
+    - `D007_signature_manager.lua` → `xiyuan_patch_signature_beta3.lua`
+    - `D009_mail_filter.lua` → `xiyuan_patch_filter_beta3.lua`
+    - `D011_markdown_editor.lua` → `xiyuan_patch_markdown_beta3.lua`
+
+- ✅ 创建补丁索引文档
+  - `patches/README.md` - 补丁说明和使用方法
+  - 按版本分类（Beta2/Beta3/RC1）
+  - 使用方法示例
+
+- ✅ 更新开发文档
+  - `v2_plan.md` - 添加 Phase 16 完成状态
 
 ---
 

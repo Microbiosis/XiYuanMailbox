@@ -31,3 +31,26 @@
 - Linux: 所有库正常加载 ✓
 - 纯 Lua 回退: lfs/mime 正常 ✓
 - doctor 命令: 正常 ✓
+
+### 2026-05-01 - 文件重命名
+
+**重命名的文件（消除同名冲突）：**
+
+| 原名 | 新名 |
+|------|------|
+| cli/commands.lua | cli/cli_commands.lua |
+| lib/net/imap/commands.lua | lib/net/imap/imap_commands.lua |
+| lib/net/imap/client.lua | lib/net/imap/imap_client.lua |
+| lib/net/smtp/client.lua | lib/net/smtp/smtp_client.lua |
+| core/config/config.lua | core/config/core_config.lua |
+| lib/security/config.lua | lib/security/security_config.lua |
+| ui/adapter.lua | ui/ui_adapter.lua |
+| lib/cloud/adapter.lua | lib/cloud/cloud_adapter.lua |
+
+**更新引用：**
+- bin/xiyuan.lua
+- src/xiyuan/lib/net/imap/init.lua
+- src/xiyuan/lib/net/smtp/init.lua
+- src/xiyuan/ui/init.lua
+- src/xiyuan/lib/cloud/init.lua
+- README.md

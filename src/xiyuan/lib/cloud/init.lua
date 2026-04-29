@@ -13,7 +13,7 @@ local _M = {}
 _M._VERSION = "v1.0.0"
 
 -- 导入适配器 (使用相对路径)
-local adapter = require("xiyuan.lib.cloud.adapter")
+local adapter = require("xiyuan.lib.cloud.cloud_adapter")
 _M.adapter = adapter
 
 -- 导出常量

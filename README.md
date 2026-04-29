@@ -277,7 +277,7 @@ local ok = password.verify("my_password", hash)
 ### 加密存储
 
 ```lua
-local secure = require("xiyuan.lib.security.config")
+local secure = require("xiyuan.lib.security.security_config")
 
 -- 安全加载配置
 local config = secure.load("config.yaml", master_key)

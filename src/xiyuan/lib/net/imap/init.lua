@@ -8,7 +8,7 @@
         local imap = require("xiyuan.lib.net.imap")
         local client = imap.client
         local parser = imap.parser
-        local commands = imap.commands
+        local ximap_commands = imap.commands
 ]]
 local _M = {}
 -- 懒加载子模块
@@ -19,7 +19,7 @@ local _commands = nil
 ---@return table client 模块
 function _M.client()
     if not _client then
-        _client = require("xiyuan.lib.net.imap.client")
+        _client = require("xiyuan.lib.net.imap.imap_client")
     end
     return _client
 end
@@ -41,7 +41,7 @@ function _M.commands()
 end
 -- 预加载模块
 local _preloaded = {
-    client = require("xiyuan.lib.net.imap.client"),
+    client = require("xiyuan.lib.net.imap.imap_client"),
     parser = require("xiyuan.lib.net.imap.parser"),
     commands = require("xiyuan.lib.net.imap.commands"),
 }

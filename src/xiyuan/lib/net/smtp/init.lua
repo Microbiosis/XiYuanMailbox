@@ -19,7 +19,7 @@ local _parser = nil
 ---@return table client 模块
 function _M.client()
     if not _client then
-        _client = require("xiyuan.lib.net.smtp.client")
+        _client = require("xiyuan.lib.net.smtp.smtp_client")
     end
     return _client
 end
@@ -41,7 +41,7 @@ function _M.parser()
 end
 -- 预加载模块
 local _preloaded = {
-    client = require("xiyuan.lib.net.smtp.client"),
+    client = require("xiyuan.lib.net.smtp.smtp_client"),
     auth = require("xiyuan.lib.net.smtp.auth"),
     parser = require("xiyuan.lib.net.smtp.parser"),
 }

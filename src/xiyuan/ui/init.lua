@@ -5,7 +5,7 @@
 local _M = {}
 
 -- 统一适配器
-_M.adapter = require("xiyuan.ui.adapter")
+_M.adapter = require("xiyuan.ui.ui_adapter")
 
 -- 导出所有方法
 for k, v in pairs(_M.adapter) do

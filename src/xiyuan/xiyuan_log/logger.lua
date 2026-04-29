@@ -72,7 +72,7 @@ local _writers = {}
 -- 工具模块
 --------------------------------------------------------------------------------
 
-local ok_utils, utils = pcall(require, "xy_utils.init")
+local ok_utils, utils = pcall(require, "xiyuan_utils.init")
 if not ok_utils then
     utils = {
         time = {

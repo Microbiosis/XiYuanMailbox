@@ -961,3 +961,39 @@ local response = https.request("https://example.com")
 ### 待改进项
 - 部分文件过长 (>300行)，可拆分
 - 可添加单元测试框架
+
+### 2026-05-01 - UI 三端统一兼容层完善
+- **问题**：冒号语法 `cli:success()` 导致参数传递错误
+- **修复**：统一使用点语法 `load_cli().success()` 调用
+- **接口规范**：
+```lua
+local ui = require("xiyuan.ui")
+
+-- 初始化
+ui.init({mode = "cli"})  -- cli/tui/gui
+
+-- 输出
+ui.success("Done")       -- 成功
+ui.error("Failed")        -- 错误
+ui.warning("Careful")    -- 警告
+ui.info("Info")          -- 信息
+
+-- 表格
+ui.table(data, headers)
+
+-- 交互
+ui.input("Name:")              -- 输入
+ui.password("Password:")       -- 密码
+ui.confirm("Delete?")          -- 确认
+
+-- 模式切换
+ui.set_mode("tui")             -- 切换模式
+ui.get_mode()                  -- 获取当前模式
+
+-- TUI 专用
+ui.tui_header("Title")         -- 标题
+ui.tui_sidebar(folders, cur)  -- 侧边栏
+
+-- GUI 专用
+ui.gui_render()                -- 渲染 HTML
+```

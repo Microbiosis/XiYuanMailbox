@@ -75,31 +75,36 @@ _M.c = _M.colors
 --- Print success message / 打印成功消息
 --- @param msg string Message / 消息
 function _M.success(msg)
-    print(_M.c.green .. "[OK] " .. _M.c.reset .. msg)
+    local text = type(msg) == "table" and tostring(msg) or msg
+    print(_M.c.green .. "[OK] " .. _M.c.reset .. text)
 end
 
 --- Print error message / 打印错误消息
 --- @param msg string Message / 消息
 function _M.error(msg)
-    print(_M.c.red .. "[ERROR] " .. _M.c.reset .. msg)
+    local text = type(msg) == "table" and tostring(msg) or msg
+    print(_M.c.red .. "[ERROR] " .. _M.c.reset .. text)
 end
 
 --- Print warning message / 打印警告消息
 --- @param msg string Message / 消息
 function _M.warning(msg)
-    print(_M.c.yellow .. "[WARN] " .. _M.c.reset .. msg)
+    local text = type(msg) == "table" and tostring(msg) or msg
+    print(_M.c.yellow .. "[WARN] " .. _M.c.reset .. text)
 end
 
 --- Print info message / 打印信息消息
 --- @param msg string Message / 消息
 function _M.info(msg)
-    print(_M.c.cyan .. "[INFO] " .. _M.c.reset .. msg)
+    local text = type(msg) == "table" and tostring(msg) or msg
+    print(_M.c.cyan .. "[INFO] " .. _M.c.reset .. text)
 end
 
 --- Print step message / 打印步骤消息
 --- @param msg string Message / 消息
 function _M.step(msg)
-    print(_M.c.blue .. "[*] " .. _M.c.reset .. msg)
+    local text = type(msg) == "table" and tostring(msg) or msg
+    print(_M.c.blue .. "[*] " .. _M.c.reset .. text)
 end
 
 -- ============================================================================

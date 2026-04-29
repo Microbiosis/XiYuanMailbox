@@ -660,6 +660,25 @@ xiyuan/
 - 发布公告
 - 官方文档更新
 
+**Phase 15：补全缺失模块 ✅ 已完成**
+- ✅ `bin/` - 可执行入口脚本
+  - `bin/xiyuan.lua` (Unix/Linux/macOS)
+  - `bin/xiyuan.bat` (Windows)
+- ✅ `xiyuan_crypto/` - 加密模块（已完整）
+  - hash.lua, hmac.lua, base64.lua
+- ✅ `xiyuan_net/` - 网络工具（已完整）
+  - url.lua, encode.lua
+- ✅ `xiyuan_smtp/` - SMTP 协议（已完整）
+  - parser.lua, command.lua, auth.lua, mime.lua
+- ✅ `xiyuan_oauth/` - OAuth 认证（已完整）
+  - token.lua, google.lua, microsoft.lua
+- ✅ `theme/` - 主题系统
+  - `theme/init.lua` - 主题管理器
+  - `theme/proton.lua` - Proton 主题
+  - `theme/light.lua` - 浅色主题
+  - `theme/dark.lua` - 深色主题
+- ✅ `service/xiyuan_search/filter.lua` - 邮件过滤引擎
+
 ---
 
 ## 八、附录

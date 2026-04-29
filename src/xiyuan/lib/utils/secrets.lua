@@ -205,11 +205,12 @@ function _M.init(options)
     -- 尝试从默认位置加载密钥文件
     if not key_file_path then
         local home = platform.get_home()
+        local sep = platform.sep
         local default_paths = {
-            home .. "/.xiyuan/secrets.key",
-            home .. "/.config/xiyuan/secrets.key",
-            "./config/secrets.key",
-            "./secrets.key",
+            platform.join(home, ".xiyuan", "secrets.key"),
+            platform.join(home, ".config", "xiyuan", "secrets.key"),
+            "config" .. sep .. "secrets.key",
+            "secrets.key",
         }
 
         for _, path in ipairs(default_paths) do

@@ -23,6 +23,8 @@ _M._VERSION = "1.0"
 local util = require("xiyuan.lib.utils.basic")
 -- 云存储适配器
 local cloud = require("xiyuan.lib.cloud")
+-- 跨平台兼容
+local platform = require("xiyuan.platform")
 
 --------------------------------------------------------------------------------
 -- 快捷引用（消除冗余调用）
@@ -285,7 +287,7 @@ function _M.execute_backup(task_id, callback)
         task.file_path = nil  -- 云端存储，无需本地路径
     else
         -- 本地存储
-        task.file_path = config.base_path .. "/" .. task.id .. ".xbk"
+        task.file_path = platform.join(config.base_path, task.id .. ".xbk")
         task.cloud_key = nil
     end
 

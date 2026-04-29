@@ -1137,3 +1137,28 @@ platform.timer()              -- 计时器
 3. **lib/commands/start.lua - 版本文件写入错误**
    - 问题：`inject_version` 写入 `_M.VERSION` 但变量名是 `M`
    - 修复：改为 `M.VERSION`
+
+### 2026-05-01 - 跨平台兼容性修复
+
+**修复内容：**
+1. **src/xiyuan/lib/utils/secrets.lua** - 修复硬编码路径分隔符
+   - 使用 `platform.join()` 替代字符串拼接 `.."/"..`
+   - 兼容 Windows/Linux/macOS
+
+2. **src/xiyuan/lib/backup/init.lua** - 修复硬编码路径分隔符
+   - 添加 `platform` 模块导入
+   - 使用 `platform.join()` 替代字符串拼接
+
+3. **src/xiyuan/platform/init.lua** - 添加缺失的快捷方法
+   - `platform.sep()` - 获取路径分隔符
+   - `platform.alt_sep()` - 获取替代分隔符
+
+**跨平台功能验证：**
+- sep: / (Linux) 或 \\ (Windows)
+- alt_sep: \\ (Linux) 或 / (Windows)
+- is_windows/is_linux/is_macos: 正确检测
+- join/normalize: 正确处理跨平台路径
+
+**测试结果：**
+- 所有 CLI 命令正常
+- doctor ✓ / version ✓ / status ✓ / list ✓ / folders ✓

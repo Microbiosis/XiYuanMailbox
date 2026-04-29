@@ -163,6 +163,22 @@ function _M.is_absolute(filepath)
 end
 
 --[[
+    获取路径分隔符
+    @return string "/" 或 "\\"
+]]
+function _M.sep()
+    return path.sep()
+end
+
+--[[
+    获取替代分隔符
+    @return string "/" 或 "\\"
+]]
+function _M.alt_sep()
+    return path.alt_sep()
+end
+
+--[[
     读取文件
     @param filepath string 文件路径
     @return string|nil 内容，nil 表示错误

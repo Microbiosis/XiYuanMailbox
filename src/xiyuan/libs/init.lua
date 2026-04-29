@@ -220,6 +220,11 @@ local loaders = {
         if ok and socket then
             return socket, "socket.core", true
         end
+        -- 从 _vendors 目录加载
+        ok, socket = pcall(require, "socket")
+        if ok and socket then
+            return socket, "socket (vendor)", true
+        end
         return nil, "socket", false
     end,
 
@@ -227,6 +232,11 @@ local loaders = {
         local ok, ssl = pcall(require, "ssl")
         if ok and ssl then
             return ssl, "ssl (native)", true
+        end
+        -- 从 _vendors 目录加载
+        ok, ssl = pcall(require, "ssl")
+        if ok and ssl then
+            return ssl, "ssl (vendor)", true
         end
         return nil, "ssl", false
     end,
@@ -242,6 +252,11 @@ local loaders = {
         if ok and mime then
             return mime, "mime.core", true
         end
+        -- 从 _vendors 目录加载
+        ok, mime = pcall(require, "mime")
+        if ok and mime then
+            return mime, "mime (vendor)", true
+        end
         -- 使用纯 Lua 回退
         return make_mime_lua(), "mime (lua fallback)", true
     end,
@@ -250,6 +265,11 @@ local loaders = {
         local ok, ltn12 = pcall(require, "ltn12")
         if ok and ltn12 then
             return ltn12, "ltn12 (native)", true
+        end
+        -- 从 _vendors 目录加载
+        ok, ltn12 = pcall(require, "ltn12")
+        if ok and ltn12 then
+            return ltn12, "ltn12 (vendor)", true
         end
         return nil, "ltn12", false
     end,

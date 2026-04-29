@@ -128,8 +128,11 @@ function _M.run(project_root)
         -- 检查各种可能的文件位置
         local found = false
         local locations = {
-            libs_path .. sep .. dep.name .. ".so",       -- xxx.so
+            libs_path .. sep .. "_vendors" .. sep .. dep.name .. ".lua",    -- _vendors/lanes.lua, _vendors/socket.lua
+            libs_path .. sep .. "_vendors" .. sep .. dep.name .. sep .. dep.name .. ".lua", -- _vendors/socket/socket.lua
+            libs_path .. sep .. "_vendors" .. sep .. dep.name .. sep .. "init.lua", -- _vendors/mime/init.lua
             libs_path .. sep .. dep.name .. ".lua",      -- xxx.lua
+            libs_path .. sep .. dep.name .. ".so",       -- xxx.so
             libs_path .. sep .. dep.name .. sep .. "core.so", -- socket/core.so
             libs_path .. sep .. dep.name .. sep .. dep.name .. ".lua", -- socket/socket.lua
             libs_path .. sep .. dep.name .. sep .. "init.lua", -- socket/init.lua, mime/init.lua

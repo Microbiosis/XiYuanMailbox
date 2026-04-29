@@ -1028,3 +1028,13 @@ ui.gui_render()                -- 渲染 HTML
 - **返回格式**: ok, result / false, error
 - **规范化文件**: libs/init.lua, basic.lua, ui/adapter.lua
 - **创建**: CODE_STYLE.md 规范文档
+
+### 2026-05-01 - 高性能低开销优化
+- **修复**: io.popen handle 泄漏 (2 处)
+  - `platform/process.lua`: getpid(), getppid()
+  - `cli/commands.lua`: status 命令
+- **已有的优化机制**:
+  - 缓存机制: 459 处
+  - 延迟加载: 729 处
+  - pcall 包装
+  - 文件句柄正确关闭

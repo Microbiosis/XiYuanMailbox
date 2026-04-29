@@ -40,7 +40,13 @@ function _M.getpid()
         return tonumber(os.getenv("PROCESSOR_IDENTIFIER") or "0"):match("%d+") or 0
     else
         -- Unix: 使用 pid
-        return tonumber(io.popen("echo $PPID"):read("*a"):match("%d+") or "0")
+        local handle = io.popen("echo $PPID")
+        if handle then
+            local pid = handle:read("*a"):match("%d+")
+            handle:close()
+            return tonumber(pid) or 0
+        end
+        return 0
     end
 end
 
@@ -52,7 +58,13 @@ function _M.getppid()
     if WINDOWS then
         return 0
     else
-        return tonumber(io.popen("echo $PPID"):read("*a"):match("%d+") or "0")
+        local handle = io.popen("echo $PPID")
+        if handle then
+            local pid = handle:read("*a"):match("%d+")
+            handle:close()
+            return tonumber(pid) or 0
+        end
+        return 0
     end
 end
 

@@ -166,7 +166,15 @@ function _M.status()
         Version = "1.0",
         Lua = _VERSION or "5.5",
         Platform = jit and "LuaJIT" or "Lua",
-        WorkingDir = io.popen("pwd"):read("*all"):gsub("\n", ""),
+        WorkingDir = (function()
+            local h = io.popen("pwd")
+            if h then
+                local dir = h:read("*all"):gsub("\n", "")
+                h:close()
+                return dir
+            end
+            return "unknown"
+        end)(),
     })
 
     cli.sep()

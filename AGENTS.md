@@ -1162,3 +1162,23 @@ platform.timer()              -- 计时器
 **测试结果：**
 - 所有 CLI 命令正常
 - doctor ✓ / version ✓ / status ✓ / list ✓ / folders ✓
+
+### 2026-05-01 - 全面功能测试
+
+**测试结果：全部通过 ✓**
+
+| 类别 | 测试项 | 结果 |
+|------|--------|------|
+| 核心命令 | version/help/doctor/status/install | ✓ |
+| 邮件操作 | account/who/folders/list/read/search/send | ✓ |
+| 系统命令 | config (--show)/start/web/shell | ✓ |
+| 第三方库 | lfs/lanes/socket/ssl/mime/ltn12 | 6/6 ✓ |
+| 核心模块 | libs/platform/constants/ui/api/version | 6/6 ✓ |
+| 网络协议 | IMAP/SMTP/POP3 | 3/3 ✓ |
+| 安全模块 | password/config | ✓ |
+| 功能模块 | classifier/cloud/backup/contacts | 4/4 ✓ |
+| UI 模块 | CLI/TUI/GUI | ✓ |
+| 跨平台 | 路径/文件系统/时间/进程 | ✓ |
+
+**修复记录：**
+- `bin/xiyuan.lua`: config 命令添加 `--show` 选项支持非交互模式

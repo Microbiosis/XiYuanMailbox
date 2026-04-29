@@ -123,9 +123,14 @@ register_command("install", "安装依赖 / Install dependencies", function(_)
 end)
 
 -- config
-register_command("config", "配置向导 / Configuration wizard", function(_)
+register_command("config", "配置向导 / Configuration wizard", function(args)
     local cmd = require("commands.config")
-    cmd.run(project_root)
+    -- 如果有 --show 参数，只显示配置
+    if args[1] == "--show" or args[1] == "-s" then
+        cmd.show(project_root)
+    else
+        cmd.run(project_root)
+    end
 end)
 
 -- doctor

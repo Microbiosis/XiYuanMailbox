@@ -54,3 +54,46 @@
 - src/xiyuan/ui/init.lua
 - src/xiyuan/lib/cloud/init.lua
 - README.md
+
+### 2026-05-01 - 跨平台动态库加载方案
+
+**新增文件：**
+- `src/xiyuan/libs/platform_loader.lua` - 统一跨平台加载器
+
+**加载方案：**
+
+```
+┌─────────────────────────────────────────┐
+│      跨平台加载器 (platform_loader)      │
+├─────────────────────────────────────────┤
+│  1. 尝试内置 .so/.dll                   │
+│  2. 尝试系统安装的库                     │
+│  3. 尝试纯 Lua 回退                      │
+│  4. 返回 (module, source, status)        │
+└─────────────────────────────────────────┘
+```
+
+**使用方式：**
+```lua
+local loader = require("xiyuan.libs.platform_loader")
+
+-- 检查平台
+print(loader.is_windows())  -- true/false
+print(loader.is_linux())    -- true/false
+print(loader.get_separator()) -- / 或 \
+
+-- 加载库
+local socket, source, status = loader.load("socket")
+
+-- 获取完整报告
+print(loader.get_report())
+```
+
+**纯 Lua 回退：**
+- LuaFileSystem → `xiyuan.libs._lfs`
+- MIME → `xiyuan.libs.mime`
+
+**Windows 用户：**
+- 自动检测 Windows 平台
+- 自动搜索 LuaRocks 安装路径
+- 自动回退到纯 Lua 实现

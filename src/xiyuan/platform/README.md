@@ -1,6 +1,6 @@
 # 汐源平台抽象层
 
-统一 LuaFileSystem + Lua协程 + LuaLanes 的跨平台方案。
+跨平台兼容层，支持 Linux/macOS/Windows。
 
 ## 目录结构
 
@@ -8,72 +8,33 @@
 src/xiyuan/platform/
 ├── init.lua              # 总入口，自动初始化
 ├── fs.lua                # 文件系统 (lfs 封装)
+├── path.lua              # 路径工具
+├── shell.lua             # Shell 命令封装
 ├── async.lua             # 异步执行 (协程 + lanes)
-├── runtime.lua           # 运行时检测
-├── utils/
-│   └── path.lua          # 路径处理工具
-└── example.lua           # 使用示例
-```
-
-## 安装依赖
-
-### 必需
-
-```bash
-# LuaFileSystem - 文件系统操作
-luarocks install luafilesystem
-```
-
-### 可选
-
-```bash
-# LuaLanes - CPU密集型并行 (邮件搜索、索引构建)
-luarocks install lanes
-```
-
-### 安装 LuaRocks (如未安装)
-
-**macOS:**
-```bash
-brew install lua luarocks
-```
-
-**Linux (Debian/Ubuntu):**
-```bash
-sudo apt install lua luarocks
-```
-
-**Windows:**
-```powershell
-# 使用 Chocolatey
-choco install lua -y
-choco install luarocks -y
+├── time.lua              # 时间工具
+├── process.lua           # 进程管理
+└── runtime.lua           # 运行时检测
 ```
 
 ## 快速开始
 
 ```lua
-package.path = package.path .. ";./src/?.lua"
-
 local platform = require("xiyuan.platform")
-local fs = platform.fs
-local async = platform.async
 
 -- 文件操作
-fs.write("data.txt", "Hello")
-local content = fs.read("data.txt")
+platform.fs.write("data.txt", "Hello")
+local content = platform.fs.read("data.txt")
 
--- IO密集任务 (协程)
-async.io(function()
-    return fs.read("large_file.txt")
-end, function(err, result)
-    print("读取完成:", #result)
-end)
+-- 路径操作
+local full_path = platform.join("dir", "subdir", "file.txt")
+local base = platform.basename("/path/to/file.txt")
 
--- CPU密集任务 (Lanes)
-async.cpu(function()
-    return search_mails("keyword")
-end)
+-- 时间工具
+local ts = platform.now()
+local formatted = platform.format_time(ts, "%Y-%m-%d")
+
+-- 进程信息
+local pid = platform.getpid()
 ```
 
 ## API 文档

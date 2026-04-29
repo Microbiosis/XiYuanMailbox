@@ -19,10 +19,11 @@ local _config = nil
 -- ============================================================================
 -- 在初始化前检测Lua版本 / Check Lua version before initialization
 local function check_lua_version()
-    local ver = _VERSION or "Lua 5.1"
+    -- 使用全局 _VERSION（Lua 版本），不是模块 _VERSION
+    local ver = rawget(_G, "_VERSION") or "Lua 5.5"
     local major, minor = ver:match("Lua (%d+)%.(%d+)")
     major = tonumber(major) or 5
-    minor = tonumber(minor) or 1
+    minor = tonumber(minor) or 5
 
     -- 检测是否为LuaJIT / Detect LuaJIT
     local is_luajit = false

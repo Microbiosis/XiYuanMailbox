@@ -3,7 +3,7 @@
 ## 项目概述
 汐源邮箱是一个 Lua 实现的命令行邮件客户端，支持 IMAP/POP3/SMTP 协议，提供账户管理、邮件收发、搜索、文件夹管理等功能。
 
-**版本**: 1.0
+**版本**: v1.0.0
 
 ## 技术栈
 - **语言**：Lua
@@ -1120,3 +1120,20 @@ platform.timer()              -- 计时器
 - doctor: 所有模块显示 "源码集成"
 - 模块加载: 11/11 通过
 - 路径兼容: Linux/macOS/Windows 全支持
+
+### 2026-05-01 - Bug 修复
+
+**修复的问题：**
+
+1. **lib/utils/io.lua - table.insert 错误**
+   - 问题：`table.insert(result, _M.normalize_path(part))` 偶尔报错
+   - 原因：循环变量 `_` 与 table.insert 参数冲突
+   - 修复：改用 `idx` 作为循环变量
+
+2. **src/xiyuan/init.lua - Lua 版本检测错误**
+   - 问题：`local ver = _VERSION or "Lua 5.1"` 使用了模块变量而非全局
+   - 修复：使用 `rawget(_G, "_VERSION") or "Lua 5.5"`
+
+3. **lib/commands/start.lua - 版本文件写入错误**
+   - 问题：`inject_version` 写入 `_M.VERSION` 但变量名是 `M`
+   - 修复：改为 `M.VERSION`

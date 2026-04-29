@@ -51,7 +51,7 @@ local function inject_version(project_root)
     local content = table.concat({
         "-- 版本模块（自动生成）",
         "local M = {}",
-        '_M.VERSION = "' .. version .. '"',
+        'M.VERSION = "' .. version .. '"',
         "return M",
         ""
     }, "\n")

@@ -28,8 +28,9 @@ end
 function _M.normalize_package_path(...)
     local parts = {...}
     local result = {}
-    for _, part in ipairs(parts) do
-        table.insert(result, _M.normalize_path(part))
+    for idx, part in ipairs(parts) do
+        local np = _M.normalize_path(part)
+        table.insert(result, np)
     end
     return table.concat(result, ";")
 end

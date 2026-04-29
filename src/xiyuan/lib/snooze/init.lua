@@ -59,25 +59,12 @@ local reminder_queue = {}
     生成唯一 ID / Generate unique ID
     @return string 唯一标识 / Unique identifier
 ]]
-local function generate_id()
-    return string.format("snz_%s_%d", math.random(1000000, 9999999), os.time())
-end
 
 --[[
     深度拷贝 / Deep copy
     @param obj object 源对象 / Source object
     @return object 拷贝对象 / Copied object
 ]]
-local function deep_copy(obj)
-    if type(obj) ~= "table" then
-        return obj
-    end
-    local copy = {}
-    for k, v in pairs(obj) do
-        copy[k] = deep_copy(v)
-    end
-    return copy
-end
 
 --[[
     添加到提醒队列 / Add to reminder queue

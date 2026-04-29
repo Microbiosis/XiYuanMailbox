@@ -81,24 +81,15 @@ local alerts = {}
 -- 工具函数
 --------------------------------------------------------------------------------
 
-local function generate_id(prefix)
-    prefix = prefix or "ls"
-    return string.format("%s_%s_%d", prefix, math.random(1000000, 9999999), os.time())
-end
 
-local function deep_copy(obj)
-    if type(obj) ~= "table" then
-        return obj
-    end
-    local copy = {}
-    for k, v in pairs(obj) do
-        copy[k] = deep_copy(v)
-    end
-    return copy
-end
 
--- 配置 (在 deep_copy 定义之后)
+-- 公共工具
+local util = require("xiyuan.lib.utils.basic")
+local deep_copy = util.deep_copy
+
+-- 配置
 local config = deep_copy(_M.DEFAULT_CONFIG)
+
 
 local function format_timestamp(ts)
     return os.date("%Y-%m-%d %H:%M:%S", ts)

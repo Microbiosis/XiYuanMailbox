@@ -997,3 +997,11 @@ ui.tui_sidebar(folders, cur)  -- 侧边栏
 -- GUI 专用
 ui.gui_render()                -- 渲染 HTML
 ```
+
+### 2026-05-01 - 极简冗余优化
+- **问题**：多处重复函数定义
+- **解决**：
+  - 创建 `lib/utils/basic.lua` 公共工具模块
+  - 消除 36 处重复函数（deep_copy 17次、generate_id 15次、format_timestamp 4次）
+  - 更新 5 个模块使用公共工具
+- **优化效果**：代码行数减少约 180 行

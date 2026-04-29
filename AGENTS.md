@@ -16,86 +16,22 @@
 ├── bin/                    # CLI 入口
 │   └── xiyuan.lua          # 主入口脚本
 ├── config/                 # 配置目录
-│   ├── config.yaml         # 明文配置
-│   ├── secrets.enc         # 加密配置
-│   └── loader.lua          # 配置加载器
-├── src/                    # 源码目录
-│   ├── main.lua            # 主入口
-│   └── xiyuan/             # 核心模块
-│       ├── libs/           # 第三方库
-│       │   ├── init.lua    # 统一库加载模块
-│       │   ├── _lfs.lua    # LuaFileSystem 包装器
-│       │   ├── lfs.so      # LuaFileSystem 源代码编译
-│       │   ├── lanes.lua   # LuaLanes 多线程
-│       │   └── lanes_core.so # LuaLanes 核心
-│       ├── core/           # 核心功能
-│       │   ├── pop3/       # POP3 协议
-│       │   ├── config/     # 配置模块
-│       │   ├── error/      # 错误处理
-│       │   └── logger/     # 日志模块
-│       ├── gui/            # GUI 前端
-│       │   ├── init.lua    # 模块入口
-│       │   ├── app.lua     # 主应用窗口
-│       │   ├── themes/     # 主题系统
-│       │   └── widgets/     # UI 组件
-│       ├── cli/            # 命令行工具
-│       │   ├── init.lua    # CLI 核心
-│       │   ├── commands.lua # 快捷命令
-│       │   ├── shortcuts.lua # 键盘快捷键
-│       │   ├── notify.lua   # 通知系统
-│       │   └── tui.lua     # TUI 组件
-│       ├── lib/            # 公共库
-│       │   ├── net/        # 网络协议 (IMAP/SMTP/POP3)
-│       │   ├── crypto/     # 加密模块
-│       │   ├── security/   # 安全模块 (密码/配置)
-│       │   ├── auth/       # 认证模块 (SPF/DKIM/DMARC)
-│       │   ├── storage/    # 存储模块
-│       │   ├── classifier/ # 智能分类
-│       │   ├── priority/   # 重要联系人 (Priority Contacts)
-│       │   ├── bulk/       # 批量邮件
-│       │   ├── calendar/    # 日历集成
-│       │   ├── contacts/   # 联系人集成
-│       │   ├── snooze/     # 稍后处理
-│       │   ├── smart_parse/# 智能解析
-│       │   ├── anti_spam/  # 反垃圾邮件
-│       │   ├── backup/     # 数据备份与恢复
-│       │   ├── recall/     # 邮件撤回
-│       │   ├── transfer/   # 附件中转站
-│       │   ├── resumable/  # 断点续传
-│       │   ├── file_manager/ # 文件管理
-│       │   ├── login_security/ # 登录安全
-│       │   ├── virus_scan/ # 病毒查杀
-│       │   ├── cloud/     # 云存储适配器 (支持 S3/OSS/OBS/COS/Custom)
-│       │   └── utils/      # 工具函数
-│       ├── platform/       # 跨平台方案 (三合一：LuaFileSystem + 协程 + 优雅降级)
-│       │   ├── init.lua   # 统一入口
-│       │   ├── runtime.lua # 运行时检测
-│       │   ├── fs.lua     # 文件系统
-│       │   ├── path.lua   # 路径工具
-│       │   ├── shell.lua  # Shell 命令
-│       │   ├── async.lua  # 异步/并发
-│       │   ├── _M/        # 统一跨平台 API
-│       │   ├── runtime/   # 运行时封装
-│       │   └── utils/     # 平台工具
-│       ├── web/           # Web 界面
-│       ├── api.lua        # 简洁 API
-│       ├── platform.lua   # 跨平台兼容层
-│       └── version.lua    # 版本信息
-├── bin/                    # CLI 入口
-│   └── xiyuan.lua         # 主入口脚本
-├── config/                 # 配置目录
-│   ├── config.yaml        # 配置文件
-│   └── loader.lua         # 配置加载器
-├── lib/                    # CLI 命令库
-│   └── commands/          # CLI 命令
-├── scripts/               # 脚本
-│   └── encrypt_config.sh  # 配置加密工具
-├── data/                  # 数据目录
-│   ├── bounce/           # 退信
-│   ├── delivery/         # 投递
-│   ├── drafts/           # 草稿
-│   └── ...
-└── tests/                 # 测试
+├── lua                     # Lua 5.5.0 运行时（编译产物）
+├── src/xiyuan/             # 源码目录
+│   ├── api.lua             # 简洁 API
+│   ├── platform.lua        # 跨平台兼容层
+│   ├── version.lua         # 版本信息
+│   ├── constants.lua       # 常量集中管理
+│   ├── ui/                 # UI 三端统一接口
+│   ├── libs/               # 第三方库（socket, ssl, mime, lfs, lanes）
+│   ├── platform/           # 跨平台方案
+│   ├── lib/                # 公共库（net, utils, security 等）
+│   ├── gui/                # GUI 前端
+│   └── cli/                # 命令行工具
+├── lib/commands/           # CLI 命令
+├── scripts/                # 脚本
+├── data/                   # 数据目录
+└── tests/                  # 测试
 ```
 
 ## 关键入口

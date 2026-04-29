@@ -240,6 +240,14 @@ function _M.is_initialized()
 end
 
 --[[
+    获取操作系统名称
+    @return string "linux", "macos", "windows", "bsd", "unknown"
+]]
+function _M.os()
+    return runtime.os()
+end
+
+--[[
     获取平台信息
     @return table 平台信息
 ]]

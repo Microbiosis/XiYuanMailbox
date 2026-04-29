@@ -213,14 +213,6 @@ register_command("cat", "读取邮件 / Read email", function(args)
     end
 end)
 
--- search - 搜索邮件
-register_command("search", "搜索邮件 / Search emails", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
-    if ok and cli then
-        cli.search(args[1])
-    end
-end)
-
 -- folders - 文件夹列表
 register_command("folders", "文件夹列表 / List folders", function(args)
     local ok, cli = pcall(require, "xiyuan.cli.commands")
@@ -260,6 +252,16 @@ register_command("shell", "交互模式 / Interactive shell", function(args)
     local ok, cli = pcall(require, "xiyuan.cli.commands")
     if ok and cli then
         cli.shell()
+    end
+end)
+
+-- gui - GUI 模式
+register_command("gui", "启动GUI界面 / Start GUI", function(args)
+    local cmd = require("commands.gui")
+    if cmd then
+        cmd.run(project_root, args)
+    else
+        print("[!] GUI 模块未找到")
     end
 end)
 

@@ -6,7 +6,10 @@
 local _M = {}
 
 -- 引入公共工具模块
-local platform = require("utils.platform")
+local platform = require("xiyuan.platform")
+
+-- 初始化平台模块
+platform.init()
 
 --========================================
 -- 模块常量
@@ -26,19 +29,21 @@ local REQUIRED_DEPS = {
 --- 检查 LuaRocks 是否可用
 --- @return boolean 是否可用
 local function has_luarocks()
-    return platform.execute_quiet("luarocks --version") == 0
+    local result = os.execute("luarocks --version > /dev/null 2>&1")
+    return result == true or result == 0
 end
 
 --- 安装指定 Rock 包
 --- @param name string 包名称
 --- @return boolean 是否成功
 local function install_rock(name)
-    return platform.execute_quiet("luarocks install " .. name)
+    local result = os.execute("luarocks install " .. name .. " > /dev/null 2>&1")
+    return result == true or result == 0
 end
 
 --- 显示安装指南
 local function show_install_guide()
-    local os_type = platform.get_os()
+    local os_type = platform.os()
 
     print("[!] 未检测到 LuaRocks")
     print("")

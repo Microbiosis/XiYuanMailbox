@@ -1,7 +1,11 @@
 --[[
-    通用工具函数 / Common Utilities
+    通用工具函数
     提供基础工具函数，消除重复代码
+
+    规范:
+    - 返回: ok, result 格式 (错误返回 nil, "error message")
 ]]
+
 local _M = {}
 
 --------------------------------------------------------------------------------
@@ -25,7 +29,6 @@ function _M.generate_id(prefix)
     local timestamp = os.time()
     local random = math.random(1000, 9999)
     local pid = 0
-    -- 获取进程ID
     local ok, result = pcall(function()
         local f = io.popen("echo $PPID")
         if f then
@@ -36,9 +39,7 @@ function _M.generate_id(prefix)
         return 0
     end)
     if ok then pid = result end
-
-    local id = string.format("%s%d_%04d_%d",
-        prefix or "", timestamp, random, pid)
+    local id = string.format("%s%d_%04d_%d", prefix or "", timestamp, random, pid)
     return id
 end
 
@@ -92,7 +93,6 @@ function _M.normalize_email(email)
     if not local_part or not domain then
         return nil
     end
-    -- 去除加号后缀
     local_part = local_part:gsub("%+.*$", "")
     return local_part .. "@" .. domain
 end

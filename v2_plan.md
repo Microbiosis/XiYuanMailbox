@@ -679,6 +679,13 @@ xiyuan/
   - `theme/dark.lua` - 深色主题
 - ✅ `service/xiyuan_search/filter.lua` - 邮件过滤引擎
 
+**Phase 16：规范化补丁命名 ✅ 已完成**
+- ✅ 补丁命名规范化
+  - 统一 `xiyuan_patch_<功能>_<版本>.lua` 命名规范
+  - 10 个补丁文件重命名
+- ✅ 创建补丁索引文档
+  - `patches/README.md` - 补丁说明和使用方法
+
 ---
 
 ## 八、附录

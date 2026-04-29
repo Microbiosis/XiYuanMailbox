@@ -1005,3 +1005,13 @@ ui.gui_render()                -- 渲染 HTML
   - 消除 36 处重复函数（deep_copy 17次、generate_id 15次、format_timestamp 4次）
   - 更新 5 个模块使用公共工具
 - **优化效果**：代码行数减少约 180 行
+
+### 2026-05-01 - 修复路径问题
+- **问题**：doctor 命令无法检测集成的 LuaSocket 模块
+- **原因**：
+  - socket 模块位于 `socket/` 子目录中
+  - bin/xiyuan.lua 未设置 package.cpath
+- **修复**：
+  - 更新 bin/xiyuan.lua 添加 package.cpath 配置
+  - 更新 doctor.lua 检测 `socket/core.so` 等多种可能位置
+- **结果**：所有集成模块检测通过

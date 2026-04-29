@@ -4,9 +4,7 @@
 
 ---
 
-## 🌊 Phase 1：核心引擎层
-
-**状态**：✅ **已完成**
+## 🌊 Phase 1：核心引擎层 ✅ 已完成
 
 **完成时间**：2024 年
 
@@ -66,178 +64,114 @@ src/xiyuan/
 
 ---
 
-## 📊 Phase 1 成果统计
+## 🌊 Phase 2：协议服务层 ✅ 已完成
 
-| 指标 | 数值 |
-|------|------|
-| **创建文件数** | 17 个 Lua 文件 |
-| **代码行数** | ~2,500+ 行 |
-| **核心模块数** | 6 个主模块 |
-| **子模块数** | 15 个子模块 |
-| **状态** | ✅ 全部完成 |
+**完成时间**：2024 年
 
----
+**模块结构**：
 
-## 📋 已创建文件详情
-
-### 工具集 `xiyuan_utils/`
-
-| 文件 | 说明 | 关键功能 |
-|------|------|---------|
-| `time.lua` | 时间工具 | 时间戳、格式化、解析、RFC5322、相对时间 |
-| `path.lua` | 路径工具 | 跨平台路径、XDG 目录检测、路径规范化 |
-| `table.lua` | 表工具 | 数组/字典操作、深拷贝、合并、分组 |
-| `string.lua` | 字符串工具 | Base64、URL 编码、HTML 转义、Unicode |
-| `init.lua` | 模块入口 | 统一导出接口 |
-
-### 配置管理 `xiyuan_config/`
-
-| 文件 | 说明 | 关键功能 |
-|------|------|---------|
-| `loader.lua` | 配置加载器 | Lua/JSON/YAML/环境变量加载 |
-| `validator.lua` | 配置验证器 | JSON Schema 风格验证 |
-| `schema.lua` | Schema 定义 | 预设配置 Schema |
-| `init.lua` | 模块入口 | 配置管理统一接口 |
-
-### 日志系统 `xiyuan_log/`
-
-| 文件 | 说明 | 关键功能 |
-|------|------|---------|
-| `logger.lua` | 日志主类 | 多级别、多输出、格式化 |
-| `writer.lua` | 日志输出 | 文件、控制台、syslog |
-| `rotation.lua` | 日志轮转 | 按大小、时间轮转 |
-| `level.lua` | 日志级别 | TRACE/DEBUG/INFO/WARN/ERROR/FATAL |
-| `init.lua` | 模块入口 | 日志系统统一接口 |
-
-### 事件总线 `xiyuan_event/`
-
-| 文件 | 说明 | 关键功能 |
-|------|------|---------|
-| `emitter.lua` | 事件发射器 | 发布订阅、钩子、异步队列、命名空间 |
-| `listener.lua` | 事件监听 | 监听器管理 |
-| `hook.lua` | 钩子系统 | 生命周期钩子 |
-| `init.lua` | 模块入口 | 事件总线统一接口 |
-
-### 错误处理 `xiyuan_error/`
-
-| 文件 | 说明 | 关键功能 |
-|------|------|---------|
-| `error.lua` | 错误基类 | 错误对象定义 |
-| `codes.lua` | 错误码定义 | 统一错误码（1000-9999） |
-| `handler.lua` | 错误处理器 | 错误处理策略 |
-| `init.lua` | 模块入口 | 错误处理统一接口 |
-
-### 线程管理 `xiyuan_thread/`
-
-| 文件 | 说明 | 关键功能 |
-|------|------|---------|
-| `pool.lua` | 线程池 | 线程池管理 |
-| `worker.lua` | 工作线程 | 工作线程实现 |
-| `queue.lua` | 任务队列 | FIFO 队列 |
-| `init.lua` | 模块入口 | 线程管理统一接口 |
-
----
-
-## 🚀 Phase 1 核心特性
-
-### 1.1 统一错误码体系
-
-汐源邮箱采用统一的错误码体系，便于定位和排查问题：
-
-| 分类 | 范围 | 说明 | 示例 |
-|------|------|------|------|
-| SYS | 1000-1999 | 系统错误 | 1001: 内存分配失败 |
-| NET | 2000-2999 | 网络错误 | 2001: 连接超时 |
-| PROT | 3000-3999 | 协议错误 | 3001: IMAP 响应格式错误 |
-| STO | 4000-4999 | 存储错误 | 4001: 磁盘空间不足 |
-| AUTH | 5000-5999 | 认证错误 | 5001: 用户名或密码错误 |
-| CFG | 6000-6999 | 配置错误 | 6001: 配置文件缺失 |
-| VAL | 7000-7999 | 验证错误 | 7001: 参数验证失败 |
-| USR | 8000-8999 | 用户错误 | 8001: 操作被用户取消 |
-| INT | 9000-9999 | 内部错误 | 9001: 未知错误 |
-
-### 1.2 事件总线
-
-汐源邮箱使用事件总线实现模块解耦：
-
-```lua
--- 监听事件
-xiyuan.event.on("mail:receive", function(data)
-    print("收到新邮件:", data.subject)
-end)
-
--- 发送事件
-xiyuan.event.emit("mail:receive", {
-    from = "sender@example.com",
-    subject = "测试邮件",
-    date = os.time()
-})
-
--- 订阅命名空间
-xiyuan.event.on("account:*", function(event, data)
-    print("账户事件:", event, data.account)
-end)
 ```
-
-### 1.3 配置管理
-
-支持多种配置格式：
-
-```lua
--- Lua 配置
-return {
-    app = { name = "xiyuan" },
-    log = { level = "INFO" }
-}
-
--- JSON 配置
--- { "app": { "name": "xiyuan" } }
-
--- YAML 配置
--- app:
---   name: xiyuan
-
--- 环境变量
--- XIYUAN_LOG_LEVEL=INFO
+src/protocol/
+├── init.lua                # 协议层入口
+│
+├── xiyuan_imap/           # 📥 汐·IMAP 协议
+│   ├── client.lua         # IMAP 客户端主类
+│   ├── command.lua        # IMAP 命令封装
+│   ├── parser.lua         # IMAP 响应解析器
+│   └── init.lua           # IMAP 模块入口
+│
+├── xiyuan_smtp/           # 📤 汐·SMTP 协议
+│   ├── client.lua         # SMTP 客户端主类
+│   └── init.lua           # SMTP 模块入口 + MIME 构建器
+│
+├── xiyuan_pop3/           # 📬 汐·POP3 协议
+│   ├── client.lua         # POP3 客户端主类
+│   └── init.lua           # POP3 模块入口
+│
+└── xiyuan_oauth/          # 🔑 汐·OAuth 认证
+    ├── oauth2.lua         # OAuth2 客户端
+    └── init.lua           # OAuth 模块入口 + 令牌管理
 ```
 
 ---
 
-## 🔜 Phase 2 预告：协议服务层
+## 📊 Phase 1 + Phase 2 成果统计
 
-**状态**：🕐 **待开发**
+| 指标 | Phase 1 | Phase 2 | 合计 |
+|------|---------|---------|------|
+| **创建文件数** | 17 个 | 10 个 | 27 个 |
+| **代码行数** | ~2,500+ | ~3,000+ | ~5,500+ |
+| **核心模块数** | 6 个 | 4 个 | 10 个 |
+| **子模块数** | 15 个 | 20+ 个 | 35+ 个 |
+| **状态** | ✅ 已完成 | ✅ 已完成 | ✅ |
+
+---
+
+## 📋 Phase 2 已创建文件详情
+
+### IMAP 模块 `xiyuan_imap/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `client.lua` | IMAP 客户端主类 | 连接、认证、邮箱操作、邮件收发、IDLE 机制 |
+| `command.lua` | 命令封装 | CAPABILITY/LOGIN/SELECT/FETCH/SEARCH 等 40+ 命令 |
+| `parser.lua` | 响应解析器 | 标签响应、无标签响应、字面量解析、错误处理 |
+| `init.lua` | 模块入口 | 快捷方法、搜索构建器 |
+
+### SMTP 模块 `xiyuan_smtp/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `client.lua` | SMTP 客户端主类 | 连接、认证、邮件发送 (AUTH/MAIL/RCPT/DATA) |
+| `init.lua` | 模块入口 | MIME 构建器 (text/html/multipart/attachment) |
+
+### POP3 模块 `xiyuan_pop3/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `client.lua` | POP3 客户端主类 | 连接、APOP/USER-PASS 认证、邮件下载、UIDL 同步 |
+| `init.lua` | 模块入口 | 快捷方法 |
+
+### OAuth 模块 `xiyuan_oauth/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `oauth2.lua` | OAuth2 客户端 | 授权码流程、PKCE、令牌刷新、Google/Microsoft/Generic 支持 |
+| `init.lua` | 模块入口 | 令牌管理、回调解析、邮件服务集成 |
+
+---
+
+## 🔜 Phase 3 预告：数据存储层
+
+**状态**：📦 **待开发**
 
 **预计功能**：
 
 | 模块 | 说明 |
 |------|------|
-| `xiyuan_imap/` | IMAP 协议客户端 |
-| `xiyuan_smtp/` | SMTP 协议客户端 |
-| `xiyuan_pop3/` | POP3 协议客户端 |
-| `xiyuan_oauth/` | OAuth 认证 |
+| `xiyuan_maildir/` | Maildir 存储 |
+| `xiyuan_cache/` | 缓存管理 |
+| `xiyuan_index/` | 索引系统 |
+| `xiyuan_db/` | SQLite 数据库 |
 
-### IMAP 模块计划
-
-```
-xiyuan_imap/
-├── client.lua      # IMAP 客户端主类
-├── parser.lua      # 响应解析器
-├── command.lua     # 命令封装
-├── folder.lua      # 文件夹操作
-├── message.lua     # 消息操作
-├── search.lua      # 搜索命令
-└── idle.lua        # IDLE 机制
-```
-
-### SMTP 模块计划
+### Maildir 模块计划
 
 ```
-xiyuan_smtp/
-├── client.lua      # SMTP 客户端主类
-├── parser.lua      # 响应解析器
-├── command.lua     # 命令封装
-├── auth.lua        # 认证机制
-└── mime.lua        # MIME 构建
+xiyuan_maildir/
+├── store.lua      # 邮件存储主类
+├── folder.lua     # 文件夹管理
+├── lock.lua       # 锁机制
+└── init.lua
+```
+
+### Cache 模块计划
+
+```
+xiyuan_cache/
+├── cache.lua      # 缓存主类
+├── lru.lua        # LRU 策略
+├── ttl.lua        # TTL 策略
+└── init.lua
 ```
 
 ---
@@ -247,7 +181,7 @@ xiyuan_smtp/
 | 阶段 | 内容 | 状态 | 进度 |
 |------|------|------|------|
 | **Phase 1** | 核心引擎层 (xiyuan/) | ✅ 已完成 | 100% |
-| **Phase 2** | 协议服务层 (protocol/) | 🕐 待开发 | 0% |
+| **Phase 2** | 协议服务层 (protocol/) | ✅ 已完成 | 100% |
 | **Phase 3** | 数据存储层 (storage/) | 📦 待开发 | 0% |
 | **Phase 4** | 业务逻辑层 (service/) | 🛠️ 待开发 | 0% |
 | **Phase 5** | 终端界面层 (tui/) | 🖥️ 待开发 | 0% |
@@ -271,6 +205,32 @@ xiyuan_smtp/
 - ✅ 统一命名规范为 `xiyuan_` 前缀
 - ✅ 所有旧项目文件迁移至 `legacy/`
 
+**Phase 2 协议服务层**
+
+- ✅ 创建 `xiyuan_imap/` IMAP 客户端
+  - 支持 SSL/TLS 连接
+  - 支持 LOGIN/AUTHENTICATE 认证
+  - 支持 OAuth2 (XOAUTH2)
+  - 支持 IDLE 实时推送
+  - 支持邮箱 CRUD 操作
+  - 支持邮件 FETCH/SEARCH/STORE
+  - 支持 MOVE (RFC 6851)
+- ✅ 创建 `xiyuan_smtp/` SMTP 客户端
+  - 支持 SSL/STARTTLS
+  - 支持 PLAIN/LOGIN/CRAM-MD5/XOAUTH2 认证
+  - 支持 MAIL/RCPT/DATA 发送流程
+  - 内置 MIME 邮件构建器
+- ✅ 创建 `xiyuan_pop3/` POP3 客户端
+  - 支持 SSL/TLS
+  - 支持 APOP/USER-PASS 认证
+  - 支持 UIDL 同步
+  - 支持邮件下载和删除
+- ✅ 创建 `xiyuan_oauth/` OAuth 模块
+  - 支持 Google/Microsoft/Generic 提供商
+  - 支持 PKCE 扩展
+  - 内置令牌管理器
+  - 支持邮件服务快速集成
+
 ### v1.x.x (历史版本)
 
 - 旧版汐源邮箱（架构混乱，已归档）
@@ -279,46 +239,95 @@ xiyuan_smtp/
 
 ## 💡 技术笔记
 
-### 命名规范
-
-汐源邮箱所有核心模块统一使用 `xiyuan_` 前缀：
-
-- 模块前缀：`xiyuan_xxx`
-- 类名：`XiyuanXxx`
-- 方法名：`method_name`
-- 常量：`CONST_NAME`
-
-### 延迟加载
-
-核心模块采用延迟加载机制，启动时不加载未使用的模块：
+### IMAP 客户端使用示例
 
 ```lua
--- xiyuan/init.lua
-local xiyuan = {}
-setmetatable(xiyuan, {
-    __index = function(t, k)
-        local ok, mod = pcall(require, "xiyuan.xiyuan_" .. k)
-        if ok then
-            rawset(t, k, mod)
-            return mod
-        end
-        return nil
-    end
+local xiyuan_imap = require("protocol.xiyuan_imap")
+
+-- 创建客户端
+local client = xiyuan_imap.create_client({
+    host = "imap.example.com",
+    port = 993,
+    ssl = true,
+    username = "user@example.com",
+    password = "password",
 })
+
+-- 连接并登录
+client:connect()
+client:capability()
+client:login("user@example.com", "password")
+
+-- 选择邮箱
+client:select("INBOX")
+
+-- 搜索邮件
+local ok, results = client:search({"FROM", "boss@example.com", "UNSEEN"})
+
+-- 获取邮件
+local ok, messages = client:fetch(results[1], {"UID", "ENVELOPE", "BODY.PEEK[]"})
+
+-- 标记为已读
+client:mark_read("1:*")
+
+-- IDLE 实时推送
+client:idle(function(event, data)
+    print("新邮件事件:", event)
+end)
+
+-- 断开
+client:disconnect()
 ```
 
-### 错误处理
-
-所有核心模块使用统一的错误码：
+### SMTP 发送邮件示例
 
 ```lua
-local function safe_call(func, ...)
-    local ok, result = pcall(func, ...)
-    if not ok then
-        return false, xiyuan.error.new("INT", 9001, result)
-    end
-    return true, result
-end
+local xiyuan_smtp = require("protocol.xiyuan_smtp")
+
+-- 构建邮件
+local message = xiyuan_smtp.mime.build_message({
+    from = "user@example.com",
+    to = "recipient@example.com",
+    subject = "测试邮件",
+    text = "这是一封测试邮件",
+})
+
+-- 发送
+local client = xiyuan_smtp.create_client({
+    host = "smtp.example.com",
+    port = 465,
+    ssl = true,
+    username = "user@example.com",
+    password = "password",
+})
+
+client:connect()
+client:auth("user@example.com", "password")
+client:send("user@example.com", "recipient@example.com", message.body)
+client:disconnect()
+```
+
+### OAuth 认证示例
+
+```lua
+local xiyuan_oauth = require("protocol.xiyuan_oauth")
+
+-- 创建 Google OAuth 客户端
+local oauth = xiyuan_oauth.google({
+    client_id = "xxx",
+    client_secret = "xxx",
+    redirect_uri = "http://localhost:8080/oauth/callback",
+})
+
+-- 获取授权 URL
+local auth_url = oauth:get_authorization_url()
+print("请访问:", auth_url)
+
+-- 用户授权后，用授权码交换令牌
+oauth:exchange_code(authorization_code)
+
+-- 获取访问令牌
+local token = oauth:get_access_token()
 ```
 
 ---

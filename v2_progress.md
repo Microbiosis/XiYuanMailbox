@@ -383,7 +383,7 @@ src/service/
 | **Phase 11** | Beta2 发布 (patches/) | ✅ 已完成 | 100% |
 | **Phase 12** | Beta3 发布 (features/) | ✅ 已完成 | 100% |
 | **Phase 13** | RC1 发布 (rc1/) | ✅ 已完成 | 100% |
-| **Phase 14** | v2.0.0 正式发布 | 🔄 进行中 | 0% |
+| **Phase 14** | v2.0.0 正式发布 | ✅ 已完成 | 100% |
 | **Phase 15** | 补全缺失模块 | ✅ 已完成 | 100% |
 | **Phase 16** | 规范化补丁命名 | ✅ 已完成 | 100% |
 
@@ -928,6 +928,31 @@ local token = oauth:get_access_token()
 - ✅ 更新开发文档
   - `v2_plan.md` - Phase 13 标记为完成，添加 Phase 14 规划
   - `v2_progress.md` - 统计表扩展至 Phase 13
+
+---
+
+**Phase 14：v2.0.0 正式发布**
+
+- ✅ 最终测试与验证
+  - 156 项单元测试全部通过
+  - 37 项性能基准测试全部通过
+  - Lua 5.5 兼容性验证
+
+- ✅ 创建正式版安装包
+  - `xiyuan-mailbox-2.0.0-linux-x64.tar.gz` (308KB)
+  - `xiyuan-mailbox-2.0.0-macos-universal.tar.gz` (308KB)
+  - `xiyuan-mailbox-2.0.0-windows-x64.tar.gz` (308KB)
+  - 包含 222 个文件
+
+- ✅ 编写正式版发布公告
+  - `docs/releases/RELEASE_NOTES_v2.0.0.md`
+  - 完整的版本变更记录
+  - 安装指南和技术架构说明
+  - 项目统计（16 阶段 / ~50,000 行代码）
+
+- ✅ 更新官方文档
+  - `v2_plan.md` - Phase 14 标记为完成
+  - `v2_progress.md` - 进度表更新
 
 ---
 

@@ -4,7 +4,7 @@
 **改进内容：**
 
 1. **重构 libs/init.lua**
-   - 添加多级回退机制（.so → 系统库 → 纯 Lua）
+   - 添加多级回退机制（系统库 → 纯 Lua）
    - 添加平台检测（Windows/Linux/macOS）
    - 添加库状态报告功能
 
@@ -14,13 +14,15 @@
 
 3. **跨平台兼容性矩阵**
 
-| 库 | .so/.dll | 系统库 | 纯 Lua |
-|----|----------|--------|--------|
-| LuaFileSystem | ✓ | ✓ | ✓ (新增) |
-| LuaSocket | ✓ | ✓ | - |
-| LuaSec | ✓ | ✓ | - |
-| MIME | ✓ | ✓ | ✓ (新增) |
-| LuaLanes | - | ✓ | - |
+| 库 | 系统库 | 纯 Lua |
+|----|--------|--------|
+| LuaFileSystem | ✓ | ✓ |
+| LuaSocket | ✓ | - |
+| LuaSec | ✓ | - |
+| MIME | ✓ | ✓ |
+| LuaLanes | ✓ | - |
+
+> 注：编译产物（.so/.dll）已移除，项目保留纯 Lua 源码和回退实现
 
 4. **Windows 兼容性**
    - 自动检测 Windows 平台
@@ -97,24 +99,3 @@ print(loader.get_report())
 - 自动检测 Windows 平台
 - 自动搜索 LuaRocks 安装路径
 - 自动回退到纯 Lua 实现
-
-### 2026-05-01 - 跨平台编译脚本
-
-**新增文件：**
-- `scripts/build/build.lua` - 统一编译入口（Lua）
-- `scripts/build/build_unix.sh` - Unix 编译脚本
-- `scripts/build/build_windows.bat` - Windows 编译脚本
-- `scripts/build/README.md` - 编译指南
-
-**编译命令：**
-```bash
-# Linux/macOS
-lua scripts/build/build.lua all
-
-# Windows
-scripts\build\build_windows.bat
-```
-
-**编译产物：**
-- Linux: `*.so`
-- Windows: `*.dll`

@@ -1,23 +1,32 @@
 --[[
     统一库加载模块
     提供统一的库加载接口，支持缓存和路径自动检测
+
+    规范:
+    - 缩进: 4 空格
+    - 返回: ok, result 格式
 ]]
-local _M = { _VERSION = "1.0" }
 
--- 缓存
-local cache = {}
-local SEP = package.config:sub(1, 1)
-
--- 搜索目录
-local search_dirs = {
-    "./src/xiyuan/libs",
-    "./libs",
-    "/usr/local/share/lua/5.5",
-    "/usr/local/share/lua/5.1",
+local _M = {
+    _VERSION = "1.0",
 }
 
 --------------------------------------------------------------------------------
--- 通用加载器
+-- 模块级变量
+--------------------------------------------------------------------------------
+local cache = {}
+local SEP = package.config:sub(1, 1)
+
+--------------------------------------------------------------------------------
+-- 依赖
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 快捷引用
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- 私有函数
 --------------------------------------------------------------------------------
 local function load_module(name, loaders)
     if cache[name] then
@@ -38,18 +47,15 @@ end
 --------------------------------------------------------------------------------
 local loaders = {
     lfs = function()
-        -- 尝试 _lfs 包装器
         local ok, lfs = pcall(require, "_lfs")
         if ok and lfs then return lfs, true end
-        -- 尝试系统 lfs
         ok, lfs = pcall(require, "lfs")
         return ok and lfs, ok and lfs
     end,
 
     lanes = function()
         local ok, lanes = pcall(require, "lanes")
-        if ok and lanes then return lanes, true end
-        return nil, false
+        return ok and lanes, ok and lanes
     end,
 
     socket = function()
@@ -78,36 +84,84 @@ local loaders = {
     end,
 
     json = function()
-        -- dkjson
         local ok, json = pcall(require, "dkjson")
         if ok and json then return json, true end
-        -- cjson
         ok, json = pcall(require, "cjson")
         return ok and json, ok and json
     end,
 }
 
 --------------------------------------------------------------------------------
--- 模块接口
---------------------------------------------------------------------------------
-_M.lfs = function() return load_module("lfs", {loaders.lfs}) end
-_M.lanes = function() return load_module("lanes", {loaders.lanes}) end
-_M.socket = function() return load_module("socket", {loaders.socket}) end
-_M.ssl = function() return load_module("ssl", {loaders.ssl}) end
-_M.mime = function() return load_module("mime", {loaders.mime}) end
-_M.ltn12 = function() return load_module("ltn12", {loaders.ltn12}) end
-_M.openssl = function() return load_module("openssl", {loaders.openssl}) end
-_M.json = function() return load_module("json", {loaders.json}) end
-
 -- has_* 检查
-for _, name in ipairs({"lfs", "lanes", "socket", "ssl", "openssl", "json"}) do
-    _M["has_" .. name] = function()
-        local _, ok = _M[name]()
-        return ok
-    end
+--------------------------------------------------------------------------------
+_M.has_lfs = function()
+    local _, ok = _M.lfs()
+    return ok
 end
 
+_M.has_lanes = function()
+    local _, ok = _M.lanes()
+    return ok
+end
+
+_M.has_socket = function()
+    local _, ok = _M.socket()
+    return ok
+end
+
+_M.has_ssl = function()
+    local _, ok = _M.ssl()
+    return ok
+end
+
+_M.has_openssl = function()
+    local _, ok = _M.openssl()
+    return ok
+end
+
+_M.has_json = function()
+    local _, ok = _M.json()
+    return ok
+end
+
+--------------------------------------------------------------------------------
+-- 公共函数
+--------------------------------------------------------------------------------
+_M.lfs = function()
+    return load_module("lfs", {loaders.lfs})
+end
+
+_M.lanes = function()
+    return load_module("lanes", {loaders.lanes})
+end
+
+_M.socket = function()
+    return load_module("socket", {loaders.socket})
+end
+
+_M.ssl = function()
+    return load_module("ssl", {loaders.ssl})
+end
+
+_M.mime = function()
+    return load_module("mime", {loaders.mime})
+end
+
+_M.ltn12 = function()
+    return load_module("ltn12", {loaders.ltn12})
+end
+
+_M.openssl = function()
+    return load_module("openssl", {loaders.openssl})
+end
+
+_M.json = function()
+    return load_module("json", {loaders.json})
+end
+
+--------------------------------------------------------------------------------
 -- 状态
+--------------------------------------------------------------------------------
 function _M.status()
     return {
         lfs = cache.lfs ~= nil,
@@ -121,7 +175,9 @@ function _M.status()
     }
 end
 
+--------------------------------------------------------------------------------
 -- 预加载
+--------------------------------------------------------------------------------
 function _M.preload(names)
     local loaded = {}
     for _, name in ipairs(names) do

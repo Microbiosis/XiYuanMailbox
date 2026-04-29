@@ -1,10 +1,10 @@
 --[[
     UI 统一入口 / UI Unified Entry Point
-
     三端统一接口：CLI / TUI / GUI
-    Three-mode unified interface
 
-    @module xiyuan.ui
+    规范:
+    - 缩进: 4 空格
+    - 返回格式: 统一
 ]]
 
 local _M = {
@@ -12,25 +12,38 @@ local _M = {
     MODE = {
         CLI = "cli",
         TUI = "tui",
-        GUI = "gui"
+        GUI = "gui",
     },
     COLOR = {
-        RESET = 0, BLACK = 30, RED = 31, GREEN = 32,
-        YELLOW = 33, BLUE = 34, MAGENTA = 35, CYAN = 36, WHITE = 37
+        RESET = 0,
+        BLACK = 30,
+        RED = 31,
+        GREEN = 32,
+        YELLOW = 33,
+        BLUE = 34,
+        MAGENTA = 35,
+        CYAN = 36,
+        WHITE = 37,
     },
     STYLE = {
-        NORMAL = 0, BOLD = 1, DIM = 2, ITALIC = 3, UNDERLINE = 4
-    }
+        NORMAL = 0,
+        BOLD = 1,
+        DIM = 2,
+        ITALIC = 3,
+        UNDERLINE = 4,
+    },
 }
 
+--------------------------------------------------------------------------------
 -- 状态
+--------------------------------------------------------------------------------
 local state = {
     mode = _M.MODE.CLI,
     theme = "light",
     initialized = false,
     cli = nil,
     tui = nil,
-    gui = nil
+    gui = nil,
 }
 
 --------------------------------------------------------------------------------
@@ -108,22 +121,47 @@ function _M.print(text, opts)
 end
 
 function _M.success(text)
-    local cli = load_cli()
-    cli.success(text)
+    load_cli().success(text)
 end
-function _M.error(text) load_cli().error(text) end
-function _M.warning(text) load_cli().warning(text) end
-function _M.info(text) load_cli().info(text) end
-function _M.step(text) load_cli().step(text) end
+
+function _M.error(text)
+    load_cli().error(text)
+end
+
+function _M.warning(text)
+    load_cli().warning(text)
+end
+
+function _M.info(text)
+    load_cli().info(text)
+end
+
+function _M.step(text)
+    load_cli().step(text)
+end
 
 --------------------------------------------------------------------------------
 -- 格式化接口
 --------------------------------------------------------------------------------
-function _M.sep(char, len) load_cli().sep(char, len) end
-function _M.sep2() load_cli().sep2() end
-function _M.kv(items) load_cli().kv(items) end
-function _M.table(data, headers) load_cli().table(data, headers) end
-function _M.bar(data, max_width) load_cli().bar(data, max_width) end
+function _M.sep(char, len)
+    load_cli().sep(char, len)
+end
+
+function _M.sep2()
+    load_cli().sep2()
+end
+
+function _M.kv(items)
+    load_cli().kv(items)
+end
+
+function _M.table(data, headers)
+    load_cli().table(data, headers)
+end
+
+function _M.bar(data, max_width)
+    load_cli().bar(data, max_width)
+end
 
 --------------------------------------------------------------------------------
 -- 交互接口 (统一)
@@ -147,17 +185,36 @@ end
 --------------------------------------------------------------------------------
 -- 进度接口 (统一)
 --------------------------------------------------------------------------------
-function _M.spinner_start(msg) load_cli().spinner_start(msg) end
-function _M.spinner_update() load_cli().spinner_update() end
-function _M.spinner_done(msg) load_cli().spinner_done(msg) end
-function _M.spinner_fail(msg) load_cli().spinner_fail(msg) end
+function _M.spinner_start(msg)
+    load_cli().spinner_start(msg)
+end
+
+function _M.spinner_update()
+    load_cli().spinner_update()
+end
+
+function _M.spinner_done(msg)
+    load_cli().spinner_done(msg)
+end
+
+function _M.spinner_fail(msg)
+    load_cli().spinner_fail(msg)
+end
 
 --------------------------------------------------------------------------------
 -- 终端控制 (统一)
 --------------------------------------------------------------------------------
-function _M.clear() load_cli().clear() end
-function _M.exit(code) load_cli().exit(code) end
-function _M.exit_error(msg, code) load_cli().exit_error(msg, code) end
+function _M.clear()
+    load_cli().clear()
+end
+
+function _M.exit(code)
+    load_cli().exit(code)
+end
+
+function _M.exit_error(msg, code)
+    load_cli().exit_error(msg, code)
+end
 
 function _M.term_size()
     return load_cli().term_size()
@@ -170,20 +227,48 @@ end
 --------------------------------------------------------------------------------
 -- TUI 专用接口
 --------------------------------------------------------------------------------
-function _M.tui_header(title, width) load_tui().header(title, width) end
-function _M.tui_sidebar(folders, current, width) load_tui().sidebar(folders, current, width) end
-function _M.tui_email_list(emails, current, width) load_tui().email_list(emails, current, width) end
-function _M.tui_email_view(email, width) load_tui().email_view(email, width) end
-function _M.tui_status_bar(info, width) load_tui().status_bar(info, width) end
-function _M.tui_compose(draft) load_tui().compose(draft) end
-function _M.tui_menu(title, items) load_tui().menu(title, items) end
+function _M.tui_header(title, width)
+    load_tui().header(title, width)
+end
+
+function _M.tui_sidebar(folders, current, width)
+    load_tui().sidebar(folders, current, width)
+end
+
+function _M.tui_email_list(emails, current, width)
+    load_tui().email_list(emails, current, width)
+end
+
+function _M.tui_email_view(email, width)
+    load_tui().email_view(email, width)
+end
+
+function _M.tui_status_bar(info, width)
+    load_tui().status_bar(info, width)
+end
+
+function _M.tui_compose(draft)
+    load_tui().compose(draft)
+end
+
+function _M.tui_menu(title, items)
+    load_tui().menu(title, items)
+end
 
 --------------------------------------------------------------------------------
 -- GUI 专用接口
 --------------------------------------------------------------------------------
-function _M.gui_render() return load_gui().render() end
-function _M.gui_load_emails(folder, emails) load_gui().load_emails(folder, emails) end
-function _M.gui_load_demo_data() load_gui().load_demo_data() end
+function _M.gui_render()
+    return load_gui().render()
+end
+
+function _M.gui_load_emails(folder, emails)
+    load_gui().load_emails(folder, emails)
+end
+
+function _M.gui_load_demo_data()
+    load_gui().load_demo_data()
+end
 
 --------------------------------------------------------------------------------
 -- 邮件组件 (统一)
@@ -212,7 +297,6 @@ function _M.render_sidebar(folders, current)
     if state.mode == _M.MODE.TUI then
         return load_tui().sidebar(folders, current)
     else
-        -- CLI/GUI 用表格
         local data = {}
         for i, f in ipairs(folders) do
             table.insert(data, {f.name, f.count or 0, f.unread and "●" or ""})
@@ -237,7 +321,7 @@ function _M.status()
     return {
         mode = state.mode,
         theme = state.theme,
-        initialized = state.initialized
+        initialized = state.initialized,
     }
 end
 

@@ -1015,3 +1015,16 @@ ui.gui_render()                -- 渲染 HTML
   - 更新 bin/xiyuan.lua 添加 package.cpath 配置
   - 更新 doctor.lua 检测 `socket/core.so` 等多种可能位置
 - **结果**：所有集成模块检测通过
+
+### 2026-05-01 - 规范统一
+- **缩进**: 统一使用 4 空格
+- **模块结构**: 
+  - local _M = {}
+  - local deps = {}
+  - local state = {}
+  - local function helper() end
+  - function _M.public() end
+  - return _M
+- **返回格式**: ok, result / false, error
+- **规范化文件**: libs/init.lua, basic.lua, ui/adapter.lua
+- **创建**: CODE_STYLE.md 规范文档

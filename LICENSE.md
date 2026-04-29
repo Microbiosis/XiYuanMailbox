@@ -114,10 +114,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-LICENSES OF LTN12
+LICENSES OF LuaSocket (including LTN12)
 ================================================================================
 
-Copyright (C) 2004-2005 Kepler Project
+LuaSocket and LTN12 are developed by the same team (Kepler Project /
+Diego Nehab) and share the same MIT license.
+
+Copyright (c) 2004-2022 Diego Nehab
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

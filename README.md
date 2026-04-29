@@ -376,32 +376,26 @@ xiyuan/
 
 ### 环境要求
 
-- Lua 5.5+ (推荐)
-- LuaFileSystem (已集成源代码)
-- LuaLanes (已集成源代码)
-- LuaSocket (可选，SMTP 支持)
-- OpenSSL (加密支持)
+- **Lua 5.5** - 脚本语言运行时（必需）
+- 所有第三方库已集成源代码，无需额外安装：
+  - LuaFileSystem - 文件系统
+  - LuaLanes - 多线程并发
+  - LuaSocket - 网络通信（SMTP/IMAP/POP3）
+  - LuaSec - SSL/TLS 加密
+  - MIME - 邮件编码
+  - OpenSSL - 配置加密
 
-### 安装依赖
-
-```bash
-# 使用内置命令安装依赖
-lua bin/xiyuan.lua install
-
-# 或手动安装
-luarocks install luafilesystem
-luarocks install lanes
-luarocks install yaml
-```
-
-### 配置账户
+### 快速开始
 
 ```bash
-# 交互式配置
-lua bin/xiyuan.lua account add
+# 直接运行（无需安装依赖）
+./lua bin/xiyuan.lua version
 
-# 编辑配置文件
-vim config/config.yaml
+# 配置账户
+./lua bin/xiyuan.lua account add
+
+# 列出邮件
+./lua bin/xiyuan.lua list
 ```
 
 ### 基本使用

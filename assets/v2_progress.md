@@ -305,20 +305,62 @@ src/storage/
 
 ---
 
-## 🔜 Phase 4 预告：业务逻辑层
+## 🌊 Phase 4：业务逻辑层 ✅ 已完成
 
-**状态**：🛠️ **待开发**
+**完成时间**：2024 年
 
-**预计功能**：
+**模块结构**：
 
-| 模块 | 说明 |
-|------|------|
-| `xiyuan_account/` | 账户服务 |
-| `xiyuan_mailbox/` | 邮箱服务 |
-| `xiyuan_contact/` | 联系人服务 |
-| `xiyuan_sync/` | 同步服务 |
-| `xiyuan_search/` | 搜索服务 |
-| `xiyuan_security/` | 安全服务 |
+```
+src/service/
+├── init.lua                # 🚀 业务逻辑层入口
+
+├── xiyuan_account/         # 👤 汐·账户服务
+│   ├── account.lua       # 账户服务主类
+│   ├── profile.lua       # 账户配置管理
+│   ├── identity.lua      # 身份管理（发件人别名）
+│   └── init.lua          # 账户模块入口
+
+├── xiyuan_mailbox/         # 📬 汐·邮箱服务
+│   ├── mailbox.lua       # 邮箱客户端主类
+│   ├── message.lua       # 消息解析与构建
+│   ├── folder.lua        # 文件夹服务
+│   ├── draft.lua         # 草稿管理
+│   └── init.lua          # 邮箱模块入口
+
+├── xiyuan_contact/          # 👥 汐·联系人服务
+│   ├── contact.lua       # 联系人服务
+│   ├── group.lua         # 分组管理
+│   ├── search.lua        # 联系人搜索
+│   └── init.lua          # 联系人模块入口
+
+├── xiyuan_sync/             # 🔄 汐·同步服务
+│   ├── sync.lua         # 同步客户端（全量/增量/IDLE）
+│   ├── conflict.lua     # 冲突检测与解决
+│   └── init.lua         # 同步模块入口
+
+├── xiyuan_search/          # 🔍 汐·搜索服务
+│   ├── search.lua       # 搜索服务（快速/高级/历史）
+│   └── init.lua         # 搜索模块入口
+
+└── xiyuan_security/        # 🛡️ 汐·安全服务
+    ├── crypto.lua       # 端到端加密（SM4/ChaCha20）
+    ├── pgp.lua          # PGP/GPG 支持
+    ├── security.lua     # 安全检查（追踪器/钓鱼/附件）
+    └── init.lua         # 安全模块入口
+```
+
+---
+
+## 📊 Phase 1 + Phase 2 + Phase 3 + Phase 4 + Phase 5 成果统计
+
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | 合计 |
+|------|---------|---------|---------|---------|---------|------|
+| **创建文件数** | 23 个 | 10 个 | 16 个 | 18 个 | 19 个 | 86 个 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~6,000+ | ~4,000+ | ~20,500+ |
+| **核心模块数** | 9 个 | 4 个 | 4 个 | 6 个 | 6 个 | 29 个 |
+| **子模块数** | 20 个 | 20+ 个 | 15+ 个 | 20+ 个 | 25+ 个 | 100+ 个 |
+| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ---
 
@@ -329,8 +371,8 @@ src/storage/
 | **Phase 1** | 核心引擎层 (xiyuan/) | ✅ 已完成 | 100% |
 | **Phase 2** | 协议服务层 (protocol/) | ✅ 已完成 | 100% |
 | **Phase 3** | 数据存储层 (storage/) | ✅ 已完成 | 100% |
-| **Phase 4** | 业务逻辑层 (service/) | 🛠️ 待开发 | 0% |
-| **Phase 5** | 终端界面层 (tui/) | 🖥️ 待开发 | 0% |
+| **Phase 4** | 业务逻辑层 (service/) | ✅ 已完成 | 100% |
+| **Phase 5** | 终端界面层 (tui/) | ✅ 已完成 | 100% |
 | **Phase 6** | 桌面界面层 (desktop/) | 🖼️ 待开发 | 0% |
 | **Phase 7** | C/C++ 扩展层 (ext/) | 🔧 待开发 | 0% |
 
@@ -404,6 +446,56 @@ src/storage/
   - AccountDAO 账户管理（CRUD/OAuth/密码）
   - ContactDAO 联系人管理（CRUD/搜索/分组）
   - 全局存储管理器
+
+**Phase 4 业务逻辑层**
+
+- ✅ 创建 `xiyuan_account/` 账户服务
+  - 账户 CRUD/OAuth/密码管理
+  - ProfileManager 配置管理（含 10+ 预设）
+  - IdentityManager 多身份管理（发件人别名）
+- ✅ 创建 `xiyuan_mailbox/` 邮箱服务
+  - MailboxClient 邮箱客户端（全协议封装）
+  - MessageParser/MessageBuilder 消息解析构建
+  - FolderService 文件夹服务（特殊文件夹）
+  - DraftManager 草稿管理
+- ✅ 创建 `xiyuan_contact/` 联系人服务
+  - ContactService 联系人 CRUD/vCard 导入导出
+  - GroupManager 分组管理
+  - ContactSearch 搜索与自动补全
+- ✅ 创建 `xiyuan_sync/` 同步服务
+  - SyncClient 全量/增量同步
+  - IDLE 实时推送支持
+  - 冲突检测与解决策略
+- ✅ 创建 `xiyuan_search/` 搜索服务
+  - SearchService 快速搜索/高级搜索
+  - 搜索历史与建议
+  - 已保存搜索
+- ✅ 创建 `xiyuan_security/` 安全服务
+  - SM4/ChaCha20-Poly1305 端到端加密
+  - PGP/GPG 签名与加密
+  - S/MIME 证书管理
+  - 安全检查（追踪器/钓鱼/附件扫描）
+
+**Phase 5 终端界面层**
+
+- ✅ 创建 `xiyuan_tui/` TUI 核心框架
+  - TUI 主控类（生命周期/主循环/输入处理）
+  - Screen 屏幕管理（尺寸/颜色/刷新）
+  - Window 窗口管理（标题/边框/子窗口）
+  - Widget 组件基类（焦点/输入/样式）
+  - Style 样式系统（颜色/属性/渐变/透明度）
+  - Hook 事件钩子系统（生命周期/渲染/输入）
+- ✅ 创建 `panel/` 面板组件
+  - Panel 基类（布局/刷新/聚焦）
+  - FolderPanel 文件夹面板（三栏布局）
+  - ListPanel 邮件列表面板（排序/分页）
+  - MessagePanel 邮件内容面板（正文/附件）
+  - ComposePanel 编辑面板（收件人/主题/正文）
+- ✅ 创建 `component/` UI 组件
+  - Button 按钮（状态/快捷键/图标）
+  - Label 标签（颜色/对齐/省略）
+  - List 列表（多选/排序/虚拟滚动）
+  - Input 输入框（验证/密码/历史）
 
 ### v1.x.x (历史版本)
 

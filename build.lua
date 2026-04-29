@@ -212,7 +212,7 @@ local function check_dependencies()
     log("检查依赖...")
 
     -- 检查 Lua
-    local lua_version = shell("lua -e 'print(_VERSION)'")
+    local lua_version = shell("lua5.5 -e 'print(_VERSION)'")
     log("Lua 版本: " .. lua_version)
 
     -- 检查 GCC

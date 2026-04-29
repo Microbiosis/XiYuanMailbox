@@ -29,13 +29,20 @@
 | 操作系统 | Linux / macOS / Windows |
 | 内存 | 最低 512MB，推荐 2GB+ |
 | 磁盘 | 500MB 可用空间 |
-| 依赖 | Lua 5.4+ 或 LuaJIT，OpenSSL |
+| 依赖 | Lua 5.5 或 LuaJIT，OpenSSL |
 
 ### 安装步骤
 
 #### Linux / macOS
 
 ```bash
+# 下载并编译 Lua 5.5（如未安装）
+curl -L -O https://www.lua.org/ftp/lua-5.5.0.tar.gz
+tar zxf lua-5.5.0.tar.gz
+cd lua-5.5.0
+make all test
+sudo make install
+
 # 克隆仓库
 git clone https://github.com/xiyuan/xiyuan-mailbox.git
 cd xiyuan-mailbox
@@ -48,8 +55,8 @@ sudo make install
 # 返回项目目录
 cd ..
 
-# 运行
-lua src/xiyuan/init.lua
+# 运行（使用 Lua 5.5）
+lua5.5 src/xiyuan/init.lua
 ```
 
 #### Windows

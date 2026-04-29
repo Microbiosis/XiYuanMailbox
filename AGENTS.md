@@ -1038,3 +1038,12 @@ ui.gui_render()                -- 渲染 HTML
   - 延迟加载: 729 处
   - pcall 包装
   - 文件句柄正确关闭
+
+### 2026-05-01 - 高内聚低耦合检查
+- **单一职责**: ui/adapter.lua 45 个函数，职责单一
+- **硬编码剥离**: 使用 DEFAULT_ 前缀配置常量
+- **模块隔离**: 层次清晰，无循环依赖
+  - utils.basic → 无下层依赖
+  - cloud → 无下层依赖
+  - backup, transfer → utils.basic + cloud
+- **上下游解耦**: 延迟加载 + 适配器模式

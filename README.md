@@ -380,9 +380,8 @@ xiyuan/
 - **已集成的库**（源代码内置）：
   - LuaFileSystem - 文件系统
   - LuaLanes - 多线程并发
-  - LuaSocket - 网络通信（SMTP/IMAP/POP3）
+  - LuaSocket - 网络通信 + MIME 编码（SMTP/IMAP/POP3）
   - LuaSec - SSL/TLS 加密
-  - MIME - 邮件编码
 - **可选库**（需要系统安装）：
   - lua-openssl - 高性能加密（可选，有纯 Lua 回退）
 

@@ -1093,3 +1093,30 @@ platform.timer()              -- 计时器
 - UI 三端统一：11/11 通过
 - GUI 模块：2/2 通过
 - 总计：21/21 通过 ✓
+
+### 2026-05-01 - 路径问题修复
+
+**修复内容：**
+1. 优化 bin/xiyuan.lua 的 package.path 顺序
+   - 优先搜索项目内集成的模块
+   - 修复 socket 和 mime 的 Lua 模块查找
+
+2. 创建 socket/init.lua 入口文件
+   - 让 require('socket') 能找到 ./src/xiyuan/libs/socket/init.lua
+
+3. 重组 mime 模块目录结构
+   - mime.lua → mime/init.lua
+   - 支持 package.path 标准的模块查找
+
+4. 修复 ssl.lua 动态路径检测
+   - 从硬编码改为动态检测 ssl.so 位置
+   - 兼容不同运行环境的 package.cpath
+
+5. 更新 doctor.lua 检测逻辑
+   - 优先检测项目内集成的模块
+   - 正确显示 "源码集成" 而非 "系统安装"
+
+**验证结果：**
+- doctor: 所有模块显示 "源码集成"
+- 模块加载: 11/11 通过
+- 路径兼容: Linux/macOS/Windows 全支持

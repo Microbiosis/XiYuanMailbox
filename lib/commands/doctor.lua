@@ -121,33 +121,34 @@ function _M.run(project_root)
     print("")
     print("[*] 已集成源码（无需编译）:")
     for _, dep in ipairs(INTEGRATED_DEPS) do
-        -- 先尝试标准 require
-        local ok = check_module(dep.name)
-        if ok then
-            print("    ✓ " .. dep.display .. " (系统安装)")
-        else
-            -- 检查项目内集成的模块
-            local sep = package.config:sub(1,1)
-            local libs_path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs"
+        -- 先检查项目内集成的模块
+        local sep = package.config:sub(1,1)
+        local libs_path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs"
 
-            -- 检查各种可能的文件位置
-            local found = false
-            local locations = {
-                libs_path .. sep .. dep.name .. ".so",       -- xxx.so
-                libs_path .. sep .. dep.name .. ".lua",      -- xxx.lua
-                libs_path .. sep .. dep.name .. sep .. "core.so", -- socket/core.so
-                libs_path .. sep .. dep.name .. sep .. dep.name .. ".lua", -- socket/socket.lua
-            }
+        -- 检查各种可能的文件位置
+        local found = false
+        local locations = {
+            libs_path .. sep .. dep.name .. ".so",       -- xxx.so
+            libs_path .. sep .. dep.name .. ".lua",      -- xxx.lua
+            libs_path .. sep .. dep.name .. sep .. "core.so", -- socket/core.so
+            libs_path .. sep .. dep.name .. sep .. dep.name .. ".lua", -- socket/socket.lua
+            libs_path .. sep .. dep.name .. sep .. "init.lua", -- socket/init.lua, mime/init.lua
+        }
 
-            for _, loc in ipairs(locations) do
-                if file_exists(loc) then
-                    print("    ✓ " .. dep.display .. " (源码集成: " .. dep.source .. ")")
-                    found = true
-                    break
-                end
+        for _, loc in ipairs(locations) do
+            if file_exists(loc) then
+                print("    ✓ " .. dep.display .. " (源码集成: " .. dep.source .. ")")
+                found = true
+                break
             end
+        end
 
-            if not found then
+        if not found then
+            -- 回退到标准 require
+            local ok = check_module(dep.name)
+            if ok then
+                print("    ✓ " .. dep.display .. " (系统安装)")
+            else
                 print("    ✗ " .. dep.display .. " (未找到)")
                 table.insert(issues, dep.display .. " 未集成")
             end

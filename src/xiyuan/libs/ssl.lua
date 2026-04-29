@@ -7,8 +7,31 @@
 
 local _M = {}
 
--- Get the ssl.so path
-local ssl_so_path = "./src/xiyuan/libs/ssl.so"
+-- Get the ssl.so path dynamically
+local function get_ssl_path()
+    -- Check in package.cpath locations
+    local sep = package.config:sub(1, 1)
+    for path in package.cpath:gmatch("[^;]+") do
+        local test_path = path:gsub("%?", "ssl")
+        test_path = test_path:gsub("[\\/]+$", "")
+        local f = io.open(test_path, "rb")
+        if f then f:close(); return test_path end
+    end
+    -- Fallback to relative path from libs directory
+    local info = debug.getinfo(1, "S")
+    if info and info.source then
+        local current_dir = info.source:match("@(.*)")
+        if current_dir then
+            current_dir = current_dir:gsub("[\\/][^\\/]+$", "")
+            local test_path = current_dir .. sep .. "ssl.so"
+            local f = io.open(test_path, "rb")
+            if f then f:close(); return test_path end
+        end
+    end
+    return "./src/xiyuan/libs/ssl.so"
+end
+
+local ssl_so_path = get_ssl_path()
 
 -- Load all submodules
 local core, context, x509, config

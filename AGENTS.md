@@ -1182,3 +1182,22 @@ platform.timer()              -- 计时器
 
 **修复记录：**
 - `bin/xiyuan.lua`: config 命令添加 `--show` 选项支持非交互模式
+
+### 2026-05-01 - CLI 工具修复
+
+**修复的问题：**
+1. `bin/xiyuan.lua` - search 命令重复注册（已删除重复项）
+2. `lib/commands/gui.lua` - 创建缺失的 GUI 命令文件
+3. `lib/commands/install.lua` - 使用错误的模块路径（utils.platform → xiyuan.platform）
+4. `lib/commands/install.lua` - 缺少 platform.init() 调用
+5. `src/xiyuan/platform/init.lua` - 缺少 os() 函数（已添加）
+
+**CLI 命令列表（21个）：**
+- 账户管理: account, accounts, who
+- 邮件操作: send, list, ls, read, cat, search, delete
+- 文件夹: folder, folders
+- 系统命令: install, config, doctor, version
+- 界面: start, gui, web, shell
+- 其他: status, help
+
+**测试结果：全部命令正常 ✓**

@@ -383,6 +383,8 @@ src/service/
 | **Phase 11** | Beta2 发布 (patches/) | ✅ 已完成 | 100% |
 | **Phase 12** | Beta3 发布 (features/) | ✅ 已完成 | 100% |
 | **Phase 13** | RC1 发布 (rc1/) | ✅ 已完成 | 100% |
+| **Phase 14** | v2.0.0 正式发布 | 🔄 进行中 | 0% |
+| **Phase 15** | 补全缺失模块 | ✅ 已完成 | 100% |
 
 ---
 
@@ -925,6 +927,67 @@ local token = oauth:get_access_token()
 - ✅ 更新开发文档
   - `v2_plan.md` - Phase 13 标记为完成，添加 Phase 14 规划
   - `v2_progress.md` - 统计表扩展至 Phase 13
+
+---
+
+**Phase 15：补全缺失模块**
+
+- ✅ 实现 bin/ 入口脚本
+  - `bin/xiyuan.lua` - Unix/Linux/macOS 启动脚本
+    - 支持 --gui/--tui 界面选择
+    - 支持 --config/--theme/--lang 配置
+    - 支持 --version/--help/--debug 选项
+    - 跨平台 Lua 检测
+    - 自动创建数据目录
+  - `bin/xiyuan.bat` - Windows 批处理入口
+    - 完整功能对齐 Unix 版本
+    - 中文提示信息
+
+- ✅ 完善 xiyuan_crypto 模块（已完整）
+  - hash.lua - MD5/SHA1/SHA256 哈希
+  - hmac.lua - HMAC 签名
+  - base64.lua - Base64 编解码
+
+- ✅ 完善 xiyuan_net 模块（已完整）
+  - url.lua - URL 解析
+  - encode.lua - URL 编码
+
+- ✅ 完善 xiyuan_smtp 模块（已完整）
+  - parser.lua - SMTP 响应解析
+  - command.lua - SMTP 命令封装
+  - auth.lua - SMTP 认证机制
+  - mime.lua - MIME 邮件构建
+
+- ✅ 完善 xiyuan_oauth 模块（已完整）
+  - token.lua - OAuth 令牌管理
+  - google.lua - Google OAuth 集成
+  - microsoft.lua - Microsoft OAuth 集成
+
+- ✅ 实现 theme/ 主题系统
+  - `theme/init.lua` - 主题管理器
+    - 主题切换（proton/light/dark）
+    - CSS 变量生成
+    - 事件监听器
+    - 主题持久化
+  - `theme/proton.lua` - Proton Mail 风格主题
+    - 汐蓝主色调 (#194D7E)
+    - 完整颜色/字体/间距/阴影定义
+  - `theme/light.lua` - 浅色主题
+  - `theme/dark.lua` - 深色主题
+    - 护眼深色配色
+    - 柔和阴影效果
+
+- ✅ 实现 service/xiyuan_search/filter.lua
+  - FilterRule 类 - 过滤规则定义
+  - FilterManager 类 - 规则管理器
+  - 15+ 操作类型（MOVE/COPY/LABEL/STAR 等）
+  - 10+ 条件操作符
+  - 预设过滤器（垃圾邮件/新闻/快递/系统）
+  - 批量处理支持
+
+- ✅ 更新开发文档
+  - `v2_plan.md` - 添加 Phase 15 完成状态
+  - `v2_progress.md` - 统计表扩展至 Phase 15
 
 ---
 

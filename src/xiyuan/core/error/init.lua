@@ -68,6 +68,6 @@ _M.format_error = Formatter.format_error
 _M.format_verbose = Formatter.format_verbose
 _M.format_json = Formatter.format_json
 -- 版本信息
-_M.version = "1.0.0"
+_M.version = "v1.0.0"
 _M.date = "2025-01-27"
 return _M

@@ -377,15 +377,16 @@ xiyuan/
 ### 环境要求
 
 - **Lua 5.5** - 脚本语言运行时（必需）
-- 所有第三方库已集成源代码，无需额外安装：
+- **已集成的库**（源代码内置）：
   - LuaFileSystem - 文件系统
   - LuaLanes - 多线程并发
   - LuaSocket - 网络通信（SMTP/IMAP/POP3）
   - LuaSec - SSL/TLS 加密
   - MIME - 邮件编码
-  - OpenSSL - 配置加密
+- **可选库**（需要系统安装）：
+  - lua-openssl - 高性能加密（可选，有纯 Lua 回退）
 
-### 快速开始
+### 快速运行
 
 ```bash
 # 直接运行（无需安装依赖）
@@ -646,7 +647,7 @@ MIT License
 | [LuaLanes](https://github.com/LuaLanes/lanes) | 3.16.0 | 多线程并发 |
 | [LuaSocket](https://lunarmodules.org/) | 3.1.0 | TCP/UDP 网络通信 |
 | [LuaSec](https://github.com/lunarmodules/luasec) | 1.3.2 | SSL/TLS 加密连接 |
-| [OpenSSL](https://www.openssl.org/) | - | AES-256 加密（配置加密） |
+| [OpenSSL](https://www.openssl.org/) | - | 高性能加密（可选） |
 
 ### 设计灵感
 

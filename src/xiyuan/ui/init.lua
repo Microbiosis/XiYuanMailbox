@@ -1,31 +1,20 @@
 --[[
-    UI 统一入口 / UI Unified Entry Point
-
-    提供统一的 UI 接口，自动加载适配层
-    Unified UI interface, auto-load adapter layer
-
-    使用方式 / Usage:
-        local ui = require("xiyuan.ui")
-
-        -- 初始化
-        ui.init({mode = "cli"})
-
-        -- 输出
-        ui.success("Done")
-        ui.error("Failed")
-
-        -- 交互
-        local name = ui.input("Name:")
-        local ok = ui.confirm("Continue?")
-
-        -- 表格
-        ui.table({{"A", 1}, {"B", 2}}, {"Name", "Value"})
-
-        -- 主题
-        ui.set_theme("dark")
-
-    @module xiyuan.ui
+    UI 模块入口
+    统一接口：CLI / TUI / GUI 三端同逻辑统一调用入口
 ]]
+local _M = {}
 
--- 导出适配层
-return require("xiyuan.ui.adapter")
+-- 统一适配器
+_M.adapter = require("xiyuan.ui.adapter")
+
+-- 导出所有方法
+for k, v in pairs(_M.adapter) do
+    _M[k] = v
+end
+
+_M._VERSION = _M.adapter._VERSION
+_M.MODE = _M.adapter.MODE
+_M.COLOR = _M.adapter.COLOR
+_M.STYLE = _M.adapter.STYLE
+
+return _M

@@ -1,136 +1,131 @@
-# Windows 使用指南
+# Windows 兼容性说明
 
-## 一、下载 Lua 5.5
+## 当前状态
 
-### 方法 1：下载编译好的二进制（推荐）
+项目中的动态库文件：
 
-1. 访问 https://sourceforge.net/projects/luaforwindows/
-2. 下载 LuaForWindows_v5.1.5-52.exe（虽然是 5.1，但兼容）
-3. 安装时选择添加到 PATH
+| 文件 | Linux/macOS | Windows |
+|------|-------------|---------|
+| `*.so` | ✅ 可用 | ❌ 需要 .dll |
+| `src/xiyuan/libs/socket/core.so` | ✅ | ❌ 需重建 |
+| `src/xiyuan/libs/ssl.so` | ✅ | ❌ 需重建 |
+| `src/xiyuan/libs/lfs.so` | ✅ | ❌ 需重建 |
+| `src/xiyuan/libs/lanes_core.so` | ✅ | ❌ 需重建 |
 
-### 方法 2：下载 Lua 5.5 源码编译
+## Windows 解决方案
 
-1. 下载 https://www.lua.org/ftp/lua-5.5.0.tar.gz
-2. 使用 Visual Studio 编译
+### 方案 1：使用 LuaRocks 安装（推荐）
 
-### 方法 3：使用 Scoop（推荐高级用户）
-
-```powershell
-scoop install lua
-```
-
-### 方法 4：使用 Chocolatey
+LuaRocks 会自动编译 Windows 兼容的 .dll 文件：
 
 ```powershell
-choco install lua -y
-```
-
-## 二、获取汐源邮箱
-
-```powershell
-# 克隆项目
-git clone <项目地址>
-cd xiyuan
-
-# 或下载 ZIP 包并解压
-```
-
-## 三、编译 .so 文件（Windows 上是 .dll）
-
-Windows 上需要重新编译 LuaSocket、LuaSec 等库：
-
-### 使用 LuaRocks
-
-```powershell
-# 安装 LuaRocks
+# 1. 安装 LuaRocks
 scoop install luarocks
+# 或从 https://luarocks.org/ 下载
 
-# 安装依赖（会编译 .dll）
+# 2. 安装依赖
 luarocks install luafilesystem
 luarocks install lanes
 luarocks install luasocket
 luarocks install luasec
+
+# 3. 告诉项目使用系统库
+set LUA_PATH=./src/xiyuan/?.lua;./src/?/init.lua;%LUA_PATH%
+set LUA_CPATH=C:\Program Files\LuaRocks\share\lua\5.5\?.dll;C:\path\to\luarocks\libs\?.dll;%LUA_CPATH%
+
+# 4. 运行
+lua bin\xiyuan.lua doctor
 ```
 
-## 四、运行项目
+### 方案 2：复用 LuaSocket 源码（推荐）
+
+项目已内置 LuaSocket 源码，可以重新编译为 .dll：
 
 ```powershell
-# 进入项目目录
-cd xiyuan
+# 1. 安装 Visual Studio Build Tools
+# 下载：https://visualstudio.microsoft.com/downloads/
 
-# 方式 1：使用项目内置 Lua
-.\lua.exe bin\xiyuan.lua version
+# 2. 编译 LuaSocket
+cd src\xiyuan\libs\socket
+cl /I"C:\path\to\lua\src" /LD core.c socket.lua mime.lua /Fe:socket.dll
 
-# 方式 2：使用系统 Lua
+# 3. 编译 LuaSec
+cd ..\luasec
+cl /I"C:\path\to\lua\src" /I"C:\OpenSSL\include" /LD ssl.c options.c ... /Fe:ssld.dll
+```
+
+### 方案 3：下载预编译 DLL
+
+```powershell
+# 从 LuaRocks 官方下载 DLL 文件
+# https://luarocks.org/mirrors/
+
+# 或使用 vcpkg
+vcpkg install lua luasocket luasec luafilesystem
+```
+
+## 自动检测回退
+
+项目代码会自动检测动态库是否可用：
+
+```lua
+-- 伪代码
+local ok, socket = pcall(require, "socket")
+if not ok then
+    print("[!] socket 不可用，请安装 LuaSocket")
+    -- 可以使用纯 Lua 回退或终止
+end
+```
+
+## 快速测试
+
+```powershell
+# 测试 Lua 是否工作
+lua -e "print(_VERSION)"
+
+# 测试项目
 lua bin\xiyuan.lua version
 
-# 方式 3：添加执行权限后直接运行
-lua bin\xiyuan.lua help
+# 如果报错 "cannot load module"，说明需要安装 DLL
 ```
 
-## 五、配置邮箱账户
+## 常见问题
 
+### Q: 报错 "cannot load module 'socket.core'"
+
+**A:** LuaSocket 的 .dll 未安装。运行：
 ```powershell
-# 添加账户（交互式）
-lua bin\xiyuan.lua account add
-
-# 查看账户
-lua bin\xiyuan.lua account list
+luarocks install luasocket
 ```
 
-## 六、常用命令
+### Q: 报错 "SSL not supported"
 
+**A:** LuaSec 未安装。运行：
 ```powershell
-lua bin\xiyuan.lua help        # 查看帮助
-lua bin\xiyuan.lua doctor      # 环境检测
-lua bin\xiyuan.lua list        # 列出邮件
-lua bin\xiyuan.lua folders     # 文件夹列表
-lua bin\xiyuan.lua read 1      # 读取第 1 封邮件
-lua bin\xiyuan.lua send       # 发送邮件
+luarocks install luasec
 ```
 
-## 七、可能的问题
+### Q: luarocks install 失败
 
-### 问题 1：找不到 .dll 文件
+**A:** 检查 Visual Studio Build Tools 是否安装，LuaRocks 需要 C 编译器。
 
-```
-Error: cannot load module 'socket.core'
-```
+### Q: 网络功能完全无法使用
 
-解决：将 LuaRocks 安装目录下的 socket.dll 复制到项目 src\xiyuan\libs\ 下
-
-### 问题 2：路径分隔符错误
-
-Windows 使用 `\` 而不是 `/`
-
-解决：项目代码已自动处理，无需手动修改
-
-### 问题 3：SSL 连接失败
-
-需要安装 LuaSec 的依赖（OpenSSL DLL）
-
-解决：从 https://slproweb.com/products/Win32OpenSSL.html 下载 OpenSSL DLL
-
-## 八、目录结构说明
-
-```
-xiyuan/
-├── bin/
-│   └── xiyuan.lua      # 主入口
-├── src/
-│   └── xiyuan/
-│       ├── libs/       # 第三方库（.dll 在 Windows 上）
-│       ├── lib/        # 核心库
-│       ├── cli/        # 命令行界面
-│       └── gui/        # 图形界面
-├── config/
-│   └── config.yaml     # 配置文件
-├── lua                 # 编译好的 Lua 5.5（Linux 用）
-└── data/              # 数据目录
+**A:** 确认已安装 luasocket：
+```powershell
+luarocks show luasocket
 ```
 
-## 九、获取帮助
+## 项目改进计划
 
-- 查看帮助：`lua bin\xiyuan.lua help`
-- 环境检测：`lua bin\xiyuan.lua doctor`
-- 报告问题：请提供错误信息和环境信息
+未来版本将提供：
+- [ ] Windows 预编译 DLL 下载
+- [ ] 自动检测并提示安装
+- [ ] 纯 Lua 网络回退（可选，慢但可用）
+
+## 获取帮助
+
+如果遇到问题，请提供：
+1. `lua -v` 输出
+2. `luarocks --version` 输出
+3. 完整错误信息

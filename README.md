@@ -377,13 +377,12 @@ xiyuan/
 ### 环境要求
 
 - **Lua 5.5** - 脚本语言运行时（必需）
-- **已集成的库**（源代码内置）：
+- **已集成的库**（Linux/macOS 原生支持）：
   - LuaFileSystem - 文件系统
   - LuaLanes - 多线程并发
   - LuaSocket - 网络通信 + MIME 编码（SMTP/IMAP/POP3）
   - LuaSec - SSL/TLS 加密
-- **可选库**（需要系统安装）：
-  - lua-openssl - 高性能加密（可选，有纯 Lua 回退）
+- **Windows 用户**：需要通过 LuaRocks 重新安装 DLL，详见 [docs/WINDOWS.md](docs/WINDOWS.md)
 
 ### 快速运行
 

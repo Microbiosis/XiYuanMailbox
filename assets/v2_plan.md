@@ -1,0 +1,642 @@
+# 汐源邮箱 XiYuan Mailbox v2.0 重构蓝图
+
+> *「汐之渊深，源之流长」—— 汐源邮箱，让每一封邮件都找到归宿*
+
+---
+
+## 一、项目愿景
+
+汐源邮箱（XiYuan Mailbox）是汐源的私人邮件系统 v2.0，一次彻底的蜕变。
+
+| 项目信息 | 内容 |
+|---------|------|
+| **项目名称** | XiYuan Mailbox（汐源邮箱） |
+| **版本号** | v2.0.0-alpha |
+| **主技术栈** | Lua 5.5（核心）+ C/C++（扩展） |
+| **目标平台** | Linux / macOS / Windows |
+| **界面形态** | TUI（终端）+ Desktop（桌面） |
+| **开发理念** | 纯净 · 跨平台 · 优雅代码 · 汐源风格 |
+
+**汐源特色**：
+- 核心代码 100% 纯 Lua，扩展按需 C/C++
+- 命名体系统一 `xiyuan_` 前缀，打造汐源技术印记
+- 跨平台原生支持，无 Web，无 Electron，无 Electron
+- Proton Mail 风格桌面 UI，三栏布局，沉浸阅读
+
+---
+
+## 二、架构总览
+
+汐源邮箱 v2.0 采用 **六层分离架构**，从底至上依次为：
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                           🌊 汐源邮箱 v2.0                            │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  ╔══════════════════════════════════════════════════════════════╗   │
+│  ║                      第六层 · 界面展现层                       ║   │
+│  ║  ┌────────────┐  ┌────────────┐  ┌────────────┐              ║   │
+│  ║  │   TUI     │  │  Desktop   │  │  Scripts   │              ║   │
+│  ║  │  终端界面  │  │  桌面界面   │  │  脚本接口   │              ║   │
+│  ║  └────────────┘  └────────────┘  └────────────┘              ║   │
+│  ╚══════════════════════════════════════════════════════════════╝   │
+│  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
+│  ╔══════════════════════════════════════════════════════════════╗   │
+│  ║                      第五层 · 业务逻辑层                       ║   │
+│  ║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       ║   │
+│  ║  │ Account  │ │ Mailbox  │ │ Contacts │ │ Calendar │       ║   │
+│  ║  │  账户管理 │ │ 邮件操作  │ │  联系人   │ │  日历    │       ║   │
+│  ║  └──────────┘ └──────────┘ └──────────┘ └──────────┘       ║   │
+│  ║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       ║   │
+│  ║  │  Search  │ │  Filter  │ │   Sync   │ │ Security │       ║   │
+│  ║  │   搜索   │ │  过滤规则  │ │   同步   │ │  安全    │       ║   │
+│  ║  └──────────┘ └──────────┘ └──────────┘ └──────────┘       ║   │
+│  ╚══════════════════════════════════════════════════════════════╝   │
+│  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
+│  ╔══════════════════════════════════════════════════════════════╗   │
+│  ║                      第四层 · 协议服务层                       ║   │
+│  ║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       ║   │
+│  ║  │   IMAP   │ │   SMTP   │ │   POP3   │ │   OAuth  │       ║   │
+│  ║  │  邮件收取 │ │  邮件发送 │ │  备用收取  │ │  认证    │       ║   │
+│  ║  └──────────┘ └──────────┘ └──────────┘ └──────────┘       ║   │
+│  ╚══════════════════════════════════════════════════════════════╝   │
+│  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
+│  ╔══════════════════════════════════════════════════════════════╗   │
+│  ║                      第三层 · 数据存储层                       ║   │
+│  ║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       ║   │
+│  ║  │  Maildir │ │   Cache  │ │   Index  │ │    DB    │       ║   │
+│  ║  │  邮件存储 │ │  缓存管理  │ │  索引系统  │ │  配置库  │       ║   │
+│  ║  └──────────┘ └──────────┘ └──────────┘ └──────────┘       ║   │
+│  ╚══════════════════════════════════════════════════════════════╝   │
+│  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
+│  ╔══════════════════════════════════════════════════════════════╗   │
+│  ║                      第二层 · 核心引擎层                       ║   │
+│  ║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       ║   │
+│  ║  │  Config  │ │   Log    │ │  Event   │ │  Thread   │      ║   │
+│  ║  │  配置管理 │ │  日志系统  │ │  事件总线  │ │  线程池   │      ║   │
+│  ║  └──────────┘ └──────────┘ └──────────┘ └──────────┘       ║   │
+│  ║  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐       ║   │
+│  ║  │   MIME   │ │   DNS    │ │  Crypto  │ │  Utils   │       ║   │
+│  ║  │  邮件解析 │ │  域名解析  │ │  加密库  │ │  工具集   │       ║   │
+│  ║  └──────────┘ └──────────┘ └──────────┘ └──────────┘       ║   │
+│  ╚══════════════════════════════════════════════════════════════╝   │
+│  ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  │
+│  ╔══════════════════════════════════════════════════════════════╗   │
+│  ║                     第一层 · C/C++ 扩展层                      ║   │
+│  ║  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐ ║   │
+│  ║  │xiyuan_socket│ │ xiyaun_tls │ │xiyuan_thread│ │ xiyaun_dns │ ║   │
+│  ║  │  网络 I/O  │ │  TLS 加密  │ │  多线程    │ │  DNS 解析  │ ║   │
+│  ║  └────────────┘ └────────────┘ └────────────┘ └────────────┘ ║   │
+│  ║  ┌────────────┐ ┌────────────┐ ┌────────────┐                ║   │
+│  ║  │xiyuan_json │ │xiyuan_regex│ │ xiyaun_fs  │                ║   │
+│  ║  │  JSON 解析 │ │  正则引擎  │ │  文件系统   │                ║   │
+│  ║  └────────────┘ └────────────┘ └────────────┘                ║   │
+│  ╚══════════════════════════════════════════════════════════════╝   │
+│                                                                      │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 三、汐源目录结构
+
+```
+xiyuan/
+│
+├── bin/                        # 🏃 可执行入口
+│   ├── xiyuan.lua             # Unix/Linux/macOS 启动脚本
+│   └── xiyuan.bat             # Windows 批处理入口
+│
+├── src/                        # 📦 源码目录
+│   │
+│   ├── xiyuan/                 # ===== 第二层 · 核心引擎 =====
+│   │   ├── init.lua           # 核心入口（延迟加载）
+│   │   │
+│   │   ├── xiyuan_utils/      # 工具集
+│   │   │   ├── time.lua       # 时间工具（汐·时光流转）
+│   │   │   ├── path.lua        # 路径工具（汐·路通八方）
+│   │   │   ├── table.lua       # 表工具（汐·数据之海）
+│   │   │   ├── string.lua      # 字符串工具（汐·文字流转）
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_config/     # 配置管理
+│   │   │   ├── loader.lua     # 配置加载器
+│   │   │   ├── validator.lua  # 配置验证器
+│   │   │   ├── schema.lua     # 配置 Schema
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_log/         # 日志系统
+│   │   │   ├── logger.lua     # 日志主类
+│   │   │   ├── writer.lua     # 日志输出
+│   │   │   ├── rotation.lua   # 日志轮转
+│   │   │   ├── level.lua      # 日志级别
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_event/       # 事件总线
+│   │   │   ├── emitter.lua    # 事件发射器
+│   │   │   ├── listener.lua   # 事件监听
+│   │   │   ├── hook.lua       # 钩子系统
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_error/      # 错误处理
+│   │   │   ├── error.lua      # 错误基类
+│   │   │   ├── codes.lua      # 错误码定义
+│   │   │   ├── handler.lua    # 错误处理器
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_thread/     # 线程管理
+│   │   │   ├── pool.lua       # 线程池
+│   │   │   ├── worker.lua     # 工作线程
+│   │   │   ├── queue.lua      # 任务队列
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_mime/        # MIME 解析
+│   │   │   ├── parser.lua     # MIME 解析器
+│   │   │   ├── builder.lua    # MIME 构建器
+│   │   │   ├── content.lua    # 内容类型
+│   │   │   ├── encoding.lua   # 编码转换
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_crypto/     # 加密模块
+│   │   │   ├── hash.lua       # 哈希算法
+│   │   │   ├── hmac.lua       # HMAC
+│   │   │   ├── base64.lua     # Base64 编解码
+│   │   │   └── init.lua
+│   │   │
+│   │   └── xiyuan_net/         # 网络工具（纯 Lua 辅助）
+│   │       ├── url.lua        # URL 解析
+│   │       ├── encode.lua     # 编码工具
+│   │       └── init.lua
+│   │
+│   ├── protocol/               # ===== 第四层 · 协议服务 =====
+│   │   ├── init.lua
+│   │   │
+│   │   ├── xiyuan_imap/       # IMAP 协议
+│   │   │   ├── client.lua     # IMAP 客户端
+│   │   │   ├── parser.lua     # 响应解析器
+│   │   │   ├── command.lua    # 命令封装
+│   │   │   ├── folder.lua     # 文件夹操作
+│   │   │   ├── message.lua    # 消息操作
+│   │   │   ├── search.lua     # 搜索命令
+│   │   │   ├── idle.lua       # IDLE 机制
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_smtp/       # SMTP 协议
+│   │   │   ├── client.lua     # SMTP 客户端
+│   │   │   ├── parser.lua     # 响应解析器
+│   │   │   ├── command.lua    # 命令封装
+│   │   │   ├── auth.lua       # 认证机制
+│   │   │   ├── mime.lua       # MIME 构建
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_pop3/       # POP3 协议
+│   │   │   ├── client.lua     # POP3 客户端
+│   │   │   ├── parser.lua     # 响应解析器
+│   │   │   ├── command.lua    # 命令封装
+│   │   │   └── init.lua
+│   │   │
+│   │   └── xiyuan_oauth/      # OAuth 认证
+│   │       ├── oauth2.lua     # OAuth2 实现
+│   │       ├── token.lua      # Token 管理
+│   │       ├── google.lua     # Google 认证
+│   │       ├── microsoft.lua  # Microsoft 认证
+│   │       └── init.lua
+│   │
+│   ├── storage/                # ===== 第三层 · 数据存储 =====
+│   │   ├── init.lua
+│   │   │
+│   │   ├── xiyuan_maildir/    # Maildir 存储
+│   │   │   ├── store.lua      # 邮件存储
+│   │   │   ├── folder.lua     # 文件夹管理
+│   │   │   ├── lock.lua       # 锁机制
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_cache/      # 缓存管理
+│   │   │   ├── cache.lua      # 缓存主类
+│   │   │   ├── lru.lua        # LRU 策略
+│   │   │   ├── ttl.lua        # TTL 策略
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_index/      # 索引系统
+│   │   │   ├── indexer.lua    # 索引器
+│   │   │   ├── search.lua     # 搜索索引
+│   │   │   ├── fields.lua    # 字段定义
+│   │   │   └── init.lua
+│   │   │
+│   │   └── xiyuan_db/         # 数据库
+│   │       ├── db.lua        # 数据库主类
+│   │       ├── account.lua   # 账户表
+│   │       ├── contact.lua   # 联系人表
+│   │       └── init.lua
+│   │
+│   ├── service/                # ===== 第五层 · 业务逻辑 =====
+│   │   ├── init.lua
+│   │   │
+│   │   ├── xiyuan_account/    # 账户服务
+│   │   │   ├── account.lua    # 账户管理
+│   │   │   ├── profile.lua    # 账户配置
+│   │   │   ├── identity.lua   # 身份认证
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_mailbox/    # 邮箱服务
+│   │   │   ├── mailbox.lua    # 邮箱主类
+│   │   │   ├── message.lua    # 消息服务
+│   │   │   ├── folder.lua    # 文件夹服务
+│   │   │   ├── draft.lua     # 草稿服务
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_contact/    # 联系人服务
+│   │   │   ├── contact.lua    # 联系人管理
+│   │   │   ├── group.lua     # 分组管理
+│   │   │   ├── search.lua     # 搜索联系人
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_sync/       # 同步服务
+│   │   │   ├── sync.lua      # 同步主控
+│   │   │   ├── imap_sync.lua # IMAP 同步
+│   │   │   ├── smtp_sync.lua  # SMTP 同步
+│   │   │   ├── conflict.lua  # 冲突处理
+│   │   │   └── init.lua
+│   │   │
+│   │   ├── xiyuan_search/    # 搜索服务
+│   │   │   ├── search.lua    # 搜索主控
+│   │   │   ├── query.lua     # 查询解析
+│   │   │   ├── filter.lua    # 过滤规则
+│   │   │   └── init.lua
+│   │   │
+│   │   └── xiyuan_security/  # 安全服务
+│   │       ├── security.lua  # 安全主控
+│   │       ├── filter.lua    # 内容过滤
+│   │       ├── spam.lua      # 垃圾邮件
+│   │       └── init.lua
+│   │
+│   └── gui/                    # ===== 第六层 · 界面展现 =====
+│       ├── init.lua
+│       │
+│       ├── xiyuan_tui/        # TUI 终端界面
+│       │   ├── tui.lua        # TUI 主控
+│       │   ├── widget.lua     # 组件基类
+│       │   ├── layout.lua     # 布局管理
+│       │   ├── input.lua      # 输入处理
+│       │   ├── panel/        # 面板组件
+│       │   │   ├── list.lua  # 列表面板
+│       │   │   ├── form.lua  # 表单面板
+│       │   │   └── menu.lua  # 菜单面板
+│       │   └── init.lua
+│       │
+│       └── xiyuan_desktop/    # Desktop 桌面界面
+│           ├── desktop.lua    # 桌面主控
+│           ├── window.lua     # 窗口管理
+│           ├── layout/       # 布局组件
+│           │   ├── sidebar.lua   # 侧边栏
+│           │   ├── maillist.lua   # 邮件列表
+│           │   ├── reader.lua     # 阅读窗格
+│           │   └── toolbar.lua    # 工具栏
+│           ├── component/    # UI 组件
+│           │   ├── button.lua    # 按钮
+│           │   ├── input.lua     # 输入框
+│           │   ├── tree.lua      # 树形控件
+│           │   └── markdown.lua  # Markdown 渲染
+│           ├── theme/        # 主题系统
+│           │   ├── theme.lua    # 主题基类
+│           │   ├── proton.lua   # Proton 风格
+│           │   ├── dark.lua      # 暗色主题
+│           │   └── light.lua     # 亮色主题
+│           └── init.lua
+│
+├── ext/                        # ===== 第一层 · C/C++ 扩展 =====
+│   ├── xiyuan_socket.c        # 网络 I/O 扩展
+│   ├── xiyuan_tls.c           # TLS 加密扩展
+│   ├── xiyuan_thread.c        # 多线程扩展
+│   ├── xiyuan_dns.c           # DNS 解析扩展
+│   ├── xiyuan_json.c          # JSON 解析扩展
+│   ├── xiyuan_regex.c         # 正则引擎扩展
+│   ├── xiyuan_fs.c            # 文件系统扩展
+│   └── Makefile               # 扩展构建
+│
+├── build/                      # 🔨 构建目录
+│   ├── cmake/                # CMake 配置
+│   ├── Makefile              # 主 Makefile
+│   └── package/             # 打包脚本
+│
+├── data/                       # 💾 数据目录（运行时）
+│   ├── accounts/             # 账户数据
+│   ├── cache/                # 缓存文件
+│   └── index/                # 搜索索引
+│
+├── config/                     # ⚙️ 配置目录
+│   ├── xiyuan.toml           # 主配置文件
+│   ├── account.example.toml  # 账户配置示例
+│   └── theme/                # 主题配置
+│       ├── proton.toml       # Proton 风格
+│       ├── dark.toml         # 暗色主题
+│       └── light.toml        # 亮色主题
+│
+├── assets/                    # 🎨 资源目录
+│   ├── icons/                # 图标资源
+│   ├── fonts/                # 字体资源
+│   └── themes/               # 主题资源
+│
+├── docs/                       # 📚 文档目录
+│   ├── README.md
+│   ├── ARCHITECTURE.md       # 架构文档
+│   ├── API.md                # API 文档
+│   └── CHANGELOG.md          # 变更日志
+│
+├── tests/                      # 🧪 测试目录
+│   ├── unit/                # 单元测试
+│   ├── integration/          # 集成测试
+│   └── fixtures/            # 测试数据
+│
+├── scripts/                   # 📜 脚本目录
+│   ├── build_ext.sh         # 构建扩展脚本
+│   ├── setup.sh             # 环境安装脚本
+│   └── package.sh           # 打包脚本
+│
+├── legacy/                     # 📦 旧项目（保留参考）
+│
+├── .gitignore
+├── LICENSE
+├── README.md
+└── VERSION
+```
+
+---
+
+## 四、技术选型
+
+### 4.1 核心语言：Lua 5.5
+
+**为什么选择 Lua 5.5？**
+
+- **纯净**：100% 纯 Lua 可实现 80% 功能
+- **轻量**：嵌入式 VM，内存占用极小
+- **优雅**：协程原生支持，异步编程简洁
+- **汐源**：Lua 是汐源最擅长的语言
+
+### 4.2 扩展语言：C/C++
+
+**什么场景需要 C/C++？**
+
+| 场景 | 原因 | 解决方案 |
+|------|------|---------|
+| 网络 I/O | LuaSocket 性能有限 | `xiyuan_socket` 扩展 |
+| TLS 加密 | 汐·安全之盾 | `xiyuan_tls` 扩展 |
+| 多线程 | 协程≠线程 | `xiyuan_thread` 扩展 |
+| JSON 解析 | 速度要求高 | `xiyuan_json` 扩展 |
+| DNS 解析 | 系统调用 | `xiyuan_dns` 扩展 |
+| 文件系统 | 高频操作 | `xiyuan_fs` 扩展 |
+
+### 4.3 界面技术
+
+| 界面 | 技术选型 | 说明 |
+|------|---------|------|
+| TUI | 纯 Lua + ncurses/lua-curses | 终端优雅交互 |
+| Desktop | SDL2 + OpenGL | 跨平台原生渲染 |
+
+### 4.4 数据存储
+
+| 存储 | 用途 | 说明 |
+|------|------|------|
+| Maildir | 邮件本体 | 标准邮件存储格式 |
+| SQLite | 结构化数据 | 账户、联系人、索引 |
+| 内存 Cache | 热数据 | LRU + TTL 策略 |
+
+---
+
+## 五、设计哲学
+
+### 5.1 汐源代码规范
+
+```
+1. 命名规范
+   - 模块前缀：xiyuan_
+   - 类名：XiyuanXxx（首字母大写）
+   - 方法名：method_name（蛇形）
+   - 常量：CONST_NAME（全大写）
+
+2. 错误处理
+   - 统一错误码：1000-9999
+   - 错误分类：SYS/NET/PROT/STO/AUTH/CFG/VAL/USR/INT
+   - 错误格式：{code, message, detail}
+
+3. 日志规范
+   - 级别：TRACE/DEBUG/INFO/WARN/ERROR/FATAL
+   - 格式：[时间][级别][模块] 内容
+   - 输出：控制台 + 文件 + syslog
+
+4. 事件规范
+   - 命名空间：module:action
+   - 示例：account:login, mail:sent, sync:complete
+```
+
+### 5.2 模块解耦
+
+每个模块遵循：
+- **单一职责**：一个模块做一件事
+- **依赖注入**：通过构造器注入依赖
+- **接口抽象**：面向接口编程
+- **延迟加载**：按需加载模块
+
+### 5.3 性能考量
+
+- **启动速度**：延迟加载，非必要不加载
+- **内存占用**：按需分配，垃圾及时回收
+- **网络效率**：批量操作，减少往返
+- **UI 响应**：异步操作，不阻塞主线程
+
+---
+
+## 六、汐源风格 UI
+
+### 6.1 TUI 终端界面
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  🌊 汐源邮箱 v2.0                              [汐源] [?] [设置] [退出] │
+├────────────┬───────────────────────────────────────────────────────┤
+│            │ 收件箱 (128)                      [刷新] [写邮件] [搜索]    │
+│ 📥 收件箱   ├───────────────────────────────────────────────────────┤
+│ 📤 发件箱   │ □ [重要] 主题：项目进度汇报                    10:30   │
+│ 📥 草稿箱   │   发件人：张三 <zhangsan@example.com>                 │
+│ 📋 已发送   │   预览：汐源邮箱 v2.0 重构项目正在顺利推进中...        │
+│            │─────────────────────────────────────────────────────│
+│ ─────────  │ □ [新]  主题：会议纪要                        09:15   │
+│ 📁 工作     │   发件人：李四 <lisi@example.com>                   │
+│ 📁 个人     │   预览：关于本周项目评审会议的讨论内容...              │
+│ 📁 订阅     │─────────────────────────────────────────────────────│
+│            │ □      主题：技术文档分享                        昨天  │
+│ ─────────  │   发件人：王五 <wangwu@example.com>                   │
+│ 🏷️ 标签     │   预览：Lua 5.5 新特性解析...                         │
+│ ⚡ 重要     │                                                         │
+│ 📌 旗标     │                                                         │
+│            │                                                         │
+├────────────┴───────────────────────────────────────────────────────┤
+│  [汐·状态] 就绪 | 账户: xiyuan@example.com | 未读: 3               │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### 6.2 Desktop 桌面界面（Proton Mail 风格）
+
+```
+┌────────────────────────────────────────────────────────────────────────────┐
+│  🌊 汐源邮箱                                              [—] [□] [×]       │
+├──────────────┬───────────────────────────────────────┬────────────────────┤
+│              │                                       │                    │
+│  🌊 汐源邮箱   │  📥 收件箱                    🔍 搜索    │                    │
+│              │                                       │                    │
+│ ─────────── │ ────────────────────────────────────── │ ───────────────── │
+│              │                                       │                    │
+│ 📥 收件箱     │ □ ⭐ [重要] 项目进度汇报               │   发件人：张三      │
+│ 📤 发件箱     │   <zhangsan@example.com>              │   邮箱：zhangsan@  │
+│ 📥 草稿箱     │   汐源邮箱 v2.0 重构项目正在顺利推进中... │   时间：今天 10:30 │
+│ 📋 已发送     │                                       │                    │
+│ 🗑️ 垃圾箱     │ □ 🆕 会议纪要                          │ ───────────────── │
+│              │   <lisi@example.com>                   │                    │
+│ ─────────── │   关于本周项目评审会议的讨论内容...       │   主题：            │
+│ 📁 工作      │                                       │   项目进度汇报      │
+│ 📁 个人      │ □  技术文档分享                        │                    │
+│ 📁 订阅      │   <wangwu@example.com>                │   ──────────────── │
+│              │   Lua 5.5 新特性解析...                 │                    │
+│ ─────────── │                                       │   汐源邮箱 v2.0     │
+│ 🏷️ 标签      │                                       │   重构项目正在顺利   │
+│ ⭐ 重要       │                                       │   推进中。          │
+│ 📌 已旗标     │                                       │                    │
+│              │                                       │   核心层已完成，     │
+│ ─────────── │                                       │   协议层开发中。    │
+│ ⚙️ 设置       │                                       │                    │
+│ 👤 账户      │                                       │                    │
+│              │                                       │                    │
+├──────────────┴───────────────────────────────────────┴────────────────────┤
+│  [汐·状态] 已连接 | 账户: xiyuan@example.com | 未读邮件: 3 | 最后同步: 刚刚 │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 七、开发路线图
+
+### Phase 1：核心引擎 ✅ 已完成
+- [x] `xiyuan_utils/` - 工具集（time, path, table, string）
+- [x] `xiyuan_config/` - 配置管理（loader, validator, schema）
+- [x] `xiyuan_log/` - 日志系统（logger, writer, rotation, level）
+- [x] `xiyuan_event/` - 事件总线（emitter, listener, hook）
+- [x] `xiyuan_error/` - 错误处理（codes, handler, error）
+- [x] `xiyuan_thread/` - 线程管理（pool, worker, queue）
+
+### Phase 2：协议服务 🏗️ 待开发
+- [ ] `xiyuan_imap/` - IMAP 客户端
+- [ ] `xiyuan_smtp/` - SMTP 客户端
+- [ ] `xiyuan_pop3/` - POP3 客户端
+- [ ] `xiyuan_oauth/` - OAuth 认证
+
+### Phase 3：数据存储 📦 待开发
+- [ ] `xiyuan_maildir/` - Maildir 存储
+- [ ] `xiyuan_cache/` - 缓存管理
+- [ ] `xiyuan_index/` - 索引系统
+- [ ] `xiyuan_db/` - SQLite 数据库
+
+### Phase 4：业务逻辑 🛠️ 待开发
+- [ ] `xiyuan_account/` - 账户服务
+- [ ] `xiyuan_mailbox/` - 邮箱服务
+- [ ] `xiyuan_contact/` - 联系人服务
+- [ ] `xiyuan_sync/` - 同步服务
+- [ ] `xiyuan_search/` - 搜索服务
+- [ ] `xiyuan_security/` - 安全服务
+
+### Phase 5：终端界面 🖥️ 待开发
+- [ ] `xiyuan_tui/` - TUI 主框架
+- [ ] `xiyuan_tui/panel/` - 面板组件
+
+### Phase 6：桌面界面 🖼️ 待开发
+- [ ] `xiyuan_desktop/` - Desktop 主框架
+- [ ] `xiyuan_desktop/layout/` - 布局组件
+- [ ] `xiyuan_desktop/component/` - UI 组件
+- [ ] `xiyuan_desktop/theme/` - 主题系统
+
+### Phase 7：C/C++ 扩展 🔧 待开发
+- [ ] `xiyuan_socket` - 网络 I/O
+- [ ] `xiyuan_tls` - TLS 加密
+- [ ] `xiyuan_thread` - 多线程
+- [ ] `xiyuan_dns` - DNS 解析
+- [ ] `xiyuan_json` - JSON 解析
+- [ ] `xiyuan_regex` - 正则引擎
+- [ ] `xiyuan_fs` - 文件系统
+
+---
+
+## 八、附录
+
+### 8.1 统一错误码
+
+| 分类 | 范围 | 说明 |
+|------|------|------|
+| SYS | 1000-1999 | 系统错误 |
+| NET | 2000-2999 | 网络错误 |
+| PROT | 3000-3999 | 协议错误 |
+| STO | 4000-4999 | 存储错误 |
+| AUTH | 5000-5999 | 认证错误 |
+| CFG | 6000-6999 | 配置错误 |
+| VAL | 7000-7999 | 验证错误 |
+| USR | 8000-8999 | 用户错误 |
+| INT | 9000-9999 | 内部错误 |
+
+### 8.2 事件总线
+
+| 事件 | 说明 | 参数 |
+|------|------|------|
+| `app:start` | 应用启动 | - |
+| `app:ready` | 启动完成 | {version} |
+| `account:login` | 账户登录 | {account, method} |
+| `account:logout` | 账户登出 | {account} |
+| `mail:receive` | 收到邮件 | {mail} |
+| `mail:send` | 发送邮件 | {mail, status} |
+| `mail:sync` | 同步邮件 | {account, count} |
+| `sync:start` | 同步开始 | {account} |
+| `sync:complete` | 同步完成 | {account, result} |
+| `sync:error` | 同步错误 | {account, error} |
+| `error:occur` | 错误发生 | {error} |
+
+### 8.3 配置 Schema
+
+```lua
+-- config/xiyuan.toml 示例
+[app]
+name = "xiyuan"
+version = "2.0.0"
+debug = false
+
+[app.data_dir]
+path = "~/.local/share/xiyuan"
+
+[log]
+level = "INFO"
+file = "~/.local/share/xiyuan/logs/xiyuan.log"
+rotation = "daily"
+max_size = "10MB"
+max_age = 7
+
+[ui]
+type = "desktop"  -- "desktop" | "tui"
+theme = "proton"  -- "proton" | "dark" | "light"
+font = "JetBrains Mono"
+font_size = 14
+
+[accounts]
+default = "xiyuan@example.com"
+
+[account.xiyuan]
+provider = "custom"
+imap_host = "imap.example.com"
+imap_port = 993
+imap_ssl = true
+smtp_host = "smtp.example.com"
+smtp_port = 465
+smtp_ssl = true
+auth_type = "oauth2"  -- "password" | "oauth2"
+```
+
+---
+
+> *「汐之渊深，源之流长」—— 汐源邮箱，让每一封邮件都找到归宿*

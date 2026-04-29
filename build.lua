@@ -64,7 +64,7 @@ end
 -- ============================================
 
 local config = {
-    version = "2.0.0-beta.2",
+    version = "2.0.0-beta.3",
     name = "xiyuan-mailbox",
     description = "汐源邮箱 - 安全可靠的电子邮件客户端",
     author = "Xiyuan Team",

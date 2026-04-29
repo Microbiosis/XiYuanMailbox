@@ -1047,3 +1047,23 @@ ui.gui_render()                -- 渲染 HTML
   - cloud → 无下层依赖
   - backup, transfer → utils.basic + cloud
 - **上下游解耦**: 延迟加载 + 适配器模式
+
+### 2026-05-01 - 常量/枚举/错误码全局集中管理
+- **创建**: `src/xiyuan/constants.lua` 常量管理模块
+- **包含**:
+  - `STATUS`: 状态码 (SUCCESS, ERROR, TIMEOUT 等)
+  - `ERROR`: 错误码 (1000-5999 分段管理)
+  - `EMAIL_TYPE`: 邮件类型 (INBOX, SENT, DRAFT 等)
+  - `PRIORITY`: 优先级 (LOW, NORMAL, HIGH, URGENT)
+  - `SECURITY_LEVEL`: 安全级别 (NONE 到 MAX)
+  - `CLASSIFICATION`: 邮件分类 (IMPORTANT, SOCIAL 等)
+  - `BACKUP_TYPE`: 备份类型 (FULL, INCREMENTAL, DIFFERENTIAL)
+  - `TRANSFER_STATUS`: 传输状态
+  - `CLOUD_PROVIDER`: 云存储提供商
+  - `PROTOCOL`: 协议类型 (IMAP, POP3, SMTP)
+  - `TLS_VERSION`: TLS/SSL 版本
+  - `UI_MODE`: UI 模式 (CLI, TUI, GUI)
+  - `THEME`: 主题 (LIGHT, DARK)
+  - `LOG_LEVEL`: 日志级别
+  - `DEFAULT`: 默认配置常量
+- **工具函数**: `error_message()`, `is_success()`, `is_error()`

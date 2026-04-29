@@ -25,17 +25,27 @@ else
             return true
         end,
         attributes = function(path)
-            local handle = io.popen("stat -c '%Y %s %a' '" .. path .. "' 2>/dev/null")
+            -- 使用 shell 命令获取文件属性
+            local stat_cmd = "stat -c '%Y %s' '" .. path .. "' 2>/dev/null"
+            local handle = io.popen(stat_cmd)
             if handle then
                 local result = handle:read("*a")
                 handle:close()
                 if result and result ~= "" then
-                    local mtime, size, mode = result:match("(%d+) (%d+) (%d+)")
-                    return {
-                        mode = os.execute("test -d '" .. path .. "' 2>/dev/null") == 0 and "directory" or "file",
-                        size = tonumber(size) or 0,
-                        modification = tonumber(mtime) or 0
-                    }
+                    local mtime, size = result:match("(%d+)%s+(%d+)")
+                    if mtime and size then
+                        -- 检查是否为目录
+                        local test_cmd = "[ -d '" .. path .. "' ] && echo 'dir' || echo 'file'"
+                        local test_handle = io.popen(test_cmd)
+                        local test_result = test_handle and test_handle:read("*a") or nil
+                        if test_handle then test_handle:close() end
+                        local mode = test_result and test_result:match("dir") and "directory" or "file"
+                        return {
+                            mode = mode,
+                            size = tonumber(size) or 0,
+                            modification = tonumber(mtime) or 0
+                        }
+                    end
                 end
             end
             return nil
@@ -64,7 +74,7 @@ end
 -- ============================================
 
 local config = {
-    version = "2.0.0-beta.3",
+    version = "2.0.0-rc1",
     name = "xiyuan-mailbox",
     description = "汐源邮箱 - 安全可靠的电子邮件客户端",
     author = "Xiyuan Team",
@@ -186,11 +196,59 @@ local function remove_dir(path)
 end
 
 local function match_pattern(path, patterns)
+    -- 移除开头的 ./
+    local clean_path = path:gsub("^%./", "")
+
     for _, pattern in ipairs(patterns) do
-        -- 简单的 glob 匹配
-        local p = pattern:gsub("%.", "%%."):gsub("%*%*", ".*"):gsub("%*", "[^/]*")
-        if path:match(p) then
-            return true
+        -- glob 模式转换为 Lua 正则
+        -- 核心问题：glob 的 ** 应该匹配零个或多个目录段
+
+        -- 将 pattern 转换为多个可能的正则表达式
+        -- 例如：src/**/*.lua 应该匹配：
+        --   - src/file.lua (零个中间目录)
+        --   - src/a/file.lua (一个中间目录)
+        --   - src/a/b/file.lua (多个中间目录)
+
+        -- 基本转换
+        local p = pattern
+            :gsub("%.", "%%.")  -- 转义 .
+            :gsub("%*%*%/", "DIRSLASH")  -- **/ 标记
+            :gsub("/%*%*", "SLASHDIRS")  -- /** 标记
+            :gsub("%*%*", "DIRS")        -- 剩余的 **
+            :gsub("%*", "[^/]*")         -- * 转换为 [^/]*
+
+        -- 生成多种正则模式
+        local function gen_patterns(p)
+            local result = {}
+            -- 原模式（贪婪）
+            table.insert(result, p)
+
+            -- 去掉 DIRSLASH 中的一个路径段（允许更少目录）
+            local p2 = p:gsub("DIRSLASH", "[^/]*/")
+            if p2 ~= p then table.insert(result, p2) end
+
+            -- 允许零个中间目录的情况
+            local p3 = p
+                :gsub("DIRS", "")          -- 去掉 DIRS
+                :gsub("DIRSLASH", "")     -- 去掉 DIRSLASH
+                :gsub("SLASHDIRS", "")    -- 去掉 SLASHDIRS
+            if p3 ~= p then table.insert(result, p3) end
+
+            -- 进一步简化：去掉一个目录层
+            local p4 = p3:gsub("([^/]-)/[^/]*$", "")
+            if p4 ~= p3 and p4 ~= "" then table.insert(result, p4) end
+
+            return result
+        end
+
+        local regex_patterns = gen_patterns(p)
+
+        -- 尝试匹配
+        for _, rp in ipairs(regex_patterns) do
+            if clean_path:match("^" .. rp .. "$") then return true end
+            if clean_path:match(rp) then return true end
+            if path:match("^" .. rp .. "$") then return true end
+            if path:match(rp) then return true end
         end
     end
     return false
@@ -296,31 +354,92 @@ end
 local function collect_files()
     log("收集项目文件...")
 
+    -- 使用 shell find 命令收集文件（更可靠）
     local files = {}
-    local function scan_dir(dir)
-        local attr = lfs.attributes(dir)
-        if not attr or attr.mode ~= "directory" then return end
 
-        for entry in lfs.dir(dir) do
-            if entry ~= "." and entry ~= ".." then
-                local full_path = dir .. "/" .. entry
+    -- 为每个包含模式运行 find 命令
+    for _, pattern in ipairs(config.include_patterns) do
+        -- 将 glob 模式转换为 find 路径
+        -- src/**/*.lua -> 在 src/ 目录下查找 *.lua 文件
+        -- README.md -> 直接查找
 
-                -- 检查是否在排除列表中
-                if not match_pattern(full_path, config.exclude_patterns) then
-                    local entry_attr = lfs.attributes(full_path)
-                    if entry_attr.mode == "directory" then
-                        scan_dir(full_path)
-                    else
-                        table.insert(files, full_path)
+        local find_path = pattern
+        if pattern:match("%*%*") then
+            -- 处理 ** 模式：移除 ** 但保留目录结构
+            -- src/**/*.lua -> src/*.lua (find 会递归)
+            find_path = pattern
+                :gsub("%*%*%/", "*/")  -- **/ -> */
+                :gsub("%/ %*%*", "/*") -- /** -> /*
+                :gsub("%*%*", "")     -- 剩余的 ** 移除
+        end
+
+        -- 提取目录和文件模式
+        local dir = find_path:match("^([^%*]+)") or "."
+        local file_pattern = "*"
+
+        -- 从模式中提取文件名部分（包含 *）
+        local last_slash = find_path:match("^.*()/") or 0
+        if last_slash > 0 then
+            file_pattern = find_path:sub(last_slash + 1)
+        else
+            file_pattern = find_path
+        end
+
+        -- 处理不包含 * 的模式（如 ext/Makefile）
+        if not file_pattern:match("%*") then
+            if file_pattern:match("%.") then
+                -- 有扩展名，直接作为文件查找
+                file_pattern = file_pattern
+            else
+                -- 目录名，查找所有文件
+                file_pattern = "*"
+            end
+        end
+
+        if file_pattern == "." or file_pattern == "" then
+            file_pattern = "*"
+        end
+
+        -- 修复目录路径（移除多余的 /）
+        dir = dir:gsub("//+", "/")
+
+        -- 使用 find 命令
+        local find_cmd = string.format("find %s -type f -name '%s' 2>/dev/null | grep -v '.git/' | grep -v 'releases/' | grep -v 'legacy/'",
+            dir, file_pattern)
+
+        local result = shell(find_cmd)
+        if result and result ~= "" then
+            for ln in result:gmatch("[^\n]+") do
+                -- 移除 ./ 前缀
+                local fp = ln:gsub("^%./", "")
+                -- 检查是否已添加且不在排除列表中
+                local excluded = false
+                for _, excl in ipairs(config.exclude_patterns) do
+                    local excl_pattern = excl:gsub("%*%*", ".*"):gsub("%*", "[^/]*")
+                    if fp:match(excl_pattern) then
+                        excluded = true
+                        break
                     end
+                end
+                if not excluded then
+                    table.insert(files, "./" .. fp)
                 end
             end
         end
     end
 
-    scan_dir(config.source_dir)
-    log(string.format("收集到 %d 个文件", #files))
-    return files
+    -- 去重
+    local seen = {}
+    local unique_files = {}
+    for _, f in ipairs(files) do
+        if not seen[f] then
+            seen[f] = true
+            table.insert(unique_files, f)
+        end
+    end
+
+    log(string.format("收集到 %d 个文件", #unique_files))
+    return unique_files
 end
 
 local function build_package(platform)

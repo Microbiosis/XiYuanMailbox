@@ -199,7 +199,7 @@ end)
 
 -- ls - 列出邮件
 register_command("ls", "列出邮件 / List emails", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli then
         cli.ls(args[1], tonumber(args[2]))
     end
@@ -207,7 +207,7 @@ end)
 
 -- cat - 读取邮件
 register_command("cat", "读取邮件 / Read email", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli then
         cli.cat(args[1])
     end
@@ -215,7 +215,7 @@ end)
 
 -- folders - 文件夹列表
 register_command("folders", "文件夹列表 / List folders", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli then
         cli.folders()
     end
@@ -223,7 +223,7 @@ end)
 
 -- who - 当前账户
 register_command("who", "当前账户 / Current account", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli then
         cli.who()
     end
@@ -231,7 +231,7 @@ end)
 
 -- accounts - 账户列表
 register_command("accounts", "账户列表 / List accounts", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli and cli.accounts then
         cli.accounts()
     else
@@ -241,7 +241,7 @@ end)
 
 -- status - 系统状态
 register_command("status", "系统状态 / System status", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli then
         cli.status()
     end
@@ -249,7 +249,7 @@ end)
 
 -- shell - 交互模式
 register_command("shell", "交互模式 / Interactive shell", function(args)
-    local ok, cli = pcall(require, "xiyuan.cli.commands")
+    local ok, cli = pcall(require, "xiyuan.cli.cli_commands")
     if ok and cli then
         cli.shell()
     end

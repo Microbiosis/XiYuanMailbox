@@ -19,8 +19,17 @@ _M._VERSION = "1.0"
 -- 依赖模块
 --------------------------------------------------------------------------------
 
+-- 公共工具
+local util = require("xiyuan.lib.utils.basic")
 -- 云存储适配器
 local cloud = require("xiyuan.lib.cloud")
+
+--------------------------------------------------------------------------------
+-- 快捷引用（消除冗余调用）
+--------------------------------------------------------------------------------
+local deep_copy = util.deep_copy
+local generate_id = util.generate_id
+local format_timestamp = util.format_timestamp
 
 --------------------------------------------------------------------------------
 -- 常量定义
@@ -71,31 +80,11 @@ local backup_tasks = {}
 local backup_history = {}
 
 --------------------------------------------------------------------------------
--- 工具函数
+-- 工具函数（已移除，使用公共模块）
 --------------------------------------------------------------------------------
 
-local function generate_id(prefix)
-    prefix = prefix or "bkp"
-    return string.format("%s_%s_%d", prefix, math.random(1000000, 9999999), os.time())
-end
-
-local function deep_copy(obj)
-    if type(obj) ~= "table" then
-        return obj
-    end
-    local copy = {}
-    for k, v in pairs(obj) do
-        copy[k] = deep_copy(v)
-    end
-    return copy
-end
-
--- 配置 (在 deep_copy 定义之后)
+-- 配置
 local config = deep_copy(_M.DEFAULT_CONFIG)
-
-local function format_timestamp(ts)
-    return os.date("%Y-%m-%d %H:%M:%S", ts)
-end
 
 local function calculate_size(data)
     local count = 0

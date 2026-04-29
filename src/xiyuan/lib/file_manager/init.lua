@@ -66,43 +66,17 @@ local cleanup_tasks = {}
 -- 工具函数
 --------------------------------------------------------------------------------
 
-local function generate_id(prefix)
-    prefix = prefix or "file"
-    return string.format("%s_%s_%d", prefix, math.random(1000000, 9999999), os.time())
-end
+-- 公共工具
+local util = require("xiyuan.lib.utils.basic")
+local deep_copy = util.deep_copy
+local generate_id = util.generate_id
 
-local function deep_copy(obj)
-    if type(obj) ~= "table" then
-        return obj
-    end
-    local copy = {}
-    for k, v in pairs(obj) do
-        copy[k] = deep_copy(v)
-    end
-    return copy
-end
-
--- 配置 (在 deep_copy 定义之后)
+-- 配置
 local config = deep_copy(_M.DEFAULT_CONFIG)
 
-local function format_timestamp(ts)
-    return os.date("%Y-%m-%d %H:%M:%S", ts)
-end
-
-local function days_to_seconds(days)
-    return days * 24 * 3600
-end
-
+-- 保留的本地工具函数
 local function format_size(bytes)
-    if bytes < 1024 then
-        return bytes .. " B"
-    elseif bytes < 1024 * 1024 then
-        return string.format("%.1f KB", bytes / 1024)
-    elseif bytes < 1024 * 1024 * 1024 then
-        return string.format("%.1f MB", bytes / 1024 / 1024)
-    else
-        return string.format("%.2f GB", bytes / 1024 / 1024 / 1024)
-    end
+    return util.format_size(bytes)
 end
 
 --------------------------------------------------------------------------------

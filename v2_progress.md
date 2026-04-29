@@ -102,15 +102,16 @@ src/protocol/
 
 ---
 
-## 📊 Phase 1-7 成果统计
+## 📊 Phase 1-8 成果统计
 
-| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | 合计 |
-|------|---------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 个 | 10 个 | 16 个 | 14 个 | 12 个 | 20 个 | 9 个 | 104 个 |
-| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~30,000+ |
-| **核心模块数** | 9 个 | 4 个 | 4 个 | 6 个 | 4 个 | 4 个 | 6 个 | 37 个 |
-| **子模块数** | 20+ 个 | 20+ 个 | 15+ 个 | 20+ 个 | 12+ 个 | 35+ 个 | 30+ 个 | 150+ 个 |
-| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | 合计 |
+|------|---------|---------|---------|---------|---------|---------|---------|---------|------|
+| **创建文件数** | 23 个 | 10 个 | 16 个 | 14 个 | 12 个 | 20 个 | 9 个 | 6 个 | 110 个 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~32,500+ |
+| **核心模块数** | 9 个 | 4 个 | 4 个 | 6 个 | 4 个 | 4 个 | 6 个 | 1 个 | 38 个 |
+| **子模块数** | 20+ 个 | 20+ 个 | 15+ 个 | 20+ 个 | 12+ 个 | 35+ 个 | 30+ 个 | 25+ 个 | 175+ 个 |
+| **测试用例数** | - | - | - | - | - | - | - | 156 个 | 156 个 |
+| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ---
 
@@ -375,6 +376,7 @@ src/service/
 | **Phase 5** | 终端界面层 (tui/) | ✅ 已完成 | 100% |
 | **Phase 6** | 桌面界面层 (desktop/) | ✅ 已完成 | 100% |
 | **Phase 7** | C/C++ 扩展层 (ext/) | ✅ 已完成 | 100% |
+| **Phase 8** | 集成测试 (tests/) | ✅ 已完成 | 100% |
 
 ---
 
@@ -579,6 +581,56 @@ src/service/
   - Lua 版本自动检测
   - OpenSSL 集成
   - 模块化构建
+
+**Phase 8 集成测试**
+
+- ✅ 创建 `tests/test_framework.lua` 测试框架
+  - BDD 风格 API（describe/it/test/skip/pending）
+  - 断言库（equals/is_true/contains/matches/error 等 17 种断言）
+  - 钩子系统（before_all/after_all/before_each/after_each）
+  - 彩色输出（pass/fail/skip/error 状态）
+  - 过滤/统计/verbose 模式
+  - 测试超时控制
+- ✅ 创建 `tests/run.lua` 测试运行器
+  - 命令行参数（-v verbose/-c color/-s stop-on-fail/-f filter/-h help）
+  - 动态加载测试模块
+  - 退出码支持
+- ✅ 创建 `tests/test_core.lua` 核心层测试
+  - xiyuan_utils（时间/路径/表格/字符串）
+  - xiyuan_config（配置加载/验证/schema）
+  - xiyuan_log（日志器/级别/格式化）
+  - xiyuan_event（发射器/on/emit/once/off）
+  - xiyuan_error（错误创建/传播）
+  - xiyuan_crypto（MD5/SHA1/SHA256/HMAC）
+  - xiyuan_mime（内容类型/边界）
+  - xiyuan_net（URL 解析/编码）
+- ✅ 创建 `tests/test_protocol.lua` 协议层测试
+  - xiyuan_imap（命令/响应解析/状态码）
+  - xiyuan_smtp（命令/响应码/扩展）
+  - xiyuan_pop3（命令/响应码）
+  - xiyuan_oauth（配置/流程/令牌）
+- ✅ 创建 `tests/test_storage.lua` 存储层测试
+  - xiyuan_maildir（结构/标志/路径）
+  - xiyuan_cache（LRU/TTL/策略）
+  - xiyuan_index（倒排索引/字段索引）
+  - xiyuan_db（连接/模式/SQL）
+- ✅ 创建 `tests/test_service.lua` 服务层测试
+  - xiyuan_account（配置/OAuth/操作）
+  - xiyuan_mailbox（文件夹/邮件/标志）
+  - xiyuan_contact（属性/组/自动完成）
+  - xiyuan_sync（状态/操作/冲突）
+  - xiyuan_search（查询/过滤器）
+  - xiyuan_security（追踪器/钓鱼/附件）
+- ✅ 创建 `tests/test_ui.lua` 界面层测试
+  - TUI 面板（文件夹/列表/内容/编辑）
+  - TUI 组件（按钮/输入框/表格）
+  - Desktop 窗口（状态/类型/属性）
+  - Desktop 布局（HBox/VBox/Grid/ScrollView）
+  - Desktop 组件（按钮/标签/输入/列表/树/标签页/分割面板/复选框/下拉框/滑块/进度条/工具提示）
+  - Desktop 对话框（类型/按钮）
+  - Desktop 主题（品牌色/Proton/Light/Dark）
+  - 事件系统（鼠标/键盘/焦点/窗口/传播）
+- ✅ 测试运行验证：156 个测试用例全部通过
 
 ### v1.x.x (历史版本)
 

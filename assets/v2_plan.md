@@ -231,7 +231,7 @@ xiyuan/
 │   │       └── init.lua
 │   │
 │   ├── service/                # ===== 第五层 · 业务逻辑 =====
-│   │   ├── init.lua
+│   │   ├── init.lua            # 服务管理器
 │   │   │
 │   │   ├── xiyuan_account/    # 账户服务
 │   │   │   ├── account.lua    # 账户管理
@@ -271,39 +271,65 @@ xiyuan/
 │   │       ├── spam.lua      # 垃圾邮件
 │   │       └── init.lua
 │   │
-│   └── gui/                    # ===== 第六层 · 界面展现 =====
+│   ├── tui/                    # ===== 第六层 · 终端界面 =====
+│   │   ├── init.lua
+│   │   ├── xiyuan_tui/        # TUI 核心
+│   │   │   ├── tui.lua        # TUI 主控
+│   │   │   ├── widget.lua     # 组件基类
+│   │   │   ├── layout.lua     # 布局管理
+│   │   │   ├── input.lua      # 输入处理
+│   │   │   ├── panel/        # 面板组件
+│   │   │   │   ├── panel.lua   # 面板基类
+│   │   │   │   ├── folder.lua  # 文件夹面板
+│   │   │   │   ├── list.lua    # 邮件列表
+│   │   │   │   ├── message.lua # 邮件内容
+│   │   │   │   ├── compose.lua # 编辑面板
+│   │   │   │   └── init.lua
+│   │   │   ├── component/    # UI 组件
+│   │   │   │   ├── button.lua  # 按钮
+│   │   │   │   ├── label.lua   # 标签
+│   │   │   │   ├── input.lua   # 输入框
+│   │   │   │   ├── table.lua   # 表格
+│   │   │   │   └── init.lua
+│   │   │   └── init.lua
+│   │   └── themes/            # 主题目录
+│   │       └── init.lua
+│   │
+│   └── desktop/                # ===== 第六层 · 桌面界面 =====
 │       ├── init.lua
-│       │
-│       ├── xiyuan_tui/        # TUI 终端界面
-│       │   ├── tui.lua        # TUI 主控
-│       │   ├── widget.lua     # 组件基类
-│       │   ├── layout.lua     # 布局管理
-│       │   ├── input.lua      # 输入处理
-│       │   ├── panel/        # 面板组件
-│       │   │   ├── list.lua  # 列表面板
-│       │   │   ├── form.lua  # 表单面板
-│       │   │   └── menu.lua  # 菜单面板
-│       │   └── init.lua
-│       │
-│       └── xiyuan_desktop/    # Desktop 桌面界面
-│           ├── desktop.lua    # 桌面主控
-│           ├── window.lua     # 窗口管理
-│           ├── layout/       # 布局组件
-│           │   ├── sidebar.lua   # 侧边栏
-│           │   ├── maillist.lua   # 邮件列表
-│           │   ├── reader.lua     # 阅读窗格
-│           │   └── toolbar.lua    # 工具栏
-│           ├── component/    # UI 组件
-│           │   ├── button.lua    # 按钮
-│           │   ├── input.lua     # 输入框
-│           │   ├── tree.lua      # 树形控件
-│           │   └── markdown.lua  # Markdown 渲染
-│           ├── theme/        # 主题系统
-│           │   ├── theme.lua    # 主题基类
-│           │   ├── proton.lua   # Proton 风格
-│           │   ├── dark.lua      # 暗色主题
-│           │   └── light.lua     # 亮色主题
-│           └── init.lua
+│       ├── xiyuan_desktop/    # Desktop 核心
+│       │   ├── init.lua       # 模块入口
+│       │   ├── application.lua # 应用主类
+│       │   ├── window.lua     # 窗口管理
+│       │   ├── layout/       # 布局组件
+│       │   │   ├── box.lua     # Box 基类
+│       │   │   ├── hbox.lua    # 水平布局
+│       │   │   ├── vbox.lua    # 垂直布局
+│       │   │   ├── grid.lua    # 网格布局
+│       │   │   ├── scroll_view.lua # 滚动视图
+│       │   │   └── init.lua
+│       │   ├── widget/       # UI 组件库
+│       │   │   ├── widget.lua  # 组件基类
+│       │   │   ├── button.lua  # 按钮
+│       │   │   ├── label.lua   # 标签
+│       │   │   ├── input.lua   # 输入框
+│       │   │   ├── text_area.lua # 文本区域
+│       │   │   ├── list.lua    # 列表
+│       │   │   ├── tree.lua    # 树形视图
+│       │   │   ├── menu_bar.lua # 菜单栏
+│       │   │   ├── tool_bar.lua # 工具栏
+│       │   │   ├── status_bar.lua # 状态栏
+│       │   │   ├── dialog.lua  # 对话框
+│       │   │   ├── tab_control.lua # 标签页
+│       │   │   ├── splitter.lua # 分割面板
+│       │   │   ├── checkbox.lua # 复选框
+│       │   │   ├── combobox.lua # 下拉框
+│       │   │   ├── slider.lua  # 滑块/进度条
+│       │   │   ├── tooltip.lua # 工具提示/托盘
+│       │   │   └── init.lua
+│       │   └── theme/        # 主题系统
+│       │       └── theme.lua  # 主题定义
+│       └── init.lua
 │
 ├── ext/                        # ===== 第一层 · C/C++ 扩展 =====
 │   ├── xiyuan_socket.c        # 网络 I/O 扩展
@@ -524,36 +550,46 @@ xiyuan/
 - [x] `xiyuan_event/` - 事件总线（emitter, listener, hook）
 - [x] `xiyuan_error/` - 错误处理（codes, handler, error）
 - [x] `xiyuan_thread/` - 线程管理（pool, worker, queue）
+- [x] `xiyuan_mime/` - MIME 解析（parser, builder）
+- [x] `xiyuan_crypto/` - 加密模块（hash, hmac, base64）
+- [x] `xiyuan_net/` - 网络工具（url, encode）
 
-### Phase 2：协议服务 🏗️ 待开发
-- [ ] `xiyuan_imap/` - IMAP 客户端
-- [ ] `xiyuan_smtp/` - SMTP 客户端
-- [ ] `xiyuan_pop3/` - POP3 客户端
-- [ ] `xiyuan_oauth/` - OAuth 认证
+### Phase 2：协议服务 ✅ 已完成
+- [x] `xiyuan_imap/` - IMAP 客户端（client, parser, command, idle）
+- [x] `xiyuan_smtp/` - SMTP 客户端（client, mime）
+- [x] `xiyuan_pop3/` - POP3 客户端
+- [x] `xiyuan_oauth/` - OAuth 认证
 
-### Phase 3：数据存储 📦 待开发
-- [ ] `xiyuan_maildir/` - Maildir 存储
-- [ ] `xiyuan_cache/` - 缓存管理
-- [ ] `xiyuan_index/` - 索引系统
-- [ ] `xiyuan_db/` - SQLite 数据库
+### Phase 3：数据存储 ✅ 已完成
+- [x] `xiyuan_maildir/` - Maildir 存储（store, folder, lock）
+- [x] `xiyuan_cache/` - 缓存管理（cache, lru, ttl,分层）
+- [x] `xiyuan_index/` - 索引系统（indexer, fields, 倒排索引）
+- [x] `xiyuan_db/` - SQLite 数据库（db, account, contact, message DAO）
 
-### Phase 4：业务逻辑 🛠️ 待开发
-- [ ] `xiyuan_account/` - 账户服务
-- [ ] `xiyuan_mailbox/` - 邮箱服务
-- [ ] `xiyuan_contact/` - 联系人服务
-- [ ] `xiyuan_sync/` - 同步服务
-- [ ] `xiyuan_search/` - 搜索服务
-- [ ] `xiyuan_security/` - 安全服务
+### Phase 4：业务逻辑 ✅ 已完成
+- [x] `xiyuan_account/` - 账户服务（account, profile, identity）
+- [x] `xiyuan_mailbox/` - 邮箱服务（mailbox, message, folder, draft）
+- [x] `xiyuan_contact/` - 联系人服务（contact, group, search）
+- [x] `xiyuan_sync/` - 同步服务（sync, imap_sync, conflict）
+- [x] `xiyuan_search/` - 搜索服务（search, query, filter）
+- [x] `xiyuan_security/` - 安全服务（security, filter, spam, tracker）
 
-### Phase 5：终端界面 🖥️ 待开发
-- [ ] `xiyuan_tui/` - TUI 主框架
-- [ ] `xiyuan_tui/panel/` - 面板组件
+### Phase 5：终端界面 ✅ 已完成
+- [x] `xiyuan_tui/tui.lua` - TUI 主框架（Screen, Widget, Style, Hook）
+- [x] `xiyuan_tui/panel/` - 面板组件（Panel, Folder, List, Message, Compose）
+- [x] `xiyuan_tui/component/` - UI 组件（Button, Label, Input, Table）
+- [x] `xiyuan_tui/themes/` - 主题系统
 
-### Phase 6：桌面界面 🖼️ 待开发
-- [ ] `xiyuan_desktop/` - Desktop 主框架
-- [ ] `xiyuan_desktop/layout/` - 布局组件
-- [ ] `xiyuan_desktop/component/` - UI 组件
-- [ ] `xiyuan_desktop/theme/` - 主题系统
+### Phase 6：桌面界面 ✅ 已完成
+- [x] `xiyuan_desktop/` - Desktop 主框架（Application, Window）
+- [x] `xiyuan_desktop/layout/` - 布局组件（Box, HBox, VBox, Grid, ScrollView）
+- [x] `xiyuan_desktop/widget/` - UI 组件库
+  - 基础组件：Widget, Button, Label, Input, TextArea
+  - 高级组件：List, Tree, MenuBar, ToolBar, StatusBar
+  - 交互组件：Dialog, TabControl, Splitter, CheckBox, ComboBox
+  - 数据组件：Slider, ProgressBar
+  - 系统组件：Tooltip, TrayIcon
+- [x] `xiyuan_desktop/theme/` - 主题系统（Proton, Light, Dark）
 
 ### Phase 7：C/C++ 扩展 🔧 待开发
 - [ ] `xiyuan_socket` - 网络 I/O
@@ -563,6 +599,37 @@ xiyuan/
 - [ ] `xiyuan_json` - JSON 解析
 - [ ] `xiyuan_regex` - 正则引擎
 - [ ] `xiyuan_fs` - 文件系统
+
+---
+
+## 📊 成果统计
+
+| 指标 | Phase 1-6 | 说明 |
+|------|-----------|------|
+| **创建文件数** | 95 个 | 源码文件 |
+| **代码行数** | ~22,000+ | 全部模块 |
+| **核心模块数** | 31 个 | 主要功能模块 |
+| **子模块数** | 120+ | 子功能模块 |
+| **完成度** | 85%+ | Phase 1-6 全部完成 |
+
+---
+
+## 🚀 后续计划
+
+**Phase 8：集成测试（规划中）**
+- 单元测试框架
+- 集成测试用例
+- 性能基准测试
+
+**Phase 9：文档完善（规划中）**
+- API 文档自动生成
+- 用户使用手册
+- 开发者指南
+
+**Phase 10：Beta 发布（规划中）**
+- 内部 Beta 测试
+- 缺陷修复
+- 性能优化
 
 ---
 

@@ -5,18 +5,23 @@
 
 第三方库源码已集成到 `src/xiyuan/libs/_vendors/` 目录：
 
-| 库 | 源码文件 | 说明 |
-|----|----------|------|
-| LuaSocket | socket.lua, http.lua, ftp.lua, smtp.lua, url.lua, ltn12.lua, mime.lua, headers.lua, tp.lua, mbox.lua | 网络通信 |
-| LuaSec | ssl.lua, https.lua, options.lua | SSL/TLS 加密（需要 C 扩展） |
-| LuaLanes | lanes.lua | 多线程（需要 C 扩展） |
-| LuaFileSystem | _lfs.lua, lfs.lua | 文件系统（纯 Lua 实现） |
+| 库 | Lua 源码 | C/C++ 源码 | 说明 |
+|----|----------|------------|------|
+| LuaSocket | socket.lua, http.lua, ftp.lua, smtp.lua, url.lua, ltn12.lua, mime.lua, headers.lua, tp.lua, mbox.lua | *.c, *.h | 网络通信 |
+| LuaSec | ssl.lua, https.lua, options.lua | *.c | SSL/TLS 加密 |
+| LuaLanes | lanes.lua | *.cpp, *.hpp, *.h | 多线程 |
+| LuaFileSystem | _lfs.lua, lfs.lua | lfs.c, lfs.h | 文件系统 |
+
+**目录结构：**
+- `_vendors/*.lua` - Lua 源码（可直接使用）
+- `_vendors/c_src/` - C/C++ 源码（用于参考和未来编译）
 
 **注意事项：**
-- LuaSocket: 纯 Lua 可用
+- LuaFileSystem: 纯 Lua 可用 ✓
+- MIME: 纯 Lua 可用 ✓
+- LuaSocket: Lua 源码作为 API 封装，核心需要 C 扩展
 - LuaSec: 需要 OpenSSL + C 编译
-- LuaLanes: 需要 C 编译
-- LuaFileSystem: 纯 Lua 可用
+- LuaLanes: 需要 C++ 编译
 
 ### 2026-05-01 - 跨平台兼容性增强
 

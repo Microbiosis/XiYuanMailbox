@@ -11,14 +11,15 @@ local bin_dir = (arg[0] and arg[0]:match("^(.*[/\\])")) or ("./" .. sep)
 local project_root = bin_dir:gsub("[\\/]?bin[\\/]?$", ""):gsub("[\\/]$", "")
 if project_root == "" then project_root = "." end
 
--- 优先设置 package.path
-package.path = project_root .. sep .. "lib" .. sep .. "?.lua;" ..
-               project_root .. sep .. "lib" .. sep .. "?/init.lua;" ..
+-- 设置 package.path 以加载 .lua 文件
+package.path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?/init.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?/init.lua;" ..
                project_root .. sep .. "src" .. sep .. "?.lua;" ..
                project_root .. sep .. "src" .. sep .. "?/init.lua;" ..
-               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua;" ..
-               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?.lua;" ..
-               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?/init.lua;" ..
+               project_root .. sep .. "lib" .. sep .. "?.lua;" ..
+               project_root .. sep .. "lib" .. sep .. "?/init.lua;" ..
                package.path
 
 -- 设置 package.cpath 以加载 .so 文件

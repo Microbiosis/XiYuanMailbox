@@ -29,7 +29,7 @@ local utils
 
 local function lazy_load_utils()
     if not utils then
-        utils = require("xy_utils.init")
+        utils = require("xiyuan_utils.init")
     end
     return utils
 end

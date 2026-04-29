@@ -8,10 +8,10 @@ local _M = {
 }
 
 -- 加载子模块
-_M.time = require("xy_utils.time")
-_M.path = require("xy_utils.path")
-_M.table = require("xy_utils.table")
-_M.string = require("xy_utils.string")
+_M.time = require("xiyuan_utils.time")
+_M.path = require("xiyuan_utils.path")
+_M.table = require("xiyuan_utils.table")
+_M.string = require("xiyuan_utils.string")
 
 -- 别名
 _M.now = _M.time.now

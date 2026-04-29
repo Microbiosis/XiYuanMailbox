@@ -23,7 +23,7 @@ local function load_module(name)
         return _modules[name]
     end
 
-    local ok, mod = pcall(require, "xy." .. name)
+    local ok, mod = pcall(require, "xiyuan." .. name)
     if ok then
         _modules[name] = mod
         return mod
@@ -62,7 +62,7 @@ _M.config = setmetatable({}, {
 -- 日志系统
 _M.log = setmetatable({}, {
     __index = function(self, key)
-        local mod = load_module("xy_log.logger")
+        local mod = load_module("xiyuan_log.logger")
         if mod then
             if key then
                 return mod[key]
@@ -75,7 +75,7 @@ _M.log = setmetatable({}, {
 -- 事件总线
 _M.event = setmetatable({}, {
     __index = function(self, key)
-        local mod = load_module("xy_event.emitter")
+        local mod = load_module("xiyuan_event.emitter")
         if mod then
             if key then
                 return mod[key]
@@ -88,7 +88,7 @@ _M.event = setmetatable({}, {
 -- 错误处理
 _M.error = setmetatable({}, {
     __index = function(self, key)
-        local mod = load_module("xy_error")
+        local mod = load_module("xiyuan_error")
         if mod then
             if key then
                 return mod[key]
@@ -101,7 +101,7 @@ _M.error = setmetatable({}, {
 -- 线程管理
 _M.thread = setmetatable({}, {
     __index = function(self, key)
-        local mod = load_module("xy_thread")
+        local mod = load_module("xiyuan_thread")
         if mod then
             if key then
                 return mod[key]
@@ -114,7 +114,7 @@ _M.thread = setmetatable({}, {
 -- 工具模块
 _M.utils = setmetatable({}, {
     __index = function(self, key)
-        local mod = load_module("xy_utils")
+        local mod = load_module("xiyuan_utils")
         if mod then
             if key then
                 return mod[key]

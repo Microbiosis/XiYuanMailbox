@@ -21,7 +21,7 @@
     Version: 1.0
 ]]
 local _M = {}
-local _VERSION = "1.0"
+local _VERSION = "v1.0.0"
 
 -- ============================================================================
 -- Module Dependencies (Lazy Loading) / 模块依赖（延迟加载）

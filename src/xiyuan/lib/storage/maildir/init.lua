@@ -119,5 +119,5 @@ function Maildir:new_index(options)
     return _preloaded.index.MaildirIndex.new(self, options)
 end
 -- 版本信息
-_M._VERSION = "1.0"
+_M._VERSION = "v1.0.0"
 return _M

@@ -212,6 +212,6 @@ function _M.count(self)
     return new_count, cur_count
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0"
+_M._VERSION = "v1.0.0"
 _M.validate_maildir_path = validate_maildir_path
 return _M

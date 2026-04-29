@@ -21,8 +21,8 @@ local _source = nil          -- 配置来源
 -- 加载子模块
 --------------------------------------------------------------------------------
 
-local loader = require("core._config.loader")
-local validator = require("core._config.validator")
+local loader = require("xy_config.loader")
+local validator = require("xy_config.validator")
 
 --------------------------------------------------------------------------------
 -- 常量
@@ -34,7 +34,7 @@ local DEFAULT_CONFIG_NAME = "config.lua"
 -- 配置目录
 local CONFIG_DIR
 do
-    local ok, path = pcall(require, "core._utils.path")
+    local ok, path = pcall(require, "xy_utils.path")
     if ok and path then
         CONFIG_DIR = path.USER_DIR
     else
@@ -224,9 +224,9 @@ function _M.save(path, options)
     options = options or {}
 
     -- 确保目录存在
-    local ok, err = pcall(require, "core._utils.path")
+    local ok, err = pcall(require, "xy_utils.path")
     if ok then
-        local path_mod = require("core._utils.path")
+        local path_mod = require("xy_utils.path")
         local dir = path_mod.dirname(path)
         path_mod.mkdir(dir)
     end

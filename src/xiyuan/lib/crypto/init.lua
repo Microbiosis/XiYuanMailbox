@@ -89,5 +89,5 @@ _M.DEFAULT_KEY_SIZE = 32
 _M.DEFAULT_IV_SIZE = 16
 _M.SALT_SIZE = 16
 -- 版本信息
-_M._VERSION = "1.0"
+_M._VERSION = "v1.0.0"
 return _M

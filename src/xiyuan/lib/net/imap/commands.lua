@@ -290,5 +290,5 @@ function _M.starttls(tag)
     return string.format("%s STARTTLS\r\n", tag)
 end
 -- Module export / 模块导出
-_M._VERSION = "1.0"
+_M._VERSION = "v1.0.0"
 return _M

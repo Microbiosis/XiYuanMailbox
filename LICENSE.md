@@ -64,7 +64,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-LICENSES OF LuaSocket (including LTN12)
+LICENSES OF LuaSocket
 ================================================================================
 
 LuaSocket and LTN12 are developed by the same team (Kepler Project /

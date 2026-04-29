@@ -17,7 +17,16 @@ package.path = project_root .. sep .. "lib" .. sep .. "?.lua;" ..
                project_root .. sep .. "src" .. sep .. "?.lua;" ..
                project_root .. sep .. "src" .. sep .. "?/init.lua;" ..
                project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "?.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?.lua;" ..
+               project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?/init.lua;" ..
                package.path
+
+-- 设置 package.cpath 以加载 .so 文件
+package.cpath = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?.so;" ..
+                project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs" .. sep .. "?/?.so;" ..
+                "/usr/local/lib/lua/5.5/?.so;" ..
+                "/usr/local/lib/lua/5.1/?.so;" ..
+                package.cpath
 
 -- 引入公共工具模块
 local io_utils = require("utils.io")

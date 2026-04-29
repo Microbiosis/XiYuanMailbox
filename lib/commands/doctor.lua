@@ -129,12 +129,25 @@ function _M.run(project_root)
             -- 检查项目内集成的模块
             local sep = package.config:sub(1,1)
             local libs_path = project_root .. sep .. "src" .. sep .. "xiyuan" .. sep .. "libs"
-            local so_file = libs_path .. sep .. dep.name .. ".so"
-            local lua_file = libs_path .. sep .. dep.name .. ".lua"
-            
-            if file_exists(so_file) or file_exists(lua_file) then
-                print("    ✓ " .. dep.display .. " (源码集成: " .. dep.source .. ")")
-            else
+
+            -- 检查各种可能的文件位置
+            local found = false
+            local locations = {
+                libs_path .. sep .. dep.name .. ".so",       -- xxx.so
+                libs_path .. sep .. dep.name .. ".lua",      -- xxx.lua
+                libs_path .. sep .. dep.name .. sep .. "core.so", -- socket/core.so
+                libs_path .. sep .. dep.name .. sep .. dep.name .. ".lua", -- socket/socket.lua
+            }
+
+            for _, loc in ipairs(locations) do
+                if file_exists(loc) then
+                    print("    ✓ " .. dep.display .. " (源码集成: " .. dep.source .. ")")
+                    found = true
+                    break
+                end
+            end
+
+            if not found then
                 print("    ✗ " .. dep.display .. " (未找到)")
                 table.insert(issues, dep.display .. " 未集成")
             end

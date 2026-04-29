@@ -102,15 +102,15 @@ src/protocol/
 
 ---
 
-## 📊 Phase 1 + Phase 2 成果统计
+## 📊 Phase 1 + Phase 2 + Phase 3 成果统计
 
-| 指标 | Phase 1 | Phase 2 | 合计 |
-|------|---------|---------|------|
-| **创建文件数** | 23 个 | 10 个 | 33 个 |
-| **代码行数** | ~3,500+ | ~3,000+ | ~6,500+ |
-| **核心模块数** | 9 个 | 4 个 | 13 个 |
-| **子模块数** | 20 个 | 20+ 个 | 40+ 个 |
-| **状态** | ✅ 已完成 | ✅ 已完成 | ✅ |
+| 指标 | Phase 1 | Phase 2 | Phase 3 | 合计 |
+|------|---------|---------|---------|------|
+| **创建文件数** | 23 个 | 10 个 | 16 个 | 49 个 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~10,500+ |
+| **核心模块数** | 9 个 | 4 个 | 4 个 | 17 个 |
+| **子模块数** | 20 个 | 20+ 个 | 15+ 个 | 55+ 个 |
+| **状态** | ✅ 已完成 | ✅ 已完成 | ✅ 已完成 | ✅ |
 
 ---
 
@@ -228,38 +228,97 @@ src/protocol/
 
 ---
 
-## 🔜 Phase 3 预告：数据存储层
+## 🌊 Phase 3：数据存储层 ✅ 已完成
 
-**状态**：📦 **待开发**
+**完成时间**：2024 年
+
+**模块结构**：
+
+```
+src/storage/
+├── init.lua                # 存储层入口
+
+├── xiyuan_maildir/         # 📬 汐·Maildir 存储
+│   ├── store.lua         # MaildirStore 邮件存储主类
+│   ├── folder.lua        # 文件夹管理（Maildir++）
+│   ├── lock.lua          # 文件锁（DotLock/Flock）
+│   └── init.lua          # Maildir 模块入口
+│
+├── xiyuan_cache/           # 💾 汐·缓存管理
+│   ├── cache.lua         # 通用缓存（TTL/max_size/max_memory）
+│   ├── lru.lua           # LRU 缓存（双向链表实现）
+│   ├── ttl.lua           # TTL 缓存（过期策略/分层缓存）
+│   └── init.lua          # 缓存模块入口
+│
+├── xiyuan_index/           # 🔍 汐·索引系统
+│   ├── indexer.lua       # 邮件索引器（倒排索引/字段索引）
+│   ├── search.lua        # 搜索服务（查询解析/高级搜索）
+│   ├── fields.lua        # 字段定义（支持别名/验证）
+│   └── init.lua          # 索引模块入口
+│
+└── xiyuan_db/              # 🗄️ 汐·数据库
+    ├── db.lua            # SQLite 数据库封装
+    ├── account.lua       # AccountDAO 账户管理
+    ├── contact.lua       # ContactDAO 联系人管理
+    └── init.lua          # 数据库模块入口
+```
+
+---
+
+## 📋 Phase 3 已创建文件详情
+
+### Maildir 模块 `xiyuan_maildir/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `store.lua` | MaildirStore 邮件存储 | 递送/读取/标志设置/统计 |
+| `folder.lua` | MaildirFolder 文件夹管理 | 创建/删除/重命名/列表/默认文件夹 |
+| `lock.lua` | 文件锁机制 | DotLock/Flock/FCNTL/自动释放 |
+| `init.lua` | 模块入口 | 快捷方法/工厂函数 |
+
+### Cache 模块 `xiyuan_cache/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `cache.lua` | 通用缓存 | TTL/max_size/max_memory/批量操作/统计 |
+| `lru.lua` | LRU 缓存 | 双向链表/TTL-LRU/访问追踪 |
+| `ttl.lua` | TTL 缓存 | 过期策略/分层缓存/自动清理 |
+| `init.lua` | 模块入口 | 工厂函数/装饰器/批处理器 |
+
+### Index 模块 `xiyuan_index/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `indexer.lua` | 邮件索引器 | 倒排索引/字段索引/分词/更新/删除 |
+| `search.lua` | 搜索服务 | 查询解析/AND-OR/范围查询/分页 |
+| `fields.lua` | 字段定义 | 25+ 邮件字段/别名/验证/转换 |
+| `init.lua` | 模块入口 | 工厂函数/快捷搜索 |
+
+### DB 模块 `xiyuan_db/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `db.lua` | SQLite 封装 | LuaSQL/lsqlite3/FFI/事务/WAL |
+| `account.lua` | AccountDAO | CRUD/OAuth 令牌/密码加密 |
+| `contact.lua` | ContactDAO | CRUD/搜索/分组/自动补全/频率追踪 |
+| `init.lua` | 模块入口 | 全局管理器/快捷方法 |
+
+---
+
+## 🔜 Phase 4 预告：业务逻辑层
+
+**状态**：🛠️ **待开发**
 
 **预计功能**：
 
 | 模块 | 说明 |
 |------|------|
-| `xiyuan_maildir/` | Maildir 存储 |
-| `xiyuan_cache/` | 缓存管理 |
-| `xiyuan_index/` | 索引系统 |
-| `xiyuan_db/` | SQLite 数据库 |
-
-### Maildir 模块计划
-
-```
-xiyuan_maildir/
-├── store.lua      # 邮件存储主类
-├── folder.lua     # 文件夹管理
-├── lock.lua       # 锁机制
-└── init.lua
-```
-
-### Cache 模块计划
-
-```
-xiyuan_cache/
-├── cache.lua      # 缓存主类
-├── lru.lua        # LRU 策略
-├── ttl.lua        # TTL 策略
-└── init.lua
-```
+| `xiyuan_account/` | 账户服务 |
+| `xiyuan_mailbox/` | 邮箱服务 |
+| `xiyuan_contact/` | 联系人服务 |
+| `xiyuan_sync/` | 同步服务 |
+| `xiyuan_search/` | 搜索服务 |
+| `xiyuan_security/` | 安全服务 |
 
 ---
 
@@ -269,7 +328,7 @@ xiyuan_cache/
 |------|------|------|------|
 | **Phase 1** | 核心引擎层 (xiyuan/) | ✅ 已完成 | 100% |
 | **Phase 2** | 协议服务层 (protocol/) | ✅ 已完成 | 100% |
-| **Phase 3** | 数据存储层 (storage/) | 📦 待开发 | 0% |
+| **Phase 3** | 数据存储层 (storage/) | ✅ 已完成 | 100% |
 | **Phase 4** | 业务逻辑层 (service/) | 🛠️ 待开发 | 0% |
 | **Phase 5** | 终端界面层 (tui/) | 🖥️ 待开发 | 0% |
 | **Phase 6** | 桌面界面层 (desktop/) | 🖼️ 待开发 | 0% |
@@ -320,6 +379,31 @@ xiyuan_cache/
   - 支持 PKCE 扩展
   - 内置令牌管理器
   - 支持邮件服务快速集成
+
+**Phase 3 数据存储层**
+
+- ✅ 创建 `xiyuan_maildir/` Maildir 存储
+  - MaildirStore 邮件存储主类（递送/读取/标志）
+  - MaildirFolder 文件夹管理（创建/删除/重命名）
+  - DotLock/Flock 文件锁机制
+  - 支持 Maildir++ 扩展规范
+- ✅ 创建 `xiyuan_cache/` 缓存管理
+  - 通用缓存（TTL/max_size/max_memory）
+  - LRU 缓存（双向链表实现）
+  - TTL 缓存（过期策略）
+  - 分层 TTL 缓存（多级缓存）
+  - 缓存装饰器（函数包装）
+- ✅ 创建 `xiyuan_index/` 索引系统
+  - 倒排索引（全文搜索）
+  - 字段索引（精确查询）
+  - 邮件索引器（自动分词）
+  - 搜索服务（查询解析/高级搜索）
+  - 字段定义（支持别名/验证）
+- ✅ 创建 `xiyuan_db/` 数据库
+  - SQLite 数据库封装（LuaSQL/lsqlite3/FFI）
+  - AccountDAO 账户管理（CRUD/OAuth/密码）
+  - ContactDAO 联系人管理（CRUD/搜索/分组）
+  - 全局存储管理器
 
 ### v1.x.x (历史版本)
 

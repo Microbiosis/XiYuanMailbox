@@ -67,7 +67,7 @@ THE SOFTWARE.
 LICENSES OF LuaSocket
 ================================================================================
 
-Copyright (c) 2004-2012 Diego Nehab
+Copyright (c) 2004-2022 Diego Nehab
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -92,8 +92,7 @@ THE SOFTWARE.
 LICENSES OF LuaSec
 ================================================================================
 
-Copyright (C) 2009-2011 Luiz Henrique de F. Silva
-Copyright (C) 2011      Alexander Marinov
+Copyright (C) 2006-2023 Bruno Silvestre, UFG
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

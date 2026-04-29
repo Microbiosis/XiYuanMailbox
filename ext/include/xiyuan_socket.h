@@ -1,0 +1,97 @@
+/**
+ * @file xiyuan_socket.h
+ * @brief 汐源邮箱网络 I/O 扩展头文件
+ */
+
+#ifndef XIYUAN_SOCKET_H
+#define XIYUAN_SOCKET_H
+
+#include "../include/xiyuan.h"
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+/* Socket 类型 */
+typedef enum {
+    XIYUAN_SOCK_STREAM = SOCK_STREAM,  /* TCP */
+    XIYUAN_SOCK_DGRAM  = SOCK_DGRAM,   /* UDP */
+} xiyuan_socket_type_t;
+
+/* Socket 协议族 */
+typedef enum {
+    XIYUAN_AF_INET  = AF_INET,   /* IPv4 */
+    XIYUAN_AF_INET6 = AF_INET6,  /* IPv6 */
+    XIYUAN_AF_UNIX  = AF_UNIX,   /* Unix Domain */
+} xiyuan_socket_family_t;
+
+/* 汐源 Socket 对象 */
+typedef struct xiyuan_socket_s {
+    int fd;                     /* 文件描述符 */
+    int domain;                 /* 协议族 */
+    int type;                   /* 类型 */
+    int protocol;               /* 协议 */
+    bool blocking;             /* 阻塞模式 */
+    bool reusable;              /* 地址重用 */
+    int timeout_ms;            /* 超时毫秒 */
+    char *local_addr;          /* 本地地址 */
+    int local_port;            /* 本地端口 */
+    char *remote_addr;         /* 远程地址 */
+    int remote_port;           /* 远程端口 */
+} xiyuan_socket_t;
+
+/* Socket 选项 */
+typedef enum {
+    XIYUAN_SOCK_OPT_REUSEADDR = 1,
+    XIYUAN_SOCK_OPT_REUSEPORT,
+    XIYUAN_SOCK_OPT_KEEPALIVE,
+    XIYUAN_SOCK_OPT_NODELAY,
+    XIYUAN_SOCK_OPT_LINGER,
+    XIYUAN_SOCK_OPT_RCVBUF,
+    XIYUAN_SOCK_OPT_SNDBUF,
+    XIYUAN_SOCK_OPT_RCVTIMEO,
+    XIYUAN_SOCK_OPT_SNDTIMEO,
+} xiyuan_socket_option_t;
+
+/* 汐源地址对象 */
+typedef struct xiyuan_addr_s {
+    int family;                 /* 协议族 */
+    char *host;                 /* 主机名/IP */
+    int port;                   /* 端口 */
+    union {
+        struct sockaddr_in  sin;     /* IPv4 */
+        struct sockaddr_in6 sin6;   /* IPv6 */
+        struct sockaddr_un sun;     /* Unix */
+    } addr;
+    socklen_t addrlen;         /* 地址长度 */
+} xiyuan_addr_t;
+
+/* API 声明 */
+XIYUAN_API xiyuan_socket_t* xiyuan_socket_create(int domain, int type, int protocol);
+XIYUAN_API void xiyuan_socket_destroy(xiyuan_socket_t *sock);
+XIYUAN_API int xiyuan_socket_set_option(xiyuan_socket_t *sock, int opt, int value);
+XIYUAN_API int xiyuan_socket_set_timeout(xiyuan_socket_t *sock, int timeout_ms);
+XIYUAN_API int xiyuan_socket_bind(xiyuan_socket_t *sock, const char *host, int port);
+XIYUAN_API int xiyuan_socket_listen(xiyuan_socket_t *sock, int backlog);
+XIYUAN_API xiyuan_socket_t* xiyuan_socket_accept(xiyuan_socket_t *sock, char **client_ip, int *client_port);
+XIYUAN_API int xiyuan_socket_connect(xiyuan_socket_t *sock, const char *host, int port);
+XIYUAN_API int xiyuan_socket_connect_async(xiyuan_socket_t *sock, const char *host, int port);
+XIYUAN_API int xiyuan_socket_shutdown(xiyuan_socket_t *sock, int how);
+XIYUAN_API int xiyuan_socket_close(xiyuan_socket_t *sock);
+XIYUAN_API int xiyuan_socket_send(xiyuan_socket_t *sock, const char *data, size_t len);
+XIYUAN_API int xiyuan_socket_recv(xiyuan_socket_t *sock, char *buf, size_t len);
+XIYUAN_API int xiyuan_socket_send_all(xiyuan_socket_t *sock, const char *data, size_t len);
+XIYUAN_API int xiyuan_socket_recv_until(xiyuan_socket_t *sock, char *buf, size_t len, const char *delimiter);
+XIYUAN_API int xiyuan_socket_pending(xiyuan_socket_t *sock);
+XIYUAN_API bool xiyuan_socket_is_connected(xiyuan_socket_t *sock);
+XIYUAN_API int xiyuan_socket_get_error(xiyuan_socket_t *sock);
+
+/* 地址解析 */
+XIYUAN_API xiyuan_addr_t* xiyuan_addr_create(const char *host, int port, int family);
+XIYUAN_API void xiyuan_addr_destroy(xiyuan_addr_t *addr);
+XIYUAN_API int xiyuan_resolve(const char *hostname, char *ip, size_t ip_len);
+XIYUAN_API int xiyuan_get_local_addr(xiyuan_socket_t *sock, char *ip, size_t ip_len, int *port);
+XIYUAN_API int xiyuan_get_remote_addr(xiyuan_socket_t *sock, char *ip, size_t ip_len, int *port);
+
+/* Lua 注册 */
+XIYUAN_API int luaopen_xiyuan_socket(lua_State *L);
+
+#endif /* XIYUAN_SOCKET_H */

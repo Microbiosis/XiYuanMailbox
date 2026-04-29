@@ -124,6 +124,45 @@ _M.utils = setmetatable({}, {
     end,
 })
 
+-- MIME 处理
+_M.mime = setmetatable({}, {
+    __index = function(self, key)
+        local mod = load_module("xiyuan_mime")
+        if mod then
+            if key then
+                return mod[key]
+            end
+            return mod
+        end
+    end,
+})
+
+-- 加密模块
+_M.crypto = setmetatable({}, {
+    __index = function(self, key)
+        local mod = load_module("xiyuan_crypto")
+        if mod then
+            if key then
+                return mod[key]
+            end
+            return mod
+        end
+    end,
+})
+
+-- 网络模块
+_M.net = setmetatable({}, {
+    __index = function(self, key)
+        local mod = load_module("xiyuan_net")
+        if mod then
+            if key then
+                return mod[key]
+            end
+            return mod
+        end
+    end,
+})
+
 --------------------------------------------------------------------------------
 -- 初始化
 --------------------------------------------------------------------------------

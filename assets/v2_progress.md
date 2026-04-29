@@ -50,14 +50,21 @@ src/xiyuan/
 │   ├── queue.lua          # 任务队列
 │   └── init.lua           # 线程模块入口
 │
-├── xiyuan_mime/            # 📧 汐·邮件解析（预留）
-│   └── init.lua
+├── xiyuan_mime/            # 📧 汐·MIME 处理
+│   ├── parser.lua        # MIME 解析器
+│   ├── builder.lua       # MIME 构建器
+│   └── init.lua          # MIME 模块入口
 │
-├── xiyuan_crypto/          # 🔐 汐·加密模块（预留）
-│   └── init.lua
+├── xiyuan_crypto/          # 🔐 汐·加密模块
+│   ├── hash.lua          # 哈希算法（MD5/SHA1/SHA256）
+│   ├── hmac.lua          # HMAC 消息认证
+│   ├── base64.lua        # Base64 编解码
+│   └── init.lua          # 加密模块入口
 │
-├── xiyuan_net/             # 🌐 汐·网络工具（预留）
-│   └── init.lua
+├── xiyuan_net/             # 🌐 汐·网络工具
+│   ├── url.lua            # URL 解析/构建
+│   ├── encode.lua         # 编码/解码工具
+│   └── init.lua           # 网络模块入口
 │
 └── init.lua                # 🚀 核心引擎入口
 ```
@@ -99,11 +106,91 @@ src/protocol/
 
 | 指标 | Phase 1 | Phase 2 | 合计 |
 |------|---------|---------|------|
-| **创建文件数** | 17 个 | 10 个 | 27 个 |
-| **代码行数** | ~2,500+ | ~3,000+ | ~5,500+ |
-| **核心模块数** | 6 个 | 4 个 | 10 个 |
-| **子模块数** | 15 个 | 20+ 个 | 35+ 个 |
+| **创建文件数** | 23 个 | 10 个 | 33 个 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~6,500+ |
+| **核心模块数** | 9 个 | 4 个 | 13 个 |
+| **子模块数** | 20 个 | 20+ 个 | 40+ 个 |
 | **状态** | ✅ 已完成 | ✅ 已完成 | ✅ |
+
+---
+
+## 📋 Phase 1 已创建文件详情
+
+### Utils 模块 `xiyuan_utils/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `time.lua` | 时间工具 | 时间戳、格式化、解析、时区转换 |
+| `path.lua` | 路径工具 | 跨平台路径、目录操作、文件查找 |
+| `table.lua` | 表工具 | 数组/字典操作、深度克隆、安全合并 |
+| `string.lua` | 字符串工具 | 编码解码、格式化、模板、Base64/URL |
+| `init.lua` | 模块入口 | 子模块聚合导出 |
+
+### Config 模块 `xiyuan_config/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `loader.lua` | 配置加载器 | Lua/JSON/YAML/INI 格式、环境变量、合并覆盖 |
+| `validator.lua` | 配置验证器 | Schema 验证、类型检查、默认值填充 |
+| `schema.lua` | Schema 定义 | 完整配置 Schema（app/log/ui/account/sync/security/storage/network） |
+| `init.lua` | 模块入口 | 配置管理主类 |
+
+### Log 模块 `xiyuan_log/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `logger.lua` | 日志主类 | 多级别、多输出、格式化、上下文、异步队列 |
+| `writer.lua` | 日志输出器 | Console/File/RingBuffer/Syslog 多种输出方式 |
+| `rotation.lua` | 日志轮转 | 大小/时间/日期轮转、压缩、清理 |
+| `level.lua` | 日志级别 | TRACE/DEBUG/INFO/WARN/ERROR/FATAL/OFF |
+| `init.lua` | 模块入口 | 全局日志器、快捷方法、文件解析 |
+
+### Event 模块 `xiyuan_event/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `emitter.lua` | 事件发射器 | 发布订阅、内存安全、异步队列 |
+| `listener.lua` | 事件监听器 | 生命周期、过滤器、优先级、统计 |
+| `hook.lua` | 钩子系统 | 40+ 生命周期钩子、before/after/filter |
+| `init.lua` | 模块入口 | 全局事件总线、命名空间隔离 |
+
+### Error 模块 `xiyuan_error/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `error.lua` | 错误基类 | 分类错误码、工厂方法、断言函数 |
+| `codes.lua` | 错误码定义 | SYS/NET/PROT/STO/AUTH/CFG/VAL/USR/INT |
+| `handler.lua` | 错误处理器 | THROW/LOG/IGNORE/RETRY/FALLBACK 策略 |
+| `init.lua` | 模块入口 | 全局处理器、安全调用包装 |
+
+### Thread 模块 `xiyuan_thread/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `pool.lua` | 线程池 | 协程调度、动态扩容、idle_timeout |
+| `worker.lua` | 工作线程 | 状态管理、回调钩子、定时任务 |
+| `queue.lua` | 任务队列 | FIFO/LIFO/PRIORITY、阻塞获取、批量操作 |
+| `init.lua` | 模块入口 | 全局线程池、async/sleep/parallel |
+
+### MIME 模块 `xiyuan_mime/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `parser.lua` | MIME 解析器 | multipart 递归解析、QP/Base64 解码 |
+| `builder.lua` | MIME 构建器 | multipart 构建、附件编码、头部编码 |
+| `init.lua` | 模块入口 | 便捷解析/构建函数 |
+
+### Crypto 模块 `xiyuan_crypto/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `init.lua` | 加密模块入口 | MD5/SHA1/SHA256、HMAC、Base64、密码哈希 |
+
+### Net 模块 `xiyuan_net/`
+
+| 文件 | 说明 | 关键功能 |
+|------|------|---------|
+| `init.lua` | 网络模块入口 | URL 解析构建、QueryString、邮件地址、IP/端口工具 |
 
 ---
 
@@ -197,11 +284,14 @@ xiyuan_cache/
 **Phase 1 核心引擎层**
 
 - ✅ 创建 `xiyuan_utils/` 工具集
-- ✅ 创建 `xiyuan_config/` 配置管理
-- ✅ 创建 `xiyuan_log/` 日志系统
-- ✅ 创建 `xiyuan_event/` 事件总线
-- ✅ 创建 `xiyuan_error/` 错误处理
-- ✅ 创建 `xiyuan_thread/` 线程管理
+- ✅ 创建 `xiyuan_config/` 配置管理（含 schema.lua）
+- ✅ 创建 `xiyuan_log/` 日志系统（含 writer/rotation/level）
+- ✅ 创建 `xiyuan_event/` 事件总线（含 listener/hook）
+- ✅ 创建 `xiyuan_error/` 错误处理（含 error/handler）
+- ✅ 创建 `xiyuan_thread/` 线程管理（含 pool/worker/queue）
+- ✅ 创建 `xiyuan_mime/` MIME 处理（含 parser/builder）
+- ✅ 创建 `xiyuan_crypto/` 加密模块（hash/hmac/base64）
+- ✅ 创建 `xiyuan_net/` 网络工具（url/encode）
 - ✅ 统一命名规范为 `xiyuan_` 前缀
 - ✅ 所有旧项目文件迁移至 `legacy/`
 

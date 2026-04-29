@@ -643,7 +643,23 @@ MIT License
 
 ## 致谢
 
-- [Lua](https://www.lua.org/) - 轻量级脚本语言
-- [LuaFileSystem](https://github.com/lunarmodules/luafilesystem) - 文件系统操作
-- [LuaLanes](https://github.com/LuaLanes/lanes) - 多线程并发
-- [ProtonMail](https://protonmail.com/) - 设计灵感
+### 开源库
+
+| 库 | 版本 | 用途 |
+|----|------|------|
+| [Lua](https://www.lua.org/) | 5.5 | 脚本语言运行时 |
+| [LuaFileSystem](https://github.com/lunarmodules/luafilesystem) | 1.9.0 | 文件系统操作 |
+| [LuaLanes](https://github.com/LuaLanes/lanes) | 3.16.0 | 多线程并发 |
+| [LuaSocket](https://lunarmodules.org/) | 3.1.0 | TCP/UDP 网络通信 |
+| [LuaSec](https://github.com/lunarmodules/luasec) | 1.3.2 | SSL/TLS 加密连接 |
+| [OpenSSL](https://www.openssl.org/) | - | AES-256 加密（配置加密） |
+
+### 设计灵感
+
+- [ProtonMail](https://protonmail.com/) - 深色主题 UI
+- [Neovim](https://neovim.io/) - 键盘快捷键设计
+- [mutt](http://www.mutt.org/) - 命令行邮件客户端
+
+### 贡献者
+
+感谢所有参与项目开发和测试的贡献者。

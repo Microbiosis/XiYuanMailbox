@@ -73,8 +73,10 @@ function XiYuanCLI.new(options)
     self._history = {}
     self._max_history = 100
 
-    -- 注册内置命令
-    self:_register_builtin_commands()
+    -- 注册内置命令（默认禁用，可通过 options.include_builtins 启用）
+    if options and options.include_builtins then
+        self:_register_builtin_commands()
+    end
 
     return self
 end
@@ -445,7 +447,11 @@ function XiYuanCLI:prompt(prompt_text)
     if prompt_text then
         io.write(prompt_text .. " ")
     end
-    return io.read()
+    -- 在非交互模式下返回空字符串
+    if self._non_interactive then
+        return ""
+    end
+    return io.read() or ""
 end
 
 --- 密码提示
@@ -456,7 +462,11 @@ function XiYuanCLI:password_prompt(prompt_text)
         io.write(prompt_text .. " ")
     end
     -- 在实际实现中应该隐藏输入
-    return io.read()
+    -- 在非交互模式下返回空字符串
+    if self._non_interactive then
+        return ""
+    end
+    return io.read() or ""
 end
 
 --- 多选提示
@@ -600,8 +610,9 @@ end
 
 --- 执行命令
 -- @tparam string input 输入
+-- @tparam[opt] table predefined_args 预定义的参数
 -- @treturn string 执行结果
-function XiYuanCLI:execute(input)
+function XiYuanCLI:execute(input, predefined_args)
     -- 解析命令
     local parsed = self:parse_command(input)
     if parsed.name == "" then
@@ -617,19 +628,37 @@ function XiYuanCLI:execute(input)
         return self:format_output("error", "Unknown command: " .. parsed.name)
     end
 
+    -- 如果提供了预定义的参数，使用它们；否则使用解析的参数
+    local final_args = predefined_args or parsed.args
+
     -- 检查是否需要参数
-    if command.min_args and #parsed.args < command.min_args then
+    if command.min_args and #final_args < command.min_args then
         return self:format_output("error", "Missing arguments. Usage: " .. (command.usage or parsed.name))
     end
 
     -- 执行命令
-    local ok, result = pcall(command.execute, parsed.args, self)
+    local ok, result
+    if command.callback then
+        -- command.callback 是一个函数
+        ok, result = pcall(function()
+            return command.callback(final_args, self)
+        end)
+    else
+        ok, result = pcall(function()
+            return command.execute(final_args, self)
+        end)
+    end
 
     if not ok then
         return self:format_output("error", "Command error: " .. tostring(result))
     end
 
-    return result or ""
+    -- 如果结果是字符串，返回它
+    if type(result) == "string" then
+        return result
+    end
+    -- 否则返回格式化输出
+    return self:format_output("info", tostring(result or ""))
 end
 
 --- 执行非交互式命令

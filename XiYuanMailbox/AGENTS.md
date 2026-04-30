@@ -571,6 +571,9 @@ src/xiyan/
    - 修复参数解析函数，支持带引号的字符串字面量
    - 添加 `center` 助手函数
    - 修复无参数助手调用（如 `{{uuid}}`）
+   - 添加嵌套助手调用支持（如 `{{length (compact items)}}`）
+   - 修复 `compact` 助手处理包含 nil 的数组
+   - 修复 `#each (helper)` 语法支持
 
 2. XiYuanGUI:
    - 添加 `add_style`, `remove_style`, `add_class`, `remove_class` 方法
@@ -600,12 +603,21 @@ src/xiyan/
 
 **当前测试状态：**
 - 总测试数: 548
-- 通过: 511
-- 失败: 37
+- 通过: 536 (97.8%)
+- 失败: 12
 - 跳过: 0
-- 成功率: 93.2%
+- 成功率: 97.8%
 
-**剩余失败分析：**
-- 主要是边缘用例和高级特性测试
-- 包括 TOML 导出、模板自定义分隔符等
-- UI 模块测试几乎全部通过
+**剩余失败分析（12个）：**
+- XiYuanSpellChecker: 7 个测试失败
+  - mode constants, cleanup, check multiple words, check incorrect word, check hyphenated word, check correct word, check abbreviation
+- XiYuanThemeEditor: 2 个测试失败
+  - export toml, clone
+- XiYuanTemplateEngine: 1 个测试失败
+  - custom delimiters
+- XiYuanDict: 1 个测试失败
+  - default values
+
+**已知问题：**
+- 测试可能因为 `confirm` 方法等待用户输入而挂起
+- 某些测试需要真实的文件系统访问

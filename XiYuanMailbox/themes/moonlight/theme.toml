@@ -1,0 +1,152 @@
+# Moonlight Theme Configuration
+# XiYuan Mailbox 默认主题
+
+[theme]
+id = "moonlight"
+name = "Moonlight"
+version = "1.0.0"
+author = "XiYuan Team"
+description = "默认深色主题，灵感来自深夜的月光"
+type = "dark"
+
+[colors]
+# 主色调
+primary = "#4A90D9"
+primary_hover = "#5A9FE8"
+primary_active = "#3A80C9"
+
+# 背景色
+background = "#1a1a2e"
+background_secondary = "#16213e"
+background_tertiary = "#0f3460"
+surface = "#1f1f3d"
+
+# 文字色
+foreground = "#eaeaea"
+foreground_secondary = "#b0b0b0"
+foreground_muted = "#6c757d"
+
+# 强调色
+accent = "#F4A261"
+accent_hover = "#FFB271"
+
+# 状态色
+success = "#28A745"
+success_bg = "#1e3d1f"
+warning = "#FFC107"
+warning_bg = "#3d3a1e"
+error = "#DC3545"
+error_bg = "#3d1e1e"
+info = "#17A2B8"
+info_bg = "#1e2d3d"
+
+# 边框色
+border = "#2d3a4f"
+border_hover = "#3d4a5f"
+border_focus = "#4A90D9"
+
+# 选中色
+selection_bg = "#4A90D9"
+selection_fg = "#FFFFFF"
+
+# 滚动条
+scrollbar_bg = "#1a1a2e"
+scrollbar_thumb = "#4A90D9"
+scrollbar_thumb_hover = "#5A9FE8"
+
+[fonts]
+# 界面字体
+ui = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+
+# 等宽字体
+mono = "'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace"
+
+# 邮件标题
+heading = "Inter, -apple-system, sans-serif"
+
+# 邮件正文
+body = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+
+[effects]
+# 动画
+animations = true
+animation_speed = "0.2s"
+animation_easing = "ease-in-out"
+
+# 模糊
+blur = true
+blur_strength = "10px"
+
+# 阴影
+shadows = true
+shadow_sm = "0 1px 2px rgba(0, 0, 0, 0.3)"
+shadow_md = "0 4px 6px rgba(0, 0, 0, 0.3)"
+shadow_lg = "0 10px 15px rgba(0, 0, 0, 0.3)"
+shadow_xl = "0 20px 25px rgba(0, 0, 0, 0.4)"
+
+# 过渡
+transitions = true
+transition_speed = "0.15s"
+
+# 圆角
+border_radius_sm = "4px"
+border_radius_md = "8px"
+border_radius_lg = "12px"
+border_radius_xl = "16px"
+
+[sizes]
+# 间距
+spacing_xs = "4px"
+spacing_sm = "8px"
+spacing_md = "12px"
+spacing_lg = "16px"
+spacing_xl = "24px"
+spacing_xxl = "32px"
+
+# 圆角
+radius_sm = "4px"
+radius_md = "8px"
+radius_lg = "12px"
+radius_xl = "16px"
+
+# 边框
+border_width = "1px"
+border_width_thick = "2px"
+
+# 字体大小
+font_size_xs = "11px"
+font_size_sm = "12px"
+font_size_md = "14px"
+font_size_lg = "16px"
+font_size_xl = "18px"
+font_size_xxl = "24px"
+
+# 行高
+line_height_tight = "1.25"
+line_height_normal = "1.5"
+line_height_relaxed = "1.75"
+
+# 列表项
+list_item_height = "48px"
+list_item_padding = "12px"
+
+# 按钮
+button_height_sm = "28px"
+button_height_md = "36px"
+button_height_lg = "44px"
+
+# 输入框
+input_height = "36px"
+input_padding = "8px 12px"
+
+[borders]
+width = "1px"
+style = "solid"
+color = "#2d3a4f"
+
+# 分隔线
+divider = "1px solid #2d3a4f"
+
+# 焦点边框
+focus_border = "2px solid #4A90D9"
+focus_ring = "0 0 0 3px rgba(74, 144, 217, 0.3)"

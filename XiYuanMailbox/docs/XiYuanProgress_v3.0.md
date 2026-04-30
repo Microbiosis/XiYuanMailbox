@@ -260,13 +260,17 @@
 
 ### v3.1 规划 (2026 Q2)
 
-- [x] 插件系统 (Phase 1: 开发中)
+- [x] 插件系统 (Phase 1: 已完成)
   - [x] XiYuanPlugin 插件基类
   - [x] XiYuanPluginSandbox 插件沙箱
   - [x] XiYuanPluginManager 插件管理器
   - [x] 插件 API 接口 (mail, account, folder)
   - [x] 示例插件
-- [ ] 主题编辑器
+- [ ] 主题编辑器 (Phase 2: 开发中)
+  - [x] XiYuanTheme 主题管理器
+  - [x] XiYuanThemeEditor 主题编辑器
+  - [x] 默认主题 moonlight
+  - [ ] 主题验证器
 - [ ] 高级搜索语法
 - [ ] 邮件模板系统
 - [ ] 拼写检查

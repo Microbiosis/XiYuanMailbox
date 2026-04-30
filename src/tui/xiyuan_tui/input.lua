@@ -1,429 +1,432 @@
 --[[
-  xiyuan_tui/input.lua - TUI 输入处理
+  xiyuan_tui.input - TUI 输入处理
 
-  处理键盘输入、鼠标事件、终端特性检测
+  处理键盘和鼠标输入
 ]]
 
-local Input = {}
-Input.__index = Input
+local M = {}
 
--- 按键类型
-local KEY_TYPE = {
-    CHAR = "char",           -- 普通字符
-    FUNCTION = "function",   -- 功能键
-    MODIFIER = "modifier",   -- 修饰键
-    MOUSE = "mouse",         -- 鼠标事件
-    SPECIAL = "special",      -- 特殊键
+-- 特殊键码映射
+M.KEYS = {
+    -- 控制键
+    enter = "\n",
+    tab = "\t",
+    escape = "\027",
+    backspace = "\b",
+    delete = "\177",
+    space = " ",
+
+    -- 方向键
+    up = "\027[A",
+    down = "\027[B",
+    right = "\027[C",
+    left = "\027[D",
+
+    -- 功能键
+    f1 = "\027[OP",
+    f2 = "\027[OQ",
+    f3 = "\027[OR",
+    f4 = "\027[OS",
+    f5 = "\027[15~",
+    f6 = "\027[17~",
+    f7 = "\027[18~",
+    f8 = "\027[19~",
+    f9 = "\027[20~",
+    f10 = "\027[21~",
+    f11 = "\027[23~",
+    f12 = "\027[24~",
+
+    -- 小键盘
+    kp_up = "\027[A",
+    kp_down = "\027[B",
+    kp_left = "\027[D",
+    kp_right = "\027[C",
+    kp_home = "\027[H",
+    kp_end = "\027[F",
+    kp_pageup = "\027[5~",
+    kp_pagedown = "\027[6~",
+    kp_insert = "\027[2~",
+    kp_delete = "\027[3~",
+    kp_enter = "\n",
+    kp_plus = "+",
+    kp_minus = "-",
+    kp_multiply = "*",
+    kp_divide = "/",
+    kp_decimal = ".",
+    kp_0 = "0",
+    kp_1 = "1",
+    kp_2 = "2",
+    kp_3 = "3",
+    kp_4 = "4",
+    kp_5 = "5",
+    kp_6 = "6",
+    kp_7 = "7",
+    kp_8 = "8",
+    kp_9 = "9",
 }
 
--- 修饰键
-local MODIFIER = {
-    CTRL = 1,
-    ALT = 2,
-    SHIFT = 4,
-    META = 8,
-}
-
--- 功能键映射
-local FUNCTION_KEYS = {
-    ["\027OP"] = "F1",
-    ["\027OQ"] = "F2",
-    ["\027OR"] = "F3",
-    ["\027OS"] = "F4",
-    ["\027[15~"] = "F5",
-    ["\027[17~"] = "F6",
-    ["\027[18~"] = "F7",
-    ["\027[19~"] = "F8",
-    ["\027[20~"] = "F9",
-    ["\027[21~"] = "F10",
-    ["\027[23~"] = "F11",
-    ["\027[24~"] = "F12",
-}
-
--- 方向键和特殊键映射
-local SPECIAL_KEYS = {
-    ["\027[A"] = "Up",
-    ["\027[B"] = "Down",
-    ["\027[C"] = "Right",
-    ["\027[D"] = "Left",
-    ["\027[H"] = "Home",
-    ["\027[F"] = "End",
-    ["\027[5~"] = "PageUp",
-    ["\027[6~"] = "PageDown",
-    ["\027[2~"] = "Insert",
-    ["\027[3~"] = "Delete",
-    ["\027OP"] = "F1",
-    ["\027OQ"] = "F2",
-    ["\027OR"] = "F3",
-    ["\027OS"] = "F4",
-    ["\010"] = "Enter",
-    ["\013"] = "Enter",
-    ["\009"] = "Tab",
-    ["\027[Z"] = "Shift-Tab",
-    ["\127"] = "Backspace",
-    ["\008"] = "Ctrl-H",
-    ["\027"] = "Escape",
-}
-
--- 创建输入处理器
-function Input.new(config)
-    local self = setmetatable({}, Input)
-
-    self.mode = "raw"  -- raw, curses, termbox
-    self.echo = config.echo ~= false
-    self.key_handler = config.key_handler
-    self.mouse_handler = config.mouse_handler
-
-    -- 输入缓冲
-    self.buffer = ""
-
-    -- 鼠标状态
-    self.mouse_enabled = false
-    self.mouse_x = 0
-    self.mouse_y = 0
-    self.mouse_buttons = {}
-
-    -- 修饰键状态
-    self.modifiers = {
-        ctrl = false,
-        alt = false,
-        shift = false,
-        meta = false,
-    }
-
-    return self
+-- 反向键码映射
+local key_reverse = {}
+for k, v in pairs(M.KEYS) do
+    key_reverse[v] = k
 end
 
--- 启用鼠标支持
-function Input:enable_mouse()
-    -- 启用鼠标追踪（XTerm 兼容）
-    io.write("\027[?1000h")
-    io.flush()
-    self.mouse_enabled = true
+-- 读取单个字符
+function M.get_char()
+    local char = io.read(1)
+    return char
 end
 
--- 禁用鼠标支持
-function Input:disable_mouse()
-    -- 禁用鼠标追踪
-    io.write("\027[?1000l")
-    io.flush()
-    self.mouse_enabled = false
+-- 读取转义序列
+function M.get_escape_sequence()
+    local seq = ""
+
+    -- 超时时间（毫秒）
+    local timeout = 100
+    local start = os.time()
+
+    while os.difftime(os.time(), start) * 1000 < timeout do
+        local char = io.read(1)
+
+        if char then
+            seq = seq .. char
+
+            -- 检查是否完整
+            if seq:match("^\027%[") then
+                -- CSI 序列
+                if seq:match("^\027%[[0-9;]*[A-Za-z~]$") then
+                    break
+                end
+            elseif seq:match("^\027[O") then
+                -- OSC 序列
+                if seq:match("^\027[O[A-Za-z]$") then
+                    break
+                end
+            elseif seq == "\027" then
+                -- ESC 单独按键
+                return "\027"
+            else
+                break
+            end
+        end
+    end
+
+    return seq
 end
 
--- 读取按键
-function Input:get_key(timeout)
-    timeout = timeout or 0.1
+-- 解析键码
+function M.parse_key(raw_key)
+    -- 检查是否为特殊键
+    if key_reverse[raw_key] then
+        return key_reverse[raw_key]
+    end
 
-    -- 非阻塞读取
-    local socket = require("socket")
-    local deadline = socket.gettime() + timeout
+    -- 检查 CSI 序列
+    if raw_key:match("^\027%[") then
+        local code = raw_key:sub(3, -2)  -- 移除 ESC[ 和 最后一个字符
+        local suffix = raw_key:sub(-1)
 
-    while socket.gettime() < deadline do
-        local s, err = socket.skip(1, socket.connect("localhost", 0))
-        if s then
-            s:close()
+        -- 检查修饰键
+        local modifiers = {}
+        if code:find(";") then
+            local parts = {}
+            for part in code:gmatch("[^;]+") do
+                table.insert(parts, part)
+            end
+            code = parts[1]
+            if #parts >= 2 then
+                local mod = tonumber(parts[2])
+                if mod % 2 == 1 then modifiers.shift = true end
+                if mod % 4 >= 2 then modifiers.alt = true end
+                if mod % 8 >= 4 then modifiers.ctrl = true end
+            end
         end
 
-        -- 使用 socket.sleep 实现延迟
-        socket.sleep(0.01)
+        -- 解析基本键码
+        local key_map = {
+            ["A"] = "up",
+            ["B"] = "down",
+            ["C"] = "right",
+            ["D"] = "left",
+            ["H"] = "home",
+            ["F"] = "end",
+            ["P"] = "f1",
+            ["Q"] = "f2",
+            ["R"] = "f3",
+            ["S"] = "f4",
+        }
 
-        -- 检查输入
-        local ready = io.input():read(0)
-        if ready then
-            return self:_read_key()
+        if key_map[code] then
+            local key = key_map[code]
+            if modifiers.ctrl then
+                key = "ctrl_" .. key
+            end
+            return key
+        end
+
+        -- 数字码
+        local num = tonumber(code)
+        if num then
+            local num_key_map = {
+                [1] = "home",
+                [2] = "insert",
+                [3] = "delete",
+                [4] = "end",
+                [5] = "pageup",
+                [6] = "pagedown",
+                [11] = "f1",
+                [12] = "f2",
+                [13] = "f3",
+                [14] = "f4",
+                [15] = "f5",
+                [17] = "f6",
+                [18] = "f7",
+                [19] = "f8",
+                [20] = "f9",
+                [21] = "f10",
+                [23] = "f11",
+                [24] = "f12",
+            }
+            if num_key_map[num] then
+                return num_key_map[num]
+            end
+        end
+    end
+
+    -- 返回普通字符
+    return raw_key
+end
+
+-- 解析鼠标事件
+function M.parse_mouse(seq)
+    if seq:match("^\027%[<") then
+        -- SGR 扩展鼠标协议
+        local params, button, x, y = seq:match("^\027%[<(%d+);(%d+);(%d+)")
+        if params and x and y then
+            params = tonumber(params)
+            button = tonumber(button)
+            x = tonumber(x)
+            y = tonumber(y)
+
+            local event = {
+                x = x,
+                y = y,
+            }
+
+            if params >= 0 and params <= 2 then
+                -- 鼠标按钮
+                if params == 0 then
+                    event.button = "left"
+                elseif params == 1 then
+                    event.button = "middle"
+                elseif params == 2 then
+                    event.button = "right"
+                end
+            elseif params == 32 then
+                event.button = "move"
+            end
+
+            return event
+        end
+    elseif seq:match("^\027%[M") then
+        -- 普通鼠标协议
+        local char1 = seq:byte(3)
+        local char2 = seq:byte(4)
+        local char3 = seq:byte(5)
+
+        if char1 and char2 and char3 then
+            local button = (char1 - 32) % 3
+            local x = char2 - 32
+            local y = char3 - 32
+
+            local event = {
+                x = x,
+                y = y,
+            }
+
+            if button == 0 then
+                event.button = "left"
+            elseif button == 1 then
+                event.button = "middle"
+            elseif button == 2 then
+                event.button = "right"
+            end
+
+            return event
         end
     end
 
     return nil
 end
 
--- 内部：读取按键
-function Input:_read_key()
-    local c = io.read(1)
-    if not c then
+-- 读取输入（阻塞）
+function M.read()
+    -- 设置非阻塞模式
+    os.execute("stty raw -echo 2>/dev/null")
+
+    local char = io.read(1)
+
+    if char == "\027" then
+        -- 检查是否为转义序列
+        os.execute("stty -raw echo 2>/dev/null")
+        char = M.get_escape_sequence()
+    else
+        os.execute("stty -raw echo 2>/dev/null")
+    end
+
+    return char
+end
+
+-- 读取输入（非阻塞）
+function M.read_nonblock()
+    -- 使用 poll 检查是否有输入
+    local handle = io.popen("if read -t 0; then echo yes; else echo no; fi")
+    local result = handle:read("*a")
+    handle:close()
+
+    if result:match("no") then
         return nil
     end
 
-    -- 检查是否是 ESC 开头（特殊键）
-    if c == "\027" then
-        return self:_read_special_key()
-    end
-
-    -- 检查普通字符
-    if c:match("%c") then
-        -- 控制字符
-        return self:_handle_control_char(c)
-    end
-
-    return c
+    return M.read()
 end
 
--- 处理控制字符
-function Input:_handle_control_char(c)
-    local byte = string.byte(c)
+-- 读取按键
+function M.get_key()
+    local char = M.read()
 
-    -- Ctrl + 字母
-    if byte >= 1 and byte <= 26 then
-        local letter = string.char(byte + 96)
-        return "Ctrl-" .. letter
-    end
-
-    return c
-end
-
--- 读取特殊键
-function Input:_read_special_key()
-    -- 尝试读取更多字符
-    local seq = "\027"
-
-    -- 读取下一个字符（最多等待 50ms）
-    local socket = require("socket")
-    local start = socket.gettime()
-
-    while socket.gettime() - start < 0.05 do
-        local c = io.read(0)
-        if c then
-            seq = seq .. c
-
-            -- 检查是否是已知序列
-            if SPECIAL_KEYS[seq] then
-                return SPECIAL_KEYS[seq]
-            end
-
-            -- 防止无限读取
-            if #seq > 10 then
-                break
-            end
-        else
-            socket.sleep(0.01)
-        end
-    end
-
-    -- 未识别的序列，返回 Escape
-    return "Escape"
-end
-
--- 解析按键序列
-function Input:parse_keyseq(keyseq)
-    local parts = {}
-
-    -- 分割修饰键
-    for part in keyseq:gmatch("[^%-]+") do
-        table.insert(parts, part)
-    end
-
-    local modifiers = {
-        ctrl = false,
-        alt = false,
-        shift = false,
-        meta = false,
-    }
-
-    local key = parts[#parts]
-
-    for i = 1, #parts - 1 do
-        local mod = parts[i]:lower()
-        if mod == "ctrl" or mod == "c" then
-            modifiers.ctrl = true
-        elseif mod == "alt" or mod == "a" then
-            modifiers.alt = true
-        elseif mod == "shift" or mod == "s" then
-            modifiers.shift = true
-        elseif mod == "meta" or mod == "m" then
-            modifiers.meta = true
-        end
-    end
-
-    return key, modifiers
-end
-
--- 构建按键序列
-function Input:build_keyseq(key, modifiers)
-    modifiers = modifiers or {}
-
-    local parts = {}
-    if modifiers.ctrl then
-        table.insert(parts, "Ctrl")
-    end
-    if modifiers.alt then
-        table.insert(parts, "Alt")
-    end
-    if modifiers.shift then
-        table.insert(parts, "Shift")
-    end
-    if modifiers.meta then
-        table.insert(parts, "Meta")
-    end
-
-    table.insert(parts, key)
-
-    return table.concat(parts, "-")
-end
-
--- 检查按键匹配
-function Input:matches(keyseq, event)
-    local expected_key, expected_mods = self:parse_keyseq(keyseq)
-    local actual_key, actual_mods = self:parse_keyseq(event)
-
-    -- 检查修饰键
-    if expected_mods.ctrl ~= actual_mods.ctrl then
-        return false
-    end
-    if expected_mods.alt ~= actual_mods.alt then
-        return false
-    end
-    if expected_mods.shift ~= actual_mods.shift then
-        return false
-    end
-    if expected_mods.meta ~= actual_mods.meta then
-        return false
-    end
-
-    -- 检查键
-    return expected_key == actual_key
-end
-
--- 获取终端大小
-function Input:get_terminal_size()
-    local size = { width = 80, height = 24 }
-
-    -- 尝试通过 ANSI 转义序列获取
-    io.write("\027[6n")
-    io.flush()
-
-    local response = io.read("*l")
-    if response and response:match("\027%[%d+;%d+R") then
-        local rows, cols = response:match("\027%[%d+;%d+R"):match("(%d+);(%d+)")
-        if rows and cols then
-            size.width = tonumber(cols)
-            size.height = tonumber(rows)
-        end
-    end
-
-    return size.width, size.height
-end
-
--- 检测终端类型
-function Input:detect_terminal()
-    local term = os.getenv("TERM") or "unknown"
-
-    local capabilities = {
-        ansi = false,
-        vt100 = false,
-        xterm = false,
-        screen = false,
-        tmux = false,
-    }
-
-    if term:match("xterm") then
-        capabilities.xterm = true
-        capabilities.ansi = true
-    elseif term:match("screen") then
-        capabilities.screen = true
-        capabilities.xterm = true
-    elseif term:match("vt100") then
-        capabilities.vt100 = true
-    elseif term:match("ansi") then
-        capabilities.ansi = true
-    end
-
-    -- 检测 tmux
-    if os.getenv("TMUX") then
-        capabilities.tmux = true
-    end
-
-    return term, capabilities
-end
-
--- 设置原始模式
-function Input:set_raw_mode(enabled)
-    if enabled then
-        os.execute("stty raw -echo")
+    if char == "\027" then
+        return M.get_escape_sequence()
+    elseif char == "\b" then
+        return "backspace"
+    elseif char == "\t" then
+        return "tab"
+    elseif char == "\n" then
+        return "enter"
+    elseif char == "\027" then
+        return "escape"
     else
-        os.execute("stty -raw echo")
+        return char
     end
 end
 
--- 读取行（带编辑）
-function Input:readline(prompt, max_length, history)
-    prompt = prompt or ""
-    max_length = max_length or 255
-    history = history or {}
-    local history_index = #history + 1
-
-    local buffer = ""
-    local cursor = #buffer + 1
-
-    -- 显示提示符
-    io.write(prompt)
-    io.flush()
+-- 读取一行
+function M.get_line()
+    local line = ""
+    local cursor_pos = 1
 
     while true do
-        local key = self:get_key()
+        local key = M.get_key()
 
-        if key == "Enter" then
+        if key == "enter" then
             print()
-            return buffer
-        elseif key == "Escape" then
-            -- 取消输入
-            print()
-            return nil
-        elseif key == "Ctrl-C" then
-            -- 取消输入
-            print("^C")
-            return nil
-        elseif key == "Backspace" or key == "Ctrl-H" then
-            if cursor > 1 then
-                buffer = buffer:sub(1, cursor - 2) .. buffer:sub(cursor)
-                cursor = cursor - 1
-                io.write("\b" .. buffer:sub(cursor) .. " " .. "\b")
-                io.flush()
+            return line
+        elseif key == "backspace" then
+            if #line > 0 then
+                line = line:sub(1, -2)
+                cursor_pos = cursor_pos - 1
+                io.write("\b \b")
             end
-        elseif key == "Ctrl-U" then
-            -- 清空行
-            io.write(string.rep("\b \b", #buffer))
-            buffer = ""
-            cursor = 1
-        elseif key == "Ctrl-K" then
-            -- 删除到行尾
-            local deleted = buffer:sub(cursor)
-            buffer = buffer:sub(1, cursor - 1)
-            io.write(string.rep(" ", #deleted) .. string.rep("\b", #deleted))
-            io.flush()
-        elseif key == "Left" or key == "Ctrl-B" then
-            if cursor > 1 then
-                cursor = cursor - 1
+        elseif key == "delete" then
+            if cursor_pos <= #line then
+                line = line:sub(1, cursor_pos - 1) .. line:sub(cursor_pos + 1)
+                -- 重绘剩余字符
+                local rest = line:sub(cursor_pos)
+                io.write(rest .. " \b")
+                for _ = 1, #rest do
+                    io.write("\b")
+                end
+            end
+        elseif key == "left" then
+            if cursor_pos > 1 then
+                cursor_pos = cursor_pos - 1
                 io.write("\b")
-                io.flush()
             end
-        elseif key == "Right" or key == "Ctrl-F" then
-            if cursor <= #buffer then
-                io.write(buffer:sub(cursor, cursor))
-                cursor = cursor + 1
-                io.flush()
+        elseif key == "right" then
+            if cursor_pos <= #line then
+                io.write(line:sub(cursor_pos, cursor_pos))
+                cursor_pos = cursor_pos + 1
             end
-        elseif key == "Home" or key == "Ctrl-A" then
-            io.write("\b"):write(string.rep("\027[C", cursor - 1))
-            cursor = 1
-            io.flush()
-        elseif key == "End" or key == "Ctrl-E" then
-            io.write(buffer:sub(cursor))
-            cursor = #buffer + 1
-            io.flush()
-        elseif #key == 1 and #buffer < max_length then
-            -- 普通字符
-            buffer = buffer:sub(1, cursor - 1) .. key .. buffer:sub(cursor)
-            io.write(key .. buffer:sub(cursor + 1, #buffer))
-            if cursor < #buffer then
-                io.write(string.rep("\b", #buffer - cursor))
+        elseif key == "home" then
+            for _ = 1, cursor_pos - 1 do
+                io.write("\b")
             end
-            cursor = cursor + 1
-            io.flush()
+            cursor_pos = 1
+        elseif key == "end" then
+            io.write(line:sub(cursor_pos))
+            cursor_pos = #line + 1
+        elseif key == "escape" then
+            return nil  -- 用户取消
+        elseif #key == 1 then
+            line = line:sub(1, cursor_pos - 1) .. key .. line:sub(cursor_pos)
+            io.write(key .. line:sub(cursor_pos + 1))
+            for _ = 1, #line - cursor_pos do
+                io.write("\b")
+            end
+            cursor_pos = cursor_pos + 1
+        end
+
+        io.flush()
+    end
+end
+
+-- 读取密码（不回显）
+function M.get_password()
+    os.execute("stty -echo 2>/dev/null")
+
+    local line = M.get_line()
+
+    os.execute("stty echo 2>/dev/null")
+
+    return line
+end
+
+-- 选择菜单项
+function M.select_menu(items, prompt)
+    prompt = prompt or "选择: "
+
+    print(prompt)
+
+    for i, item in ipairs(items) do
+        print(string.format("  %d. %s", i, item))
+    end
+
+    while true do
+        io.write("> ")
+        io.flush()
+
+        local line = M.get_line()
+        if not line then
+            return nil
+        end
+
+        local num = tonumber(line)
+        if num and num >= 1 and num <= #items then
+            return num
+        end
+
+        print("无效选择，请重试")
+    end
+end
+
+-- 确认
+function M.confirm(prompt)
+    prompt = prompt or "确认? (y/n) "
+
+    while true do
+        io.write(prompt)
+        io.flush()
+
+        local key = M.get_key()
+
+        if key == "y" or key == "Y" then
+            return true
+        elseif key == "n" or key == "N" then
+            return false
+        elseif key == "enter" then
+            return false
         end
     end
 end
 
-Input.KEY_TYPE = KEY_TYPE
-Input.MODIFIER = MODIFIER
-
-return Input
+return M

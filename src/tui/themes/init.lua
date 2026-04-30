@@ -1,48 +1,95 @@
----
---- 汐源邮箱 TUI - 主题入口
----
+--[[
+  xiyuan_tui/themes - 汐源邮箱 TUI 主题模块
 
-local _M = {}
+  提供终端主题管理
+]]
 
-_M._VERSION = "2.0.0"
+local M = {}
 
--- ============================================
--- 主题
--- ============================================
+-- 模块信息
+M._VERSION = "1.0.0"
+M._NAME = "xiyuan_tui_themes"
+M._DESCRIPTION = "XiYuan Mailbox TUI Themes"
 
-_M.dark = require("tui.themes.dark")
-_M.light = require("tui.themes.light")
-_M.proton = require("tui.themes.proton")
+-- 内置主题
+M.Themes = {
+    LIGHT = "light",   -- 汐光浅色主题
+    DARK = "dark",     -- 汐夜深色主题
+    PROTON = "proton", -- Proton 风格主题
+}
 
--- ============================================
--- 默认主题
--- ============================================
+-- 当前主题
+local current_theme = M.Themes.LIGHT
 
-_M.default = _M.dark
+-- 主题定义
+local themes = {
+    [M.Themes.LIGHT] = {
+        name = "汐光",
+        colors = {
+            background = "white",
+            foreground = "black",
+            primary = "blue",
+            secondary = "cyan",
+            success = "green",
+            warning = "yellow",
+            error = "red",
+        },
+    },
+    [M.Themes.DARK] = {
+        name = "汐夜",
+        colors = {
+            background = "black",
+            foreground = "white",
+            primary = "cyan",
+            secondary = "blue",
+            success = "green",
+            warning = "yellow",
+            error = "red",
+        },
+    },
+    [M.Themes.PROTON] = {
+        name = "Proton Mail",
+        colors = {
+            background = "#1a1a2e",
+            foreground = "#eaeaea",
+            primary = "#6c5ce7",
+            secondary = "#a29bfe",
+            success = "#00b894",
+            warning = "#fdcb6e",
+            error = "#d63031",
+        },
+    },
+}
 
--- ============================================
 -- 获取主题
--- ============================================
-
-function _M.get(name)
-    if not name then
-        return _M.default
-    end
-
-    return _M[name] or _M.default
+function M.get_theme(name)
+    return themes[name or current_theme]
 end
 
-function _M.set(name)
-    local theme = _M.get(name)
-    if theme then
-        _M.default = theme
+-- 设置主题
+function M.set_theme(name)
+    if themes[name] then
+        current_theme = name
         return true
     end
     return false
 end
 
-function _M.list()
-    return {"dark", "light", "proton"}
+-- 获取当前主题名称
+function M.current()
+    return current_theme
 end
 
-return _M
+-- 获取可用主题列表
+function M.list()
+    local list = {}
+    for name, theme in pairs(themes) do
+        table.insert(list, {
+            name = name,
+            display_name = theme.name,
+        })
+    end
+    return list
+end
+
+return M

@@ -19,6 +19,8 @@ local M = {
     Event = nil,    -- XiYuanEvent (延迟加载)
     Error = nil,    -- XiYuanError (延迟加载)
     Utils = nil,    -- XiYuanUtils (延迟加载)
+    Strings = nil,  -- XiYuanStrings (延迟加载)
+    Paths = nil,    -- XiYuanPaths (延迟加载)
 }
 
 --- 加载模块
@@ -84,6 +86,26 @@ function M.get_utils()
     return M.Utils
 end
 
+--- 获取字符串模块
+-- @function get_strings
+-- @treturn XiYuanStrings 字符串模块
+function M.get_strings()
+    if not M.Strings then
+        M.Strings = load_module("XiYuanStrings")
+    end
+    return M.Strings
+end
+
+--- 获取路径模块
+-- @function get_paths
+-- @treturn XiYuanPaths 路径模块
+function M.get_paths()
+    if not M.Paths then
+        M.Paths = load_module("XiYuanPaths")
+    end
+    return M.Paths
+end
+
 ------------------------------------------------------------------------------
 -- 便捷访问
 ------------------------------------------------------------------------------
@@ -106,6 +128,12 @@ setmetatable(M, {
         elseif key == "Utils" then
             self.Utils = load_module("XiYuanUtils")
             return self.Utils
+        elseif key == "Strings" then
+            self.Strings = load_module("XiYuanStrings")
+            return self.Strings
+        elseif key == "Paths" then
+            self.Paths = load_module("XiYuanPaths")
+            return self.Paths
         end
     end,
 })

@@ -47,19 +47,20 @@
 | XiYuanUtils 工具函数 | ✅ 完成 | `src/xiyan/core/XiYuanUtils.lua` | P0 |
 | XiYuanError 错误处理 | ✅ 完成 | `src/xiyan/core/XiYuanError.lua` | P0 |
 | 核心模块索引 | ✅ 完成 | `src/xiyan/core/index.lua` | P0 |
+| XiYuanStrings 字符串工具 | ✅ 完成 | `src/xiyan/core/XiYuanStrings.lua` | P0 |
+| XiYuanPaths 路径工具 | ✅ 完成 | `src/xiyan/core/XiYuanPaths.lua` | P0 |
 | UI 应用框架 | ✅ 完成 | `src/xiyan/ui/` | P1 |
-| XiYuanStrings 字符串工具 | ⬜ 待开发 | - | P1 |
-| XiYuanPaths 路径工具 | ⬜ 待开发 | - | P1 |
 
-### Phase 2: 协议层 (计划)
+### Phase 2: 协议层 (进行中)
 
 | 任务 | 状态 | 优先级 |
 |------|------|--------|
-| XiYuanIMAP IMAP4 客户端 | ⬜ 待开发 | P0 |
-| XiYuanSMTP SMTP 客户端 | ⬜ 待开发 | P0 |
-| XiYuanPOP3 POP3 客户端 | ⬜ 待开发 | P1 |
+| XiYuanProtocol 协议基类 | ✅ 完成 | P0 |
+| XiYuanIMAP IMAP4 客户端 | ✅ 完成 | P0 |
+| XiYuanSMTP SMTP 客户端 | ✅ 完成 | P0 |
+| XiYuanMIME MIME 编解码 | ✅ 完成 | P0 |
 | XiYuanOAuth2 OAuth 2.0 | ⬜ 待开发 | P0 |
-| XiYuanMIME MIME 编解码 | ⬜ 待开发 | P0 |
+| XiYuanPOP3 POP3 客户端 | ⬜ 待开发 | P1 |
 
 ### Phase 3: 存储层 (计划)
 

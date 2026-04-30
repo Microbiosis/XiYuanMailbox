@@ -17,7 +17,8 @@ XiYuanTemplateEngine.SYNTAX = {
     VARIABLE_START = "{{",
     VARIABLE_END = "}}",
     BLOCK_START = "{{#",
-    BLOCK_END = "{{/",
+    BLOCK_END = "}}",
+    BLOCK_CLOSE = "{{/",
     PARTIAL_START = "{{>",
     HELP_START = "{{?",
 }
@@ -152,11 +153,11 @@ function XiYuanTemplateEngine:_render_template(template, data, depth)
 
     local result = template
 
-    -- 处理变量替换
-    result = self:_render_variables(result, data)
-
-    -- 处理块 (if, each, with)
+    -- 处理块 (if, each, with) - 需要先处理以正确处理嵌套变量
     result = self:_render_blocks(result, data, depth)
+
+    -- 然后处理变量替换
+    result = self:_render_variables(result, data)
 
     return result
 end
@@ -168,6 +169,11 @@ end
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_variables(template, data)
     return template:gsub(self.SYNTAX.VARIABLE_START .. "%s*(.-)%s*" .. self.SYNTAX.VARIABLE_END, function(expr)
+        -- 跳过块标签表达式（以 #、/、? 开头）
+        if expr:sub(1, 1) == "#" or expr:sub(1, 1) == "/" or expr:sub(1, 1) == "?" then
+            return self.SYNTAX.VARIABLE_START .. expr .. self.SYNTAX.VARIABLE_END
+        end
+
         -- 检查是否是助手调用
         local helper_name, helper_args = expr:match("^(%S+)%s+(.+)$")
         if helper_name and self._helpers[helper_name] then
@@ -289,10 +295,8 @@ end
 -- @tparam number depth 深度
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_each_blocks(template, data, depth)
-    local block_start = self.SYNTAX.BLOCK_START
-    local block_end = self.SYNTAX.BLOCK_END
-
-    return template:gsub(block_start .. "%s*each%s+(%S+)%s+as%s+(%S+)%s*" .. block_end .. "(.-)" .. block_end .. "each", function(array_expr, item_name, content)
+    -- 首先处理 #each array as item 语法
+    local result = template:gsub("{{#each%s+(%S+)%s+as%s+(%S+)%s*}}(.-){{/each}}", function(array_expr, item_name, content)
         local array = self:_get_value(array_expr, data)
         if type(array) ~= "table" then
             return ""
@@ -315,6 +319,32 @@ function XiYuanTemplateEngine:_render_each_blocks(template, data, depth)
 
         return table.concat(results)
     end)
+
+    -- 处理简单的 #each array 语法 (使用 {{this}} 引用当前项)
+    return result:gsub("{{#each%s+(%w+)%s*}}(.-){{/each}}", function(array_expr, content)
+        local array = self:_get_value(array_expr, data)
+        if type(array) ~= "table" then
+            return ""
+        end
+
+        local results = {}
+        for i, item in ipairs(array) do
+            local loop_data = self:_deep_copy(data)
+            loop_data.this = item  -- 设置 this 引用
+            loop_data._this = item
+            loop_data._index = i
+            loop_data._first = (i == 1)
+            loop_data._last = (i == #array)
+
+            local rendered, err = self:_render_template(content, loop_data, depth + 1)
+            if err then
+                return "[Error: " .. err .. "]"
+            end
+            results[#results + 1] = rendered
+        end
+
+        return table.concat(results)
+    end)
 end
 
 --- 渲染 with 块
@@ -324,10 +354,7 @@ end
 -- @tparam number depth 深度
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_with_blocks(template, data, depth)
-    local block_start = self.SYNTAX.BLOCK_START
-    local block_end = self.SYNTAX.BLOCK_END
-
-    return template:gsub(block_start .. "%s*with%s+(.-)%s*" .. block_end .. "(.-)" .. block_end .. "with", function(expr, content)
+    return template:gsub("{{#with%s+(.-)%s*}}(.-){{/with}}", function(expr, content)
         local value = self:_get_value(expr, data)
         if value == nil then
             return ""
@@ -386,7 +413,7 @@ end
 -- @tparam number depth 深度
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_helper_blocks(template, data, depth)
-    local help_start = self.SYNTAX.HELP_START
+    local help_start = "{{%?"  -- 转义的 {{? 模式
 
     return template:gsub(help_start .. "%s*(%S+)%s*(.-)%s*" .. self.SYNTAX.VARIABLE_END .. "(.-)" .. self.SYNTAX.VARIABLE_END, function(helper_name, helper_args, content)
         local helper = self._helpers[helper_name]

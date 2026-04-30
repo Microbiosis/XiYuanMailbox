@@ -504,6 +504,42 @@ function XiYuanDictionary:export_dict(path, dict_type)
     return true
 end
 
+--- 导出用户词典（返回词列表）
+-- @treturn table 词列表
+function XiYuanDictionary:export()
+    return self:get_user_words()
+end
+
+--- 列出所有用户词
+-- @treturn table 词列表
+function XiYuanDictionary:list_words()
+    return self:get_user_words()
+end
+
+--- 获取用户词数
+-- @treturn number 词数
+function XiYuanDictionary:get_word_count()
+    return self:get_user_word_count()
+end
+
+--- 添加词到用户词典
+-- @tparam string word 词
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanDictionary:add_to_user_dict(word)
+    return self:add_word(word), nil
+end
+
+--- 获取词典信息
+-- @treturn table 词典信息
+function XiYuanDictionary:get_info()
+    return {
+        language = self._current_language,
+        user_words = self:get_user_word_count(),
+        ignored_words = self:get_ignored_word_count(),
+        available = self._dictionaries[self._current_language] ~= nil,
+    }
+end
+
 ------------------------------------------------------------------------------
 -- 统计
 ------------------------------------------------------------------------------
@@ -525,6 +561,82 @@ function XiYuanDictionary:get_stats()
         ignored_words = self:get_ignored_word_count(),
         available_dictionaries = #self:get_available_dictionaries(),
     }
+end
+
+------------------------------------------------------------------------------
+-- 忽略和自动修复
+------------------------------------------------------------------------------
+
+--- 忽略单词
+-- @tparam string word 单词
+function XiYuanDictionary:ignore_word(word)
+    self._ignored_words[word:lower()] = true
+end
+
+--- 取消忽略单词
+-- @tparam string word 单词
+function XiYuanDictionary:unignore_word(word)
+    self._ignored_words[word:lower()] = nil
+end
+
+--- 检查单词是否被忽略
+-- @tparam string word 单词
+-- @treturn boolean 是否忽略
+function XiYuanDictionary:is_ignored(word)
+    return self._ignored_words[word:lower()] == true
+end
+
+--- 获取忽略列表
+-- @treturn table 忽略列表
+function XiYuanDictionary:get_ignore_list()
+    local list = {}
+    for word in pairs(self._ignored_words) do
+        table.insert(list, word)
+    end
+    return list
+end
+
+--- 添加自动修复
+-- @tparam string wrong 错误拼写
+-- @tparam string right 正确拼写
+-- @treturn boolean 是否成功
+function XiYuanDictionary:add_autocorrect(wrong, right)
+    self._autocorrect = self._autocorrect or {}
+    self._autocorrect[wrong:lower()] = right
+    return true
+end
+
+--- 获取自动修复
+-- @tparam string wrong 错误拼写
+-- @treturn string|nil 正确拼写
+function XiYuanDictionary:get_autocorrect(wrong)
+    self._autocorrect = self._autocorrect or {}
+    return self._autocorrect[wrong:lower()]
+end
+
+--- 移除自动修复
+-- @tparam string wrong 错误拼写
+-- @treturn boolean 是否成功
+function XiYuanDictionary:remove_autocorrect(wrong)
+    self._autocorrect = self._autocorrect or {}
+    self._autocorrect[wrong:lower()] = nil
+    return true
+end
+
+--- 获取自动修复列表
+-- @treturn table 自动修复列表 [{wrong="x", right="y"}, ...]
+function XiYuanDictionary:get_autocorrect_list()
+    local list = {}
+    self._autocorrect = self._autocorrect or {}
+    for wrong, right in pairs(self._autocorrect) do
+        table.insert(list, { wrong = wrong, right = right })
+    end
+    return list
+end
+
+--- 清除忽略列表
+function XiYuanDictionary:clear_ignore_list()
+    self._ignored_words = {}
 end
 
 ------------------------------------------------------------------------------

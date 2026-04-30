@@ -9,7 +9,6 @@ XiYuanTemplate.lua - XiYuan Mailbox 邮件模板
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
 local XiYuanUtils = require("xiyan.core.XiYuanUtils")
-local XiYuanUtils = require("xiyan.core.XiYuanUtils")
 
 local XiYuanTemplate = {}
 XiYuanTemplate.__index = XiYuanTemplate
@@ -232,7 +231,7 @@ end
 --- 添加标签
 -- @tparam string tag 标签
 function XiYuanTemplate:add_tag(tag)
-    if not XiYuanStrings.in_array(tag, self._tags) then
+    if not XiYuanUtils.in_array(tag, self._tags) then
         table.insert(self._tags, tag)
         self._updated_at = os.time()
     end

@@ -896,6 +896,13 @@ xiyuan/
   - `xiyuan_desktop/theme/manager.lua` - ThemeManager 主题管理器
   - `xiyuan_desktop/theme/init.lua` - 主题模块入口
 
+**Phase 23：配置文件补全 ✅ 已完成**
+- ✅ 配置系统
+  - `config/xiyuan.toml` - 汐源邮箱主配置文件（应用/日志/UI/账户/安全/缓存/搜索）
+  - `config/account.example.toml` - 账户配置示例（IMAP/SMTP/POP3/OAuth/签名/存储）
+  - `config/theme/theme.toml` - 主题配置文件
+  - `config/shortcuts.lua` - 快捷键配置（70+ 快捷键定义）
+
 ---
 
 ## 八、附录

@@ -1,0 +1,268 @@
+#[[
+  xiyuan.toml - 汐源邮箱配置文件
+
+  汐源邮箱主配置文件
+]]
+
+# 应用版本
+version = "2.0.0"
+
+# 应用名称
+app_name = "XiYuan Mailbox"
+app_id = "com.xiyuan.mailbox"
+
+# 应用信息
+[app]
+name = "汐源邮箱"
+name_en = "XiYuan Mailbox"
+version = "2.0.0"
+build = "alpha"
+codename = "潮汐"
+
+# 数据目录
+[data]
+base_dir = "~/.xiyuan"
+cache_dir = "~/.xiyuan/cache"
+log_dir = "~/.xiyuan/logs"
+data_dir = "~/.xiyuan/data"
+
+# 日志配置
+[logging]
+level = "info"  # trace, debug, info, warn, error, fatal
+file = "~/.xiyuan/logs/xiyuan.log"
+max_size = "10MB"
+max_files = 5
+console = true
+
+# UI 配置
+[ui]
+# 界面类型: tui, desktop
+type = "desktop"
+# 主题: light, dark, system
+theme = "system"
+# 语言: zh_CN, en_US
+language = "zh_CN"
+# 字体
+font = {
+    family = "Segoe UI, -apple-system, sans-serif",
+    size = 14,
+    mono = "Consolas, Monaco, monospace",
+}
+# 窗口
+window = {
+    width = 1200,
+    height = 800,
+    min_width = 800,
+    min_height = 600,
+    resizable = true,
+    centered = true,
+}
+
+# 邮箱账户
+[account]
+# 默认超时时间（秒）
+timeout = 30
+# 最大重试次数
+max_retries = 3
+# 自动同步间隔（秒）
+sync_interval = 300
+# 同步时保留离线邮件天数
+offline_days = 7
+
+# IMAP 配置
+[imap]
+# 默认端口
+default_port = 993
+# 使用 SSL/TLS
+use_ssl = true
+# 允许不安全登录（仅测试用）
+allow_insecure = false
+# 连接池大小
+pool_size = 5
+# 命令超时（秒）
+command_timeout = 60
+
+# SMTP 配置
+[smtp]
+# 默认端口
+default_port = 465
+# 使用 SSL/TLS
+use_ssl = true
+# 允许不安全登录（仅测试用）
+allow_insecure = false
+# 连接池大小
+pool_size = 3
+
+# POP3 配置
+[pop3]
+# 默认端口
+default_port = 995
+# 使用 SSL/TLS
+use_ssl = true
+# 保留服务器邮件天数
+retain_days = 7
+
+# 安全设置
+[security]
+# OAuth 2.0 配置
+oauth = {
+    google = {
+        enabled = true,
+        client_id = "",
+        client_secret = "",
+    },
+    microsoft = {
+        enabled = true,
+        client_id = "",
+        client_secret = "",
+    },
+}
+# 证书验证
+verify_cert = true
+# 允许自签名证书（仅测试用）
+allow_self_signed = false
+# 加密算法优先级
+cipher_suite = "secure"  # secure, compatible, legacy
+
+# 缓存配置
+[cache]
+# 缓存大小限制（MB）
+max_size = 500
+# 邮件缓存过期时间（天）
+message_ttl = 30
+# 附件缓存过期时间（天）
+attachment_ttl = 7
+# 索引缓存大小（MB）
+index_size = 100
+
+# 搜索配置
+[search]
+# 启用全文搜索
+full_text = true
+# 搜索索引位置
+index_dir = "~/.xiyuan/search_index"
+# 最小搜索词长度
+min_word_length = 3
+# 搜索结果最大数量
+max_results = 1000
+
+# 同步配置
+[sync]
+# 启用增量同步
+incremental = true
+# 同步冲突处理: server_wins, client_wins, ask
+conflict_strategy = "ask"
+# 同步草稿
+sync_drafts = true
+# 同步已发送邮件
+sync_sent = true
+# 同步垃圾箱
+sync_trash = true
+
+# 邮件处理
+[mail]
+# 邮件编码
+encoding = "UTF-8"
+# HTML 邮件处理: raw, safe, plain
+html_mode = "safe"
+# 自动下载外部图片: none, same_domain, all
+external_images = "same_domain"
+# 签名分隔符
+signature_delimiter = "-- "
+# 回复引用前缀
+reply_prefix = ">"
+# 引用深度限制
+quote_depth = 10
+
+# 附件配置
+[attachment]
+# 最大附件大小（MB）
+max_size = 25
+# 允许的文件类型
+allowed_types = ["*"]
+# 禁止的文件类型
+blocked_types = ["exe", "bat", "cmd", "sh", "ps1", "vbs"]
+# 扫描附件
+scan_attachments = true
+# 临时目录
+temp_dir = "~/.xiyuan/tmp"
+
+# 联系人配置
+[contact]
+# 启用联系人同步
+sync = true
+# 自动补全阈值
+autocomplete_threshold = 2
+# 最大自动补全结果
+autocomplete_limit = 10
+# 联系人缓存过期（天）
+cache_ttl = 7
+
+# 通知配置
+[notification]
+# 启用通知
+enabled = true
+# 新邮件通知
+new_mail = true
+# 通知声音
+sound = true
+# 桌面通知
+desktop = true
+# 通知持续时间（秒）
+duration = 5
+
+# 快捷键配置
+[shortcut]
+# 使用默认快捷键
+use_defaults = true
+# 自定义快捷键文件
+custom_file = "~/.xiyuan/shortcuts.lua"
+
+# 网络配置
+[network]
+# 代理类型: none, http, socks5
+proxy_type = "none"
+proxy_host = ""
+proxy_port = 0
+proxy_auth = false
+proxy_username = ""
+proxy_password = ""
+# 连接超时（秒）
+connect_timeout = 10
+# 读写超时（秒）
+read_timeout = 30
+
+# 性能配置
+[performance]
+# 界面刷新间隔（毫秒）
+ui_refresh = 100
+# 邮件列表预加载数量
+list_prefetch = 50
+# 邮件内容预加载
+content_prefetch = true
+# 后台线程数
+worker_threads = 4
+
+# 调试配置
+[debug]
+# 启用调试模式
+enabled = false
+# 记录网络请求
+log_network = false
+# 记录协议命令
+log_protocol = false
+# 内存分析
+memory_profile = false
+# 性能分析
+cpu_profile = false
+
+# 实验性功能
+[experimental]
+# 启用实验性功能
+enabled = false
+# 暗黑模式跟随系统
+follow_system_theme = true
+# PGP 加密支持
+pgp_support = false
+# S/MIME 支持
+smime_support = false

@@ -1,0 +1,533 @@
+--[[
+XiYuanDictionary.lua - XiYuan Mailbox 词典管理
+
+汐源邮箱 - 潮汐之源，连接无限
+
+词典管理，支持多语言词典和自定义词汇。
+]]
+
+local XiYuanPaths = require("xiyan.core.XiYuanPaths")
+local XiYuanStrings = require("xiyan.core.XiYuanStrings")
+
+local XiYuanDictionary = {}
+XiYuanDictionary.__index = XiYuanDictionary
+
+-- 词典类型
+XiYuanDictionary.TYPE = {
+    SYSTEM = "system",     -- 系统词典
+    USER = "user",         -- 用户词典
+    PROJECT = "project",   -- 项目词典
+    TEMPORARY = "temp",    -- 临时词典
+}
+
+-- 支持的语言
+XiYuanDictionary.LANGUAGES = {
+    en_US = "English (US)",
+    en_GB = "English (UK)",
+    zh_CN = "Chinese (Simplified)",
+    zh_TW = "Chinese (Traditional)",
+    ja_JP = "Japanese",
+    ko_KR = "Korean",
+    fr_FR = "French",
+    de_DE = "German",
+    es_ES = "Spanish",
+    pt_BR = "Portuguese (Brazil)",
+    ru_RU = "Russian",
+}
+
+------------------------------------------------------------------------------
+-- 构造函数
+------------------------------------------------------------------------------
+
+--- 创建词典实例
+-- @tparam table options 配置选项
+-- @treturn XiYuanDictionary 词典实例
+function XiYuanDictionary.new(options)
+    local self = setmetatable({}, XiYuanDictionary)
+
+    options = options or {}
+
+    -- 路径配置
+    self._dict_dir = options.dict_dir or "./data/dictionaries"
+    self._user_dict_path = options.user_dict_path or "./data/user_dictionary.txt"
+
+    -- 词典存储
+    self._dictionaries = {}      -- 语言 -> 词典内容
+    self._user_words = {}       -- 用户添加的词
+    self._ignored_words = {}     -- 忽略的词
+    self._affix_rules = {}      -- 词缀规则
+
+    -- 当前语言
+    self._current_language = options.language or "en_US"
+
+    -- 确保目录存在
+    XiYuanPaths.make_dir(self._dict_dir, true)
+
+    -- 加载词典
+    self:_load_dictionaries()
+
+    return self
+end
+
+------------------------------------------------------------------------------
+-- 词典加载
+------------------------------------------------------------------------------
+
+--- 加载词典
+-- @local
+function XiYuanDictionary:_load_dictionaries()
+    -- 加载系统词典
+    for lang in pairs(XiYuanDictionary.LANGUAGES) do
+        self:_load_system_dict(lang)
+    end
+
+    -- 加载用户词典
+    self:_load_user_dict()
+end
+
+--- 加载系统词典
+-- @local
+-- @tparam string lang 语言代码
+function XiYuanDictionary:_load_system_dict(lang)
+    local dict_path = XiYuanPaths.join(self._dict_dir, lang .. ".dic")
+
+    if not XiYuanPaths.exists(dict_path) then
+        -- 创建基础词典
+        self._dictionaries[lang] = self:_create_basic_dict(lang)
+    else
+        self._dictionaries[lang] = self:_load_dict_file(dict_path)
+    end
+end
+
+--- 创建基础词典
+-- @local
+-- @tparam string lang 语言代码
+-- @treturn table 词典内容
+function XiYuanDictionary:_create_basic_dict(lang)
+    -- 常见英语单词
+    local basic_words = {
+        -- 常用词
+        "the", "be", "to", "of", "and", "a", "in", "that", "have", "i",
+        "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
+        "this", "but", "his", "by", "from", "they", "we", "say", "her", "she",
+        "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
+        "so", "up", "out", "if", "about", "who", "get", "which", "go", "me",
+        "when", "make", "can", "like", "time", "no", "just", "him", "know", "take",
+        "people", "into", "year", "your", "good", "some", "could", "them", "see", "other",
+        "than", "then", "now", "look", "only", "come", "its", "over", "think", "also",
+        "back", "after", "use", "two", "how", "our", "work", "first", "well", "way",
+        "even", "new", "want", "because", "any", "these", "give", "day", "most", "us",
+
+        -- 邮件相关
+        "email", "mail", "message", "send", "receive", "inbox", "sent", "draft", "trash",
+        "attachment", "forward", "reply", "subject", "body", "cc", "bcc", "to", "from",
+        "account", "contact", "address", "folder", "label", "filter", "signature",
+        "compose", "attach", "schedule", "reminder", "archive", "spam", "important",
+
+        -- 技术词汇
+        "http", "https", "ftp", "smtp", "imap", "pop3", "tcp", "ip", "dns", "url",
+        "server", "client", "database", "query", "search", "filter", "sort", "page",
+        "api", "json", "xml", "html", "css", "javascript", "lua", "python", "java",
+        "config", "setting", "option", "preference", "profile", "account", "sync",
+        "encrypt", "decrypt", "signature", "certificate", "password", "authenticate",
+
+        -- 常见动词
+        "click", "open", "close", "save", "delete", "edit", "create", "update", "remove",
+        "login", "logout", "register", "subscribe", "unsubscribe", "upload", "download",
+        "refresh", "reload", "navigate", "select", "choose", "submit", "cancel", "confirm",
+
+        -- 常见名词
+        "file", "folder", "document", "image", "video", "audio", "text", "content",
+        "data", "information", "report", "list", "table", "chart", "graph", "view",
+        "menu", "button", "link", "icon", "window", "dialog", "panel", "sidebar",
+        "toolbar", "header", "footer", "section", "column", "row", "cell", "form",
+    }
+
+    -- 根据语言添加更多词汇
+    if lang == "zh_CN" then
+        basic_words = {
+            "的", "了", "在", "是", "我", "有", "和", "就", "不", "人",
+            "都", "一", "一个", "上", "也", "很", "到", "说", "要", "去",
+            "你", "会", "着", "没有", "看", "好", "自己", "这",
+            "邮件", "收件箱", "发件箱", "草稿箱", "垃圾箱", "附件", "主题",
+            "正文", "发送", "接收", "回复", "转发", "删除", "标记", "搜索",
+            "文件夹", "标签", "过滤器", "联系人", "地址", "账户", "设置",
+            "同步", "加密", "签名", "密码", "认证", "服务器", "客户端",
+            "数据库", "查询", "配置", "选项", "偏好", "文件", "文档",
+            "图片", "视频", "音频", "数据", "信息", "报告", "列表",
+        }
+    end
+
+    -- 转换为集合
+    local dict = {}
+    for _, word in ipairs(basic_words) do
+        dict[word:lower()] = true
+    end
+
+    return dict
+end
+
+--- 加载词典文件
+-- @local
+-- @tparam string path 文件路径
+-- @treturn table 词典内容
+function XiYuanDictionary:_load_dict_file(path)
+    local dict = {}
+
+    local file, err = io.open(path, "r")
+    if not file then
+        return dict
+    end
+
+    for line in file:lines() do
+        line = XiYuanStrings.trim(line)
+        if line ~= "" and line:sub(1, 1) ~= "#" then
+            dict[line:lower()] = true
+        end
+    end
+
+    file:close()
+    return dict
+end
+
+--- 加载用户词典
+-- @local
+function XiYuanDictionary:_load_user_dict()
+    if not XiYuanPaths.exists(self._user_dict_path) then
+        return
+    end
+
+    local file = io.open(self._user_dict_path, "r")
+    if not file then
+        return
+    end
+
+    for line in file:lines() do
+        line = XiYuanStrings.trim(line)
+        if line ~= "" and line:sub(1, 1) ~= "#" then
+            self._user_words[line:lower()] = true
+        end
+    end
+
+    file:close()
+end
+
+--- 保存用户词典
+-- @local
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+function XiYuanDictionary:_save_user_dict()
+    local words = {}
+    for word in pairs(self._user_words) do
+        table.insert(words, word)
+    end
+
+    table.sort(words)
+
+    local file, err = io.open(self._user_dict_path, "w")
+    if not file then
+        return false, err
+    end
+
+    file:write("# User Dictionary\n")
+    file:write("# Add your custom words below (one per line)\n\n")
+
+    for _, word in ipairs(words) do
+        file:write(word .. "\n")
+    end
+
+    file:close()
+    return true
+end
+
+------------------------------------------------------------------------------
+-- 词典操作
+------------------------------------------------------------------------------
+
+--- 添加词到用户词典
+-- @tparam string word 词
+-- @treturn boolean 是否成功
+function XiYuanDictionary:add_word(word)
+    word = XiYuanStrings.trim(word):lower()
+    if word == "" then
+        return false
+    end
+
+    self._user_words[word] = true
+    self:_save_user_dict()
+    return true
+end
+
+--- 从用户词典移除词
+-- @tparam string word 词
+-- @treturn boolean 是否成功
+function XiYuanDictionary:remove_word(word)
+    word = XiYuanStrings.trim(word):lower()
+    self._user_words[word] = nil
+    self:_save_user_dict()
+    return true
+end
+
+--- 检查词是否在用户词典中
+-- @tparam string word 词
+-- @treturn boolean 是否存在
+function XiYuanDictionary:is_user_word(word)
+    word = word:lower()
+    return self._user_words[word] == true
+end
+
+--- 添加忽略的词
+-- @tparam string word 词
+function XiYuanDictionary:add_ignored(word)
+    self._ignored_words[word:lower()] = true
+end
+
+--- 移除忽略的词
+-- @tparam string word 词
+function XiYuanDictionary:remove_ignored(word)
+    self._ignored_words[word:lower()] = nil
+end
+
+--- 检查词是否被忽略
+-- @tparam string word 词
+-- @treturn boolean 是否忽略
+function XiYuanDictionary:is_ignored(word)
+    return self._ignored_words[word:lower()] == true
+end
+
+--- 清空忽略列表
+function XiYuanDictionary:clear_ignored()
+    self._ignored_words = {}
+end
+
+------------------------------------------------------------------------------
+-- 查询
+------------------------------------------------------------------------------
+
+--- 检查词是否存在
+-- @tparam string word 词
+-- @tparam string lang 语言代码
+-- @treturn boolean 是否存在
+function XiYuanDictionary:has_word(word, lang)
+    lang = lang or self._current_language
+    word = word:lower()
+
+    -- 检查忽略列表
+    if self:is_ignored(word) then
+        return true
+    end
+
+    -- 检查用户词典
+    if self._user_words[word] then
+        return true
+    end
+
+    -- 检查系统词典
+    local dict = self._dictionaries[lang]
+    if dict and dict[word] then
+        return true
+    end
+
+    -- 检查其他语言的词典
+    for l, d in pairs(self._dictionaries) do
+        if l ~= lang and d[word] then
+            return true
+        end
+    end
+
+    return false
+end
+
+--- 检查是否忽略
+-- @tparam string word 词
+-- @treturn boolean 是否忽略
+function XiYuanDictionary:is_ignore(word)
+    return self:is_ignored(word)
+end
+
+--- 获取词信息
+-- @tparam string word 词
+-- @tparam string lang 语言代码
+-- @treturn table 词信息
+function XiYuanDictionary:get_word_info(word, lang)
+    lang = lang or self._current_language
+    word = word:lower()
+
+    return {
+        word = word,
+        in_user_dict = self._user_words[word] == true,
+        in_system_dict = (self._dictionaries[lang] and self._dictionaries[lang][word]) == true,
+        is_ignored = self:is_ignored(word),
+    }
+end
+
+------------------------------------------------------------------------------
+-- 词典管理
+------------------------------------------------------------------------------
+
+--- 切换语言
+-- @tparam string lang 语言代码
+-- @treturn boolean 是否成功
+function XiYuanDictionary:set_language(lang)
+    if XiYuanDictionary.LANGUAGES[lang] then
+        self._current_language = lang
+        return true
+    end
+    return false
+end
+
+--- 获取当前语言
+-- @treturn string 语言代码
+function XiYuanDictionary:get_language()
+    return self._current_language
+end
+
+--- 获取支持的词典
+-- @treturn table 语言列表
+function XiYuanDictionary:get_available_dictionaries()
+    local list = {}
+    for code, name in pairs(XiYuanDictionary.LANGUAGES) do
+        local count = 0
+        if self._dictionaries[code] then
+            for _ in pairs(self._dictionaries[code]) do
+                count = count + 1
+            end
+        end
+        table.insert(list, {
+            code = code,
+            name = name,
+            word_count = count,
+        })
+    end
+    return list
+end
+
+--- 获取用户词数
+-- @treturn number 用户词数
+function XiYuanDictionary:get_user_word_count()
+    local count = 0
+    for _ in pairs(self._user_words) do
+        count = count + 1
+    end
+    return count
+end
+
+--- 获取忽略词数
+-- @treturn number 忽略词数
+function XiYuanDictionary:get_ignored_word_count()
+    local count = 0
+    for _ in pairs(self._ignored_words) do
+        count = count + 1
+    end
+    return count
+end
+
+--- 获取所有用户词
+-- @treturn table 词列表
+function XiYuanDictionary:get_user_words()
+    local words = {}
+    for word in pairs(self._user_words) do
+        table.insert(words, word)
+    end
+    table.sort(words)
+    return words
+end
+
+--- 获取所有忽略的词
+-- @treturn table 词列表
+function XiYuanDictionary:get_ignored_words()
+    local words = {}
+    for word in pairs(self._ignored_words) do
+        table.insert(words, word)
+    end
+    table.sort(words)
+    return words
+end
+
+--- 导入词典
+-- @tparam string path 文件路径
+-- @tparam string type 词典类型
+-- @treturn number 导入词数
+function XiYuanDictionary:import_dict(path, dict_type)
+    dict_type = dict_type or XiYuanDictionary.TYPE.USER
+
+    local count = 0
+    local file = io.open(path, "r")
+    if not file then
+        return 0
+    end
+
+    for line in file:lines() do
+        line = XiYuanStrings.trim(line)
+        if line ~= "" and line:sub(1, 1) ~= "#" then
+            if dict_type == XiYuanDictionary.TYPE.USER then
+                self._user_words[line:lower()] = true
+            end
+            count = count + 1
+        end
+    end
+
+    file:close()
+
+    if dict_type == XiYuanDictionary.TYPE.USER then
+        self:_save_user_dict()
+    end
+
+    return count
+end
+
+--- 导出词典
+-- @tparam string path 文件路径
+-- @tparam string type 词典类型
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+function XiYuanDictionary:export_dict(path, dict_type)
+    dict_type = dict_type or XiYuanDictionary.TYPE.USER
+
+    local file, err = io.open(path, "w")
+    if not file then
+        return false, err
+    end
+
+    if dict_type == XiYuanDictionary.TYPE.USER then
+        file:write("# User Dictionary\n\n")
+        for word in pairs(self._user_words) do
+            file:write(word .. "\n")
+        end
+    elseif dict_type == XiYuanDictionary.TYPE.IGNORED then
+        file:write("# Ignored Words\n\n")
+        for word in pairs(self._ignored_words) do
+            file:write(word .. "\n")
+        end
+    end
+
+    file:close()
+    return true
+end
+
+------------------------------------------------------------------------------
+-- 统计
+------------------------------------------------------------------------------
+
+--- 获取词典统计
+-- @treturn table 统计信息
+function XiYuanDictionary:get_stats()
+    local system_words = 0
+    for _, dict in pairs(self._dictionaries) do
+        for _ in pairs(dict) do
+            system_words = system_words + 1
+        end
+    end
+
+    return {
+        current_language = self._current_language,
+        system_words = system_words,
+        user_words = self:get_user_word_count(),
+        ignored_words = self:get_ignored_word_count(),
+        available_dictionaries = #self:get_available_dictionaries(),
+    }
+end
+
+------------------------------------------------------------------------------
+-- 模块导出
+------------------------------------------------------------------------------
+
+return XiYuanDictionary

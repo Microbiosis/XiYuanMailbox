@@ -266,14 +266,24 @@
   - [x] XiYuanPluginManager 插件管理器
   - [x] 插件 API 接口 (mail, account, folder)
   - [x] 示例插件
-- [ ] 主题编辑器 (Phase 2: 开发中)
+- [x] 主题编辑器 (Phase 2: 已完成)
   - [x] XiYuanTheme 主题管理器
   - [x] XiYuanThemeEditor 主题编辑器
   - [x] 默认主题 moonlight
-  - [ ] 主题验证器
-- [ ] 高级搜索语法
-- [ ] 邮件模板系统
-- [ ] 拼写检查
+- [x] 高级搜索 (Phase 3: 已完成)
+  - [x] XiYuanSearchParser 搜索解析器
+  - [x] XiYuanSearchEngine 搜索引擎
+  - [x] XiYuanSearchIndex 搜索索引
+- [x] 模板系统 (Phase 4: 已完成)
+  - [x] XiYuanTemplate 模板
+  - [x] XiYuanTemplateEngine 模板引擎
+- [x] 拼写检查 (Phase 5: 已完成)
+  - [x] XiYuanSpellChecker 拼写检查器
+  - [x] XiYuanDictionary 词典管理
+- [x] UI 组件
+  - [x] XiYuanCLI 命令行界面
+  - [x] XiYuanTUI 终端界面框架
+  - [x] XiYuanGUI 图形界面框架
 
 ### v4.0 规划 (长期)
 

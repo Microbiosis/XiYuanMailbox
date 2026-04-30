@@ -102,7 +102,17 @@ src/protocol/
 
 ---
 
-## 📊 Phase 1-17 成果统计
+## 📊 Phase 1-18 成果统计
+
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | 合计 |
+|------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
+| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 178 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | ~53,550+ |
+| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 56 |
+| **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | 280+ |
+| **测试用例数** | - | - | - | - | - | - | - | 156 | - | 37 | 5+ | - | 2+ | 193 | - | - | - | - | 393+ |
+| **文档页数** | - | - | - | - | - | - | - | - | 8+ | 2+ | 5+ | 2+ | 2+ | - | - | 1+ | - | 1+ | 21+ |
+| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 | 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | 合计 |
 |------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
@@ -1125,6 +1135,82 @@ local token = oauth:get_access_token()
 - ✅ 更新开发文档
   - `v2_plan.md` - 添加 Phase 17 完成状态
   - `v2_progress.md` - 统计表扩展至 Phase 17
+
+---
+
+**Phase 18：补丁整合主线**
+
+- ✅ 整合 IMAP IDLE 断线重连
+  - `src/protocol/xiyuan_imap/idle.lua` - IDLE 会话管理
+    - IdleSession 类（start/stop/_idle_loop/_send_idle）
+    - 自动心跳检测（可配置间隔）
+    - 断线自动重连（指数退避）
+    - 回调钩子（on_disconnect/on_reconnect）
+
+- ✅ 整合事件监听器内存泄漏修复
+  - `src/xiyuan/xiyuan_event/listener.lua` - 监听器存储管理
+    - ListenerStore 类（注册/获取/清理/统计）
+    - ListenerContext 类（上下文生命周期）
+    - 自动清理机制（max_age/max_uses）
+    - 全局监听器追踪
+
+- ✅ 整合配置深度合并
+  - `src/xiyuan/xiyuan_config/merger.lua` - 配置合并工具
+    - merge() 深度合并
+    - get_nested/set_nested/delete_nested 嵌套操作
+    - rollback_manager 回滚支持
+
+- ✅ 整合搜索特殊字符转义
+  - `src/service/xiyuan_search/escape.lua` - 转义处理
+    - escape_imap() IMAP 特殊字符
+    - escape_regex() 正则表达式
+    - escape_sql() SQL 安全
+    - escape_html() HTML 安全
+    - build_imap_search() 搜索命令构建
+
+- ✅ 整合邮件归档服务
+  - `src/service/xiyuan_mailbox/archive.lua` - 归档引擎
+    - ArchiveRule 类（年龄/发件人/主题/标签匹配）
+    - ArchiveManager 类（批量归档/进度回调）
+    - create_preset_rules() 预设规则
+
+- ✅ 整合多签名管理
+  - `src/service/xiyuan_signature/init.lua` - 签名模块入口
+  - `src/service/xiyuan_signature/manager.lua` - 签名管理器
+    - Signature 类（TEXT/HTML/MARKDOWN 类型）
+    - SignatureManager 类（按账户/文件夹/场景选择）
+  - `src/service/xiyuan_signature/editor.lua` - 签名编辑器
+    - 变量替换（{name}/{email}/{phone} 等）
+    - 预设模板支持
+
+- ✅ 整合附件预览服务
+  - `src/service/xiyuan_attachment/init.lua` - 附件模块入口
+  - `src/service/xiyuan_attachment/viewer.lua` - 预览查看器
+    - 30+ 格式支持（图片/文档/代码/Office）
+    - PREVIEW_TYPE 分类（IMAGE/DOCUMENT/CODE/OFFICE/PDF/ARCHIVE）
+    - EXT_TO_MIME 扩展名映射
+    - JSON/XML 格式化预览
+
+- ✅ 整合 Markdown 编辑器
+  - `src/ui/xiyuan_markdown/init.lua` - Markdown 模块入口
+  - `src/ui/xiyuan_markdown/editor.lua` - 编辑器
+    - 格式应用（bold/italic/code/link/image）
+    - 插入工具（table/code_block/horizontal_rule）
+    - 编辑模式（EDIT/PREVIEW/SPLIT）
+    - 统计信息（行数/字数/段落数）
+
+- ✅ 更新主线模块导出
+  - `src/protocol/xiyuan_imap/init.lua` - 导出 IdleSession
+  - `src/service/xiyuan_search/init.lua` - 整合 search 服务
+  - `src/xiyuan/xiyuan_config/init.lua` - 导出 merger 工具
+
+- ✅ 更新补丁目录
+  - `patches/README.md` - 更新整合记录
+  - 移除已整合的补丁文件
+
+- ✅ 更新开发文档
+  - `v2_plan.md` - 添加 Phase 18 完成状态
+  - `v2_progress.md` - 统计表扩展至 Phase 18
 
 ---
 

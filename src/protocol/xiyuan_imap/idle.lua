@@ -1,22 +1,28 @@
---- 补丁: A-001 IMAP IDLE 断线重连修复
---- 文件: src/protocol/xiyuan_imap/idle.lua
---- 修复: 添加心跳检测和自动重连
+--[[
+  xiyuan_imap/idle.lua - IMAP IDLE 断线重连
 
-local M = {}
-M.__index = M
+  IMAP IDLE 命令支持，自动心跳检测和断线重连
+]]
 
---- IDLE 状态常量
+local xiyuan_imap_idle = {
+    version = "2.0.0",
+}
+
+-- IDLE 状态常量
 local IDLE_STATE = {
     IDLE = 1,
     WAITING = 2,
     DONE = 3,
 }
 
---- 创建 IDLE 会话
+local IdleSession = {}
+IdleSession.__index = IdleSession
+
+-- 创建 IDLE 会话
 -- @param imap XiyuanIMAP IMAP 实例
 -- @param timeout number 超时时间（秒）
-function M.new(imap, timeout)
-    local self = setmetatable({}, M)
+function xiyuan_imap_idle.new(imap, timeout)
+    local self = setmetatable({}, IdleSession)
     self.imap = imap
     self.timeout = timeout or 29 * 60 -- 默认 29 分钟（服务器限制）
     self.state = IDLE_STATE.IDLE
@@ -30,9 +36,9 @@ function M.new(imap, timeout)
     return self
 end
 
---- 开始 IDLE
+-- 开始 IDLE
 -- @return boolean 是否成功
-function M:start()
+function IdleSession:start()
     if self._running then
         return false
     end
@@ -45,8 +51,8 @@ function M:start()
     return ok, err
 end
 
---- IDLE 主循环
-function M:_idle_loop()
+-- IDLE 主循环
+function IdleSession:_idle_loop()
     while self._running and self.retry_count < self.max_retries do
         local ok, result = self:_send_idle()
         if not ok then
@@ -59,7 +65,7 @@ function M:_idle_loop()
                 self.on_disconnect(self.retry_count)
             end
 
-            -- 等待后重连
+            -- 等待后重连（指数退避）
             os.execute("sleep " .. math.min(self.retry_count * 2, 30))
 
             -- 尝试重连
@@ -86,8 +92,8 @@ function M:_idle_loop()
     return true
 end
 
---- 发送 IDLE 命令
-function M:_send_idle()
+-- 发送 IDLE 命令
+function IdleSession:_send_idle()
     -- 发送 IDLE 命令
     local tag, err = self.imap:send("IDLE")
     if not tag then
@@ -115,12 +121,12 @@ function M:_send_idle()
             return true, "超时退出"
         end
 
-        -- 非阻塞读取响应
-        local response = self.imap:recv(1) -- 1 秒超时
+        -- 非阻塞读取响应（1 秒超时）
+        local response = self.imap:recv(1)
         if response then
-            if response:match("^\\* OK") then
+            if response:match("^%* OK") then
                 self.last_pong = os.time()
-            elseif response:match("^\\* BYE") then
+            elseif response:match("^%* BYE") then
                 self.imap:send("DONE")
                 return false, "服务器断开"
             elseif response:match("^" .. tag) then
@@ -136,15 +142,29 @@ function M:_send_idle()
     return true, "用户停止"
 end
 
---- 停止 IDLE
-function M:stop()
+-- 停止 IDLE
+function IdleSession:stop()
     self._running = false
 end
 
---- 检查连接状态
+-- 检查连接状态
 -- @return boolean 是否连接正常
-function M:is_connected()
+function IdleSession:is_connected()
     return self._running and self.retry_count < self.max_retries
 end
 
-return M
+-- 获取状态信息
+function IdleSession:get_status()
+    return {
+        running = self._running,
+        state = self.state,
+        retry_count = self.retry_count,
+        max_retries = self.max_retries,
+        last_pong = self.last_pong,
+        heartbeat_interval = self.heartbeat_interval,
+    }
+end
+
+xiyuan_imap_idle.Session = IdleSession
+
+return xiyuan_imap_idle

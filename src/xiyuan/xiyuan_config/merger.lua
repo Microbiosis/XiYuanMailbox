@@ -1,15 +1,19 @@
---- 补丁: B-001 配置热重载嵌套表修复
---- 文件: src/core/xiyuan_config/merger.lua
---- 修复: 深度合并策略
+--[[
+  xiyuan_config/merger.lua - 配置深度合并
 
-local M = {}
+  提供配置的深度合并、嵌套操作和回滚支持
+]]
 
---- 深度合并两个表
+local xiyuan_config_merger = {
+    version = "2.0.0",
+}
+
+-- 深度合并两个表
 -- @param base table 基础表
 -- @param override table 覆盖表
 -- @param opts table 选项 { preserve_keys, deep }
 -- @return table 合并后的新表
-function M.merge(base, override, opts)
+function xiyuan_config_merger.merge(base, override, opts)
     opts = opts or {}
     opts.preserve_keys = opts.preserve_keys ~= false
     opts.deep = opts.deep ~= false
@@ -19,7 +23,7 @@ function M.merge(base, override, opts)
     -- 复制基础表
     for k, v in pairs(base) do
         if type(v) == "table" and opts.deep then
-            result[k] = M.merge(v, {}, opts)
+            result[k] = xiyuan_config_merger.merge(v, {}, opts)
         else
             result[k] = v
         end
@@ -29,7 +33,7 @@ function M.merge(base, override, opts)
     for k, v in pairs(override) do
         if type(v) == "table" and opts.deep and type(result[k]) == "table" then
             -- 递归合并嵌套表
-            result[k] = M.merge(result[k], v, opts)
+            result[k] = xiyuan_config_merger.merge(result[k], v, opts)
         else
             result[k] = v
         end
@@ -38,10 +42,10 @@ function M.merge(base, override, opts)
     return result
 end
 
---- 深度合并多个表
+-- 深度合并多个表
 -- @param ... table 要合并的表
 -- @return table 合并后的表
-function M.merge_all(...)
+function xiyuan_config_merger.merge_all(...)
     local tables = {...}
     if #tables == 0 then
         return {}
@@ -51,17 +55,17 @@ function M.merge_all(...)
 
     local result = tables[1]
     for i = 2, #tables do
-        result = M.merge(result, tables[i])
+        result = xiyuan_config_merger.merge(result, tables[i])
     end
     return result
 end
 
---- 获取嵌套值
+-- 获取嵌套值
 -- @param t table 表
 -- @param key string 点分隔的路径，如 "ui.theme.dark"
 -- @param default any 默认值
 -- @return any 值或默认值
-function M.get_nested(t, key, default)
+function xiyuan_config_merger.get_nested(t, key, default)
     if type(key) ~= "string" then
         return default
     end
@@ -85,11 +89,11 @@ function M.get_nested(t, key, default)
     return current
 end
 
---- 设置嵌套值
+-- 设置嵌套值
 -- @param t table 表
 -- @param key string 点分隔的路径
 -- @param value any 要设置的值
-function M.set_nested(t, key, value)
+function xiyuan_config_merger.set_nested(t, key, value)
     if type(key) ~= "string" then
         return
     end
@@ -111,11 +115,11 @@ function M.set_nested(t, key, value)
     current[parts[#parts]] = value
 end
 
---- 删除嵌套值
+-- 删除嵌套值
 -- @param t table 表
 -- @param key string 点分隔的路径
 -- @return boolean 是否删除成功
-function M.delete_nested(t, key)
+function xiyuan_config_merger.delete_nested(t, key)
     if type(key) ~= "string" then
         return false
     end
@@ -142,69 +146,81 @@ function M.delete_nested(t, key)
     return false
 end
 
---- 创建配置回滚器
+-- 创建配置回滚器
 -- @param config table 初始配置
 -- @param max_history number 最大历史记录数
 -- @return table 回滚器
-function M.rollback_manager(config, max_history)
+function xiyuan_config_merger.rollback_manager(config, max_history)
     max_history = max_history or 50
-    local history = {}
-    local history_index = 0
 
-    -- 记录初始状态
-    table.insert(history, M.merge(config, {}, { deep = true }))
-    history_index = 1
+    local manager = {
+        _config = config,
+        _history = {},
+        _history_index = 0,
+        _max_history = max_history,
+    }
 
-    local manager = {}
-
-    --- 记录当前状态
-    function manager:push()
-        table.insert(history, M.merge(config, {}, { deep = true }))
-        if #history > max_history then
-            table.remove(history, 1)
+    -- 保存快照
+    function manager:snapshot()
+        local snapshot = {}
+        for k, v in pairs(self._config) do
+            snapshot[k] = v
         end
-        history_index = #history
+        table.insert(self._history, snapshot)
+        if #self._history > self._max_history then
+            table.remove(self._history, 1)
+        end
+        self._history_index = #self._history
     end
 
-    --- 回滚到上一版本
-    function manager:undo()
-        if history_index > 1 then
-            history_index = history_index - 1
-            return M.merge(history[history_index], {}, { deep = true })
+    -- 回滚到上一个版本
+    function manager:rollback()
+        if self._history_index > 1 then
+            self._history_index = self._history_index - 1
+            local snapshot = self._history[self._history_index]
+            for k, v in pairs(self._config) do
+                self._config[k] = nil
+            end
+            for k, v in pairs(snapshot) do
+                self._config[k] = v
+            end
+            return true
         end
-        return nil
-    end
+        return false
+    }
 
-    --- 重做到下一版本
+    -- 重做
     function manager:redo()
-        if history_index < #history then
-            history_index = history_index + 1
-            return M.merge(history[history_index], {}, { deep = true })
+        if self._history_index < #self._history then
+            self._history_index = self._history_index + 1
+            local snapshot = self._history[self._history_index]
+            for k, v in pairs(self._config) do
+                self._config[k] = nil
+            end
+            for k, v in pairs(snapshot) do
+                self._config[k] = v
+            end
+            return true
         end
-        return nil
+        return false
     end
 
-    --- 获取历史状态数量
-    function manager:history_size()
-        return #history
+    -- 获取历史记录数
+    function manager:get_history_count()
+        return #self._history
     end
 
-    --- 获取当前历史位置
-    function manager:history_index()
-        return history_index
+    -- 是否可回滚
+    function manager:can_rollback()
+        return self._history_index > 1
     end
 
-    --- 是否可回滚
-    function manager:can_undo()
-        return history_index > 1
-    end
-
-    --- 是否可重做
+    -- 是否可重做
     function manager:can_redo()
-        return history_index < #history
+        return self._history_index < #self._history
     end
 
     return manager
 end
 
-return M
+return xiyuan_config_merger

@@ -743,6 +743,16 @@ xiyuan/
   - `desktop/shortcut/key_binding.lua` - 按键绑定（修饰键支持）
   - `desktop/shortcut/shortcut_registry.lua` - 快捷键注册表（10 个分类）
 
+**Phase 18：补丁整合主线 ✅ 已完成**
+- ✅ `src/protocol/xiyuan_imap/idle.lua` - IMAP IDLE 断线重连
+- ✅ `src/xiyuan/xiyuan_event/listener.lua` - 事件监听器内存泄漏修复
+- ✅ `src/xiyuan/xiyuan_config/merger.lua` - 配置深度合并
+- ✅ `src/service/xiyuan_search/escape.lua` - 搜索特殊字符转义
+- ✅ `src/service/xiyuan_mailbox/archive.lua` - 邮件归档服务
+- ✅ `src/service/xiyuan_signature/` - 多签名管理
+- ✅ `src/service/xiyuan_attachment/viewer.lua` - 附件预览服务
+- ✅ `src/ui/xiyuan_markdown/editor.lua` - Markdown 编辑器
+
 ---
 
 ## 八、附录

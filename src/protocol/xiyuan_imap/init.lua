@@ -6,6 +6,7 @@
 local xiyuan_imap_client = require("protocol.xiyuan_imap.client")
 local xiyuan_imap_command = require("protocol.xiyuan_imap.command")
 local xiyuan_imap_parser = require("protocol.xiyuan_imap.parser")
+local xiyuan_imap_idle = require("protocol.xiyuan_imap.idle")
 
 local xiyuan_imap = {
     -- 版本
@@ -19,6 +20,9 @@ local xiyuan_imap = {
 
     -- 解析器
     parser = xiyuan_imap_parser,
+
+    -- IDLE 会话
+    IdleSession = xiyuan_imap_idle.Session,
 
     -- 状态常量
     STATE = xiyuan_imap_client.STATE,

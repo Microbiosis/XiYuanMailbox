@@ -224,10 +224,8 @@ Test:suite("XiYuanPaths", function()
     Test:test("make_temp_dir", function(env)
         local dir = Paths.make_temp_dir()
         env.assert_true(dir ~= nil)
-        -- 清理
-        if dir then
-            Paths.rmdir(dir)
-        end
+        -- 验证目录创建成功
+        env.assert_true(Paths.is_dir(dir))
     end)
 
     ------------------------------------------------------------------------------

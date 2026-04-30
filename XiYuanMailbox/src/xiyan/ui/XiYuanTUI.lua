@@ -1,0 +1,1046 @@
+--[[
+XiYuanTUI - XiYuan Mailbox 终端用户界面
+
+汐源邮箱 - 潮汐之源，连接无限
+
+提供基于终端的文本用户界面实现。
+]]
+
+------------------------------------------------------------------------------
+-- 模块定义
+------------------------------------------------------------------------------
+
+local XiYuanTUI = {}
+XiYuanTUI.__index = XiYuanTUI
+
+------------------------------------------------------------------------------
+-- 常量定义
+------------------------------------------------------------------------------
+
+--- 颜色
+local COLOR = {
+    BLACK = 0,
+    RED = 1,
+    GREEN = 2,
+    YELLOW = 3,
+    BLUE = 4,
+    MAGENTA = 5,
+    CYAN = 6,
+    WHITE = 7,
+    DEFAULT = 9,
+}
+
+--- 样式
+local STYLE = {
+    NORMAL = 0,
+    BOLD = 1,
+    DIM = 2,
+    ITALIC = 3,
+    UNDERLINE = 4,
+    BLINK = 5,
+    REVERSE = 7,
+    HIDDEN = 8,
+    STRIKETHROUGH = 9,
+}
+
+--- 对齐
+local ALIGN = {
+    LEFT = "left",
+    CENTER = "center",
+    RIGHT = "right",
+}
+
+--- 边框字符
+local BOX_CHARS = {
+    SINGLE = {
+        TOP_LEFT = "┌",
+        TOP_RIGHT = "┐",
+        BOTTOM_LEFT = "└",
+        BOTTOM_RIGHT = "┘",
+        HORIZONTAL = "─",
+        VERTICAL = "│",
+        CROSS = "┼",
+        T_RIGHT = "├",
+        T_LEFT = "┤",
+        T_DOWN = "┬",
+        T_UP = "┴",
+    },
+    DOUBLE = {
+        TOP_LEFT = "╔",
+        TOP_RIGHT = "╗",
+        BOTTOM_LEFT = "╚",
+        BOTTOM_RIGHT = "╝",
+        HORIZONTAL = "═",
+        VERTICAL = "║",
+        CROSS = "╬",
+        T_RIGHT = "╠",
+        T_LEFT = "╣",
+        T_DOWN = "╦",
+        T_UP = "╩",
+    },
+    ROUNDED = {
+        TOP_LEFT = "╭",
+        TOP_RIGHT = "╮",
+        BOTTOM_LEFT = "╰",
+        BOTTOM_RIGHT = "╯",
+        HORIZONTAL = "─",
+        VERTICAL = "│",
+    },
+}
+
+--- 默认配置
+local DEFAULTS = {
+    width = 80,
+    height = 24,
+    theme = "moonlight",
+    color_mode = "auto",  -- auto, true, 256, 16
+   utf8 = true,
+    mouse_enabled = false,
+    title = "XiYuan Mailbox",
+    prompt = ">",
+    status_bar = true,
+    key_bindings = {},
+}
+
+------------------------------------------------------------------------------
+-- XiYuanTUI 实现
+------------------------------------------------------------------------------
+
+--- 创建 TUI 应用
+-- @function new
+-- @tparam[opt] table options 配置选项
+-- @treturn XiYuanTUI TUI 应用
+function XiYuanTUI.new(options)
+    local self = setmetatable({}, XiYuanTUI)
+
+    self._options = {}
+    for k, v in pairs(DEFAULTS) do
+        self._options[k] = options and options[k] or v
+    end
+
+    -- 屏幕
+    self._screen = {}
+    self._width = self._options.width
+    self._height = self._options.height
+
+    -- 颜色模式
+    self._color_mode = self:_detect_color_mode()
+
+    -- 光标
+    self._cursor_x = 1
+    self._cursor_y = 1
+    self._cursor_visible = true
+
+    -- 视图
+    self._current_view = "inbox"
+    self._previous_view = nil
+
+    -- 缓冲区
+    self._output_buffer = {}
+
+    -- 事件
+    self._callbacks = {}
+
+    -- 状态
+    self._running = false
+    self._focused = true
+
+    -- 键盘绑定
+    self._key_bindings = self:_default_key_bindings()
+
+    return self
+end
+
+------------------------------------------------------------------------------
+-- 初始化
+------------------------------------------------------------------------------
+
+--- 初始化 TUI
+-- @function init
+-- @tparam table app 主应用实例
+-- @treturn boolean 是否成功
+function XiYuanTUI:init(app)
+    self._app = app
+
+    -- 获取终端大小
+    self:_detect_terminal_size()
+
+    -- 设置终端模式
+    if not self:_setup_terminal() then
+        return false
+    end
+
+    -- 注册退出处理
+    self:_register_cleanup()
+
+    return true
+end
+
+--- 检测颜色模式
+function XiYuanTUI:_detect_color_mode()
+    local mode = self._options.color_mode
+    if mode ~= "auto" then
+        return mode
+    end
+
+    -- 检查 TERM 环境变量
+    local term = os.getenv("TERM") or ""
+
+    if term:find("256") then
+        return 256
+    elseif term:find("color") then
+        return 16
+    end
+
+    -- 尝试检测
+    return 16
+end
+
+--- 检测终端大小
+function XiYuanTUI:_detect_terminal_size()
+    -- 尝试通过 stty 或 TIOCGWINSZ
+    local ok, io = pcall(require, "io")
+    if ok then
+        local f = io.popen("stty size 2>/dev/null", "r")
+        if f then
+            local size = f:read("*a")
+            f:close()
+            local w, h = size:match("(%d+)%s+(%d+)")
+            if w and h then
+                self._width = tonumber(w)
+                self._height = tonumber(h)
+            end
+        end
+    end
+end
+
+--- 设置终端
+function XiYuanTUI:_setup_terminal()
+    -- 启用原始模式
+    self:_write_raw("\027[?1049h")  -- 切换到备用屏幕
+    self:_write_raw("\027[?25l")     -- 隐藏光标
+    self:_write_raw("\027[?2026h")  -- 鼠标追踪开始 (如果启用)
+
+    -- 清除屏幕
+    self:clear()
+
+    return true
+end
+
+--- 注册清理
+function XiYuanTUI:_register_cleanup()
+    -- atexit handler
+end
+
+------------------------------------------------------------------------------
+-- 屏幕操作
+------------------------------------------------------------------------------
+
+--- 清屏
+-- @function clear
+function XiYuanTUI:clear()
+    self:_write("\027[2J")
+    self._screen = {}
+    for y = 1, self._height do
+        self._screen[y] = {}
+        for x = 1, self._width do
+            self._screen[y][x] = { char = " ", fg = -1, bg = -1, style = 0 }
+        end
+    end
+end
+
+--- 清行
+-- @function clear_line
+-- @tparam[opt] number y 行号
+function XiYuanTUI:clear_line(y)
+    y = y or self._cursor_y
+    for x = 1, self._width do
+        self._screen[y][x] = { char = " ", fg = -1, bg = -1, style = 0 }
+    end
+end
+
+--- 设置字符
+-- @function set_char
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+-- @tparam string char 字符
+-- @tparam[opt] number fg 前景色
+-- @tparam[opt] number bg 背景色
+-- @tparam[opt] number style 样式
+function XiYuanTUI:set_char(x, y, char, fg, bg, style)
+    if x < 1 or x > self._width or y < 1 or y > self._height then
+        return
+    end
+
+    self._screen[y][x] = {
+        char = char,
+        fg = fg or -1,
+        bg = bg or -1,
+        style = style or 0,
+    }
+end
+
+--- 获取字符
+-- @function get_char
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+-- @treturn table 字符信息
+function XiYuanTUI:get_char(x, y)
+    if x < 1 or x > self._width or y < 1 or y > self._height then
+        return nil
+    end
+    return self._screen[y][x]
+end
+
+--- 刷新
+-- @function refresh
+function XiYuanTUI:refresh()
+    local cursor_x = self._cursor_x
+    local cursor_y = self._cursor_y
+
+    for y = 1, self._height do
+        local line = ""
+        local last_fg = -1
+        local last_bg = -1
+        local last_style = -1
+
+        for x = 1, self._width do
+            local cell = self._screen[y][x]
+
+            -- 序列化和比较属性
+            local attr_changed = false
+            if cell.fg ~= last_fg then
+                attr_changed = true
+                last_fg = cell.fg
+            end
+            if cell.bg ~= last_bg then
+                attr_changed = true
+                last_bg = cell.bg
+            end
+            if cell.style ~= last_style then
+                attr_changed = true
+                last_style = cell.style
+            end
+
+            if attr_changed then
+                line = line .. self:_format_attr(cell.fg, cell.bg, cell.style)
+            end
+
+            line = line .. cell.char
+        end
+
+        -- 移动光标并输出
+        if line ~= "" then
+            self:_write(string.format("\027[%d;1H", y))
+            self:_write(line)
+        end
+    end
+
+    -- 恢复光标位置
+    self:_move_cursor(cursor_x, cursor_y)
+    self:_write("\027[0m")  -- 重置属性
+
+    -- 刷新输出
+    self:_flush()
+end
+
+--- 格式化属性
+function XiYuanTUI:_format_attr(fg, bg, style)
+    local codes = {}
+
+    if fg >= 0 then
+        if self._color_mode >= 256 then
+            table.insert(codes, string.format("38;5;%d", fg))
+        else
+            table.insert(codes, tostring(30 + fg))
+        end
+    end
+
+    if bg >= 0 then
+        if self._color_mode >= 256 then
+            table.insert(codes, string.format("48;5;%d", bg))
+        else
+            table.insert(codes, tostring(40 + bg))
+        end
+    end
+
+    if style > 0 then
+        table.insert(codes, tostring(style))
+    end
+
+    if #codes > 0 then
+        return "\027[" .. table.concat(codes, ";") .. "m"
+    end
+
+    return ""
+end
+
+------------------------------------------------------------------------------
+-- 光标操作
+------------------------------------------------------------------------------
+
+--- 移动光标
+-- @function move
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+function XiYuanTUI:move(x, y)
+    self._cursor_x = x
+    self._cursor_y = y
+    self:_move_cursor(x, y)
+end
+
+function XiYuanTUI:_move_cursor(x, y)
+    self:_write(string.format("\027[%d;%dH", y, x))
+end
+
+--- 移动光标 (相对)
+-- @function move_relative
+-- @tparam number dx X 偏移
+-- @tparam number dy Y 偏移
+function XiYuanTUI:move_relative(dx, dy)
+    self:move(self._cursor_x + dx, self._cursor_y + dy)
+end
+
+--- 显示光标
+-- @function show_cursor
+function XiYuanTUI:show_cursor()
+    self._cursor_visible = true
+    self:_write("\027[?25h")
+end
+
+--- 隐藏光标
+-- @function hide_cursor
+function XiYuanTUI:hide_cursor()
+    self._cursor_visible = false
+    self:_write("\027[?25l")
+end
+
+--- 保存光标位置
+-- @function save_cursor
+function XiYuanTUI:save_cursor()
+    self:_write("\027[s")
+end
+
+--- 恢复光标位置
+-- @function restore_cursor
+function XiYuanTUI:restore_cursor()
+    self:_write("\027[u")
+end
+
+------------------------------------------------------------------------------
+-- 输出
+------------------------------------------------------------------------------
+
+--- 打印文本
+-- @function print
+-- @tparam string text 文本
+-- @tparam[opt] number fg 前景色
+-- @tparam[opt] number bg 背景色
+-- @tparam[opt] number style 样式
+function XiYuanTUI:print(text, fg, bg, style)
+    for i = 1, #text do
+        local char = text:sub(i, i)
+        self:set_char(self._cursor_x, self._cursor_y, char, fg, bg, style)
+        self._cursor_x = self._cursor_x + 1
+        if self._cursor_x > self._width then
+            self._cursor_x = 1
+            self._cursor_y = self._cursor_y + 1
+            if self._cursor_y > self._height then
+                self._cursor_y = self._height
+            end
+        end
+    end
+end
+
+--- 打印居中文本
+-- @function print_center
+-- @tparam string text 文本
+-- @tparam[opt] number y Y 坐标
+-- @tparam[opt] number fg 前景色
+function XiYuanTUI:print_center(text, y, fg)
+    local x = math.floor((self._width - #text) / 2) + 1
+    if y then
+        self:move(x, y)
+    else
+        self:move(x, self._cursor_y)
+    end
+    self:print(text, fg)
+end
+
+--- 打印右对齐文本
+-- @function print_right
+-- @tparam string text 文本
+-- @tparam[opt] number y Y 坐标
+-- @tparam[opt] number fg 前景色
+function XiYuanTUI:print_right(text, y, fg)
+    local x = self._width - #text + 1
+    if y then
+        self:move(x, y)
+    else
+        self:move(x, self._cursor_y)
+    end
+    self:print(text, fg)
+end
+
+--- 新行
+-- @function newline
+function XiYuanTUI:newline()
+    self._cursor_x = 1
+    self._cursor_y = self._cursor_y + 1
+    if self._cursor_y > self._height then
+        self._cursor_y = self._height
+    end
+end
+
+--- 写入原始
+function XiYuanTUI:_write(str)
+    table.insert(self._output_buffer, str)
+end
+
+--- 刷新输出
+function XiYuanTUI:_flush()
+    local output = table.concat(self._output_buffer)
+    io.stdout:write(output)
+    io.stdout:flush()
+    self._output_buffer = {}
+end
+
+--- 写入原始输出
+function XiYuanTUI:_write_raw(str)
+    io.stdout:write(str)
+    io.stdout:flush()
+end
+
+------------------------------------------------------------------------------
+-- 绘图
+------------------------------------------------------------------------------
+
+--- 绘制矩形
+-- @function draw_box
+-- @tparam number x1 左上 X
+-- @tparam number y1 左上 Y
+-- @tparam number x2 右下 X
+-- @tparam number y2 右下 Y
+-- @tparam[opt] string style 样式 (single/double/rounded)
+-- @tparam[opt] string title 标题
+function XiYuanTUI:draw_box(x1, y1, x2, y2, style, title)
+    style = style or "single"
+    local chars = BOX_CHARS[style] or BOX_CHARS.SINGLE
+
+    -- 边框
+    for x = x1 + 1, x2 - 1 do
+        self:set_char(x, y1, chars.HORIZONTAL)
+        self:set_char(x, y2, chars.HORIZONTAL)
+    end
+
+    for y = y1 + 1, y2 - 1 do
+        self:set_char(x1, y, chars.VERTICAL)
+        self:set_char(x2, y, chars.VERTICAL)
+    end
+
+    -- 角落
+    self:set_char(x1, y1, chars.TOP_LEFT)
+    self:set_char(x2, y1, chars.TOP_RIGHT)
+    self:set_char(x1, y2, chars.BOTTOM_LEFT)
+    self:set_char(x2, y2, chars.BOTTOM_RIGHT)
+
+    -- 标题
+    if title and #title > 0 then
+        local title_x = x1 + 2
+        for i = 1, #title do
+            self:set_char(title_x + i - 1, y1, title:sub(i, i))
+        end
+    end
+end
+
+--- 绘制水平线
+-- @function draw_hline
+-- @tparam number y Y 坐标
+-- @tparam[opt] number x1 起始 X
+-- @tparam[opt] number x2 结束 X
+-- @tparam[opt] string char 字符
+function XiYuanTUI:draw_hline(y, x1, x2, char)
+    x1 = x1 or 1
+    x2 = x2 or self._width
+    char = char or "─"
+
+    for x = x1, x2 do
+        self:set_char(x, y, char)
+    end
+end
+
+--- 绘制垂直线
+-- @function draw_vline
+-- @tparam number x X 坐标
+-- @tparam[opt] number y1 起始 Y
+-- @tparam[opt] number y2 结束 Y
+-- @tparam[opt] string char 字符
+function XiYuanTUI:draw_vline(x, y1, y2, char)
+    y1 = y1 or 1
+    y2 = y2 or self._height
+    char = char or "│"
+
+    for y = y1, y2 do
+        self:set_char(x, y, char)
+    end
+end
+
+--- 绘制进度条
+-- @function draw_progress
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+-- @tparam number width 宽度
+-- @tparam number fraction 进度 (0-1)
+-- @tparam[opt] string empty 空字符
+-- @tparam[opt] string filled 填充字符
+function XiYuanTUI:draw_progress(x, y, width, fraction, empty, filled)
+    empty = empty or "░"
+    filled = filled or "█"
+
+    local filled_width = math.floor(width * math.min(1, math.max(0, fraction)))
+
+    for i = 1, width do
+        local char
+        if i <= filled_width then
+            char = filled
+        else
+            char = empty
+        end
+        self:set_char(x + i - 1, y, char)
+    end
+end
+
+--- 绘制选择条
+-- @function draw_selector
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+-- @tparam string text 文本
+-- @tparam boolean selected 是否选中
+-- @tparam[opt] number fg 前景色
+-- @tparam[opt] number bg 背景色
+function XiYuanTUI:draw_selector(x, y, text, selected, fg, bg)
+    if selected then
+        self:move(x, y)
+        self:print("▶ ", fg, bg)
+        self:print(text, fg, bg)
+    else
+        self:move(x + 2, y)
+        self:print("  " .. text)
+    end
+end
+
+------------------------------------------------------------------------------
+-- 视图
+------------------------------------------------------------------------------
+
+--- 切换视图
+-- @function switch_view
+-- @tparam string view_name 视图名
+-- @tparam[opt] table params 参数
+function XiYuanTUI:switch_view(view_name, params)
+    self._previous_view = self._current_view
+    self._current_view = view_name
+    self:_emit("view_changed", view_name, params)
+end
+
+--- 渲染视图
+-- @function render_view
+-- @tparam[opt] string view_name 视图名
+function XiYuanTUI:render_view(view_name)
+    view_name = view_name or self._current_view
+
+    self:clear()
+
+    local view_renderer = self["_render_" .. view_name]
+    if view_renderer then
+        view_renderer(self)
+    else
+        self:_render_default()
+    end
+
+    self:refresh()
+end
+
+--- 渲染默认视图
+function XiYuanTUI:_render_default()
+    self:print_center("XiYuan Mailbox", math.floor(self._height / 2), COLOR.CYAN)
+    self:print_center("Terminal Interface", math.floor(self._height / 2) + 1, COLOR.WHITE)
+end
+
+--- 渲染标题栏
+-- @function render_title_bar
+-- @tparam string title 标题
+function XiYuanTUI:render_title_bar(title)
+    title = title or self._options.title
+    local width = self._width
+
+    self:draw_box(1, 1, width, 3, "single", title)
+end
+
+--- 渲染状态栏
+-- @function render_status_bar
+-- @tparam string status 状态文本
+function XiYuanTUI:render_status_bar(status)
+    local y = self._height
+    self:draw_hline(y, 1, self._width, "─")
+
+    status = status or ""
+    if #status > self._width - 4 then
+        status = status:sub(1, self._width - 7) .. "..."
+    end
+
+    self:move(3, y)
+    self:print(status, COLOR.WHITE, COLOR.BLUE)
+end
+
+--- 渲染侧边栏
+-- @function render_sidebar
+-- @tparam table items 项目列表
+-- @tparam number selected 当前选中
+function XiYuanTUI:render_sidebar(items, selected)
+    local x = 2
+    local y = 5
+    local max_items = self._height - 7
+
+    for i, item in ipairs(items) do
+        if i > max_items then
+            break
+        end
+
+        local is_selected = (i == selected)
+        self:draw_selector(x, y + i - 1, item.label, is_selected, COLOR.WHITE, COLOR.BLUE)
+    end
+end
+
+--- 渲染邮件列表
+-- @function render_mail_list
+-- @tparam table emails 邮件列表
+-- @tparam number selected 当前选中
+-- @tparam number offset 偏移
+function XiYuanTUI:render_mail_list(emails, selected, offset)
+    offset = offset or 1
+    local x = 30
+    local y = 5
+    local max_items = self._height - 7
+
+    for i = offset, math.min(offset + max_items - 1, #emails) do
+        local email = emails[i]
+        local row = y + (i - offset)
+        local is_selected = (i == selected)
+
+        if is_selected then
+            self:move(x, row)
+            self:print("▶", COLOR.YELLOW)
+        else
+            self:move(x, row)
+            self:print(" ")
+        end
+
+        -- 主题
+        local subject = email.subject or "(无主题)"
+        if #subject > self._width - x - 25 then
+            subject = subject:sub(1, self._width - x - 28) .. "..."
+        end
+        self:print(subject)
+
+        -- 发件人
+        local from = email.from or ""
+        if #from > 20 then
+            from = from:sub(1, 17) .. "..."
+        end
+        self:move(self._width - 20, row)
+        self:print(from, COLOR.CYAN)
+    end
+end
+
+------------------------------------------------------------------------------
+-- 输入
+------------------------------------------------------------------------------
+
+--- 读取按键
+-- @function read_key
+-- @treturn string 按键名
+function XiYuanTUI:read_key()
+    local key = io.stdin:read(1)
+    if not key then
+        return nil
+    end
+
+    -- ESC 序列
+    if key == "\027" then
+        local next = io.stdin:read(1)
+        if next == "[" then
+            local seq = io.stdin:read(1)
+            if seq == "A" then return "UP"
+            elseif seq == "B" then return "DOWN"
+            elseif seq == "C" then return "RIGHT"
+            elseif seq == "D" then return "LEFT"
+            elseif seq == "H" then return "HOME"
+            elseif seq == "F" then return "END"
+            elseif seq == "5" then
+                io.stdin:read(1)  -- 跳过 ~
+                return "PAGE_UP"
+            elseif seq == "6" then
+                io.stdin:read(1)
+                return "PAGE_DOWN"
+            end
+        elseif next == "O" then
+            local seq = io.stdin:read(1)
+            if seq == "H" then return "HOME"
+            elseif seq == "F" then return "END"
+            end
+        end
+        return "ESC"
+    end
+
+    -- 控制字符
+    local byte = key:byte(1)
+    if byte < 32 then
+        if byte == 13 then return "ENTER"
+        elseif byte == 9 then return "TAB"
+        elseif byte == 127 then return "BACKSPACE"
+        elseif byte == 3 then return "CTRL_C"
+        end
+    end
+
+    return key
+end
+
+--- 读取输入
+-- @function read_input
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+-- @tparam number max_length 最大长度
+-- @tparam[opt] string mask 遮罩字符
+-- @treturn string 输入内容
+function XiYuanTUI:read_input(x, y, max_length, mask)
+    self:move(x, y)
+    self:show_cursor()
+
+    local input = ""
+    local cursor = 1
+
+    while true do
+        local key = self:read_key()
+
+        if key == "ENTER" then
+            break
+        elseif key == "ESC" then
+            input = ""
+            break
+        elseif key == "BACKSPACE" then
+            if cursor > 1 then
+                cursor = cursor - 1
+                input = input:sub(1, -2)
+                self:move(x + cursor - 1, y)
+                self:print(" ")
+                self:move(x + cursor - 1, y)
+            end
+        elseif key == "LEFT" then
+            if cursor > 1 then
+                cursor = cursor - 1
+                self:move(x + cursor - 1, y)
+            end
+        elseif key == "RIGHT" then
+            if cursor < #input + 1 then
+                cursor = cursor + 1
+                self:move(x + cursor - 1, y)
+            end
+        elseif key == "HOME" then
+            cursor = 1
+            self:move(x, y)
+        elseif key == "END" then
+            cursor = #input + 1
+            self:move(x + cursor - 1, y)
+        elseif #key == 1 and (#input < max_length or max_length == 0) then
+            -- 普通字符
+            local char = key
+            if mask then
+                self:print(mask)
+            else
+                self:print(char)
+            end
+            input = input:sub(1, cursor - 1) .. char .. input:sub(cursor)
+            cursor = cursor + 1
+        end
+
+        self:refresh()
+    end
+
+    self:hide_cursor()
+    return input
+end
+
+--- 读取选择
+-- @function read_selection
+-- @tparam table items 项目列表
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+-- @treturn number 选中的索引
+function XiYuanTUI:read_selection(items, x, y)
+    local selected = 1
+    local max_items = self._height - y - 2
+
+    self:render_view()
+    self:refresh()
+
+    while true do
+        -- 高亮当前选择
+        for i, item in ipairs(items) do
+            if i <= max_items then
+                local row = y + i
+                self:move(x, row)
+                if i == selected then
+                    self:print("▶ " .. item, COLOR.YELLOW)
+                else
+                    self:print("  " .. item)
+                end
+            end
+        end
+        self:refresh()
+
+        local key = self:read_key()
+
+        if key == "UP" then
+            if selected > 1 then
+                selected = selected - 1
+            end
+        elseif key == "DOWN" then
+            if selected < math.min(#items, max_items) then
+                selected = selected + 1
+            end
+        elseif key == "ENTER" then
+            return selected
+        elseif key == "ESC" or key == "CTRL_C" then
+            return 0
+        end
+    end
+end
+
+------------------------------------------------------------------------------
+-- 事件
+------------------------------------------------------------------------------
+
+function XiYuanTUI:on(event, callback)
+    if not self._callbacks[event] then
+        self._callbacks[event] = {}
+    end
+    table.insert(self._callbacks[event], callback)
+end
+
+function XiYuanTUI:_emit(event, ...)
+    local callbacks = self._callbacks[event]
+    if callbacks then
+        for _, callback in ipairs(callbacks) do
+            pcall(callback, ...)
+        end
+    end
+end
+
+------------------------------------------------------------------------------
+-- 默认键盘绑定
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_default_key_bindings()
+    return {
+        ["q"] = "quit",
+        ["Q"] = "quit",
+        ["j"] = "down",
+        ["k"] = "up",
+        ["h"] = "left",
+        ["l"] = "right",
+        ["g"] = "goto_top",
+        ["G"] = "goto_bottom",
+        ["o"] = "open",
+        ["r"] = "reply",
+        ["n"] = "new",
+        ["/"] = "search",
+        ["?" = "help",
+        ["i"] = "inbox",
+        ["s"] = "sent",
+        ["d"] = "draft",
+        ["t"] = "trash",
+        ["m"] = "compose",
+    }
+end
+
+------------------------------------------------------------------------------
+-- 运行循环
+------------------------------------------------------------------------------
+
+--- 运行
+-- @function run
+function XiYuanTUI:run()
+    self._running = true
+    self:_emit("started")
+
+    self:render_view()
+
+    while self._running do
+        local key = self:read_key()
+
+        if key == "CTRL_C" then
+            if self:_confirm_quit() then
+                break
+            end
+        elseif key then
+            self:_handle_key(key)
+        end
+
+        self:refresh()
+    end
+
+    self:_cleanup()
+    self:_emit("stopped")
+end
+
+--- 处理按键
+function XiYuanTUI:_handle_key(key)
+    -- 检查绑定
+    local action = self._key_bindings[key]
+    if action then
+        self:_emit("action", action)
+    end
+
+    -- 触发视图特定处理
+    local handler = self["_handle_" .. self._current_view]
+    if handler then
+        handler(self, key)
+    end
+end
+
+--- 确认退出
+function XiYuanTUI:_confirm_quit()
+    self:move(1, self._height)
+    self:print("确定退出? (y/n): ")
+    local key = self:read_key()
+    return key == "y" or key == "Y"
+end
+
+--- 清理
+function XiYuanTUI:_cleanup()
+    self:clear()
+    self:move(1, 1)
+    self:show_cursor()
+    self:_write_raw("\027[?1049l")  -- 切换回主屏幕
+end
+
+--- 停止
+-- @function stop
+function XiYuanTUI:stop()
+    self._running = false
+end
+
+------------------------------------------------------------------------------
+-- 模块导出
+------------------------------------------------------------------------------
+
+return {
+    new = XiYuanTUI.new,
+
+    -- 常量
+    COLOR = COLOR,
+    STYLE = STYLE,
+    ALIGN = ALIGN,
+    BOX_CHARS = BOX_CHARS,
+}

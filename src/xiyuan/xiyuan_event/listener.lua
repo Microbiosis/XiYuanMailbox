@@ -1,216 +1,254 @@
----
---- 汐源邮箱事件监听器
---- 管理事件监听器生命周期
----
+--[[
+  xiyuan_event/listener.lua - 事件监听器管理
 
-local xiyuan_event_listener = {}
-local xiyuan_event_listener_mt = { __name = "xiyuan_event_listener" }
+  提供事件监听器的生命周期管理，防止内存泄漏
+]]
 
--- ============================================
--- 监听器状态
--- ============================================
-
-local STATUS = {
-    ACTIVE = "active",
-    PAUSED = "paused",
-    STOPPED = "stopped",
+local _M = {
+    _VERSION = "2.0.0",
 }
 
-xiyuan_event_listener.STATUS = STATUS
+--------------------------------------------------------------------------------
+-- 监听器存储
+--------------------------------------------------------------------------------
 
--- ============================================
--- 监听器创建
--- ============================================
+local ListenerStore = {}
+ListenerStore.__index = ListenerStore
 
-local listeners = {}
-local listener_id_counter = 0
+function ListenerStore.new()
+    local self = setmetatable({}, ListenerStore)
+    self._listeners = {}      -- id -> listener info
+    self._next_id = 1
+    self._weak_refs = {}      -- 弱引用追踪
+    return self
+end
 
---- 创建新的监听器
-function xiyuan_event_listener.new(callback, options)
-    listener_id_counter = listener_id_counter + 1
+-- 注册监听器
+function ListenerStore:register(emitter, event, callback, options)
+    options = options or {}
 
-    local self = setmetatable({
-        id = listener_id_counter,
+    local id = self._next_id
+    self._next_id = self._next_id + 1
+
+    self._listeners[id] = {
+        emitter = emitter,
+        event = event,
         callback = callback,
-        event = nil,
-        namespace = nil,
-        status = STATUS.ACTIVE,
-        priority = options and options.priority or 0,
-        once = options and options.once or false,
-        async = options and options.async or false,
-        context = options and options.context or nil,
-        filter = options and options.filter or nil,
-        called_count = 0,
-        last_called_at = nil,
+        options = options,
         created_at = os.time(),
-    }, xiyuan_event_listener_mt)
-
-    return self
-end
-
--- ============================================
--- 监听器方法
--- ============================================
-
---- 执行监听器
-function xiyuan_event_listener:execute(event_name, data)
-    if self.status ~= STATUS.ACTIVE then
-        return nil
-    end
-
-    -- 检查过滤器
-    if self.filter then
-        local ok, should_continue = pcall(self.filter, event_name, data)
-        if ok and should_continue == false then
-            return nil
-        end
-    end
-
-    -- 调用回调
-    local ok, result = pcall(self.callback, event_name, data, self.context)
-
-    self.called_count = self.called_count + 1
-    self.last_called_at = os.time()
-
-    if not ok then
-        return false, result  -- 返回错误
-    end
-
-    return true, result
-end
-
---- 暂停监听器
-function xiyuan_event_listener:pause()
-    self.status = STATUS.PAUSED
-    return self
-end
-
---- 恢复监听器
-function xiyuan_event_listener:resume()
-    self.status = STATUS.ACTIVE
-    return self
-end
-
---- 停止监听器
-function xiyuan_event_listener:stop()
-    self.status = STATUS.STOPPED
-    return self
-end
-
---- 检查是否应该被移除
-function xiyuan_event_listener:should_remove()
-    if self.status == STATUS.STOPPED then
-        return true
-    end
-    if self.once and self.called_count > 0 then
-        return true
-    end
-    return false
-end
-
--- ============================================
--- 监听器管理
--- ============================================
-
-local listener_registry = {}
-local registry_id_counter = 0
-
---- 注册监听器
-function xiyuan_event_listener.register(callback, options)
-    local listener = xiyuan_event_listener.new(callback, options)
-    registry_id_counter = registry_id_counter + 1
-    listener_registry[registry_id_counter] = listener
-    return listener
-end
-
---- 根据 ID 获取监听器
-function xiyuan_event_listener.get(id)
-    return listener_registry[id]
-end
-
---- 根据 ID 移除监听器
-function xiyuan_event_listener.remove(id)
-    local listener = listener_registry[id]
-    if listener then
-        listener:stop()
-        listener_registry[id] = nil
-        return true
-    end
-    return false
-end
-
---- 移除所有监听器
-function xiyuan_event_listener.remove_all()
-    for id, listener in pairs(listener_registry) do
-        listener:stop()
-        listener_registry[id] = nil
-    end
-end
-
---- 获取所有活跃监听器
-function xiyuan_event_listener.get_active()
-    local active = {}
-    for id, listener in pairs(listener_registry) do
-        if listener.status == STATUS.ACTIVE then
-            table.insert(active, listener)
-        end
-    end
-    return active
-end
-
---- 获取统计信息
-function xiyuan_event_listener.get_stats()
-    local stats = {
-        total = 0,
-        active = 0,
-        paused = 0,
-        stopped = 0,
+        last_used = os.time(),
+        auto_cleanup = options.auto_cleanup,
+        max_age = options.max_age,
+        max_uses = options.max_uses,
+        use_count = 0,
     }
 
-    for _, listener in pairs(listener_registry) do
+    return id
+end
+
+-- 获取监听器
+function ListenerStore:get(id)
+    local info = self._listeners[id]
+    if info then
+        info.last_used = os.time()
+        info.use_count = info.use_count + 1
+    end
+    return info
+end
+
+-- 移除监听器
+function ListenerStore:unregister(id)
+    if self._listeners[id] then
+        self._listeners[id] = nil
+        return true
+    end
+    return false
+end
+
+-- 清理过期监听器
+function ListenerStore:cleanup(max_age)
+    max_age = max_age or 3600  -- 默认 1 小时
+
+    local now = os.time()
+    local removed = 0
+
+    for id, info in pairs(self._listeners) do
+        -- 检查年龄
+        if info.max_age and (now - info.created_at) > info.max_age then
+            self:_remove_listener(info)
+            self._listeners[id] = nil
+            removed = removed + 1
+        -- 检查使用次数
+        elseif info.max_uses and info.use_count >= info.max_uses then
+            self:_remove_listener(info)
+            self._listeners[id] = nil
+            removed = removed + 1
+        end
+    end
+
+    return removed
+end
+
+-- 移除监听器回调
+function ListenerStore:_remove_listener(info)
+    if info.emitter and info.event then
+        -- 如果 emitter 还存在，尝试移除监听
+        pcall(function()
+            if info.emitter.off then
+                info.emitter:off(info.event, info.id)
+            end
+        end)
+    end
+end
+
+-- 清理所有监听器
+function ListenerStore:clear()
+    for id, info in pairs(self._listeners) do
+        self:_remove_listener(info)
+    end
+    self._listeners = {}
+end
+
+-- 获取统计
+function ListenerStore:stats()
+    local stats = {
+        total = 0,
+        by_event = {},
+        oldest = nil,
+        newest = nil,
+    }
+
+    local now = os.time()
+    local oldest_time = now
+
+    for id, info in pairs(self._listeners) do
         stats.total = stats.total + 1
-        if listener.status == STATUS.ACTIVE then
-            stats.active = stats.active + 1
-        elseif listener.status == STATUS.PAUSED then
-            stats.paused = stats.paused + 1
-        else
-            stats.stopped = stats.stopped + 1
+
+        -- 按事件统计
+        local event_name = info.event or "unknown"
+        stats.by_event[event_name] = (stats.by_event[event_name] or 0) + 1
+
+        -- 最老的
+        if info.created_at < oldest_time then
+            oldest_time = info.created_at
+            stats.oldest = {
+                id = id,
+                age = now - info.created_at,
+                event = info.event,
+            }
+        end
+    end
+
+    -- 最新的
+    local newest_time = 0
+    for id, info in pairs(self._listeners) do
+        if info.created_at > newest_time then
+            newest_time = info.created_at
+            stats.newest = {
+                id = id,
+                age = now - info.created_at,
+                event = info.event,
+            }
         end
     end
 
     return stats
 end
 
--- ============================================
--- 监听器工厂
--- ============================================
+--------------------------------------------------------------------------------
+-- 监听器上下文
+--------------------------------------------------------------------------------
 
---- 创建一次性监听器
-function xiyuan_event_listener.once(callback, options)
-    options = options or {}
-    options.once = true
-    return xiyuan_event_listener.register(callback, options)
+local ListenerContext = {}
+ListenerContext.__index = ListenerContext
+
+-- 创建监听上下文
+function ListenerContext.new(emitter)
+    local self = setmetatable({}, ListenerContext)
+    self.emitter = emitter
+    self.store = ListenerStore.new()
+    self._active_listeners = {}  -- 本地上下文管理的监听器
+    return self
 end
 
---- 创建异步监听器
-function xiyuan_event_listener.async(callback, options)
+-- 注册并管理监听器
+function ListenerContext:listen(event, callback, options)
     options = options or {}
-    options.async = true
-    return xiyuan_event_listener.register(callback, options)
+    options.auto_cleanup = true
+
+    local id = self.emitter:on(event, callback, options)
+    local store_id = self.store:register(self.emitter, event, callback, options)
+
+    self._active_listeners[store_id] = {
+        emitter_id = id,
+        event = event,
+    }
+
+    return store_id
 end
 
---- 创建带上下文的监听器
-function xiyuan_event_listener.bound(callback, context, options)
-    options = options or {}
-    options.context = context
-    return xiyuan_event_listener.register(callback, options)
+-- 注册一次性监听
+function ListenerContext:once(event, callback, options)
+    return self:listen(event, callback, options)
 end
 
---- 创建带优先级的监听器
-function xiyuan_event_listener.prioritized(callback, priority, options)
-    options = options or {}
-    options.priority = priority
-    return xiyuan_event_listener.register(callback, options)
+-- 移除监听器
+function ListenerContext:unlisten(id)
+    local info = self._active_listeners[id]
+    if info then
+        self.emitter:off(info.event, info.emitter_id)
+        self.store:unregister(id)
+        self._active_listeners[id] = nil
+        return true
+    end
+    return false
 end
 
-return xiyuan_event_listener
+-- 清理所有监听器
+function ListenerContext:cleanup()
+    for id in pairs(self._active_listeners) do
+        self:unlisten(id)
+    end
+    self.store:clear()
+end
+
+-- 获取监听器统计
+function ListenerContext:stats()
+    return self.store:stats()
+end
+
+--------------------------------------------------------------------------------
+-- 全局实例
+--------------------------------------------------------------------------------
+
+_M.Store = ListenerStore
+_M.Context = ListenerContext
+
+local _global_store = ListenerStore.new()
+
+-- 全局注册
+function _M.register(emitter, event, callback, options)
+    return _global_store:register(emitter, event, callback, options)
+end
+
+-- 全局清理
+function _M.cleanup(max_age)
+    return _global_store:cleanup(max_age)
+end
+
+-- 全局统计
+function _M.stats()
+    return _global_store:stats()
+end
+
+-- 全局清理所有
+function _M.clear()
+    _global_store:clear()
+end
+
+-- 创建上下文
+function _M.create_context(emitter)
+    return ListenerContext.new(emitter)
+end
+
+return _M

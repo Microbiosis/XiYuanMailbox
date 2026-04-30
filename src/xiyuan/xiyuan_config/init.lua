@@ -425,6 +425,20 @@ _M.SCHEMAS = {
 }
 
 --------------------------------------------------------------------------------
+-- 合并工具
+--------------------------------------------------------------------------------
+
+-- 加载合并模块
+local merger = require("xiyuan_config.merger")
+
+_M.merge = merger.merge
+_M.merge_all = merger.merge_all
+_M.get_nested = merger.get_nested
+_M.set_nested = merger.set_nested
+_M.delete_nested = merger.delete_nested
+_M.rollback_manager = merger.rollback_manager
+
+--------------------------------------------------------------------------------
 -- 初始化
 --------------------------------------------------------------------------------
 

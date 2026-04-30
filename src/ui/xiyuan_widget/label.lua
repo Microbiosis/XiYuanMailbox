@@ -122,7 +122,7 @@ function Label:_parse_links()
             local url = self.text:sub(link_start, link_end)
             table.insert(self.links, {
                 start = link_start,
-                end = link_end,
+                finish = link_end,
                 url = url,
             })
             start_pos = link_end + 1

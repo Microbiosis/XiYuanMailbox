@@ -38,6 +38,9 @@
 │   └── ui/               # 界面展现层 - GUI 组件
 │       ├── init.lua
 │       ├── xiyuan_widget/ # Widget 组件库
+│       │   ├── maillist.lua   # 邮件列表组件
+│       │   ├── mailview.lua   # 邮件阅读器组件
+│       │   └── folderlist.lua # 文件夹列表组件
 │       └── xiyuan_markdown/ # Markdown 编辑器
 ├── ext/                   # C/C++ 扩展
 │   ├── include/          # 头文件

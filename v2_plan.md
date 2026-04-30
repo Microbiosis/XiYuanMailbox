@@ -905,6 +905,19 @@ xiyuan/
 
 ---
 
+**Phase 24：第四轮查缺补漏 ✅ 已完成**
+- ✅ 密码学补全
+  - `src/xiyuan/xiyuan_crypto/hash.lua` - 密码学哈希函数（MD5/SHA1/SHA256）
+
+- ✅ 脚本工具
+  - `scripts/build_ext.sh` - C/C++ 扩展编译脚本
+  - `scripts/setup.sh` - 安装脚本
+  - `scripts/package.sh` - 打包脚本
+  - `scripts/test.sh` - 测试脚本
+  - `scripts/README.md` - 脚本使用文档
+
+---
+
 ## 八、附录
 
 ### 8.1 统一错误码

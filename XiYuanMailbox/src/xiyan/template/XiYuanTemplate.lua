@@ -8,6 +8,8 @@ XiYuanTemplate.lua - XiYuan Mailbox 邮件模板
 
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
+local XiYuanUtils = require("xiyan.core.XiYuanUtils")
+local XiYuanUtils = require("xiyan.core.XiYuanUtils")
 
 local XiYuanTemplate = {}
 XiYuanTemplate.__index = XiYuanTemplate
@@ -303,6 +305,56 @@ end
 -- @treturn XiYuanTemplate 模板实例
 function XiYuanTemplate.from_table(data)
     return XiYuanTemplate.new(data)
+end
+
+--- 获取元数据
+-- @treturn table 元数据
+function XiYuanTemplate:get_metadata()
+    return {
+        id = self._id,
+        name = self._name,
+        type = self._type,
+        category = self._category,
+        status = self._status,
+        is_default = self._is_default,
+        tags = self._tags,
+        created_at = self._created_at,
+        updated_at = self._updated_at,
+        created_by = self._created_by,
+        usage_count = self._usage_count,
+    }
+end
+
+--- 标记为收藏
+function XiYuanTemplate:mark_favorite()
+    self._is_favorite = true
+    self._updated_at = os.time()
+end
+
+--- 取消收藏
+function XiYuanTemplate:unmark_favorite()
+    self._is_favorite = false
+    self._updated_at = os.time()
+end
+
+--- 检查是否收藏
+-- @treturn boolean 是否收藏
+function XiYuanTemplate:is_favorite()
+    return self._is_favorite == true
+end
+
+--- 设置变量
+-- @tparam table variables 变量表
+function XiYuanTemplate:set_variables(variables)
+    self._variables = variables or {}
+    self._updated_at = os.time()
+end
+
+--- 检查是否有标签
+-- @tparam string tag 标签
+-- @treturn boolean 是否包含标签
+function XiYuanTemplate:has_tag(tag)
+    return XiYuanUtils.in_array(self._tags, tag)
 end
 
 --- 转换为 TOML 格式

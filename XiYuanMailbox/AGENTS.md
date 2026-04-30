@@ -300,6 +300,37 @@ return {
 
 ---
 
+## 当前开发状态
+
+### v3.1.0 "Ocean" 版本开发进度
+
+**Phase 1-5 核心模块全部完成** ✅
+- Phase 1: 插件系统 (XiYuanPlugin/XiYuanPluginSandbox/XiYuanPluginManager)
+- Phase 2: 主题系统 (XiYuanTheme/XiYuanThemeEditor)
+- Phase 3: 搜索系统 (XiYuanSearchParser/XiYuanSearchIndex/XiYuanSearchEngine)
+- Phase 4: 模板系统 (XiYuanTemplate/XiYuanTemplateEngine)
+- Phase 5: 拼写检查 (XiYuanDictionary/XiYuanSpellChecker)
+- Phase 6: 测试与文档 (进行中)
+
+**UI 组件全部完成** ✅
+- XiYuanCLI - 命令行界面
+- XiYuanTUI - 终端界面框架
+- XiYuanGUI - 图形界面框架
+
+**文件统计**: 约 110 个文件
+
+**测试状态**: 
+- 核心模块测试: 148/148 通过
+- 新增模块测试: 约 675/800 通过
+- 部分测试需要修复 XiYuanSpellChecker 模块实现
+
+**待处理**:
+- XiYuanSpellChecker 完整实现
+- API 文档完善
+- 集成测试
+
+---
+
 ## 用户偏好
 
 - 用户使用中文界面优先

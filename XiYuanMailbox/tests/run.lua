@@ -26,10 +26,18 @@ local function load_tests()
         "tests/unit/core/test_utils.lua",
         "tests/unit/core/test_config.lua",
         "tests/unit/crypto/test_base64.lua",
+        "tests/unit/plugin/test_plugin.lua",
+        "tests/unit/theme/test_theme.lua",
+        "tests/unit/search/test_search.lua",
+        "tests/unit/template/test_template.lua",
+        "tests/unit/spell/test_spell.lua",
+        "tests/unit/ui/test_ui.lua",
     }
-    -- 插件和主题测试暂未完全适配，需要调整测试期望
-    -- "tests/unit/plugin/test_plugin.lua",
-    -- "tests/unit/theme/test_theme.lua",
+
+    -- 跟踪已合并的测试套件数量
+    local initial_suite_count = 0
+    local XiYuanTest = require("xiyan.test.XiYuanTest")
+    local merged_instances = {}
 
     for _, file in ipairs(test_files) do
         local chunk, err = loadfile(file)
@@ -40,13 +48,26 @@ local function load_tests()
                 print(debug.traceback())
                 return nil
             end)
-            -- 将返回的测试实例合并到主 Test 对象
-            if success and test_instance then
+
+            -- 跳过已合并的实例
+            if success and test_instance and not merged_instances[test_instance] then
+                merged_instances[test_instance] = true
+
                 -- 合并测试套件
                 if test_instance._suites then
                     for _, suite in ipairs(test_instance._suites) do
                         table.insert(Test._suites, suite)
                     end
+                end
+            end
+
+            -- 也检查 XiYuanTest 类的 _suites（用于 Test:suite 语法）
+            if success then
+                if XiYuanTest._suites and #XiYuanTest._suites > initial_suite_count then
+                    for i = initial_suite_count + 1, #XiYuanTest._suites do
+                        table.insert(Test._suites, XiYuanTest._suites[i])
+                    end
+                    initial_suite_count = #XiYuanTest._suites
                 end
             end
         else

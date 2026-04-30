@@ -167,12 +167,28 @@ end
 -- @tparam table data 数据
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_variables(template, data)
-    return template:gsub(self.SYNTAX.VARIABLE_START .. "%s*(.-)%s*" .. self.SYNTAX.VARIABLE_END, function(var)
-        local value = self:_get_value(var, data)
+    return template:gsub(self.SYNTAX.VARIABLE_START .. "%s*(.-)%s*" .. self.SYNTAX.VARIABLE_END, function(expr)
+        -- 检查是否是助手调用
+        local helper_name, helper_args = expr:match("^(%S+)%s+(.+)$")
+        if helper_name and self._helpers[helper_name] then
+            local args = self:_parse_helper_args(helper_args, data)
+            local helper = self._helpers[helper_name]
+            local ok, result = pcall(function()
+                return helper(table.unpack(args, 1, #args))
+            end)
+            if ok then
+                return tostring(result)
+            else
+                return "[Helper error: " .. tostring(result) .. "]"
+            end
+        end
+
+        -- 否则作为变量处理
+        local value = self:_get_value(expr, data)
 
         if value == nil then
             if self._strict then
-                return "[Undefined: " .. var .. "]"
+                return "[Undefined: " .. expr .. "]"
             else
                 return ""
             end
@@ -180,7 +196,7 @@ function XiYuanTemplateEngine:_render_variables(template, data)
 
         -- 类型处理
         if type(value) == "table" then
-            if value._is XiYuanTemplate then
+            if value._is == XiYuanTemplate then
                 return tostring(value)
             else
                 return table.concat(value, ", ")
@@ -382,7 +398,7 @@ function XiYuanTemplateEngine:_render_helper_blocks(template, data, depth)
         local args = self:_parse_helper_args(helper_args, data)
 
         -- 执行助手
-        local ok, result = pcall(helper, unpack(args, 1, #args))
+        local ok, result = pcall(helper, table.unpack(args, 1, #args))
         if not ok then
             return "[Helper error: " .. tostring(result) .. "]"
         end
@@ -402,7 +418,11 @@ end
 -- @treturn any 值
 function XiYuanTemplateEngine:_get_value(path, data)
     -- 支持点号路径
-    local parts = XiYuanStrings.split(path, ".")
+    local parts = {}
+    for part in path:gmatch("[^.]+") do
+        table.insert(parts, part)
+    end
+
     local value = data
 
     for _, part in ipairs(parts) do
@@ -504,13 +524,14 @@ end
 -- @treturn table 参数列表
 function XiYuanTemplateEngine:_parse_helper_args(args_str, data)
     local args = {}
-    for arg in args_str:gmatch("[^,]+") do
-        arg = XiYuanStrings.trim(arg)
+    -- 支持逗号分隔或空格分隔的参数
+    for arg_content in args_str:gmatch("[^,%s]+") do
+        local trimmed_arg = XiYuanStrings.trim(arg_content)
         -- 尝试作为变量获取值
-        local value = self:_get_value(arg, data)
+        local value = self:_get_value(trimmed_arg, data)
         if value == nil then
             -- 作为字面量
-            value = arg
+            value = trimmed_arg
         end
         args[#args + 1] = value
     end
@@ -556,7 +577,7 @@ function XiYuanTemplateEngine:_register_default_helpers()
 
     -- 截断
     self:register_helper("truncate", function(str, length, suffix)
-        length = length or 50
+        length = tonumber(length) or 50
         suffix = suffix or "..."
         if not str or #str <= length then
             return str or ""
@@ -612,6 +633,328 @@ function XiYuanTemplateEngine:_register_default_helpers()
         end
         return false
     end)
+
+    -- 长度
+    self:register_helper("length", function(arr)
+        if type(arr) == "table" then
+            return #arr
+        elseif type(arr) == "string" then
+            return #arr
+        end
+        return 0
+    end)
+
+    -- 重复
+    self:register_helper("repeat", function(str, count)
+        count = tonumber(count) or 1
+        local result = {}
+        for i = 1, count do
+            result[i] = str
+        end
+        return table.concat(result)
+    end)
+
+    -- 替换
+    self:register_helper("replace", function(str, from, to)
+        if not str then return "" end
+        return (str:gsub(from, to))
+    end)
+
+    -- 分割
+    self:register_helper("split", function(str, sep)
+        if not str then return {} end
+        sep = sep or " "
+        local result = {}
+        for part in str:gmatch("[^" .. sep .. "]+") do
+            table.insert(result, part)
+        end
+        return result
+    end)
+
+    -- 连接
+    self:register_helper("join", function(arr, sep)
+        if type(arr) ~= "table" then return tostring(arr) end
+        sep = sep or ", "
+        return table.concat(arr, sep)
+    end)
+
+    -- 去除空白
+    self:register_helper("trim", function(str)
+        if not str then return "" end
+        return (str:gsub("^%s+", ""):gsub("%s+$", ""))
+    end)
+
+    -- 缩进
+    self:register_helper("indent", function(str, spaces)
+        spaces = tonumber(spaces) or 2
+        local prefix = string.rep(" ", spaces)
+        return (str:gsub("\n", "\n" .. prefix))
+    end)
+
+    -- 左填充
+    self:register_helper("leftPad", function(str, width, char)
+        if not str then str = "" end
+        width = tonumber(width) or 0
+        char = char or " "
+        local pad = string.rep(char, math.max(0, width - #tostring(str)))
+        return pad .. tostring(str)
+    end)
+
+    -- 右填充
+    self:register_helper("rightPad", function(str, width, char)
+        if not str then str = "" end
+        width = tonumber(width) or 0
+        char = char or " "
+        local pad = string.rep(char, math.max(0, width - #tostring(str)))
+        return tostring(str) .. pad
+    end)
+
+    -- 去除HTML标签
+    self:register_helper("stripTags", function(str)
+        if not str then return "" end
+        return (str:gsub("<[^>]+>", ""))
+    end)
+
+    -- 换行转BR
+    self:register_helper("nl2br", function(str)
+        if not str then return "" end
+        return (str:gsub("\n", "<br>"))
+    end)
+
+    -- JSON编码
+    self:register_helper("json_encode", function(obj)
+        local json = require("cjson")
+        return json.encode(obj)
+    end)
+
+    -- URL编码
+    self:register_helper("urlencode", function(str)
+        if not str then return "" end
+        return (str:gsub("[^%w]", function(c)
+            return string.format("%%%02X", string.byte(c))
+        end))
+    end)
+
+    -- 加法
+    self:register_helper("add", function(a, b)
+        return (tonumber(a) or 0) + (tonumber(b) or 0)
+    end)
+
+    -- 减法
+    self:register_helper("subtract", function(a, b)
+        return (tonumber(a) or 0) - (tonumber(b) or 0)
+    end)
+
+    -- 乘法
+    self:register_helper("multiply", function(a, b)
+        return (tonumber(a) or 1) * (tonumber(b) or 1)
+    end)
+
+    -- 除法
+    self:register_helper("divide", function(a, b)
+        b = tonumber(b) or 1
+        if b == 0 then return 0 end
+        return (tonumber(a) or 0) / b
+    end)
+
+    -- 取模
+    self:register_helper("modulo", function(a, b)
+        b = tonumber(b) or 1
+        if b == 0 then return 0 end
+        return (tonumber(a) or 0) % b
+    end)
+
+    -- 四舍五入
+    self:register_helper("round", function(num)
+        return math.floor((tonumber(num) or 0) + 0.5)
+    end)
+
+    -- 向下取整
+    self:register_helper("floor", function(num)
+        return math.floor(tonumber(num) or 0)
+    end)
+
+    -- 向上取整
+    self:register_helper("ceil", function(num)
+        return math.ceil(tonumber(num) or 0)
+    end)
+
+    -- 绝对值
+    self:register_helper("abs", function(num)
+        return math.abs(tonumber(num) or 0)
+    end)
+
+    -- 最小值
+    self:register_helper("min", function(a, b)
+        return math.min(tonumber(a) or 0, tonumber(b) or 0)
+    end)
+
+    -- 最大值
+    self:register_helper("max", function(a, b)
+        return math.max(tonumber(a) or 0, tonumber(b) or 0)
+    end)
+
+    -- 随机数
+    self:register_helper("random", function(min, max)
+        min = tonumber(min) or 0
+        max = tonumber(max) or 100
+        return math.random(min, max)
+    end)
+
+    -- UUID
+    self:register_helper("uuid", function()
+        return string.format("%08x-%04x-%04x-%04x-%012x",
+            math.random(0, 0xffffffff),
+            math.random(0, 0xffff),
+            math.random(0, 0xffff),
+            math.random(0, 0xffff),
+            math.random(0, 0xffffffffffff))
+    end)
+
+    -- 首元素
+    self:register_helper("first", function(arr)
+        if type(arr) == "table" and #arr > 0 then
+            return arr[1]
+        end
+        return nil
+    end)
+
+    -- 末元素
+    self:register_helper("last", function(arr)
+        if type(arr) == "table" and #arr > 0 then
+            return arr[#arr]
+        end
+        return nil
+    end)
+
+    -- 切片
+    self:register_helper("slice", function(arr, start, end_idx)
+        if type(arr) ~= "table" then return {} end
+        start = tonumber(start) or 1
+        end_idx = tonumber(end_idx) or #arr
+        local result = {}
+        for i = start, end_idx do
+            if arr[i] then
+                table.insert(result, arr[i])
+            end
+        end
+        return result
+    end)
+
+    -- 反转
+    self:register_helper("reverse", function(arr)
+        if type(arr) ~= "table" then return {} end
+        local result = {}
+        for i = #arr, 1, -1 do
+            table.insert(result, arr[i])
+        end
+        return result
+    end)
+
+    -- 排序
+    self:register_helper("sort", function(arr)
+        if type(arr) ~= "table" then return {} end
+        local result = {}
+        for i, v in ipairs(arr) do
+            result[i] = v
+        end
+        table.sort(result)
+        return result
+    end)
+
+    -- 去重
+    self:register_helper("uniq", function(arr)
+        if type(arr) ~= "table" then return {} end
+        local seen = {}
+        local result = {}
+        for _, v in ipairs(arr) do
+            if not seen[v] then
+                seen[v] = true
+                table.insert(result, v)
+            end
+        end
+        return result
+    end)
+
+    -- 紧凑
+    self:register_helper("compact", function(arr)
+        if type(arr) ~= "table" then return {} end
+        local result = {}
+        for _, v in ipairs(arr) do
+            if v ~= nil and v ~= false and v ~= "" then
+                table.insert(result, v)
+            end
+        end
+        return result
+    end)
+
+    -- 键
+    self:register_helper("keys", function(obj)
+        if type(obj) ~= "table" then return {} end
+        local result = {}
+        for k, _ in pairs(obj) do
+            table.insert(result, k)
+        end
+        return result
+    end)
+
+    -- 值
+    self:register_helper("values", function(obj)
+        if type(obj) ~= "table" then return {} end
+        local result = {}
+        for _, v in pairs(obj) do
+            table.insert(result, v)
+        end
+        return result
+    end)
+
+    -- 取属性
+    self:register_helper("pick", function(obj, key)
+        if type(obj) ~= "table" then return nil end
+        return obj[key]
+    end)
+
+    -- 忽略属性
+    self:register_helper("omit", function(obj, key)
+        if type(obj) ~= "table" then return {} end
+        local result = {}
+        for k, v in pairs(obj) do
+            if k ~= key then
+                result[k] = v
+            end
+        end
+        return result
+    end)
+
+    -- 类型
+    self:register_helper("typeof", function(val)
+        return type(val)
+    end)
+
+    -- 自增
+    self:register_helper("increment", function(val)
+        return (tonumber(val) or 0) + 1
+    end)
+
+    -- 自减
+    self:register_helper("decrement", function(val)
+        return (tonumber(val) or 0) - 1
+    end)
+
+    -- 取反
+    self:register_helper("negate", function(val)
+        return not val
+    end)
+
+    -- 大于等于
+    self:register_helper("gte", function(a, b)
+        return (tonumber(a) or 0) >= (tonumber(b) or 0)
+    end)
+
+    -- 小于等于
+    self:register_helper("lte", function(a, b)
+        return (tonumber(a) or 0) <= (tonumber(b) or 0)
+    end)
 end
 
 ------------------------------------------------------------------------------
@@ -625,6 +968,81 @@ function XiYuanTemplateEngine:compile(template)
     return function(data)
         return self:render(template, data)
     end
+end
+
+--- 解析模板（语法检查）
+-- @tparam string template 模板
+-- @treturn table|nil, string|nil AST 或错误信息
+function XiYuanTemplateEngine:parse(template)
+    -- 简单的语法检查
+    local err = nil
+
+    -- 检查未闭合的块标签
+    local depth = 0
+    local pos = 1
+    while pos <= #template do
+        local block_start = template:match("{{#", pos)
+        local block_end = template:match("{{/%s*[a-zA-Z_][a-zA-Z0-9_]*%s*}}", pos)
+
+        if block_start then
+            depth = depth + 1
+            pos = block_start + 1
+        elseif block_end then
+            depth = depth - 1
+            pos = block_end + 1
+        else
+            pos = pos + 1
+        end
+
+        if depth < 0 then
+            return nil, "Unexpected closing tag"
+        end
+    end
+
+    if depth > 0 then
+        return nil, "Unclosed block tag"
+    end
+
+    return { type = "parsed", raw = template }, nil
+end
+
+--- 清除缓存
+function XiYuanTemplateEngine:clear_cache()
+    self._compiled = {}
+end
+
+--- 获取缓存大小
+-- @treturn number 缓存中的模板数量
+function XiYuanTemplateEngine:get_cache_size()
+    local count = 0
+    for _ in pairs(self._compiled or {}) do
+        count = count + 1
+    end
+    return count
+end
+
+--- 验证模板语法
+-- @tparam string template 模板
+-- @treturn boolean, string|nil 验证结果和错误信息
+function XiYuanTemplateEngine:validate(template)
+    local ast, err = self:parse(template)
+    return ast ~= nil, err
+end
+
+--- 获取助手列表
+-- @treturn table 助手名称列表
+function XiYuanTemplateEngine:list_helpers()
+    local helpers = {}
+    for name, _ in pairs(self._helpers or {}) do
+        table.insert(helpers, name)
+    end
+    return helpers
+end
+
+--- 预编译助手
+function XiYuanTemplateEngine:precompile_helpers()
+    -- 默认助手已注册
+    self:_register_default_helpers()
 end
 
 ------------------------------------------------------------------------------

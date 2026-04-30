@@ -4,8 +4,11 @@ test_paths.lua - XiYuanPaths 单元测试
 汐源邮箱 - 潮汐之源，连接无限
 ]]
 
-local Test = require("xiyan.test").Test
-local Paths = require("xiyan.core").Paths
+-- 设置 LUA_PATH
+package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
+
+local Test = require("xiyan.test.XiYuanTest")
+local Paths = require("xiyan.core.XiYuanPaths")
 
 ------------------------------------------------------------------------------
 -- 测试套件

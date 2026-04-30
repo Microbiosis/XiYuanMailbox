@@ -6,19 +6,13 @@ XiYuan Test Runner
 测试运行器入口。
 ]]
 
-package.path = package.path .. ";./src/?.lua;./src/?/init.lua"
+-- 设置 LUA_PATH
+package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
 
-local Test = require("xiyan.test").Test
+-- 全局设置模块路径
+_G.XIYUAN_LUA_PATH = "./src/?.lua;./src/?/init.lua;"
 
-------------------------------------------------------------------------------
--- 测试运行器
-------------------------------------------------------------------------------
-
-local runner = Test.new({
-    verbose = true,
-    color_output = true,
-    stop_on_failure = false,
-})
+local Test = require("xiyan.test.XiYuanTest")
 
 ------------------------------------------------------------------------------
 -- 加载测试
@@ -35,9 +29,19 @@ local function load_tests()
     }
 
     for _, file in ipairs(test_files) do
-        local ok, err = loadfile(file)
-        if ok then
-            ok()
+        local chunk, err = loadfile(file)
+        if chunk then
+            -- 使用保护调用执行测试
+            local test_env = {
+                package = package,
+                require = require,
+            }
+            local result = xpcall(chunk, function(err)
+                print("Test file error: " .. tostring(err))
+                print(debug.traceback())
+            end)
+        else
+            print("Failed to load " .. file .. ": " .. tostring(err))
         end
     end
 end
@@ -55,10 +59,20 @@ local function main(args)
     load_tests()
 
     -- 运行测试
-    local result = runner:run()
+    local result = Test:run()
 
     -- 输出结果
     print()
+    print("========================================")
+    local passed = result.passed or 0
+    local failed = result.failed or 0
+    local skipped = result.skipped or 0
+    local total = passed + failed + skipped
+    print("  Results: " .. total .. " tests, " .. passed .. " passed, " .. failed .. " failed, " .. skipped .. " skipped")
+    print("  Duration: " .. string.format("%.3fs", result.duration or 0))
+    print("========================================")
+    print()
+
     if result.success then
         print("所有测试通过!")
         return 0

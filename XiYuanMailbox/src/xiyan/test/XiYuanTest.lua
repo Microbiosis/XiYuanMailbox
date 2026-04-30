@@ -710,19 +710,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanTest.new,
-
-    -- 常量
-    STATUS = TEST_STATUS,
-    ASSERT = ASSERT_TYPES,
-
-    -- 快捷方法
-    describe = function(name, fn)
-        -- 与 describe/it 配合使用
-    end,
-
-    it = function(name, fn)
-        -- 与 describe 配合使用
-    end,
-}
+-- 返回一个新实例
+return XiYuanTest.new({
+    verbose = true,
+    color_output = true,
+})

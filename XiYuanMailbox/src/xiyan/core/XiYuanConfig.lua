@@ -175,8 +175,8 @@ function XiYuanConfig:load(path)
         -- 简单解析 [section.key] = value 格式
         local current_section = nil
 
-        for line in string.gmatch(content, "[^\r\n]+") do
-            line = trim(line)
+        for raw_line in string.gmatch(content, "[^\r\n]+") do
+            local line = trim(raw_line)
 
             -- 跳过注释和空行
             if line ~= "" and not string.match(line, "^%s*#") then

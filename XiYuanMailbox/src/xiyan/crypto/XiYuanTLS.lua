@@ -588,7 +588,10 @@ end
 --- 获取协议版本
 function XiYuanTLS:_get_protocol_version()
     if self._socket and self._socket.getpeercertificate then
-        return self._socket:getprotocol and self._socket:getprotocol() or "TLS"
+        local getprotocol = self._socket.getprotocol
+        if getprotocol then
+            return getprotocol(self._socket) or "TLS"
+        end
     end
     return "TLS"
 end

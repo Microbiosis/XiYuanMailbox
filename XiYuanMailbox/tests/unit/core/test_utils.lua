@@ -4,8 +4,11 @@ test_utils.lua - XiYuanUtils 单元测试
 汐源邮箱 - 潮汐之源，连接无限
 ]]
 
-local Test = require("xiyan.test").Test
-local Utils = require("xiyan.core").Utils
+-- 设置 LUA_PATH
+package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
+
+local Test = require("xiyan.test.XiYuanTest")
+local Utils = require("xiyan.core.XiYuanUtils")
 
 ------------------------------------------------------------------------------
 -- 测试套件

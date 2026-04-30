@@ -14,6 +14,9 @@ local _M = {
 _M.db = require("storage.xiyuan_db.db")
 _M.account = require("storage.xiyuan_db.account")
 _M.contact = require("storage.xiyuan_db.contact")
+_M.mail = require("storage.xiyuan_db.mail")
+_M.folder = require("storage.xiyuan_db.folder")
+_M.attachment = require("storage.xiyuan_db.attachment")
 
 -- ============================================
 -- 常量
@@ -67,6 +70,9 @@ function DatabaseManager:initialize(options)
     -- 创建 DAO
     self._account = _M.account.create(self._db)
     self._contact = _M.contact.create(self._db)
+    self._mail = _M.mail.create_dao(self._db)
+    self._folder = _M.folder.create_dao(self._db)
+    self._attachment = _M.attachment.create_dao(self._db)
 
     return self._db
 end
@@ -93,6 +99,30 @@ function DatabaseManager:get_contact_dao()
         self:initialize()
     end
     return self._contact
+end
+
+--- 获取邮件 DAO
+function DatabaseManager:get_mail_dao()
+    if not self._initialized then
+        self:initialize()
+    end
+    return self._mail
+end
+
+--- 获取文件夹 DAO
+function DatabaseManager:get_folder_dao()
+    if not self._initialized then
+        self:initialize()
+    end
+    return self._folder
+end
+
+--- 获取附件 DAO
+function DatabaseManager:get_attachment_dao()
+    if not self._initialized then
+        self:initialize()
+    end
+    return self._attachment
 end
 
 --- 关闭数据库

@@ -4,6 +4,59 @@
 
 ---
 
+## 🌊 Phase 32：数据库持久化存储
+
+**完成时间**：2024 年
+
+**新增模块**：
+
+### 1. 邮件数据库模型
+
+- （1）`src/storage/xiyuan_db/mail.lua` - 邮件 DAO
+- （2）支持邮件 CRUD 操作
+- （3）支持邮件搜索、分页、批量操作
+- （4）支持线程管理、星标、未读状态
+
+### 2. 文件夹数据库模型
+
+- （1）`src/storage/xiyuan_db/folder.lua` - 文件夹 DAO
+- （2）支持文件夹 CRUD 操作
+- （3）支持特殊文件夹（INBOX/草稿/已发送/垃圾箱等）
+- （4）支持文件夹同步和订阅
+
+### 3. 附件数据库模型
+
+- （1）`src/storage/xiyuan_db/attachment.lua` - 附件 DAO
+- （2）支持附件元数据管理
+- （3）支持附件下载状态追踪
+- （4）支持按类型统计
+
+### 4. 数据库表结构
+
+- （1）`folders` 表 - 文件夹信息
+- （2）`mails` 表 - 邮件信息
+- （3）`attachments` 表 - 附件信息
+- （4）完整索引设计
+
+### 5. 数据库管理器更新
+
+- （1）`src/storage/xiyuan_db/init.lua` - 添加 mail/folder/attachment DAO
+- （2）添加 get_mail_dao/get_folder_dao/get_attachment_dao 方法
+- （3）添加 query_one 别名方法
+
+### 6. 单元测试
+
+- （1）`tests/unit/test_database.lua` - 数据库模块测试（19 个用例）
+
+**测试结果**：
+
+| 测试类型 | 用例数 | 状态 |
+|----------|--------|------|
+| 数据库模块测试 | 19 | ✅ 通过 |
+| **总计** | **19** | ✅ **全部通过** |
+
+---
+
 ## 🌊 Phase 30：GUI 界面与 E2EE 加密
 
 **完成时间**：2024 年

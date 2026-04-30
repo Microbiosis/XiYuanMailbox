@@ -989,7 +989,8 @@ function XiYuanStrings.is_valid_email(email)
         return false
     end
 
-    local pattern = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+%.[a-zA-Z]{2,}$"
+    -- 使用 Lua 5.5 兼容的模式（避免 {n,} 语法）
+    local pattern = "^[a-zA-Z0-9._%+%-]+@[a-zA-Z0-9.-]+%.[a-zA-Z][a-zA-Z]+$"
     return string.match(email, pattern) ~= nil
 end
 

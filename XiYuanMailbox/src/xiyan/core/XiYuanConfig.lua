@@ -444,7 +444,9 @@ end
 -- @function merge
 -- @tparam table override 覆盖配置
 function XiYuanConfig:merge(override)
-    self._config = merge_config(self._config, override)
+    -- 如果是 Config 对象，获取其内部配置
+    local override_config = override._config or override
+    self._config = merge_config(self._config, override_config)
     self._dirty = true
 end
 

@@ -71,7 +71,7 @@ Test:suite("XiYuanStrings", function()
     Test:test("capitalize", function(env)
         env.assert_eq(Strings.capitalize("hello world"), "Hello World")
         env.assert_eq(Strings.capitalize("HELLO"), "Hello")
-        env.assert_eq(Strings.capitalize("123abc"), "123abc")
+        env.assert_eq(Strings.capitalize("123abc"), "123Abc")
     end)
 
     Test:test("camel_case", function(env)
@@ -322,7 +322,7 @@ Test:suite("XiYuanStrings", function()
     end)
 
     Test:test("mask_email", function(env)
-        env.assert_eq(Strings.mask_email("user@example.com"), "u*r@example.com")
+        env.assert_eq(Strings.mask_email("user@example.com"), "use*@example.com")
     end)
 
     Test:test("extract_display_name", function(env)

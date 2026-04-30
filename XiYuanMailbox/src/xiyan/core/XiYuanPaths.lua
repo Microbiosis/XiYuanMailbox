@@ -234,7 +234,7 @@ function XiYuanPaths.extname(path)
     end
 
     local name = XiYuanPaths.basename(path)
-    return name:match("%.(%w+)$") or ""
+    return name:match("%.[^.]+$") or ""
 end
 
 --- 连接路径
@@ -402,10 +402,11 @@ function XiYuanPaths.expand_env(path, env)
         return ""
     end
 
-    env = env or os.env
+    env = env or os.getenv
 
     return (string.gsub(path, "%$([%w_]+)", function(var)
-        return env[var] or ("$" .. var)
+        local value = type(env) == "table" and env[var] or env(var)
+        return value or ("$" .. var)
     end))
 end
 
@@ -887,25 +888,29 @@ function XiYuanPaths.make_temp_dir(prefix)
     prefix = prefix or "xiyuan_"
     local temp_dir = XiYuanPaths.temp_dir()
 
-    math.randomseed(os.time())
-    local random = string.format("%08x", math.random(0, 0xFFFFFFFF))
-    local name = prefix .. random
-    local path = XiYuanPaths.join(temp_dir, name)
+    -- 尝试创建目录，最多 10 次
+    for i = 1, 10 do
+        math.randomseed(os.time() + i)
+        local random = string.format("%08x", math.random(0, 0xFFFFFFFF))
+        local name = prefix .. random
+        local path = XiYuanPaths.join(temp_dir, name)
 
-    if XiYuanPaths.is_unix() then
-        local cmd = "mkdir -p " .. "'" .. path:gsub("'", "'\\''") .. "'"
-        local result = os.execute(cmd)
-        if result ~= 0 then
-            return nil, "Failed to create directory"
+        if XiYuanPaths.is_unix() then
+            local cmd = "mkdir -p " .. "'" .. path:gsub("'", "'\\''") .. "'"
+            local ok = os.execute(cmd)
+            if ok then
+                return path
+            end
+        else
+            local ok, err = os.execute("mkdir \"" .. path .. "\"")
+            if ok then
+                return path
+            end
         end
-        return path
     end
 
-    -- Windows
-    local ok, err = os.execute("mkdir \"" .. path .. "\"")
-    if not ok then
-        return nil, err
-    end
+    return nil, "Failed to create temporary directory after 10 attempts"
+end
     return path
 end
 

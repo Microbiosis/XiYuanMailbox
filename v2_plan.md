@@ -918,6 +918,67 @@ xiyuan/
 
 ---
 
+**Phase 25：第五轮查缺补漏 ✅ 已完成**
+- ✅ C 扩展补全
+  - `ext/src/xiyuan_thread.c` - 多线程扩展（pthread/mutex/cond/sem/rwlock）
+  - `ext/src/xiyuan_dns.c` - DNS 解析扩展（getaddrinfo/reverse/is_ip）
+
+- ✅ 构建系统
+  - `build/cmake/XiYuanConfig.cmake` - CMake 主配置
+  - `build/cmake/XiYuanModules.cmake` - CMake 模块配置
+  - `build/cmake/xiyuan.pc.in` - pkg-config 模板
+  - `build/Makefile` - 主 Makefile
+  - `build/package/package.py` - Python 打包工具
+
+- ✅ 数据目录
+  - `data/README.md` - 数据目录说明
+  - `data/accounts/` - 账户数据目录
+  - `data/cache/` - 缓存目录
+  - `data/index/` - 搜索索引目录
+
+- ✅ 主题配置
+  - `config/theme/proton.toml` - Proton 风格主题
+  - `config/theme/dark.toml` - 汐夜深色主题
+  - `config/theme/light.toml` - 汐光浅色主题
+
+- ✅ 资源目录
+  - `assets/README.md` - 资源目录说明
+  - `assets/icons/` - 图标资源目录
+  - `assets/fonts/` - 字体资源目录
+  - `assets/themes/` - 主题资源目录
+
+- ✅ 项目配置
+  - `LICENSE` - GPLv3 许可证
+  - `VERSION` - 版本文件
+
+- ✅ 测试目录
+  - `tests/README.md` - 测试说明
+  - `tests/unit/` - 单元测试目录
+  - `tests/integration/` - 集成测试目录
+  - `tests/fixtures/` - 测试数据目录
+
+---
+
+**Phase 26：第六轮查缺补漏 ✅ 已完成**
+- ✅ TUI 界面模块
+  - `src/ui/tui/init.lua` - TUI 模块入口
+  - `src/ui/tui/screen.lua` - 屏幕管理
+  - `src/ui/tui/draw.lua` - 绘图函数
+  - `src/ui/tui/color.lua` - 颜色管理
+  - `src/ui/tui/widget.lua` - 组件基类
+  - `src/ui/tui/window.lua` - 窗口管理
+  - `src/ui/tui/input.lua` - 输入处理
+  - `src/ui/tui/box.lua` - 布局盒子
+
+- ✅ 项目文档
+  - `README.md` - 项目说明
+  - `CHANGELOG.md` - 更新日志
+
+- ✅ 桌面组件
+  - `src/desktop/xiyuan_desktop/component/init.lua` - 组件库入口
+
+---
+
 ## 八、附录
 
 ### 8.1 统一错误码

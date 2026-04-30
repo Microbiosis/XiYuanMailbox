@@ -34,6 +34,10 @@
 │   │   ├── xiyuan_tui/   # TUI 核心模块
 │   │   ├── desktop/      # 桌面界面模块
 │   │   │   └── xiyuan_desktop/
+│   │   │       ├── xiyuan_mail_window.lua  # 邮件主窗口
+│   │   │       ├── xiyuan_mail_app.lua      # 邮件桌面应用
+│   │   │       ├── xiyuan_compose_dialog.lua # 写邮件对话框
+│   │   │       └── event_bus.lua           # 事件总线
 │   │   └── themes/       # TUI 主题
 │   └── ui/               # 界面展现层 - GUI 组件
 │       ├── init.lua

@@ -83,18 +83,21 @@ function EventBus:emit(event, ...)
         print(string.format("[EventBus] emit: %s", event))
     end
 
+    -- 收集参数
+    local args = {...}
+
     -- 立即处理
     if not self.async or self.processing then
-        return self:_process_event(event, ...)
+        return self:_process_event(event, args)
     end
 
     -- 加入队列异步处理
-    table.insert(self.queue, { event = event, args = {...} })
+    table.insert(self.queue, { event = event, args = args })
     return true
 end
 
 -- 处理事件
-function EventBus:_process_event(event, ...)
+function EventBus:_process_event(event, args)
     if not self.subscribers[event] then
         return false
     end
@@ -105,19 +108,20 @@ function EventBus:_process_event(event, ...)
         local callback = subscriber.callback
         local context = subscriber.context or self
 
-        -- 异步调用
+        -- 调用回调
+        local ok, result
         if subscriber.async then
             -- 使用协程异步执行
             local co = coroutine.create(function()
-                callback(context, ...)
+                callback(context, unpack(args))
             end)
-            local ok, err = coroutine.resume(co)
+            ok, result = coroutine.resume(co)
             if not ok then
-                self:_handle_error(event, err)
+                self:_handle_error(event, result)
             end
         else
             -- 同步调用
-            local ok, result = pcall(callback, context, ...)
+            ok, result = pcall(callback, context, unpack(args))
             if not ok then
                 self:_handle_error(event, result)
             end
@@ -130,8 +134,8 @@ function EventBus:_process_event(event, ...)
     end
 
     -- 移除一次性订阅
-    for _, id in ipairs(to_remove) do
-        self.subscribers[event][id] = nil
+    for _, rem_id in ipairs(to_remove) do
+        self.subscribers[event][rem_id] = nil
     end
 
     return true
@@ -153,7 +157,7 @@ function EventBus:process_queue()
 
     while #self.queue > 0 do
         local item = table.remove(self.queue, 1)
-        self:_process_event(item.event, unpack(item.args))
+        self:_process_event(item.event, item.args)
     end
 
     self.processing = false
@@ -198,25 +202,31 @@ end
 -- 创建命名空间
 function EventBus:namespace(prefix)
     local ns = {}
-    local self_bus = self
+    local parent = self
 
-    ns.emit = function(event, ...)
-        return self_bus:emit(prefix .. "." .. event, ...)
+    function ns:on(event, callback, options)
+        return parent:on(prefix .. ":" .. event, callback, options)
     end
 
-    ns.on = function(event, callback, options)
-        return self_bus:on(prefix .. "." .. event, callback, options)
+    function ns:once(event, callback, options)
+        return parent:once(prefix .. ":" .. event, callback, options)
     end
 
-    ns.once = function(event, callback, options)
-        return self_bus:once(prefix .. "." .. event, callback, options)
+    function ns:off(event, id)
+        return parent:off(prefix .. ":" .. event, id)
     end
 
-    ns.off = function(event, id)
-        return self_bus:off(prefix .. "." .. event, id)
+    function ns:emit(event, ...)
+        return parent:emit(prefix .. ":" .. event, ...)
     end
 
     return ns
 end
 
+-- 调试模式
+function EventBus:set_debug(enabled)
+    self.debug = enabled
+end
+
+-- 导出
 return EventBus

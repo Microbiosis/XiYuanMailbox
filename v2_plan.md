@@ -1049,6 +1049,135 @@ xiyuan/
 
 ---
 
+**Phase 31：IMAP/SMTP 协议实现与单元测试 ✅ 已完成**
+
+### 1. IMAP 协议模块完善
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/protocol/xiyuan_imap/parser.lua` | 修复 LIST 响应解析 |
+| 2 | `src/protocol/xiyuan_imap/init.lua` | 添加 SPEC/FLAGS 常量 |
+| 3 | `src/protocol/xiyuan_imap/client.lua` | 添加快捷属性和命令方法 |
+| 4 | `src/protocol/xiyuan_imap/command.lua` | 添加 command 别名字段 |
+
+### 2. SMTP 协议模块完善
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/protocol/xiyuan_smtp/init.lua` | 添加 RESPONSE/AUTH 常量 |
+| 2 | `src/protocol/xiyuan_smtp/client.lua` | 添加快捷属性和命令方法 |
+
+### 3. 连接管理器
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/protocol/connection/manager.lua` | IMAP/SMTP 连接池管理 |
+
+### 4. 核心模块补充
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/xiyuan/xiyuan_cache/init.lua` | 缓存模块 |
+| 2 | `src/xiyuan/xiyuan_validator/init.lua` | 验证器模块 |
+| 3 | `src/xiyuan/xiyuan_logger/init.lua` | 日志模块 |
+| 4 | `src/xiyuan/xiyuan_event/init.lua` | 添加 new() 方法 |
+
+### 5. 单元测试
+
+| 编号 | 文件 | 用例数 | 状态 |
+|------|------|--------|------|
+| 1 | `tests/unit/test_protocol.lua` | 24 | ✅ |
+
+**测试结果**：24/24 全部通过
+
+---
+
+**Phase 32：数据库持久化存储 ✅ 已完成**
+
+### 1. 邮件数据库模型
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/storage/xiyuan_db/mail.lua` | 邮件 DAO（CRUD/搜索/批量操作） |
+
+### 2. 文件夹数据库模型
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/storage/xiyuan_db/folder.lua` | 文件夹 DAO（特殊文件夹/同步/订阅） |
+
+### 3. 附件数据库模型
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/storage/xiyuan_db/attachment.lua` | 附件 DAO（元数据/下载状态） |
+
+### 4. 数据库表结构
+
+| 编号 | 表名 | 说明 |
+|------|------|------|
+| 1 | `folders` | 文件夹信息 |
+| 2 | `mails` | 邮件信息 |
+| 3 | `attachments` | 附件信息 |
+
+### 5. 数据库管理器更新
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/storage/xiyuan_db/init.lua` | 添加 mail/folder/attachment DAO |
+
+### 6. 单元测试
+
+| 编号 | 文件 | 用例数 | 状态 |
+|------|------|--------|------|
+| 1 | `tests/unit/test_database.lua` | 19 | ✅ |
+
+**测试结果**：19/19 全部通过
+
+---
+
+**Phase 33：TUI 界面适配 ✅ 已完成**
+
+### 1. TUI 邮件列表组件
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/tui/xiyuan_tui/component/maillist.lua` | 终端邮件列表（状态图标/排序） |
+
+### 2. TUI 邮件阅读器组件
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/tui/xiyuan_tui/component/mailview.lua` | 终端邮件阅读器（头部/正文/附件） |
+
+### 3. TUI 文件夹列表组件
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/tui/xiyuan_tui/component/folderlist.lua` | 终端文件夹列表（树形/图标/计数） |
+
+### 4. TUI 主题系统
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/tui/xiyuan_tui/theme/init.lua` | 主题管理器（深色/浅色/Solarized/Nord） |
+
+### 5. TUI 模块更新
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/tui/xiyuan_tui/init.lua` | 导出 MailList/MailView/FolderList/Theme |
+
+### 6. 单元测试
+
+| 编号 | 文件 | 用例数 | 状态 |
+|------|------|--------|------|
+| 1 | `tests/unit/test_tui.lua` | 29 | ✅ |
+
+**测试结果**：29/29 全部通过
+
+---
+
 ## 八、附录
 
 ### 8.1 统一错误码

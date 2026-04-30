@@ -230,6 +230,9 @@ function Database:get(sql, params)
     return rows[1]
 end
 
+-- query_one 是 get 的别名
+Database.query_one = Database.get
+
 --- 获取单个值
 function Database:fetch(sql, params)
     local ok, row = self:get(sql, params)
@@ -381,6 +384,109 @@ function Database:initialize()
     self:execute("CREATE INDEX IF NOT EXISTS idx_contacts_account ON contacts(account_id)")
     self:execute("CREATE INDEX IF NOT EXISTS idx_contacts_email ON contacts(email)")
     self:execute("CREATE INDEX IF NOT EXISTS idx_contacts_name ON contacts(first_name, last_name)")
+
+    -- 文件夹表
+    self:execute([[
+        CREATE TABLE IF NOT EXISTS folders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL,
+            parent_id INTEGER,
+            name TEXT NOT NULL,
+            path TEXT NOT NULL,
+            delimiter TEXT DEFAULT '/',
+            special_use TEXT,
+            folder_type TEXT DEFAULT 'user',
+            visible INTEGER DEFAULT 1,
+            subscribed INTEGER DEFAULT 1,
+            total_messages INTEGER DEFAULT 0,
+            unread_messages INTEGER DEFAULT 0,
+            recent_messages INTEGER DEFAULT 0,
+            next_uid INTEGER DEFAULT 1,
+            highest_modseq INTEGER DEFAULT 0,
+            journal INTEGER DEFAULT 0,
+            last_sync INTEGER,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            FOREIGN KEY (account_id) REFERENCES accounts(id),
+            FOREIGN KEY (parent_id) REFERENCES folders(id)
+        )
+    ]])
+
+    -- 邮件表
+    self:execute([[
+        CREATE TABLE IF NOT EXISTS mails (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL,
+            folder_id INTEGER NOT NULL,
+            uid INTEGER NOT NULL,
+            message_id TEXT,
+            thread_id TEXT,
+            subject TEXT,
+            sender TEXT,
+            recipients TEXT,
+            date INTEGER,
+            size INTEGER DEFAULT 0,
+            flags TEXT DEFAULT '',
+            is_read INTEGER DEFAULT 0,
+            is_starred INTEGER DEFAULT 0,
+            is_draft INTEGER DEFAULT 0,
+            is_deleted INTEGER DEFAULT 0,
+            has_attachments INTEGER DEFAULT 0,
+            snippet TEXT DEFAULT '',
+            raw_headers TEXT,
+            raw_body TEXT,
+            envelope_from TEXT,
+            envelope_to TEXT,
+            envelope_date TEXT,
+            references_ TEXT,
+            in_reply_to TEXT,
+            content_type TEXT DEFAULT 'text/plain',
+            content_transfer_encoding TEXT DEFAULT '7bit',
+            charset TEXT DEFAULT 'UTF-8',
+            language TEXT DEFAULT 'zh-CN',
+            priority TEXT DEFAULT 'normal',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            synced_at INTEGER,
+            FOREIGN KEY (account_id) REFERENCES accounts(id),
+            FOREIGN KEY (folder_id) REFERENCES folders(id)
+        )
+    ]])
+
+    -- 邮件索引
+    self:execute("CREATE INDEX IF NOT EXISTS idx_folders_account ON folders(account_id)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_folders_path ON folders(account_id, path)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_folders_parent ON folders(parent_id)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_folders_special ON folders(account_id, special_use)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_account ON mails(account_id)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_folder ON mails(folder_id)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_uid ON mails(folder_id, uid)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_message_id ON mails(account_id, message_id)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_thread ON mails(thread_id)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_date ON mails(folder_id, date DESC)")
+    self:execute("CREATE INDEX IF NOT EXISTS idx_mails_read ON mails(folder_id, is_read)")
+
+    -- 附件表（可选扩展）
+    self:execute([[
+        CREATE TABLE IF NOT EXISTS attachments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            mail_id INTEGER NOT NULL,
+            filename TEXT NOT NULL,
+            content_type TEXT,
+            size INTEGER DEFAULT 0,
+            disposition TEXT,
+            content_id TEXT,
+            content_location TEXT,
+            hash TEXT,
+            local_path TEXT,
+            is_downloaded INTEGER DEFAULT 0,
+            downloaded_at INTEGER,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (mail_id) REFERENCES mails(id)
+        )
+    ]])
+
+    self:execute("CREATE INDEX IF NOT EXISTS idx_attachments_mail ON attachments(mail_id)")
 
     return true
 end

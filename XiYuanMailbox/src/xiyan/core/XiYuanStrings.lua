@@ -93,12 +93,8 @@ function XiYuanStrings.trim(str, charset)
 
     charset = charset or "%s"
 
-    -- 去除开头
-    local result = string.match(str, "^" .. charset .. "*(.*)")
-    -- 去除结尾
-    result = string.match(result, "(.*)" .. charset .. "*$")
-
-    return result or ""
+    -- 去除开头和结尾，使用非贪婪匹配
+    return string.match(str, "^" .. charset .. "*(.-)" .. charset .. "*$") or ""
 end
 
 --- 去除开头空白
@@ -124,7 +120,9 @@ function XiYuanStrings.rtrim(str, charset)
         return ""
     end
     charset = charset or "%s"
-    return string.match(str, "(.*)" .. charset .. "*$") or ""
+    return string.match(str, "(.*[^" .. charset .. "])" .. charset .. "*$") or
+           string.match(str, "^" .. charset .. "+$") or
+           str
 end
 
 --- 去除所有空白
@@ -231,14 +229,14 @@ function XiYuanStrings.snake_case(str, sep)
 
     sep = sep or "_"
 
-    -- 先转小写
-    str = string.lower(str)
-
     -- 在大写字母前插入分隔符
     str = string.gsub(str, "(%u)", sep .. "%1")
 
+    -- 转小写
+    str = string.lower(str)
+
     -- 将非字母数字转为分隔符
-    str = string.gsub(str, "[^%w]" .. sep, sep)
+    str = string.gsub(str, "[^%w]", sep)
 
     -- 去除连续分隔符
     str = string.gsub(str, sep .. "+", sep)
@@ -1108,7 +1106,9 @@ function XiYuanStrings.uuid()
         if c == "x" then
             return string.format("%x", v)
         else
-            return string.format("%x", bit32.band(v, 0x3) + 0x8)
+            -- y 位置需要是 8, 9, a, 或 b
+            local y_val = (v % 4) + 8
+            return string.format("%x", y_val)
         end
     end)
 end

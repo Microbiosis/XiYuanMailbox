@@ -110,20 +110,30 @@ function XiYuanBase64.encode(data, url_safe, no_padding)
 
         table.insert(result, string.sub(charset, c1 + 1, c1 + 1))
         table.insert(result, string.sub(charset, c2 + 1, c2 + 1))
-        table.insert(result, string.sub(charset, c3 + 1, c3 + 1))
-        table.insert(result, string.sub(charset, c4 + 1, c4 + 1))
+
+        -- 检查是否需要填充
+        local has_b2 = i + 1 <= len
+        local has_b3 = i + 2 <= len
+
+        if has_b3 then
+            table.insert(result, string.sub(charset, c3 + 1, c3 + 1))
+            table.insert(result, string.sub(charset, c4 + 1, c4 + 1))
+        elseif has_b2 then
+            table.insert(result, string.sub(charset, c3 + 1, c3 + 1))
+            if not no_padding then
+                table.insert(result, "=")
+            end
+        else
+            if not no_padding then
+                table.insert(result, "=")
+                table.insert(result, "=")
+            end
+        end
 
         i = i + 3
     end
 
-    local encoded = table.concat(result)
-
-    -- 移除填充
-    if no_padding then
-        encoded = encoded:gsub("=+$", "")
-    end
-
-    return encoded
+    return table.concat(result)
 end
 
 --- Base64 解码
@@ -137,8 +147,9 @@ function XiYuanBase64.decode(data, url_safe)
         return ""
     end
 
-    -- 移除空白
+    -- 移除空白和无效字符
     data = data:gsub("%s", "")
+    data = data:gsub("[^A-Za-z0-9+/=_-]", "")
 
     -- 恢复填充
     local pad_len = (#data % 4)
@@ -154,47 +165,47 @@ function XiYuanBase64.decode(data, url_safe)
     while i <= len do
         local c1, c2, c3, c4
 
-        -- 解码字符
+        -- 解码字符，跳过无效字符
         local b1 = string.byte(data, i)
         c1 = decode_table[b1]
         if c1 == 0x80 then
-            return nil, "invalid character at position " .. i
-        end
-        i = i + 1
+            i = i + 1
+        else
+            i = i + 1
 
-        local b2 = string.byte(data, i)
-        c2 = decode_table[b2]
-        if c2 == 0x80 then
-            return nil, "invalid character at position " .. i
-        end
-        i = i + 1
+            local b2 = string.byte(data, i)
+            c2 = decode_table[b2]
+            if c2 ~= 0x80 then
+                i = i + 1
 
-        local b3 = string.byte(data, i)
-        c3 = b3 == string.byte("=") and 0 or decode_table[b3]
-        if b3 ~= string.byte("=") and c3 == 0x80 then
-            return nil, "invalid character at position " .. i
-        end
-        i = i + 1
+                local b3 = string.byte(data, i)
+                c3 = b3 == 61 and 0 or decode_table[b3]
+                if b3 ~= 61 and c3 == 0x80 then
+                    c3 = 0
+                end
+                i = i + 1
 
-        local b4 = string.byte(data, i)
-        c4 = b4 == string.byte("=") and 0 or decode_table[b4]
-        if b4 ~= string.byte("=") and c4 == 0x80 then
-            return nil, "invalid character at position " .. i
-        end
-        i = i + 1
+                local b4 = string.byte(data, i)
+                c4 = b4 == 61 and 0 or decode_table[b4]
+                if b4 ~= 61 and c4 == 0x80 then
+                    c4 = 0
+                end
+                i = i + 1
 
-        -- 重建字节
-        local byte1 = (c1 << 2) | ((c2 >> 4) & 0x03)
-        table.insert(result, string.char(byte1))
+                -- 重建字节
+                local byte1 = (c1 << 2) | ((c2 >> 4) & 0x03)
+                table.insert(result, string.char(byte1))
 
-        if b3 ~= string.byte("=") then
-            local byte2 = ((c2 & 0x0F) << 4) | ((c3 >> 2) & 0x0F)
-            table.insert(result, string.char(byte2))
-        end
+                if b3 ~= 61 then
+                    local byte2 = ((c2 & 0x0F) << 4) | ((c3 >> 2) & 0x0F)
+                    table.insert(result, string.char(byte2))
+                end
 
-        if b4 ~= string.byte("=") then
-            local byte3 = ((c3 & 0x03) << 6) | c4
-            table.insert(result, string.char(byte3))
+                if b4 ~= 61 then
+                    local byte3 = ((c3 & 0x03) << 6) | c4
+                    table.insert(result, string.char(byte3))
+                end
+            end
         end
     end
 
@@ -534,9 +545,10 @@ function XiYuanBase64.decoded_size(input_size, encoding)
     encoding = encoding or "base64"
 
     if encoding == "base64" then
-        return math.ceil(input_size / 4) * 3
+        -- 考虑填充：4 字符 -> 3 字节，但只有 3 字符也会解码为 1-2 字节
+        return math.floor(input_size / 4) * 3 + math.max(0, (input_size % 4) - 1)
     elseif encoding == "base32" then
-        return math.ceil(input_size / 8) * 5
+        return math.floor(input_size / 8) * 5 + math.max(0, (input_size % 8) - 1)
     elseif encoding == "base16" then
         return input_size / 2
     end

@@ -365,6 +365,89 @@ function XiYuanConfig:get_path()
     return self._path
 end
 
+--- 删除配置项
+-- @function delete
+-- @tparam string key 键
+-- @treturn boolean 成功返回 true
+function XiYuanConfig:delete(key)
+    local keys = split(key, ".")
+    local current = self._config
+
+    for i = 1, #keys - 1 do
+        local k = keys[i]
+        if type(current[k]) ~= "table" then
+            return false
+        end
+        current = current[k]
+    end
+
+    local last_key = keys[#keys]
+    if current[last_key] ~= nil then
+        current[last_key] = nil
+        self._dirty = true
+        return true
+    end
+
+    return false
+end
+
+--- 批量设置配置
+-- @function set_many
+-- @tparam table items 配置项数组 [{key, value}, ...]
+function XiYuanConfig:set_many(items)
+    for _, item in ipairs(items) do
+        self:set(item[1], item[2])
+    end
+end
+
+--- 批量获取配置
+-- @function get_many
+-- @tparam table keys 键数组
+-- @treturn table 结果数组
+function XiYuanConfig:get_many(keys)
+    local result = {}
+    for _, key in ipairs(keys) do
+        result[key] = self:get(key)
+    end
+    return result
+end
+
+--- 转换为字符串
+-- @function to_string
+-- @treturn string 配置字符串
+function XiYuanConfig:to_string()
+    local function serialize(obj, indent)
+        indent = indent or ""
+        if type(obj) ~= "table" then
+            return string.format("%q", tostring(obj))
+        end
+
+        local lines = {}
+        for k, v in pairs(obj) do
+            if type(k) == "string" then
+                if type(v) == "table" then
+                    table.insert(lines, indent .. k .. " = {")
+                    table.insert(lines, serialize(v, indent .. "  "))
+                    table.insert(lines, indent .. "}")
+                else
+                    table.insert(lines, indent .. k .. " = " .. string.format("%q", tostring(v)))
+                end
+            end
+        end
+        return "{" .. table.concat(lines, ", ") .. "}"
+    end
+
+    return serialize(self._config)
+end
+
+--- 合并配置
+-- @function merge
+-- @tparam table override 覆盖配置
+function XiYuanConfig:merge(override)
+    self._config = merge_config(self._config, override)
+    self._dirty = true
+end
+
 ------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------

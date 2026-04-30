@@ -796,6 +796,17 @@ xiyuan/
 - ✅ `src/service/xiyuan_attachment/viewer.lua` - 附件预览服务
 - ✅ `src/ui/xiyuan_markdown/editor.lua` - Markdown 编辑器
 
+**Phase 19：文档架构更新 ✅ 已完成**
+- ✅ 架构总览图更新
+  - 第六层界面展现层：添加 Window/Menu/Toolbar/Shortcut
+  - 第五层业务逻辑层：添加 Archive/Signature/Attachment/Markdown
+  - 第四层协议服务层：添加 IDLE 实时推送
+  - 第二层核心引擎层：添加 Merger/Listener
+- ✅ 目录结构更新
+  - 新增 bin/ 程序入口目录
+  - 新增 Phase 17-18 新模块标记
+  - 更新各层目录结构
+
 ---
 
 ## 八、附录

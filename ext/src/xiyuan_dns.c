@@ -1,7 +1,7 @@
 /*
- * xiyuan_dns.c - 汐源邮箱 DNS 解析扩展
+ * xiyyuan_dns.c - XiYuan Mailbox DNS Resolution Extension
  *
- * 提供异步 DNS 解析和缓存功能
+ * Provides async DNS resolution and caching
  */
 
 #include "xiyuan.h"
@@ -9,9 +9,12 @@
 #include <netdb.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <sys/wait.h>
 #include <netinet/in.h>
 #include <unistd.h>
 #include <poll.h>
+#include <signal.h>
+#include <time.h>
 
 /* ==================== 类型定义 ==================== */
 

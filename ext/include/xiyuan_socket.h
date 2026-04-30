@@ -1,44 +1,54 @@
 /**
- * @file xiyuan_socket.h
- * @brief 汐源邮箱网络 I/O 扩展头文件
+ * @file xiyyuan_socket.h
+ * @brief XiYuan Mailbox Network I/O Extension Header
  */
 
 #ifndef XIYUAN_SOCKET_H
 #define XIYUAN_SOCKET_H
 
-#include "../include/xiyuan.h"
+/* XiYuan core - includes Lua headers */
+#include "xiyuan.h"
+
+/* System headers */
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <arpa/inet.h>
+#include <sys/un.h>
+#include <netdb.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
 
-/* Socket 类型 */
+/* Socket types */
 typedef enum {
     XIYUAN_SOCK_STREAM = SOCK_STREAM,  /* TCP */
     XIYUAN_SOCK_DGRAM  = SOCK_DGRAM,   /* UDP */
 } xiyuan_socket_type_t;
 
-/* Socket 协议族 */
+/* Socket address families */
 typedef enum {
     XIYUAN_AF_INET  = AF_INET,   /* IPv4 */
     XIYUAN_AF_INET6 = AF_INET6,  /* IPv6 */
     XIYUAN_AF_UNIX  = AF_UNIX,   /* Unix Domain */
 } xiyuan_socket_family_t;
 
-/* 汐源 Socket 对象 */
+/* XiYuan Socket object */
 typedef struct xiyuan_socket_s {
-    int fd;                     /* 文件描述符 */
-    int domain;                 /* 协议族 */
-    int type;                   /* 类型 */
-    int protocol;               /* 协议 */
-    bool blocking;             /* 阻塞模式 */
-    bool reusable;              /* 地址重用 */
-    int timeout_ms;            /* 超时毫秒 */
-    char *local_addr;          /* 本地地址 */
-    int local_port;            /* 本地端口 */
-    char *remote_addr;         /* 远程地址 */
-    int remote_port;           /* 远程端口 */
+    int fd;                     /* File descriptor */
+    int domain;                 /* Address family */
+    int type;                   /* Socket type */
+    int protocol;               /* Protocol */
+    bool blocking;              /* Blocking mode */
+    bool reusable;              /* Address reuse */
+    int timeout_ms;             /* Timeout in milliseconds */
+    char *local_addr;           /* Local address */
+    int local_port;             /* Local port */
+    char *remote_addr;          /* Remote address */
+    int remote_port;            /* Remote port */
 } xiyuan_socket_t;
 
-/* Socket 选项 */
+/* Socket options */
 typedef enum {
     XIYUAN_SOCK_OPT_REUSEADDR = 1,
     XIYUAN_SOCK_OPT_REUSEPORT,
@@ -51,20 +61,20 @@ typedef enum {
     XIYUAN_SOCK_OPT_SNDTIMEO,
 } xiyuan_socket_option_t;
 
-/* 汐源地址对象 */
+/* XiYuan Address object */
 typedef struct xiyuan_addr_s {
-    int family;                 /* 协议族 */
-    char *host;                 /* 主机名/IP */
-    int port;                   /* 端口 */
+    int family;                 /* Address family */
+    char *host;                 /* Hostname/IP */
+    int port;                   /* Port */
     union {
         struct sockaddr_in  sin;     /* IPv4 */
-        struct sockaddr_in6 sin6;   /* IPv6 */
-        struct sockaddr_un sun;     /* Unix */
+        struct sockaddr_in6 sin6;    /* IPv6 */
+        struct sockaddr_un sun;      /* Unix */
     } addr;
-    socklen_t addrlen;         /* 地址长度 */
+    socklen_t addrlen;          /* Address length */
 } xiyuan_addr_t;
 
-/* API 声明 */
+/* API declarations */
 XIYUAN_API xiyuan_socket_t* xiyuan_socket_create(int domain, int type, int protocol);
 XIYUAN_API void xiyuan_socket_destroy(xiyuan_socket_t *sock);
 XIYUAN_API int xiyuan_socket_set_option(xiyuan_socket_t *sock, int opt, int value);
@@ -84,14 +94,14 @@ XIYUAN_API int xiyuan_socket_pending(xiyuan_socket_t *sock);
 XIYUAN_API bool xiyuan_socket_is_connected(xiyuan_socket_t *sock);
 XIYUAN_API int xiyuan_socket_get_error(xiyuan_socket_t *sock);
 
-/* 地址解析 */
+/* Address resolution */
 XIYUAN_API xiyuan_addr_t* xiyuan_addr_create(const char *host, int port, int family);
 XIYUAN_API void xiyuan_addr_destroy(xiyuan_addr_t *addr);
 XIYUAN_API int xiyuan_resolve(const char *hostname, char *ip, size_t ip_len);
 XIYUAN_API int xiyuan_get_local_addr(xiyuan_socket_t *sock, char *ip, size_t ip_len, int *port);
 XIYUAN_API int xiyuan_get_remote_addr(xiyuan_socket_t *sock, char *ip, size_t ip_len, int *port);
 
-/* Lua 注册 */
-XIYUAN_API int luaopen_xiyuan_socket(lua_State *L);
+/* Lua registration */
+XIYUAN_API int luaopen_xiyuan_socket(struct lua_State *L);
 
 #endif /* XIYUAN_SOCKET_H */

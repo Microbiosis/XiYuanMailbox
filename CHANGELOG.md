@@ -5,6 +5,41 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [2.0.1-alpha] - 2024-XX-XX
+
+> **Alpha 版本** - C 扩展编译成功，测试框架完成
+
+### 新增
+
+- 完整的 C 扩展实现（socket/tls/json/regex/thread/dns/fs）
+- 单元测试框架和测试用例
+- 集成测试框架和测试用例
+- C 扩展编译脚本和 Makefile
+
+### 修复
+
+- C 扩展编译问题修复（Windows API 兼容、平台检测）
+- 目录结构重组完成
+
+### 测试
+
+- 核心模块单元测试（14 个测试用例）
+- C 扩展单元测试（11 个测试用例）
+- 集成测试（8 个测试用例）
+
+### 构建
+
+- 7 个 C 扩展模块成功编译
+  - xiyuan_socket.so - 网络 Socket
+  - xiyuan_tls.so - TLS/SSL 加密
+  - xiyuan_json.so - JSON 编解码
+  - xiyuan_regex.so - 正则表达式
+  - xiyuan_thread.so - 多线程
+  - xiyuan_dns.so - DNS 解析
+  - xiyuan_fs.so - 文件系统
+
+---
+
 ## [2.0.1-beta] - 2024-XX-XX
 
 > **测试版** - 目录结构重组，核心模块初版完成

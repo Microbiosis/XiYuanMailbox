@@ -1,12 +1,12 @@
 /**
- * @file xiyuan_json.h
- * @brief 汐源邮箱 JSON 扩展头文件
+ * @file xiyyuan_json.h
+ * @brief XiYuan Mailbox JSON Extension Header
  */
 
 #ifndef XIYUAN_JSON_H
 #define XIYUAN_JSON_H
 
-#include "../include/xiyuan.h"
+#include "xiyuan.h"
 
 /* JSON 类型 */
 typedef enum {

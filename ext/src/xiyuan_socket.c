@@ -154,30 +154,30 @@ xiyuan_addr_t* xiyuan_addr_create(const char *host, int port, int family) {
     addr->host = host ? xiyuan_strdup(host) : NULL;
 
     if (family == AF_INET) {
-        addr->sin.sin_family = AF_INET;
-        addr->sin.sin_port = htons(port);
+        addr->addr.sin.sin_family = AF_INET;
+        addr->addr.sin.sin_port = htons(port);
         if (host) {
-            if (inet_pton(AF_INET, host, &addr->sin.sin_addr) <= 0) {
-                /* 需要解析主机名 */
+            if (inet_pton(AF_INET, host, &addr->addr.sin.sin_addr) <= 0) {
+                /* Need to resolve hostname */
                 struct hostent *he = gethostbyname(host);
                 if (he) {
-                    memcpy(&addr->sin.sin_addr, he->h_addr_list[0], he->h_length);
+                    memcpy(&addr->addr.sin.sin_addr, he->h_addr_list[0], he->h_length);
                 } else {
                     xiyuan_free(addr);
                     return NULL;
                 }
             }
         } else {
-            addr->sin.sin_addr.s_addr = INADDR_ANY;
+            addr->addr.sin.sin_addr.s_addr = INADDR_ANY;
         }
         addr->addrlen = sizeof(struct sockaddr_in);
     } else if (family == AF_INET6) {
-        addr->sin6.sin6_family = AF_INET6;
-        addr->sin6.sin6_port = htons(port);
+        addr->addr.sin6.sin6_family = AF_INET6;
+        addr->addr.sin6.sin6_port = htons(port);
         if (host) {
-            inet_pton(AF_INET6, host, &addr->sin6.sin6_addr);
+            inet_pton(AF_INET6, host, &addr->addr.sin6.sin6_addr);
         } else {
-            addr->sin6.sin6_addr = in6addr_any;
+            addr->addr.sin6.sin6_addr = in6addr_any;
         }
         addr->addrlen = sizeof(struct sockaddr_in6);
     }

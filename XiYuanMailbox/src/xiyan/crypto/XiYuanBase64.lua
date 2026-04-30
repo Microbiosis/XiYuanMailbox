@@ -464,24 +464,24 @@ function XiYuanBase64.detect(data)
         return "binary"
     end
 
+    -- 检查 Base16/Hex (必须是偶数长度且只包含 0-9, A-F, a-f，且没有小写字母)
+    if data:match("^[A-Fa-f0-9]+$") and #data % 2 == 0 then
+        return "base16"
+    end
+
+    -- 检查 Base32 (只有大写字母和 2-7，没有小写字母)
+    if data:match("^[A-Z2-7]+=*$") then
+        return "base32"
+    end
+
     -- 检查 Base64
     if data:match("^[A-Za-z0-9+/]+=*$") then
         return "base64"
     end
 
-    -- 检查 Base64URL
-    if data:match("^[A-Za-z0-9_-]+$") then
+    -- 检查 Base64URL (包含下划线或连字符)
+    if data:match("^[A-Za-z0-9_-]+=*$") then
         return "base64url"
-    end
-
-    -- 检查 Base32
-    if data:match("^[A-Za-z2-7]+=*$") then
-        return "base32"
-    end
-
-    -- 检查 Base16/Hex
-    if data:match("^[A-Fa-f0-9]+$") and #data % 2 == 0 then
-        return "base16"
     end
 
     -- 检查二进制 (只包含可打印字符)

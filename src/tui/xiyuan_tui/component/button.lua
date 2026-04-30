@@ -1,183 +1,251 @@
----
---- 汐源邮箱 TUI - 按钮组件
----
+--[[
+  xiyuan_tui/component/button.lua - TUI 按钮组件
 
-local xiyuan_tui_button = {}
-local _M = xiyuan_tui_button
-
-_M._VERSION = "2.0.0"
-
--- ============================================
--- 按钮状态
--- ============================================
-
-_M.STATE = {
-    NORMAL = "normal",
-    HOVER = "hover",
-    ACTIVE = "active",
-    DISABLED = "disabled",
-}
-
--- ============================================
--- 按钮组件
--- ============================================
+  提供终端界面按钮
+]]
 
 local Button = {}
 Button.__index = Button
 
-function _M.create(options)
-    options = options or {}
+-- 继承自 Widget
+setmetatable(Button, { __index = require("src.tui.xiyuan_tui.widget") })
 
-    local self = setmetatable({}, Button)
+-- 按钮状态
+local BUTTON_STATE = {
+    NORMAL = "normal",
+    HOVER = "hover",
+    PRESSED = "pressed",
+    DISABLED = "disabled",
+}
 
-    -- 内容
-    self.text = options.text or "Button"
-    self.icon = options.icon or nil
-    self.shortcut = options.shortcut or nil
+-- 创建按钮
+function Button.new(config)
+    local Widget = require("src.tui.xiyuan_tui.widget")
+    local self = Widget.new({
+        id = config.id,
+        x = config.x,
+        y = config.y,
+        width = config.width or 10,
+        height = config.height or 1,
+        padding = config.padding or 0,
+        style = config.style,
+    })
 
-    -- 状态
-    self.state = _M.STATE.NORMAL
-    self.enabled = options.enabled ~= false
+    setmetatable(self, Button)
 
-    -- 样式
-    self.style = options.style or {}
-    self.colors = options.colors or {
-        normal = {bg = 239, fg = 250},  -- gray1, white
-        hover = {bg = 240, fg = 250},
-        active = {bg = 39, fg = 250},   -- xiyuan_primary
-        disabled = {bg = 236, fg = 245},
-    }
-
-    -- 尺寸
-    self.width = options.width or nil  -- nil = 自动
-    self.height = options.height or 1
-
-    -- 位置
-    self.x = options.x or 0
-    self.y = options.y or 0
-
-    -- 焦点
-    self.focusable = options.focusable ~= false
-    self._focused = false
+    -- 按钮属性
+    self.text = config.text or "Button"
+    self.icon = config.icon
+    self.state = BUTTON_STATE.NORMAL
+    self.align = config.align or "center"
+    self.valign = config.valign or "middle"
 
     -- 回调
-    self.on_click = options.on_click
+    self.on_click = config.on_click
+    self.on_hover = config.on_hover
+    self.on_leave = config.on_leave
+
+    -- 可用状态
+    self.enabled = config.enabled ~= false
+    self.clickable = true
+
+    -- 快捷键
+    self.shortcut = config.shortcut
+
+    -- 样式
+    self.normal_bg = config.normal_bg or "cyan"
+    self.normal_fg = config.normal_fg or "black"
+    self.hover_bg = config.hover_bg or "lcyan"
+    self.hover_fg = config.hover_fg or "black"
+    self.pressed_bg = config.pressed_bg or "cyan"
+    self.pressed_fg = config.pressed_fg or "white"
+    self.disabled_bg = config.disabled_bg or "black"
+    self.disabled_fg = config.disabled_fg or "gray"
 
     return self
 end
 
--- ============================================
+-- 设置文本
+function Button:set_text(text)
+    self.text = text
+end
+
+-- 获取文本
+function Button:get_text()
+    return self.text
+end
+
+-- 设置可用状态
+function Button:set_enabled(enabled)
+    self.enabled = enabled
+    self.state = enabled and BUTTON_STATE.NORMAL or BUTTON_STATE.DISABLED
+end
+
+-- 是否可用
+function Button:is_enabled()
+    return self.enabled
+end
+
+-- 处理悬停
+function Button:hover()
+    if not self.enabled then
+        return
+    end
+
+    self.state = BUTTON_STATE.HOVER
+    if self.on_hover then
+        self.on_hover(self)
+    end
+end
+
+-- 处理离开
+function Button:leave()
+    if not self.enabled then
+        return
+    end
+
+    self.state = BUTTON_STATE.NORMAL
+    if self.on_leave then
+        self.on_leave(self)
+    end
+end
+
+-- 点击
+function Button:click(button)
+    if not self.enabled or not self.clickable then
+        return false
+    end
+
+    self.state = BUTTON_STATE.PRESSED
+
+    -- 延迟恢复状态
+    local btn = self
+    -- 在实际实现中会使用定时器
+    btn.state = BUTTON_STATE.NORMAL
+
+    if self.on_click then
+        self.on_click(self)
+    end
+
+    return true
+end
+
 -- 渲染
--- ============================================
-
-function Button:render()
-    if not self.enabled and self.state ~= _M.STATE.DISABLED then
-        self.state = _M.STATE.DISABLED
+function Button:render(screen)
+    if not self.visible then
+        return
     end
 
-    local text = self:_build_text()
-    local width = self.width or (#text + 4)
-    local x = self.x
-    local y = self.y
+    screen = screen or require("src.tui.xiyuan_tui.screen").current
 
-    -- 背景
-    local bg = self.colors[self.state] and self.colors[self.state].bg or 239
-    self:_draw_box(x, y, width, self.height, 0)
+    -- 获取当前样式
+    local bg, fg = self:_get_current_style()
 
-    -- 文字
-    local fg = self.colors[self.state] and self.colors[self.state].fg or 250
-    local display_text = " " .. text .. " "
-    local text_x = x + math.floor((width - #display_text) / 2)
-    self:_draw_text(display_text, text_x, y, #display_text)
-end
+    -- 渲染背景
+    screen:fill(self.x, self.y, self.width, self.height, " ", fg, bg)
 
-function Button:_build_text()
-    local parts = {}
-
+    -- 计算文本位置
+    local display_text = self.text
     if self.icon then
-        table.insert(parts, self.icon)
+        display_text = self.icon .. " " .. display_text
     end
 
-    table.insert(parts, self.text)
+    local text_x, text_y = self:_calculate_text_position(display_text)
 
-    if self.shortcut and self._focused then
-        table.insert(parts, string.format(" [%s]", self.shortcut))
+    -- 渲染文本
+    screen:write(text_x, text_y, display_text, fg, bg)
+
+    -- 渲染快捷键下划线
+    if self.shortcut then
+        self:_render_shortcut_underline(screen, bg)
     end
-
-    return table.concat(parts, " ")
 end
 
--- ============================================
--- 输入处理
--- ============================================
+-- 获取当前样式
+function Button:_get_current_style()
+    local state = self.state
 
-function Button:handle_input(ch, key)
+    if not self.enabled then
+        return self.disabled_bg, self.disabled_fg
+    end
+
+    if state == BUTTON_STATE.HOVER then
+        return self.hover_bg, self.hover_fg
+    elseif state == BUTTON_STATE.PRESSED then
+        return self.pressed_bg, self.pressed_fg
+    end
+
+    return self.normal_bg, self.normal_fg
+end
+
+-- 计算文本位置
+function Button:_calculate_text_position(text)
+    local text_width = #text
+
+    local x = self.x
+    local y = self.y + self.y + self.padding
+
+    -- 水平对齐
+    if self.align == "center" then
+        x = self.x + math.floor((self.width - text_width) / 2)
+    elseif self.align == "right" then
+        x = self.x + self.width - text_width - self.padding
+    else
+        x = self.x + self.padding
+    end
+
+    -- 垂直对齐
+    if self.valign == "middle" then
+        y = self.y + math.floor((self.height - 1) / 2)
+    elseif self.valign == "bottom" then
+        y = self.y + self.height - 1 - self.padding
+    else
+        y = self.y + self.padding
+    end
+
+    return x, y
+end
+
+-- 渲染快捷键下划线
+function Button:_render_shortcut_underline(screen, bg)
+    if not self.shortcut then
+        return
+    end
+
+    -- 查找快捷键字符位置
+    local shortcut_char = self.shortcut:sub(1, 1):upper()
+    local text_start, _ = self:_calculate_text_position(self.text)
+    local pos = self.text:upper():find(shortcut_char, 1, true)
+
+    if pos then
+        local underline_x = text_start + pos - 1
+        local underline_y = self.y + math.floor((self.height - 1) / 2)
+        screen:write(underline_x, underline_y, "_", bg, bg)
+    end
+end
+
+-- 处理按键
+function Button:handle_keypress(key)
     if not self.enabled then
         return false
     end
 
-    if key == "enter" or key == " " then
-        if self.on_click then
-            self.on_click(self)
-        end
-        return true
+    if key == "enter" or key == "space" then
+        return self:click()
     end
 
     return false
 end
 
-function Button:focus()
-    self._focused = true
-end
-
-function Button:blur()
-    self._focused = false
-    self.state = _M.STATE.NORMAL
-end
-
--- ============================================
--- 方法
--- ============================================
-
-function Button:set_text(text)
-    self.text = text
-end
-
-function Button:get_text()
-    return self.text
-end
-
-function Button:set_enabled(enabled)
-    self.enabled = enabled
-    if not enabled then
-        self.state = _M.STATE.DISABLED
+-- 处理点击
+function Button:handle_click(x, y, button)
+    if not self.enabled then
+        return false
     end
+
+    return self:click(button)
 end
 
-function Button:is_enabled()
-    return self.enabled
-end
+Button.STATE = BUTTON_STATE
 
-function Button:set_position(x, y)
-    self.x = x
-    self.y = y
-end
-
-function Button:set_size(width, height)
-    self.width = width
-    self.height = height
-end
-
--- ============================================
--- 绘制工具（需要外部实现）
--- ============================================
-
-function Button:_draw_text(text, x, y, width, attr)
-    print(string.format("Button._draw_text: %s at (%d,%d)", text, x, y))
-end
-
-function Button:_draw_box(x, y, width, height, attr)
-    -- 可被 Screen 重写
-end
-
-return _M
+return Button

@@ -1,255 +1,417 @@
----
---- 汐源邮箱桌面应用 - 应用主类
----
+--[[
+  xiyuan_desktop/application.lua - Desktop 应用主类
 
-local xiyuan_desktop_app = {}
-local _M = xiyuan_desktop_app
-
-_M._VERSION = "2.0.0"
-
--- ============================================
--- 依赖
--- ============================================
-
-local xiyuan_desktop_window = require("desktop.xiyuan_desktop.window")
-local xiyuan_desktop_theme = require("desktop.xiyuan_desktop.theme.theme")
-local xiyuan_event = require("xiyuan.xiyuan_event")
-local xiyuan_log = require("xiyuan.xiyuan_log")
-
--- ============================================
--- 应用类
--- ============================================
+  提供桌面应用的生命周期管理、窗口管理、事件分发
+]]
 
 local Application = {}
 Application.__index = Application
 
-function _M.create(options)
-    options = options or {}
+-- 应用状态
+local APP_STATE = {
+    CREATED = "created",
+    INITIALIZING = "initializing",
+    RUNNING = "running",
+    PAUSED = "paused",
+    STOPPING = "stopping",
+    STOPPED = "stopped",
+}
 
+-- 创建应用
+function Application.new(config)
     local self = setmetatable({}, Application)
 
-    -- 应用配置
-    self.name = options.name or "汐源邮箱"
-    self.version = options.version or "2.0.0"
-    self.title = options.title or "汐源邮箱"
-    self.icon = options.icon or nil
-
-    -- 窗口
-    self.windows = {}
-    self.main_window = nil
-
-    -- 主题
-    self.theme_name = options.theme or "proton"
-    self.theme = xiyuan_desktop_theme.get(self.theme_name)
+    -- 基本信息
+    self.name = config.name or "Xiyuan Mailbox"
+    self.version = config.version or "2.0.0"
+    self.author = config.author or "Xiyuan Team"
+    self.description = config.description or "汐源邮箱"
 
     -- 状态
-    self.running = false
-    self.quitting = false
+    self.state = APP_STATE.CREATED
+    self.windows = {}
+    self.active_window = nil
+    self.focused_widget = nil
 
-    -- 日志
-    self._log = xiyuan_log.get_logger("desktop")
+    -- 资源
+    self.theme = nil
+    self.config = config.config or {}
+    self.storage = nil
+    self.event_bus = nil
+
+    -- 生命周期回调
+    self.on_init = config.on_init
+    self.on_start = config.on_start
+    self.on_pause = config.on_pause
+    self.on_resume = config.on_resume
+    self.on_stop = config.on_stop
+    self.on_quit = config.on_quit
 
     -- 事件
-    self._event = xiyuan_event
+    self.events = {}
 
     return self
 end
 
--- ============================================
--- 生命周期
--- ============================================
-
-function Application:run()
-    if self.running then
-        return false
+-- 初始化
+function Application:initialize()
+    if self.state ~= APP_STATE.CREATED then
+        return false, "应用已在初始化状态"
     end
 
-    self._log:info("启动桌面应用: %s", self.name)
+    self.state = APP_STATE.INITIALIZING
 
-    -- 初始化
-    self:_init()
+    -- 初始化主题
+    self:_init_theme()
 
-    -- 创建主窗口
-    if not self.main_window then
-        self.main_window = self:_create_main_window()
+    -- 初始化存储
+    self:_init_storage()
+
+    -- 初始化事件总线
+    self:_init_event_bus()
+
+    -- 初始化回调
+    if self.on_init then
+        local ok, err = self.on_init(self)
+        if not ok then
+            return false, err
+        end
     end
 
-    -- 启动事件
-    self._event.emit("app:start", {app = self})
+    self.state = APP_STATE.CREATED
+    return true
+end
 
-    -- 主循环
-    self:_main_loop()
+-- 初始化主题
+function Application:_init_theme()
+    local theme_name = self.config.theme or "proton"
+    local Theme = require("xiyuan_desktop.theme")
+
+    local theme_manager = Theme.create_manager({ theme = theme_name })
+    self.theme = theme_manager:get_theme()
+    self.theme_manager = theme_manager
+end
+
+-- 初始化存储
+function Application:_init_storage()
+    local Storage = require("xiyuan_desktop.storage")
+    self.storage = Storage.new({
+        data_dir = self.config.data_dir or "~/.xiyuan/data",
+    })
+end
+
+-- 初始化事件总线
+function Application:_init_event_bus()
+    local EventBus = require("xiyuan_desktop.event_bus")
+    self.event_bus = EventBus.new()
+end
+
+-- 启动应用
+function Application:start()
+    if self.state ~= APP_STATE.CREATED and self.state ~= APP_STATE.PAUSED then
+        return false, "应用无法启动"
+    end
+
+    self.state = APP_STATE.RUNNING
+
+    -- 启动回调
+    if self.on_start then
+        self:on_start(self)
+    end
+
+    -- 触发事件
+    self:emit("application_started")
 
     return true
 end
 
-function Application:quit()
-    if self.quitting then return end
+-- 暂停应用
+function Application:pause()
+    if self.state ~= APP_STATE.RUNNING then
+        return false, "应用未运行"
+    end
 
-    self.quitting = true
-    self._log:info("退出应用...")
+    self.state = APP_STATE.PAUSED
+
+    if self.on_pause then
+        self:on_pause(self)
+    end
+
+    self:emit("application_paused")
+    return true
+end
+
+-- 恢复应用
+function Application:resume()
+    if self.state ~= APP_STATE.PAUSED then
+        return false, "应用未暂停"
+    end
+
+    self.state = APP_STATE.RUNNING
+
+    if self.on_resume then
+        self:on_resume(self)
+    end
+
+    self:emit("application_resumed")
+    return true
+end
+
+-- 停止应用
+function Application:stop()
+    if self.state == APP_STATE.STOPPING or self.state == APP_STATE.STOPPED then
+        return false, "应用已停止"
+    end
+
+    self.state = APP_STATE.STOPPING
 
     -- 关闭所有窗口
     for _, window in ipairs(self.windows) do
         window:close()
     end
 
-    -- 退出事件
-    self._event.emit("app:quit", {app = self})
-
-    self.running = false
-end
-
-function Application:_init()
-    -- 子类重写
-    self._log:debug("初始化应用...")
-end
-
-function Application:_main_loop()
-    self.running = true
-
-    while self.running and not self.quitting do
-        -- 处理事件
-        self:_process_events()
-
-        -- 更新
-        self:_update()
-
-        -- 渲染
-        self:_render()
-
-        -- 休眠
-        self:_sleep(0.016)  -- ~60 FPS
-    end
-end
-
-function Application:_process_events()
-    -- 原生 GUI 事件处理
-    -- 子类实现或使用后端绑定
-end
-
-function Application:_update()
-    -- 更新窗口
-    for _, window in ipairs(self.windows) do
-        if window.visible then
-            window:update()
-        end
+    if self.on_stop then
+        self:on_stop(self)
     end
 
-    -- 事件处理
-    self._event.process()
+    self:emit("application_stopping")
+    self.state = APP_STATE.STOPPED
+    return true
 end
 
-function Application:_render()
-    -- 渲染窗口
-    for _, window in ipairs(self.windows) do
-        if window.visible then
-            window:render()
-        end
+-- 退出应用
+function Application:quit(exit_code)
+    self:stop()
+
+    if self.on_quit then
+        self:on_quit(self, exit_code or 0)
     end
+
+    self:emit("application_quit", exit_code or 0)
+
+    -- 实际退出
+    os.exit(exit_code or 0)
 end
 
-function Application:_sleep(seconds)
-    -- 跨平台休眠实现
-    local ok, socket = pcall(require, "socket")
-    if ok and socket then
-        socket.sleep(seconds)
+-- 创建窗口
+function Application:create_window(config)
+    local Window = require("xiyuan_desktop.window")
+    local window = Window.new(config)
+    window.application = self
+
+    table.insert(self.windows, window)
+
+    -- 如果是第一个窗口，设为活跃窗口
+    if not self.active_window and #self.windows == 1 then
+        self.active_window = window
     end
-end
 
--- ============================================
--- 窗口管理
--- ============================================
+    self:emit("window_created", window)
 
-function Application:_create_main_window()
-    local window = xiyuan_desktop_window.create({
-        title = self.title,
-        width = 1200,
-        height = 800,
-        resizable = true,
-        centered = true,
-    })
-
-    self:add_window(window)
     return window
 end
 
-function Application:add_window(window)
-    if window then
-        table.insert(self.windows, window)
-        window.app = self
-        self._event.emit("window:add", {window = window, app = self})
-    end
-end
-
-function Application:remove_window(window)
+-- 关闭窗口
+function Application:close_window(window)
     for i, w in ipairs(self.windows) do
         if w == window then
+            window:close()
             table.remove(self.windows, i)
-            window.app = nil
-            self._event.emit("window:remove", {window = window, app = self})
+
+            -- 如果关闭的是活跃窗口，切换到下一个
+            if self.active_window == window then
+                self.active_window = self.windows[1]
+                if self.active_window then
+                    self.active_window:focus()
+                end
+            end
+
+            self:emit("window_closed", window)
             return true
         end
     end
     return false
 end
 
+-- 获取窗口
 function Application:get_window(id)
-    for _, w in ipairs(self.windows) do
-        if w.id == id then
-            return w
+    for _, window in ipairs(self.windows) do
+        if window.id == id then
+            return window
         end
     end
     return nil
 end
 
-function Application:get_main_window()
-    return self.main_window
+-- 获取所有窗口
+function Application:get_windows()
+    return self.windows
 end
 
+-- 获取活跃窗口
 function Application:get_active_window()
-    for i = #self.windows, 1, -1 do
-        local w = self.windows[i]
-        if w.visible and w:focused() then
-            return w
+    return self.active_window
+end
+
+-- 设置活跃窗口
+function Application:set_active_window(window)
+    if self.active_window then
+        self.active_window:blur()
+    end
+
+    self.active_window = window
+
+    if window then
+        window:focus()
+    end
+
+    self:emit("active_window_changed", window)
+end
+
+-- 切换窗口
+function Application:switch_window(direction)
+    if #self.windows <= 1 then
+        return
+    end
+
+    local current_index = 1
+    for i, window in ipairs(self.windows) do
+        if window == self.active_window then
+            current_index = i
+            break
         end
     end
-    return self.main_window
-end
 
--- ============================================
--- 主题
--- ============================================
-
-function Application:set_theme(name)
-    self.theme_name = name
-    self.theme = xiyuan_desktop_theme.get(name)
-
-    -- 更新所有窗口
-    for _, window in ipairs(self.windows) do
-        window:set_theme(self.theme)
+    local next_index
+    if direction == "next" then
+        next_index = current_index % #self.windows + 1
+    else
+        next_index = (current_index - 2 + #self.windows) % #self.windows + 1
     end
 
-    self._event.emit("app:theme_change", {app = self, theme = name})
+    self:set_active_window(self.windows[next_index])
 end
 
-function Application:get_theme()
-    return self.theme
+-- 设置焦点组件
+function Application:set_focused_widget(widget)
+    local old = self.focused_widget
+    self.focused_widget = widget
+
+    if old and old ~= widget then
+        old:on_blur()
+    end
+
+    if widget then
+        widget:on_focus()
+    end
+
+    self:emit("focus_changed", widget, old)
 end
 
--- ============================================
--- 静态方法
--- ============================================
-
--- 当前应用实例（全局）
-local _current_app = nil
-
-function _M.get_current_app()
-    return _current_app
+-- 获取焦点组件
+function Application:get_focused_widget()
+    return self.focused_widget
 end
 
-function _M.set_current_app(app)
-    _current_app = app
+-- 事件：注册
+function Application:on(event, callback)
+    if not self.events[event] then
+        self.events[event] = {}
+    end
+    table.insert(self.events[event], callback)
 end
 
-return _M
+-- 事件：触发
+function Application:emit(event, ...)
+    if self.events[event] then
+        for _, callback in ipairs(self.events[event]) do
+            callback(self, ...)
+        end
+    end
+end
+
+-- 事件：注销
+function Application:off(event, callback)
+    if self.events[event] then
+        for i, cb in ipairs(self.events[event]) do
+            if cb == callback then
+                table.remove(self.events[event], i)
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- 获取状态
+function Application:get_state()
+    return self.state
+end
+
+-- 获取应用信息
+function Application:get_info()
+    return {
+        name = self.name,
+        version = self.version,
+        author = self.author,
+        description = self.description,
+        state = self.state,
+        window_count = #self.windows,
+        active_window = self.active_window and self.active_window.id or nil,
+    }
+end
+
+-- 主事件循环
+function Application:run()
+    -- 确保已初始化
+    if self.state == APP_STATE.CREATED then
+        local ok, err = self:initialize()
+        if not ok then
+            return false, err
+        end
+    end
+
+    -- 启动
+    self:start()
+
+    -- 主循环
+    while self.state == APP_STATE.RUNNING do
+        -- 处理事件
+        self:_process_events()
+
+        -- 更新窗口
+        self:_update()
+
+        -- 渲染
+        self:_render()
+
+        -- 休眠（减少 CPU 占用）
+        os.execute("sleep 0.016")  -- ~60 FPS
+    end
+
+    return true
+end
+
+-- 处理事件
+function Application:_process_events()
+    -- 在 GUI 模式下，这里会处理系统事件
+    -- TUI 模式下由 Input 模块处理
+end
+
+-- 更新
+function Application:_update()
+    for _, window in ipairs(self.windows) do
+        window:update()
+    end
+end
+
+-- 渲染
+function Application:_render()
+    for _, window in ipairs(self.windows) do
+        window:render()
+    end
+end
+
+Application.STATE = APP_STATE
+
+return Application

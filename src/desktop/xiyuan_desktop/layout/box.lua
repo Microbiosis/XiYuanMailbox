@@ -1,263 +1,280 @@
----
---- 汐源邮箱桌面布局 - 基础布局
----
+--[[
+  xiyuan_desktop/layout/box.lua - Box 布局
 
-local xiyuan_desktop_layout = {}
-local _M = xiyuan_desktop_layout
-
-_M._VERSION = "2.0.0"
-
--- ============================================
--- 布局基类
--- ============================================
+  灵活的盒子布局，支持水平和垂直方向
+]]
 
 local BoxLayout = {}
 BoxLayout.__index = BoxLayout
 
-function _M.create(options)
-    options = options or {}
+-- 方向
+local DIRECTION = {
+    HORIZONTAL = "horizontal",
+    VERTICAL = "vertical",
+}
 
+-- 创建盒子布局
+function BoxLayout.new(config)
     local self = setmetatable({}, BoxLayout)
 
-    -- 间距
-    self.spacing = options.spacing or 0
-    self.padding = options.padding or {left = 0, right = 0, top = 0, bottom = 0}
+    self.direction = config.direction or DIRECTION.HORIZONTAL
+    self.spacing = config.spacing or 4
+    self.padding = config.padding or { top = 0, right = 0, bottom = 0, left = 0 }
+    self.align_items = config.align_items or "start"  -- start, center, end, stretch
+    self.justify_content = config.justify_content or "start"  -- start, center, end, space_between, space_around, space_evenly
 
-    -- 对齐
-    self.halign = options.halign or "start"  -- start, center, end, fill
-    self.valign = options.valign or "start"  -- start, center, end, fill
-
-    -- 子元素
     self.children = {}
-
-    -- 尺寸
-    self.width = options.width or "fill"
-    self.height = options.height or "fill"
-
-    -- 最小尺寸
-    self.min_width = options.min_width or 0
-    self.min_height = options.min_height or 0
-
-    -- 实际尺寸（运行时）
-    self._width = 0
-    self._height = 0
-    self._x = 0
-    self._y = 0
-
-    -- 父元素
-    self.parent = nil
-
-    -- 主题
-    self.theme = nil
-
-    -- 可见性
-    self.visible = true
+    self.expand = {}  -- 记录哪些子元素应该扩展
 
     return self
 end
 
--- ============================================
--- 子元素管理
--- ============================================
-
-function BoxLayout:add(widget, options)
+-- 添加子元素
+function BoxLayout:add(child, options)
     options = options or {}
+    table.insert(self.children, child)
 
-    widget.parent = self
-    widget.layout_options = {
+    self.expand[child] = {
         expand = options.expand or false,
         fill = options.fill or false,
-        align = options.align or "center",
-        padding = options.padding or 0,
+        ratio = options.ratio or 1,
+        min_size = options.min_size,
+        max_size = options.max_size,
     }
-
-    table.insert(self.children, widget)
-    self:invalidate()
 
     return self
 end
 
-function BoxLayout:insert(widget, index, options)
-    options = options or {}
-
-    widget.parent = self
-    widget.layout_options = {
-        expand = options.expand or false,
-        fill = options.fill or false,
-        align = options.align or "center",
-        padding = options.padding or 0,
-    }
-
-    table.insert(self.children, index, widget)
-    self:invalidate()
-
-    return self
-end
-
-function BoxLayout:remove(widget)
-    for i, child in ipairs(self.children) do
-        if child == widget then
+-- 移除子元素
+function BoxLayout:remove(child)
+    for i, c in ipairs(self.children) do
+        if c == child then
             table.remove(self.children, i)
-            widget.parent = nil
-            widget.layout_options = nil
-            self:invalidate()
+            self.expand[child] = nil
             return true
         end
     end
     return false
 end
 
-function BoxLayout:remove_at(index)
-    if index >= 1 and index <= #self.children then
-        local child = self.children[index]
-        table.remove(self.children, index)
-        child.parent = nil
-        child.layout_options = nil
-        self:invalidate()
-        return true
-    end
-    return false
-end
-
-function BoxLayout:get_children()
-    return self.children
-end
-
-function BoxLayout:clear()
-    for _, child in ipairs(self.children) do
-        child.parent = nil
-        child.layout_options = nil
-    end
-    self.children = {}
-    self:invalidate()
-end
-
--- ============================================
 -- 布局计算
--- ============================================
-
-function BoxLayout:invalidate()
-    -- 标记需要重新布局
-    if self.parent then
-        self.parent:invalidate()
+function BoxLayout:layout(container_width, container_height)
+    if #self.children == 0 then
+        return {}
     end
+
+    local x, y = self.padding.left, self.padding.top
+    local available_width = container_width - self.padding.left - self.padding.right
+    local available_height = container_height - self.padding.top - self.padding.bottom
+
+    local layouts = {}
+
+    if self.direction == DIRECTION.HORIZONTAL then
+        layouts = self:_layout_horizontal(x, y, available_width, available_height)
+    else
+        layouts = self:_layout_vertical(x, y, available_width, available_height)
+    end
+
+    return layouts
 end
 
-function BoxLayout:update()
-    -- 子类实现
-end
+-- 水平布局
+function BoxLayout:_layout_horizontal(x, y, width, height)
+    local layouts = {}
 
-function BoxLayout:measure()
-    -- 测量所有子元素的尺寸
-    local total_min_width = 0
-    local total_min_height = 0
-    local max_child_width = 0
-    local max_child_height = 0
+    -- 计算固定和扩展子元素的尺寸
+    local fixed_total = 0
+    local expand_count = 0
 
     for _, child in ipairs(self.children) do
-        if child.visible then
-            local mw, mh = child:measure()
-            mw = mw or 0
-            mh = mh or 0
-
-            total_min_width = total_min_width + mw
-            total_min_height = total_min_height + mh
-            max_child_width = math.max(max_child_width, mw)
-            max_child_height = math.max(max_child_height, mh)
+        local exp = self.expand[child]
+        if exp.expand then
+            expand_count = expand_count + exp.ratio
+        else
+            local child_size = self:_get_preferred_size(child)
+            fixed_total = fixed_total + child_size.width
         end
     end
 
-    return total_min_width, total_min_height, max_child_width, max_child_height
-end
+    -- 间距总宽度
+    local spacing_total = (#self.children - 1) * self.spacing
+    fixed_total = fixed_total + spacing_total
 
-function BoxLayout:layout(x, y, width, height)
-    self._x = x
-    self._y = y
-    self._width = width
-    self._height = height
+    -- 可用扩展空间
+    local expand_space = math.max(0, width - fixed_total)
 
-    -- 子类实现具体布局逻辑
-    self:_do_layout(x, y, width, height)
-end
+    local current_x = x
 
-function BoxLayout:_do_layout(x, y, width, height)
-    -- 子类重写
-end
+    for _, child in ipairs(self.children) do
+        local exp = self.expand[child]
+        local child_size = self:_get_preferred_size(child)
 
--- ============================================
--- 渲染
--- ============================================
+        local child_width = child_size.width
+        local child_height = child_size.height
 
-function BoxLayout:render()
-    if not self.visible then
-        return
+        if exp.expand then
+            child_width = math.floor(expand_space * (exp.ratio / expand_count))
+        end
+
+        -- 限制尺寸
+        if exp.min_size then
+            child_width = math.max(child_width, exp.min_size)
+        end
+        if exp.max_size then
+            child_width = math.min(child_width, exp.max_size)
+        end
+
+        -- 对齐
+        local child_y = y
+        if self.align_items == "center" then
+            child_y = y + (height - child_height) / 2
+        elseif self.align_items == "end" then
+            child_y = y + height - child_height
+        elseif self.align_items == "stretch" and not exp.expand then
+            child_height = height
+        end
+
+        layouts[child] = {
+            x = current_x,
+            y = child_y,
+            width = child_width,
+            height = child_height,
+        }
+
+        current_x = current_x + child_width + self.spacing
     end
 
-    -- 渲染背景
-    self:_render_background()
+    return layouts
+end
 
-    -- 渲染子元素
+-- 垂直布局
+function BoxLayout:_layout_vertical(x, y, width, height)
+    local layouts = {}
+
+    -- 计算固定和扩展子元素的尺寸
+    local fixed_total = 0
+    local expand_count = 0
+
     for _, child in ipairs(self.children) do
-        if child.visible then
-            child:render()
+        local exp = self.expand[child]
+        if exp.expand then
+            expand_count = expand_count + exp.ratio
+        else
+            local child_size = self:_get_preferred_size(child)
+            fixed_total = fixed_total + child_size.height
         end
     end
-end
 
-function BoxLayout:_render_background()
-    -- 可被子类重写
-end
+    -- 间距总高度
+    local spacing_total = (#self.children - 1) * self.spacing
+    fixed_total = fixed_total + spacing_total
 
--- ============================================
--- 事件处理
--- ============================================
+    -- 可用扩展空间
+    local expand_space = math.max(0, height - fixed_total)
 
-function BoxLayout:handle_event(event)
+    local current_y = y
+
     for _, child in ipairs(self.children) do
-        if child.visible and child.enabled then
-            if self:_contains(child, event.x, event.y) then
-                if child:handle_event(event) then
-                    return true
-                end
-            end
+        local exp = self.expand[child]
+        local child_size = self:_get_preferred_size(child)
+
+        local child_width = child_size.width
+        local child_height = child_size.height
+
+        if exp.expand then
+            child_height = math.floor(expand_space * (exp.ratio / expand_count))
+        end
+
+        -- 限制尺寸
+        if exp.min_size then
+            child_height = math.max(child_height, exp.min_size)
+        end
+        if exp.max_size then
+            child_height = math.min(child_height, exp.max_size)
+        end
+
+        -- 对齐
+        local child_x = x
+        if self.align_items == "center" then
+            child_x = x + (width - child_width) / 2
+        elseif self.align_items == "end" then
+            child_x = x + width - child_width
+        elseif self.align_items == "stretch" and not exp.expand then
+            child_width = width
+        end
+
+        layouts[child] = {
+            x = child_x,
+            y = current_y,
+            width = child_width,
+            height = child_height,
+        }
+
+        current_y = current_y + child_height + self.spacing
+    end
+
+    return layouts
+end
+
+-- 获取子元素首选尺寸
+function BoxLayout:_get_preferred_size(child)
+    if child.get_preferred_size then
+        return child:get_preferred_size()
+    end
+
+    return {
+        width = child.width or 100,
+        height = child.height or 30,
+    }
+end
+
+-- 设置间距
+function BoxLayout:set_spacing(spacing)
+    self.spacing = spacing
+end
+
+-- 设置内边距
+function BoxLayout:set_padding(padding)
+    self.padding = padding
+end
+
+-- 设置对齐方式
+function BoxLayout:set_align_items(align)
+    self.align_items = align
+end
+
+-- 获取首选尺寸
+function BoxLayout:get_preferred_size()
+    local width = 0
+    local height = 0
+
+    for _, child in ipairs(self.children) do
+        local size = self:_get_preferred_size(child)
+
+        if self.direction == DIRECTION.HORIZONTAL then
+            width = width + size.width + self.spacing
+            height = math.max(height, size.height)
+        else
+            width = math.max(width, size.width)
+            height = height + size.height + self.spacing
         end
     end
-    return false
-end
 
-function BoxLayout:_contains(widget, x, y)
-    if not widget then return false end
-    local wx = widget._x or 0
-    local wy = widget._y or 0
-    local ww = widget._width or 0
-    local wh = widget._height or 0
-
-    return x >= wx and x < wx + ww and y >= wy and y < wy + wh
-end
-
--- ============================================
--- 尺寸
--- ============================================
-
-function BoxLayout:set_size(width, height)
-    self.width = width
-    self.height = height
-    self:invalidate()
-end
-
-function BoxLayout:get_size()
-    return self._width, self._height
-end
-
-function BoxLayout:get_min_size()
-    return self.min_width, self.min_height
-end
-
-function BoxLayout:set_theme(theme)
-    self.theme = theme
-    for _, child in ipairs(self.children) do
-        child:set_theme(theme)
+    -- 减去最后一个间距
+    if #self.children > 0 then
+        if self.direction == DIRECTION.HORIZONTAL then
+            width = width - self.spacing
+        else
+            height = height - self.spacing
+        end
     end
+
+    return {
+        width = width + self.padding.left + self.padding.right,
+        height = height + self.padding.top + self.padding.bottom,
+    }
 end
 
-return _M
+BoxLayout.DIRECTION = DIRECTION
+
+return BoxLayout

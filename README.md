@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/xiyuan/xiyuan-mailbox/blob/master/LICENSE">
-    <img src="https://img.shields.io/badge/license-GPL--3.0-blue.svg" alt="License">
+    <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License">
   </a>
   <a href="https://lua.org">
     <img src="https://img.shields.io/badge/lua-5.5-blue.svg" alt="Lua">
@@ -212,7 +212,7 @@ oauth2 = true
 
 ## 许可证
 
-本项目基于 [GPL-3.0](./LICENSE) 许可证开源。
+本项目基于 [Apache-2.0](./LICENSE) 许可证开源。
 
 ## 致谢
 

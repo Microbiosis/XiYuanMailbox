@@ -1,0 +1,282 @@
+--[[
+XiYuanEvent.lua - XiYuan Mailbox 事件总线模块
+
+汐源邮箱 - 潮汐之源，连接无限
+]]
+
+------------------------------------------------------------------------------
+-- 模块定义
+------------------------------------------------------------------------------
+
+--- XiYuanEvent 事件总线类
+-- @type XiYuanEvent
+local XiYuanEvent = {}
+XiYuanEvent.__index = XiYuanEvent
+
+------------------------------------------------------------------------------
+-- 依赖模块
+------------------------------------------------------------------------------
+
+local type = type
+local pairs = pairs
+local ipairs = ipairs
+local pcall = pcall
+local error = error
+
+------------------------------------------------------------------------------
+-- XiYuanEvent 方法
+------------------------------------------------------------------------------
+
+--- 创建事件总线实例
+-- @function new
+-- @treturn XiYuanEvent 事件总线实例
+function XiYuanEvent.new()
+    local self = setmetatable({}, XiYuanEvent)
+
+    -- 事件处理器表
+    self._handlers = {}
+    self._global_handlers = {}
+
+    -- once 标记
+    self._once_flags = {}
+
+    -- 事件队列 (用于异步事件)
+    self._queue = {}
+    self._processing = false
+
+    return self
+end
+
+--- 注册事件处理器
+-- @function on
+-- @tparam string event 事件名称
+-- @tparam function handler 处理器函数
+-- @treturn function 返回的处理器 ID
+function XiYuanEvent:on(event, handler)
+    if type(event) ~= "string" then
+        error("事件名称必须是字符串")
+    end
+    if type(handler) ~= "function" then
+        error("事件处理器必须是函数")
+    end
+
+    if not self._handlers[event] then
+        self._handlers[event] = {}
+    end
+
+    -- 生成处理器 ID
+    local id = tostring(handler):sub(8) .. "#" .. tostring(#self._handlers[event] + 1)
+
+    self._handlers[event][id] = handler
+
+    return id
+end
+
+--- 注册一次性事件处理器
+-- @function once
+-- @tparam string event 事件名称
+-- @tparam function handler 处理器函数
+-- @treturn function 处理器 ID
+function XiYuanEvent:once(event, handler)
+    local id = self:on(event, handler)
+    self._once_flags[id] = true
+    return id
+end
+
+--- 注册全局事件处理器
+-- @function on_any
+-- @tparam function handler 处理器函数 (接收 event 和 data 参数)
+-- @treturn function 处理器 ID
+function XiYuanEvent:on_any(handler)
+    if type(handler) ~= "function" then
+        error("事件处理器必须是函数")
+    end
+
+    local id = tostring(handler):sub(8) .. "#any"
+    self._global_handlers[id] = handler
+
+    return id
+end
+
+--- 触发事件
+-- @function emit
+-- @tparam string event 事件名称
+-- @param ... 传递给处理器的事件数据
+function XiYuanEvent:emit(event, ...)
+    if type(event) ~= "string" then
+        error("事件名称必须是字符串")
+    end
+
+    -- 调用特定事件处理器
+    local handlers = self._handlers[event] or {}
+    local handlers_to_remove = {}
+
+    for id, handler in pairs(handlers) do
+        local ok, result = pcall(handler, ...)
+        if not ok then
+            -- 处理器出错，记录但继续
+            local err = result
+            -- TODO: 错误日志
+        end
+
+        -- 检查是否是一次性处理器
+        if self._once_flags[id] then
+            table.insert(handlers_to_remove, id)
+        end
+    end
+
+    -- 移除已触发的一次性处理器
+    for _, id in ipairs(handlers_to_remove) do
+        self._handlers[event][id] = nil
+        self._once_flags[id] = nil
+    end
+
+    -- 调用全局处理器
+    for id, handler in pairs(self._global_handlers) do
+        local ok, result = pcall(handler, event, ...)
+        if not ok then
+            -- 处理器出错，记录但继续
+        end
+
+        if self._once_flags[id] then
+            self._global_handlers[id] = nil
+            self._once_flags[id] = nil
+        end
+    end
+end
+
+--- 异步触发事件 (排队)
+-- @function emit_async
+-- @tparam string event 事件名称
+-- @param ... 传递给处理器的事件数据
+function XiYuanEvent:emit_async(event, ...)
+    table.insert(self._queue, {event = event, args = {...}})
+end
+
+--- 处理队列中的事件
+-- @function process_queue
+function XiYuanEvent:process_queue()
+    if self._processing then
+        return
+    end
+
+    self._processing = true
+
+    while #self._queue > 0 do
+        local item = table.remove(self._queue, 1)
+        self:emit(item.event, unpack(item.args))
+    end
+
+    self._processing = false
+end
+
+--- 移除事件处理器
+-- @function off
+-- @tparam[opt] string event 事件名称 (nil 表示全局)
+-- @tparam[opt] string|function id_or_handler 处理器 ID 或函数
+function XiYuanEvent:off(event, id_or_handler)
+    if event then
+        -- 移除特定事件的处理器
+        local handlers = self._handlers[event]
+        if handlers then
+            if id_or_handler then
+                if type(id_or_handler) == "function" then
+                    -- 通过函数查找并移除
+                    for id, handler in pairs(handlers) do
+                        if handler == id_or_handler then
+                            handlers[id] = nil
+                            self._once_flags[id] = nil
+                            break
+                        end
+                    end
+                else
+                    -- 通过 ID 移除
+                    handlers[id_or_handler] = nil
+                    self._once_flags[id_or_handler] = nil
+                end
+            else
+                -- 移除所有处理器
+                self._handlers[event] = nil
+            end
+        end
+    else
+        -- 移除全局处理器
+        if id_or_handler then
+            if type(id_or_handler) == "function" then
+                for id, handler in pairs(self._global_handlers) do
+                    if handler == id_or_handler then
+                        self._global_handlers[id] = nil
+                        self._once_flags[id] = nil
+                        break
+                    end
+                end
+            else
+                self._global_handlers[id_or_handler] = nil
+                self._once_flags[id_or_handler] = nil
+            end
+        else
+            self._global_handlers = {}
+        end
+    end
+end
+
+--- 暂停事件处理
+-- @function pause
+function XiYuanEvent:pause()
+    self._paused = true
+end
+
+--- 恢复事件处理
+-- @function resume
+function XiYuanEvent:resume()
+    self._paused = false
+end
+
+--- 检查是否有处理器
+-- @function has_handler
+-- @tparam[opt] string event 事件名称
+-- @treturn boolean 有处理器返回 true
+function XiYuanEvent:has_handler(event)
+    if event then
+        local handlers = self._handlers[event]
+        return handlers and next(handlers) ~= nil
+    else
+        return next(self._global_handlers) ~= nil
+    end
+end
+
+--- 获取处理器数量
+-- @function count_handlers
+-- @tparam[opt] string event 事件名称
+-- @treturn number 处理器数量
+function XiYuanEvent:count_handlers(event)
+    if event then
+        local handlers = self._handlers[event] or {}
+        local count = 0
+        for _ in pairs(handlers) do
+            count = count + 1
+        end
+        return count
+    else
+        local count = 0
+        for _ in pairs(self._global_handlers) do
+            count = count + 1
+        end
+        return count
+    end
+end
+
+--- 清除所有事件处理器
+-- @function clear
+function XiYuanEvent:clear()
+    self._handlers = {}
+    self._global_handlers = {}
+    self._once_flags = {}
+    self._queue = {}
+end
+
+------------------------------------------------------------------------------
+-- 模块导出
+------------------------------------------------------------------------------
+
+return XiYuanEvent

@@ -1,0 +1,372 @@
+--[[
+XiYuanConfig.lua - XiYuan Mailbox 配置管理模块
+
+汐源邮箱 - 潮汐之源，连接无限
+]]
+
+------------------------------------------------------------------------------
+-- 模块定义
+------------------------------------------------------------------------------
+
+--- XiYuanConfig 配置管理类
+-- @type XiYuanConfig
+local XiYuanConfig = {}
+XiYuanConfig.__index = XiYuanConfig
+
+------------------------------------------------------------------------------
+-- 依赖模块
+------------------------------------------------------------------------------
+
+local type = type
+local pairs = pairs
+local ipairs = ipairs
+local error = error
+local io = io
+local os = os
+
+------------------------------------------------------------------------------
+-- 常量定义
+------------------------------------------------------------------------------
+
+--- 默认配置值
+local DEFAULTS = {
+    app = {
+        name = "XiYuan Mailbox",
+        version = "3.0.0",
+        debug = false,
+    },
+    logging = {
+        level = "INFO",
+        file = "logs/xiyuan.log",
+        max_size = "10MB",
+        max_files = 5,
+    },
+    server = {
+        imap = {
+            host = "imap.example.com",
+            port = 993,
+            use_tls = true,
+            timeout = 30,
+        },
+        smtp = {
+            host = "smtp.example.com",
+            port = 587,
+            use_tls = true,
+            timeout = 30,
+        },
+    },
+    ui = {
+        theme = "moonlight",
+        locale = "zh_CN",
+        font_size = 14,
+    },
+}
+
+--- 配置值类型
+local VALUE_TYPES = {
+    STRING = "string",
+    NUMBER = "number",
+    BOOLEAN = "boolean",
+    TABLE = "table",
+}
+
+------------------------------------------------------------------------------
+-- 辅助函数
+------------------------------------------------------------------------------
+
+--- 分割字符串
+-- @local
+-- @tparam string str 输入字符串
+-- @tparam string delim 分隔符
+-- @treturn table 分割后的数组
+local function split(str, delim)
+    if str == "" then
+        return {}
+    end
+
+    local result = {}
+    local pattern = string.format("([^%s]+)", delim)
+
+    for match in string.gmatch(str, pattern) do
+        table.insert(result, match)
+    end
+
+    return result
+end
+
+--- 去除字符串首尾空白
+-- @local
+-- @tparam string str 输入字符串
+-- @treturn string 处理后的字符串
+local function trim(str)
+    return string.match(str, "^%s*(.-)%s*$") or ""
+end
+
+--- 深拷贝表
+-- @local
+-- @tparam table obj 源表
+-- @treturn table 拷贝后的表
+local function deep_copy(obj)
+    if type(obj) ~= "table" then
+        return obj
+    end
+
+    local copy = {}
+    for k, v in pairs(obj) do
+        copy[k] = deep_copy(v)
+    end
+
+    return copy
+end
+
+--- 合并配置
+-- @local
+-- @tparam table base 基础配置
+-- @tparam table override 覆盖配置
+-- @treturn table 合并后的配置
+local function merge_config(base, override)
+    local result = deep_copy(base)
+
+    for k, v in pairs(override) do
+        if type(v) == "table" and type(result[k]) == "table" then
+            result[k] = merge_config(result[k], v)
+        else
+            result[k] = v
+        end
+    end
+
+    return result
+end
+
+------------------------------------------------------------------------------
+-- XiYuanConfig 方法
+------------------------------------------------------------------------------
+
+--- 创建配置实例
+-- @function new
+-- @treturn XiYuanConfig 配置实例
+function XiYuanConfig.new()
+    local self = setmetatable({}, XiYuanConfig)
+
+    self._config = deep_copy(DEFAULTS)
+    self._loaded = false
+    self._path = nil
+    self._dirty = false
+
+    return self
+end
+
+--- 加载配置文件 (TOML 简化版)
+-- @function load
+-- @tparam string path 配置文件路径
+-- @treturn boolean 成功返回 true
+-- @treturn[opt] string 失败返回错误信息
+function XiYuanConfig:load(path)
+    path = path or "config/default.toml"
+
+    -- 简化实现：直接读取环境变量或使用默认值
+    -- TODO: 实现完整的 TOML 解析器
+    local file = io.open(path, "r")
+
+    if file then
+        local content = file:read("*all")
+        file:close()
+
+        -- 简单解析 [section.key] = value 格式
+        local current_section = nil
+
+        for line in string.gmatch(content, "[^\r\n]+") do
+            line = trim(line)
+
+            -- 跳过注释和空行
+            if line ~= "" and not string.match(line, "^%s*#") then
+                -- 解析节
+                local section = string.match(line, "^%[([^%]]+)%]$")
+                if section then
+                    current_section = section
+                end
+
+                -- 解析键值对
+                local key, value = string.match(line, "^([%w_]+)%s*=%s*(.+)$")
+                if key and value then
+                    value = trim(value)
+
+                    -- 去除引号
+                    value = string.match(value, "^[\"'](.+)[\"']$") or value
+
+                    -- 设置值
+                    if current_section then
+                        self:set(current_section .. "." .. key, value)
+                    else
+                        self:set(key, value)
+                    end
+                end
+            end
+        end
+
+        self._loaded = true
+        self._path = path
+    else
+        -- 文件不存在，使用默认值
+        self._loaded = true
+        self._path = path
+    end
+
+    return true
+end
+
+--- 保存配置文件
+-- @function save
+-- @tparam[opt] string path 保存路径
+-- @treturn boolean 成功返回 true
+-- @treturn[opt] string 失败返回错误信息
+function XiYuanConfig:save(path)
+    path = path or self._path or "config/default.toml"
+
+    local file, err = io.open(path, "w")
+    if not file then
+        return false, err
+    end
+
+    -- 序列化配置
+    local function serialize_value(value, indent)
+        indent = indent or ""
+        local result = {}
+
+        if type(value) == "table" then
+            local keys = {}
+            for k in pairs(value) do
+                table.insert(keys, k)
+            end
+            table.sort(keys)
+
+            for _, k in ipairs(keys) do
+                local v = value[k]
+                if type(v) == "table" then
+                    table.insert(result, string.format("[%s.%s]", indent, k))
+                    local sub = serialize_value(v, indent .. k)
+                    for _, line in ipairs(sub) do
+                        table.insert(result, line)
+                    end
+                else
+                    local vstr = tostring(v)
+                    if type(v) == "string" then
+                        vstr = "\"" .. vstr .. "\""
+                    end
+                    table.insert(result, string.format("%s = %s", k, vstr))
+                end
+            end
+        end
+
+        return result
+    end
+
+    file:write("# XiYuan Mailbox Configuration\n")
+    file:write("# 汐源邮箱配置文件\n\n")
+
+    local lines = serialize_value(self._config)
+    for _, line in ipairs(lines) do
+        file:write(line .. "\n")
+    end
+
+    file:close()
+    self._dirty = false
+
+    return true
+end
+
+--- 获取配置值
+-- @function get
+-- @tparam string key 键路径 (如 "server.imap.host")
+-- @tparam[opt] mixed default 默认值
+-- @treturn mixed 配置值
+function XiYuanConfig:get(key, default)
+    local keys = split(key, ".")
+    local value = self._config
+
+    for _, k in ipairs(keys) do
+        if type(value) ~= "table" then
+            return default
+        end
+        value = value[k]
+    end
+
+    return value ~= nil and value or default
+end
+
+--- 设置配置值
+-- @function set
+-- @tparam string key 键路径
+-- @tparam mixed value 值
+-- @treturn XiYuanConfig self
+function XiYuanConfig:set(key, value)
+    local keys = split(key, ".")
+    local target = self._config
+
+    for i = 1, #keys - 1 do
+        local k = keys[i]
+        if type(target[k]) ~= "table" then
+            target[k] = {}
+        end
+        target = target[k]
+    end
+
+    target[keys[#keys]] = value
+    self._dirty = true
+
+    return self
+end
+
+--- 检查配置键是否存在
+-- @function has
+-- @tparam string key 键路径
+-- @treturn boolean 存在返回 true
+function XiYuanConfig:has(key)
+    local keys = split(key, ".")
+    local value = self._config
+
+    for _, k in ipairs(keys) do
+        if type(value) ~= "table" then
+            return false
+        end
+        value = value[k]
+    end
+
+    return value ~= nil
+end
+
+--- 获取所有配置
+-- @function all
+-- @treturn table 完整配置
+function XiYuanConfig:all()
+    return deep_copy(self._config)
+end
+
+--- 重置为默认值
+-- @function reset
+-- @treturn XiYuanConfig self
+function XiYuanConfig:reset()
+    self._config = deep_copy(DEFAULTS)
+    self._dirty = true
+    return self
+end
+
+--- 检查是否已修改
+-- @function is_dirty
+-- @treturn boolean 已修改返回 true
+function XiYuanConfig:is_dirty()
+    return self._dirty
+end
+
+--- 获取配置文件路径
+-- @function get_path
+-- @treturn string 配置文件路径
+function XiYuanConfig:get_path()
+    return self._path
+end
+
+------------------------------------------------------------------------------
+-- 模块导出
+------------------------------------------------------------------------------
+
+return XiYuanConfig

@@ -1165,3 +1165,88 @@ XiYuanStorageStrategy = {
 > 潮汐之源，连接无限
 >
 > 最后更新: 2024年
+
+---
+
+## 十三、V2 已实现功能继承
+
+> 详细对比见 `docs/V2_V3_FEATURE_COMPARISON.md`
+
+### 13.1 直接复用模块
+
+| 模块 | V2 路径 | V3 目标 | 质量 |
+|------|---------|---------|------|
+| IMAP 客户端 | `protocol/xiyuan_imap/` | `protocol/XiYuanIMAP.lua` | ⭐⭐⭐⭐ |
+| SMTP 客户端 | `protocol/xiyuan_smtp/` | `protocol/XiYuanSMTP.lua` | ⭐⭐⭐⭐ |
+| OAuth 2.0 | `protocol/xiyuan_oauth/` | `protocol/XiYuanOAuth2.lua` | ⭐⭐⭐⭐ |
+| E2EE 加密 | `xiyuan_e2ee/` | `crypto/XiYuanE2EE.lua` | ⭐⭐⭐⭐⭐ |
+| ASCII Armor | `xiyuan_e2ee/.../armor.lua` | `crypto/XiYuanArmor.lua` | ⭐⭐⭐⭐⭐ |
+| Base64 | `xiyuan_crypto/base64.lua` | `crypto/XiYuanBase64.lua` | ⭐⭐⭐⭐ |
+| TLS 封装 | `xiyuan_net/tls.lua` | `crypto/XiYuanTLS.lua` | ⭐⭐⭐⭐ |
+| 数据库 | `storage/xiyuan_db/` | `storage/XiYuanDB.lua` | ⭐⭐⭐⭐ |
+| 搜索 | `service/xiyuan_search/` | `service/XiYuanSearch.lua` | ⭐⭐⭐ |
+| 同步 | `service/xiyuan_sync/` | `service/XiYuanSync.lua` | ⭐⭐⭐ |
+
+### 13.2 新增功能清单
+
+| 优先级 | 功能 | 说明 |
+|--------|------|------|
+| **P0** | 线程视图 | 按会话分组邮件，类似 Gmail |
+| **P0** | 离线缓存 | 无网络时可用 |
+| **P0** | 冲突处理 | 多设备同步冲突解决 |
+| **P0** | 多窗口 | 独立邮件阅读窗口 |
+| **P0** | 通知系统 | 系统通知推送 |
+| **P0** | 富文本编辑 | Rich Text 编辑器 |
+| **P0** | Markdown 支持 | Markdown 编辑与预览 |
+| **P0** | TLS 1.3 | 最新传输加密标准 |
+| **P0** | 数据库迁移 | Schema 版本管理 |
+| **P0** | 高级搜索 | 复杂条件搜索 |
+| **P1** | Gmail 标签 | Gmail 特殊支持 |
+| **P1** | 批量操作 | 批量标记/移动/删除 |
+| **P1** | 过滤器规则 | 自动处理邮件 |
+| **P1** | 附件预览 | 图片/PDF 在线预览 |
+| **P1** | 签名管理 | 多个签名支持 |
+| **P2** | 搜索历史 | 快速重复搜索 |
+| **P2** | 自动标签 | 根据规则自动标签 |
+| **P2** | 联系人头像 | Gravatar 集成 |
+| **P2** | 拼写检查 | 多语言拼写检查 |
+| **P3** | S/MIME | 商业证书支持 |
+| **P3** | 邮件模板 | 预设模板 |
+| **P3** | 自定义主题 | 主题导入导出 |
+
+### 13.3 V2 问题修复
+
+| V2 问题 | V3 解决方案 |
+|---------|-------------|
+| 路径冗余 `a/a/` | 最多 3 层，无冗余 |
+| 文件名冗余 | XiYuan 前缀，独立命名 |
+| 嵌套过深 (5层) | 最多 3 层 |
+| 模块重复 | 功能唯一路径 |
+| 层级不一致 | 统一 xiyan 前缀 |
+| 循环依赖 | 禁止，A→B→A 不可 |
+
+---
+
+## 十四、性能目标
+
+| 指标 | V2 现状 | V3 目标 |
+|------|---------|---------|
+| 启动时间 | >2s | <1s |
+| 内存占用 | >100MB | <50MB |
+| JSON 解析 | Lua 实现 | C 扩展 |
+| 邮件搜索 | 全表扫描 | 索引优化 |
+| 附件加载 | 全量内存 | 流式处理 |
+
+---
+
+## 十五、成功标准
+
+- [ ] 所有 P0 功能实现
+- [ ] 单元测试覆盖 >80%
+- [ ] 集成测试覆盖 >60%
+- [ ] 启动时间 <1s
+- [ ] 内存占用 <50MB
+- [ ] Linux/macOS/Windows 均能运行
+- [ ] 月光主题和海洋主题完整实现
+- [ ] IMAP/SMTP/Gmail 账号可正常同步
+- [ ] E2EE 加密邮件可正常收发

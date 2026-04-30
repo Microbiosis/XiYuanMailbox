@@ -674,7 +674,7 @@ local function run_all_tests()
     print("")
 
     local lua_version = _VERSION or "Unknown"
-    local platform = jit and "LuaJIT" or "Lua"
+    local platform = "Lua"
     print(string.format("  平台: %s %s", platform, lua_version))
     print(string.format("  时间: %s", os.date("%Y-%m-%d %H:%M:%S")))
     print("")

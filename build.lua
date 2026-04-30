@@ -603,7 +603,7 @@ local function generate_release_notes()
 
 | 组件 | 要求 |
 |------|------|
-| Lua | 5.4+ 或 LuaJIT |
+| Lua | 5.5.0+ |
 | OpenSSL | 1.1.0+ |
 | 内存 | 最低 512MB，推荐 2GB+ |
 | 磁盘 | 500MB 可用空间 |

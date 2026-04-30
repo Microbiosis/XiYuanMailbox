@@ -412,7 +412,7 @@ function docs.quickstart()
 
 ### 环境要求
 
-- Lua 5.4+ 或 LuaJIT
+- Lua 5.5.0+
 - OpenSSL (用于 TLS 加密)
 - POSIX 兼容系统 (Linux/macOS) 或 Windows
 

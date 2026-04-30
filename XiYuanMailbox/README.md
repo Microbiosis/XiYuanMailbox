@@ -58,6 +58,12 @@ XiYuanMailbox/
 
 ## 快速开始
 
+### 依赖
+
+- Lua 5.4+ (推荐 5.5)
+- OpenSSL (用于 TLS 和加密)
+- SQLite3 (用于数据存储)
+
 ### 构建
 
 ```bash
@@ -75,6 +81,16 @@ make -C ext
 lua tests/unit/run.lua
 ```
 
+### 安装
+
+```bash
+# 系统安装
+sudo make install
+
+# 或者仅安装 Lua 部分
+make install-lua
+```
+
 ### 运行
 
 ```bash
@@ -87,6 +103,102 @@ lua src/xiyan/init.lua --tui
 # CLI 模式
 xicli list mailboxes
 ```
+
+## 使用示例
+
+### 基础使用
+
+```lua
+-- 加载 xiyan 库
+local xiyan = require("xiyan")
+
+-- 创建主应用
+local app = xiyan.create_app("gui")
+
+-- 配置账户
+local Account = xiyan.service.Account.new({
+    email = "user@example.com",
+    imap_host = "imap.example.com",
+    smtp_host = "smtp.example.com",
+})
+
+-- 连接服务器
+Account:connect()
+
+-- 获取邮件
+local messages = Account:list_messages("INBOX")
+for _, msg in ipairs(messages) do
+    print(msg.subject)
+end
+```
+
+### 发送邮件
+
+```lua
+local Mail = xiyan.service.Mail.new()
+local Editor = xiyan.ui.Editor.new()
+
+-- 创建邮件
+local email = Editor:create({
+    to = "recipient@example.com",
+    subject = "测试邮件",
+    body = "这是一封测试邮件",
+})
+
+-- 发送
+Account:send_message(email)
+```
+
+### 邮件过滤
+
+```lua
+local Filter = xiyan.service.Filter.new()
+
+-- 创建规则
+local rule = Filter:create_rule({
+    name = "商务邮件",
+    conditions = {
+        { field = "from", op = "contains", value = "@company.com" },
+    },
+    actions = {
+        { type = "move", folder = "Work" },
+        { type = "mark_starred" },
+    },
+})
+
+-- 应用过滤
+Filter:process(message)
+```
+
+### 端到端加密
+
+```lua
+local E2EE = xiyan.crypto.E2EE.new()
+local PGP = xiyan.crypto.PGP.new()
+
+-- 生成密钥
+local key = PGP:generate_key({
+    name = "User Name",
+    email = "user@example.com",
+    passphrase = "secret",
+})
+
+-- 加密邮件
+local encrypted = E2EE:encrypt(message, {
+    recipients = { "recipient@example.com" },
+})
+```
+
+## API 文档
+
+| 模块 | 路径 | 说明 |
+|------|------|------|
+| 核心 | `xiyan.core.*` | Config, Log, Event, Utils, Strings, Paths |
+| 协议 | `xiyan.protocol.*` | IMAP, SMTP, POP3, MIME, OAuth2 |
+| 存储 | `xiyan.storage.*` | DB, Cache, Index, Maildir |
+| 加密 | `xiyan.crypto.*` | TLS, Base64, PGP, E2EE, Key |
+| 服务 | `xiyan.service.*` | Account, Mail, Sync, Search, Filter, Thread, Contact |
+| UI | `xiyan.ui.*` | GUI, TUI, CLI, Theme, Editor, Notify |
 
 ## 命名规范
 

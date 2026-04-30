@@ -49,6 +49,30 @@ bin/
 Thumbs.db
 ehthumbs.db
 
+# ============================================
+# 汐源邮箱项目特定
+# ============================================
+
+# 编译产物
+releases/*.tar.gz
+releases/SHA256SUMS
+
+# Lua 运行时（大型二进制）
+lua-5.5.0/
+lua-5.4.0/
+
+# C 编译产物
+*.so
+*.dylib
+*.dll
+
+# 测试产物
+tests/results/
+
+# 临时文件
+*.tmp
+*.log
+
 # Logs
 output.log
 *.log

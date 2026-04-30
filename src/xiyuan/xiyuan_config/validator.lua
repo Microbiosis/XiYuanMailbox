@@ -453,9 +453,9 @@ function _M.validate(value, schema, ctx)
     end
 
     -- if-then-else
-    if schema.if and schema.then_ then
+    if schema["if"] and schema.then_ then
         local if_ctx = new_context(ctx.path, ctx.errors)
-        local if_valid = _M.validate(value, schema.if, if_ctx)
+        local if_valid = _M.validate(value, schema["if"], if_ctx)
         if if_valid then
             local then_ctx = new_context(ctx.path, ctx.errors)
             if not _M.validate(value, schema.then_, then_ctx) then

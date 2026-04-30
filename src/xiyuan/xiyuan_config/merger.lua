@@ -187,7 +187,7 @@ function xiyuan_config_merger.rollback_manager(config, max_history)
             return true
         end
         return false
-    }
+    end
 
     -- 重做
     function manager:redo()

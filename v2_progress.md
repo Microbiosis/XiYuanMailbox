@@ -59,6 +59,52 @@
 
 ---
 
+## 🌊 Phase 31：IMAP/SMTP 协议实现与单元测试
+
+**完成时间**：2024 年
+
+**新增模块**：
+
+### 1. IMAP 协议模块完善
+
+- （1）修复 `src/protocol/xiyuan_imap/parser.lua` - LIST 响应解析语法错误
+- （2）`src/protocol/xiyuan_imap/init.lua` - 添加 SPEC 常量和 FLAGS 常量
+- （3）`src/protocol/xiyuan_imap/client.lua` - 添加快捷属性和命令方法
+- （4）`src/protocol/xiyuan_imap/command.lua` - 添加 command 别名字段
+
+### 2. SMTP 协议模块完善
+
+- （1）`src/protocol/xiyuan_smtp/init.lua` - 添加 RESPONSE 和 AUTH 常量
+- （2）`src/protocol/xiyuan_smtp/client.lua` - 添加快捷属性和命令方法
+
+### 3. 连接管理器
+
+- （1）`src/protocol/connection/manager.lua` - IMAP/SMTP 连接池管理
+- （2）支持连接状态管理、自动重连、空闲连接清理
+
+### 4. 核心模块补充
+
+- （1）`src/xiyuan/xiyuan_cache/init.lua` - 缓存模块
+- （2）`src/xiyuan/xiyuan_validator/init.lua` - 验证器模块
+- （3）`src/xiyuan/xiyuan_logger/init.lua` - 日志模块
+- （4）`src/xiyuan/xiyuan_event/init.lua` - 添加 new() 方法
+- （5）`src/xiyuan/xiyuan_event/emitter.lua` - 修复 Listener.new() 和 new() 方法
+
+### 5. 语法错误修复
+
+- （1）`src/xiyuan/xiyuan_error/codes.lua` - PROT_BAD_SEQUENCE 大小写修复
+- （2）`src/xiyuan/xiyuan_config/validator.lua` - schema["if"] 保留字访问
+- （3）`src/xiyuan/xiyuan_config/merger.lua` - 语法修复
+
+**测试结果**：
+
+| 测试类型 | 用例数 | 状态 |
+|----------|--------|------|
+| 协议模块单元测试 | 24 | ✅ 通过 |
+| **总计** | **24** | ✅ **全部通过** |
+
+---
+
 ## 🌊 Phase 1：核心引擎层 ✅ 已完成
 
 **完成时间**：2024 年

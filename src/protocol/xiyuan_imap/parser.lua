@@ -299,15 +299,12 @@ end
 
 --- 解析邮箱列表响应
 local function parse_list_response(response_str)
-    local attributes, delimiter, name = response_str:match("^%*%s+LIST%s+%(([^)]*)%([^"]*\"(.)\"%)%s+([^%[]+)%[")
+--- 解析邮箱列表响应
+local function parse_list_response(response_str)
+    -- 匹配 LIST 响应格式
+    local attributes, delimiter, name = response_str:match("^%*%s+LIST%s+%(([^)]*)%)%s+\"([^\"]+)\"%s+([^\r\n]+)")
     if not (attributes and name) then
-        attributes, delimiter, name = response_str:match("^%*%s+LIST%s+%(([^)]*)%[%s*\"(.)\"%s*%]%s+([^%[]+)%[")
-    end
-    if not (attributes and name) then
-        attributes, delimiter, name = response_str:match("^%*%s+LIST%s+%(([^)]*)%s+\"([^\"]+)\"%s+([^%[]+)")
-    end
-    if not (attributes and name) then
-        attributes, delimiter, name = response_str:match("^%*%s+LIST%s+%(([^)]*)%s+([^%s]+)%s+([^%[]+)")
+        attributes, delimiter, name = response_str:match("^%*%s+LIST%s+%(([^)]*)%)%s+([^\r\n]+)")
     end
     if not (attributes and delimiter and name) then
         return nil
@@ -330,6 +327,7 @@ local function parse_list_response(response_str)
         delimiter = delimiter,
         name = name
     }
+end
 end
 
 --- 解析 SEARCH 响应

@@ -26,6 +26,11 @@ function xiyuan_event.get_global()
     return global_emitter
 end
 
+--- 创建新的事件发射器实例
+function xiyuan_event.new()
+    return emitter.new()
+end
+
 --- 设置全局事件总线
 function xiyuan_event.set_global(em)
     global_emitter = em

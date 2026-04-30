@@ -117,7 +117,23 @@ local function new(config)
         error = function() end,
     }
 
+    -- 快捷属性
+    self.host = self.config.host
+    self.port = self.config.port
+    self.ssl = self.config.ssl
+
     return self
+end
+
+--- 创建新命令
+function xiyuan_smtp_client:_new_command(command_str)
+    self.tag_counter = (self.tag_counter or 0) + 1
+    return {
+        tag = "T" .. string.format("%06d", self.tag_counter),
+        command = command_str,
+        args = {},
+        sent = false,
+    }
 end
 
 --- 解析响应行

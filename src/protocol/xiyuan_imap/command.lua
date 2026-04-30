@@ -11,13 +11,15 @@ local xiyuan_imap_command_mt = { __name = "xiyuan_imap_command" }
 
 --- 创建命令对象
 local function new_command(tag, name, args)
-    return setmetatable({
+    local cmd = {
         tag = tag or xiyuan_string.random_tag(),
         name = name,
+        command = name,  -- 别名
         args = args or {},
         sent = false,
         response = nil
-    }, xiyuan_imap_command_mt)
+    }
+    return setmetatable(cmd, xiyuan_imap_command_mt)
 end
 
 --- 生成 IMAP 命令字符串

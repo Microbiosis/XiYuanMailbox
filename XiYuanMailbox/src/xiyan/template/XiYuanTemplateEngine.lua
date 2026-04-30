@@ -174,6 +174,33 @@ function XiYuanTemplateEngine:_render_variables(template, data)
             return self.SYNTAX.VARIABLE_START .. expr .. self.SYNTAX.VARIABLE_END
         end
 
+        -- 检查是否是助手调用（带括号的形式）
+        if expr:match("^%(") then
+            -- 匹配 (helper args) 形式
+            local inner = expr:match("%(([^)]+)%)")
+            if inner then
+                local helper_name = inner:match("^(%S+)")
+                local helper_args_str = inner:match("^%S+%s+(.+)$")
+                if helper_name and self._helpers[helper_name] then
+                    local args = helper_args_str and self:_parse_helper_args(helper_args_str, data) or {}
+                    local helper = self._helpers[helper_name]
+                    local ok, result = pcall(function()
+                        return helper(table.unpack(args, 1, #args))
+                    end)
+                    if ok then
+                        -- 特殊处理助手返回的数组
+                        if type(result) == "table" then
+                            return table.concat(result, ", ")
+                        else
+                            return tostring(result)
+                        end
+                    else
+                        return "[Helper error: " .. tostring(result) .. "]"
+                    end
+                end
+            end
+        end
+
         -- 检查是否是助手调用
         local helper_name, helper_args = expr:match("^(%S+)%s+(.+)$")
         if helper_name and self._helpers[helper_name] then
@@ -183,7 +210,12 @@ function XiYuanTemplateEngine:_render_variables(template, data)
                 return helper(table.unpack(args, 1, #args))
             end)
             if ok then
-                return tostring(result)
+                -- 特殊处理助手返回的数组
+                if type(result) == "table" then
+                    return table.concat(result, ", ")
+                else
+                    return tostring(result)
+                end
             else
                 return "[Helper error: " .. tostring(result) .. "]"
             end
@@ -306,8 +338,60 @@ end
 -- @tparam number depth 深度
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_each_blocks(template, data, depth)
-    -- 首先处理 #each array as item 语法
-    local result = template:gsub("{{#each%s+(%S+)%s+as%s+(%S+)%s*}}(.-){{/each}}", function(array_expr, item_name, content)
+    local self = self
+
+    -- 首先处理 #each (helper call) 语法，使用 {{this}} 引用当前项
+    local function handle_helper_call(helper_expr, content)
+        -- 解析助手调用，如 (slice items 1 3)
+        local inner = helper_expr:match("%(([^)]+)%)")
+        if not inner then
+            inner = helper_expr
+        end
+
+        local helper_name = inner:match("^(%S+)")
+        local helper_args_str = inner:match("^%S+%s+(.+)$")
+        local args = {}
+        if helper_args_str then
+            args = self:_parse_helper_args(helper_args_str, data)
+        end
+
+        local array = {}
+        if self._helpers[helper_name] then
+            local ok, result_val = pcall(function()
+                return self._helpers[helper_name](table.unpack(args, 1, #args))
+            end)
+            if ok and type(result_val) == "table" then
+                array = result_val
+            end
+        end
+
+        if type(array) ~= "table" or #array == 0 then
+            return ""
+        end
+
+        local results = {}
+        for i, item in ipairs(array) do
+            local loop_data = self:_deep_copy(data)
+            loop_data["this"] = item
+            loop_data._index = i
+            loop_data._first = (i == 1)
+            loop_data._last = (i == #array)
+
+            -- 渲染 {{this}} 为实际值
+            local rendered = content:gsub("{{this}}", tostring(item))
+            results[#results + 1] = rendered
+        end
+
+        return table.concat(results)
+    end
+
+    -- 匹配 {{#each (helper args)}}{{content}}{{/each}}
+    local result = template:gsub("{{#each%s+%(([^)]+)%)%s*}}(.-){{/each}}", function(helper_expr, content)
+        return handle_helper_call(helper_expr, content)
+    end)
+
+    -- 处理 #each array as item 语法
+    result = result:gsub("{{#each%s+(%S+)%s+as%s+(%S+)%s*}}(.-){{/each}}", function(array_expr, item_name, content)
         local array = self:_get_value(array_expr, data)
         if type(array) ~= "table" then
             return ""
@@ -568,7 +652,82 @@ function XiYuanTemplateEngine:_parse_helper_args(args_str, data)
         return str:match("^[a-zA-Z_]") ~= nil
     end
 
-    -- 解析参数，支持带引号的字符串
+    -- 辅助函数：解析并执行嵌套的助手调用
+    local function eval_nested_helper(helper_expr)
+        -- helper_expr 格式: "(helper_name args)" 或 "(helper_name)"
+        local inner = helper_expr:match("%(([^)]+)%)")
+        if not inner then
+            return nil
+        end
+
+        local helper_name = inner:match("^(%S+)")
+        local helper_args_str = inner:match("^%S+%s+(.+)$")
+
+        -- 解析助手参数
+        local helper_args = {}
+        if helper_args_str then
+            -- 递归解析参数
+            local i = 1
+            while i <= #helper_args_str do
+                local c = helper_args_str:sub(i, i)
+                if c:match("%s") then
+                    i = i + 1
+                elseif c == "(" then
+                    -- 嵌套的助手调用
+                    local end_paren = helper_args_str:find("%)", i)
+                    if end_paren then
+                        local nested_result = eval_nested_helper(helper_args_str:sub(i, end_paren))
+                        if nested_result then
+                            table.insert(helper_args, nested_result)
+                        end
+                        i = end_paren + 1
+                    else
+                        i = i + 1
+                    end
+                elseif c == '"' or c == "'" then
+                    local quote = c
+                    local start = i + 1
+                    i = i + 1
+                    while i <= #helper_args_str and not (helper_args_str:sub(i, i) == quote and helper_args_str:sub(i - 1, i - 1) ~= "\\") do
+                        i = i + 1
+                    end
+                    table.insert(helper_args, helper_args_str:sub(start, i - 1))
+                    i = i + 1
+                else
+                    local start = i
+                    while i <= #helper_args_str and not helper_args_str:sub(i, i):match("[,%s]") do
+                        i = i + 1
+                    end
+                    local token = helper_args_str:sub(start, i - 1)
+                    if #token > 0 then
+                        if looks_like_variable(token) then
+                            local value = self:_get_value(token, data)
+                            if value ~= nil then
+                                table.insert(helper_args, value)
+                            else
+                                table.insert(helper_args, token)
+                            end
+                        else
+                            table.insert(helper_args, tonumber(token) or token)
+                        end
+                    end
+                end
+            end
+        end
+
+        -- 执行助手
+        if self._helpers[helper_name] then
+            local ok, result = pcall(function()
+                return self._helpers[helper_name](table.unpack(helper_args, 1, #helper_args))
+            end)
+            if ok then
+                return result
+            end
+        end
+        return nil
+    end
+
+    -- 解析参数
     local i = 1
     while i <= #args_str do
         local c = args_str:sub(i, i)
@@ -583,7 +742,6 @@ function XiYuanTemplateEngine:_parse_helper_args(args_str, data)
             local start = i + 1
             i = i + 1
 
-            -- 找到匹配的引号
             while i <= #args_str do
                 if args_str:sub(i, i) == quote and args_str:sub(i - 1, i - 1) ~= "\\" then
                     break
@@ -591,10 +749,23 @@ function XiYuanTemplateEngine:_parse_helper_args(args_str, data)
                 i = i + 1
             end
 
-            -- 提取字符串内容（去掉引号）
             local str_content = args_str:sub(start, i - 1)
             args[#args + 1] = str_content
             i = i + 1
+
+        -- 处理嵌套助手调用 (helper args)
+        elseif c == "(" then
+            local end_paren = args_str:find("%)", i)
+            if end_paren then
+                local nested_expr = args_str:sub(i, end_paren)
+                local result = eval_nested_helper(nested_expr)
+                if result ~= nil then
+                    args[#args + 1] = result
+                end
+                i = end_paren + 1
+            else
+                i = i + 1
+            end
 
         -- 处理变量或普通字面量
         else
@@ -605,18 +776,15 @@ function XiYuanTemplateEngine:_parse_helper_args(args_str, data)
 
             local token = args_str:sub(start, i - 1)
             if #token > 0 then
-                -- 如果看起来像变量名，尝试获取其值
                 if looks_like_variable(token) then
                     local value = self:_get_value(token, data)
                     if value ~= nil then
                         args[#args + 1] = value
                     else
-                        -- 变量不存在或为 nil，传递字面量
                         args[#args + 1] = token
                     end
                 else
-                    -- 不是变量名，作为字面量
-                    args[#args + 1] = token
+                    args[#args + 1] = tonumber(token) or token
                 end
             end
         end
@@ -773,9 +941,11 @@ function XiYuanTemplateEngine:_register_default_helpers()
 
     -- 缩进
     self:register_helper("indent", function(str, spaces)
+        str = tostring(str or "")
         spaces = tonumber(spaces) or 2
         local prefix = string.rep(" ", spaces)
-        return (str:gsub("\n", "\n" .. prefix))
+        -- 在每一行（包括第一行）前面添加前缀
+        return prefix .. str:gsub("\n", "\n" .. prefix)
     end)
 
     -- 左填充
@@ -810,8 +980,43 @@ function XiYuanTemplateEngine:_register_default_helpers()
 
     -- JSON编码
     self:register_helper("json_encode", function(obj)
-        local json = require("cjson")
-        return json.encode(obj)
+        -- 尝试使用 cjson
+        local ok, json = pcall(require, "cjson")
+        if ok then
+            return json.encode(obj)
+        end
+        -- 回退到纯 Lua 实现
+        local function encode_value(v)
+            if type(v) == "nil" then
+                return "null"
+            elseif type(v) == "boolean" then
+                return tostring(v)
+            elseif type(v) == "number" then
+                return tostring(v)
+            elseif type(v) == "string" then
+                -- 转义字符串
+                return '"' .. v:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n'):gsub('\r', '\\r'):gsub('\t', '\\t') .. '"'
+            elseif type(v) == "table" then
+                local is_array = #v > 0 or next(v) == nil
+                local parts = {}
+                if is_array then
+                    for _, item in ipairs(v) do
+                        table.insert(parts, encode_value(item))
+                    end
+                    return "[" .. table.concat(parts, ",") .. "]"
+                else
+                    for k, val in pairs(v) do
+                        if type(k) == "string" then
+                            table.insert(parts, '"' .. k:gsub('\\', '\\\\'):gsub('"', '\\"') .. '":' .. encode_value(val))
+                        end
+                    end
+                    return "{" .. table.concat(parts, ",") .. "}"
+                end
+            else
+                return "null"
+            end
+        end
+        return encode_value(obj)
     end)
 
     -- URL编码
@@ -976,7 +1181,8 @@ function XiYuanTemplateEngine:_register_default_helpers()
     self:register_helper("compact", function(arr)
         if type(arr) ~= "table" then return {} end
         local result = {}
-        for _, v in ipairs(arr) do
+        -- 使用原始的 for i, v in pairs(arr) 来遍历，跳过 nil 键
+        for _, v in pairs(arr) do
             if v ~= nil and v ~= false and v ~= "" then
                 table.insert(result, v)
             end

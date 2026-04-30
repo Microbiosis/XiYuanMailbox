@@ -985,6 +985,70 @@ xiyuan/
 
 ---
 
+**Phase 28：单元测试完善 ✅ 已完成**
+- ✅ 测试框架
+  - `tests/unit/test_core_modules.lua` - 核心模块测试（15 个用例）
+  - `tests/unit/test_e2ee.lua` - E2EE 模块测试（14 个用例）
+- ✅ 语法修复
+  - 修复 `xiyuan_utils/string.lua` 中 `repeat` 保留字问题
+  - 修复 `xiyuan_crypto/base64.lua` 中 `repeat` 循环问题
+  - 修复 `xiyuan_widget/label.lua` 中 `end` 保留字问题
+
+---
+
+**Phase 29：第八轮查缺补漏 ✅ 已完成**
+- ✅ 基础组件补全
+  - `src/ui/xiyuan_widget/box_layout.lua` - 盒式布局
+  - `src/ui/xiyuan_widget/grid_layout.lua` - 网格布局
+  - `src/ui/xiyuan_widget/splitter.lua` - 分割器
+  - `src/ui/xiyuan_widget/scroll_view.lua` - 滚动视图
+  - `src/ui/xiyuan_widget/panel.lua` - 面板组件
+
+---
+
+**Phase 30：GUI 界面与 E2EE 加密 ✅ 已完成**
+
+### 1. E2EE 端到端加密模块
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/xiyuan/xiyuan_e2ee/init.lua` | E2EE 模块入口 |
+| 2 | `src/xiyuan/xiyuan_e2ee/key.lua` | 密钥生成与管理（RSA/ECC） |
+| 3 | `src/xiyuan/xiyuan_e2ee/keyring.lua` | 密钥环管理 |
+| 4 | `src/xiyuan/xiyuan_e2ee/signature.lua` | 数字签名与验证 |
+| 5 | `src/xiyuan/xiyuan_e2ee/encrypt.lua` | 消息加密与解密 |
+| 6 | `src/xiyuan/xiyuan_e2ee/keyserver.lua` | HKP/WKD 密钥服务器 |
+| 7 | `src/xiyuan/xiyuan_e2ee/packet.lua` | OpenPGP 数据包 |
+| 8 | `src/xiyuan/xiyuan_e2ee/armor.lua` | ASCII Armor 编解码 |
+
+### 2. GUI 邮件组件
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/ui/xiyuan_widget/maillist.lua` | 邮件列表面件（排序/多选/未读标记） |
+| 2 | `src/ui/xiyuan_widget/mailview.lua` | 邮件阅读器（加密解锁/附件显示） |
+| 3 | `src/ui/xiyuan_widget/folderlist.lua` | 文件夹列表（系统/自定义文件夹） |
+
+### 3. GUI 桌面应用界面
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `src/tui/desktop/xiyuan_desktop/xiyuan_mail_window.lua` | 邮件主窗口（三栏布局） |
+| 2 | `src/tui/desktop/xiyuan_desktop/xiyuan_mail_app.lua` | 邮件桌面应用入口 |
+| 3 | `src/tui/desktop/xiyuan_desktop/xiyuan_compose_dialog.lua` | 写邮件对话框（回复/转发） |
+
+### 4. 单元测试
+
+| 编号 | 文件 | 用例数 | 状态 |
+|------|------|--------|------|
+| 1 | `tests/unit/test_e2ee.lua` | 14 | ✅ |
+| 2 | `tests/unit/test_ui_widget.lua` | 20 | ✅ |
+| 3 | `tests/unit/test_desktop_mail.lua` | 24 | ✅ |
+
+**测试结果**：73/73 全部通过
+
+---
+
 ## 八、附录
 
 ### 8.1 统一错误码

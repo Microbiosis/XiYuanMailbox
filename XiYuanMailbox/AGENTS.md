@@ -33,55 +33,41 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 ```
 XiYuanMailbox/
-├── src/xiyan/                 # 核心引擎 (xiyan - 汐源)
-│   ├── core/                  # 核心模块
-│   │   ├── XiYuanConfig.lua   # 配置管理
-│   │   ├── XiYuanLog.lua      # 日志系统
-│   │   ├── XiYuanEvent.lua    # 事件总线
-│   │   ├── XiYuanUtils.lua    # 工具函数
-│   │   └── XiYuanError.lua    # 错误处理
-│   ├── protocol/              # 协议层
-│   │   ├── XiYuanIMAP.lua     # IMAP4 客户端
-│   │   ├── XiYuanSMTP.lua     # SMTP 客户端
-│   │   ├── XiYuanPOP3.lua     # POP3 客户端
-│   │   └── XiYuanOAuth2.lua   # OAuth2 认证
-│   ├── service/              # 业务服务
-│   │   ├── XiYuanAccount.lua  # 账户服务
-│   │   ├── XiYuanMail.lua      # 邮件服务
-│   │   ├── XiYuanContact.lua  # 联系人服务
-│   │   ├── XiYuanSync.lua     # 同步服务
-│   │   ├── XiYuanSearch.lua   # 搜索服务
-│   │   └── XiYuanLabel.lua    # 标签服务
-│   ├── storage/              # 存储层
-│   │   ├── XiYuanDB.lua       # 数据库抽象
-│   │   ├── XiYuanCache.lua    # 缓存管理
-│   │   ├── XiYuanIndex.lua    # 索引引擎
-│   │   └── XiYuanMaildir.lua  # Maildir 格式
-│   ├── crypto/               # 加密层
-│   │   ├── XiYuanE2EE.lua     # 端到端加密
-│   │   ├── XiYuanPGP.lua      # OpenPGP
-│   │   ├── XiYuanTLS.lua      # TLS 封装
-│   │   └── XiYuanKey.lua      # 密钥管理
-│   └── ui/                   # 界面层
-│       ├── gui/              # 原生 GUI
-│       ├── tui/              # 终端 UI
-│       └── cli/              # 命令行
-├── ext/                      # C/C++ 扩展
+├── src/xiyan/               # 核心引擎 (xiyan - 汐源)
+│   ├── core/                # 核心模块 (第 2 层)
+│   │   ├── XiYuanConfig.lua
+│   │   ├── XiYuanLog.lua
+│   │   ├── XiYuanEvent.lua
+│   │   ├── XiYuanUtils.lua
+│   │   ├── XiYuanError.lua
+│   │   └── index.lua
+│   ├── protocol/            # 协议层 (第 2 层)
+│   ├── service/             # 业务服务 (第 2 层)
+│   ├── storage/             # 存储层 (第 2 层)
+│   ├── crypto/              # 加密层 (第 2 层)
+│   ├── ui/                  # 界面层 (第 3 层)
+│   │   ├── XiYuanGUIApp.lua
+│   │   ├── XiYuanTUIApp.lua
+│   │   ├── XiYuanCLI.lua
+│   │   └── index.lua
+│   └── init.lua             # 主入口
+├── ext/                     # C/C++ 扩展
 │   ├── include/             # 头文件 (xiyuan_*.h)
 │   ├── src/                 # C 源码 (xiyuan_*.c)
 │   └── bindings/            # Lua 绑定 (*.lua)
-├── assets/                   # 静态资源
-├── config/                   # 配置文件
-├── docs/                     # 文档
-├── scripts/                  # 构建脚本
-├── tests/                    # 测试
-├── tools/                    # 开发工具
-├── platform/                 # 平台特定代码
-├── plugins/                  # 插件
-├── locales/                  # 国际化
-├── XiYuan.toml              # 项目配置
+├── config/                  # 配置文件 (TOML)
+│   └── themes/              # 主题配置
+├── docs/                    # 文档
+├── tests/                   # 测试
+├── tools/                   # 开发工具
+├── platform/                # 平台特定代码
+├── plugins/                 # 插件
+├── locales/                 # 国际化
+├── XiYuan.toml             # 项目配置
 └── README.md
 ```
+
+**重要约束**: 目录最多 3 层，禁止路径冗余，禁止文件名冗余。
 
 ---
 
@@ -112,15 +98,10 @@ XiYuanUtils
 XiYuanLogger
 XiYuanEvent
 
--- UI 组件 (XiYuan + Widget)
+-- UI 组件
 XiYuanMailList
 XiYuanMailView
 XiYuanFolderTree
-XiYuanCompose
-
--- 服务类
-XiYuanAccountService
-XiYuanSyncService
 ```
 
 ### 方法命名
@@ -302,6 +283,10 @@ return {
 - 🚫 全局变量 (除非在 foundation)
 - 🚫 硬编码路径
 - 🚫 magic number (使用常量)
+- 🚫 **路径冗余**: `module/module/` 结构
+- 🚫 **文件名冗余**: `module/module_file.lua`
+- 🚫 **目录嵌套超过 3 层**
+- 🚫 **同功能模块重复**
 
 ### 必需遵循
 
@@ -310,6 +295,8 @@ return {
 - ✅ 所有新增代码必须包含测试
 - ✅ 所有配置必须通过 schema 验证
 - ✅ 所有错误必须正确传播
+- ✅ 目录最多 3 层
+- ✅ 同级目录命名风格一致
 
 ---
 
@@ -365,6 +352,7 @@ return M
 - 跨平台支持需要处理路径分隔符
 - C 扩展需要在构建时编译
 - 不使用 LuaJIT 特有功能
+- 目录最多 3 层
 
 ---
 
@@ -376,3 +364,56 @@ return M
 | 潮汐 | 规律、连接、流动 | 潮汐动画 |
 | 海洋 | 广阔、包容、深邃 | 蓝色渐变 |
 | 源头 | 纯净、可信、起源 | 数据加密 |
+
+---
+
+## 旧版本教训 (V1/V2 问题总结)
+
+> 总结 V1 和 V2 版本中发现的架构问题，避免在新版本中重蹈覆辙
+
+### V1 版本主要问题
+
+| 问题类型 | 具体表现 | 教训 |
+|---------|---------|------|
+| 命名混乱 | `xiyuan/` 小写目录，与 `XiYuan` 混用 | 统一使用 PascalCase 命名 |
+| 文件冗余前缀 | `logger/logger_config.lua` | 文件名不应重复目录名 |
+| 目录结构混乱 | `core/`、`lib/`、`cloud/` 功能边界不清 | 按职责分层清晰 |
+
+### V2 版本主要问题
+
+| 问题类型 | 具体表现 | 教训 |
+|---------|---------|------|
+| **命名冗余** | `src/xiyuan/xiyuan_config/xiyuan_config/loader.lua` | 禁止路径和文件名双重前缀 |
+| 目录嵌套过深 | `src/tui/desktop/xiyuan_desktop/component/` | 目录最多 3 层 |
+| 模块重复 | `xiyuan_logger/` 和 `xiyuan_log/` 同时存在 | 同类模块只保留一个 |
+| 同义模块 | `xiyuan_cache/` 出现在多个位置 | 模块只能有唯一路径 |
+
+### 必须遵守的硬规则
+
+```markdown
+🚫 禁止 (任何一项都将导致项目混乱)
+
+1. 路径冗余: 禁止 `<parent>/<module>/<module>/` 结构
+2. 文件冗余: 禁止 `module/module_file.lua`
+3. 模块重复: 禁止相同功能的模块出现多次
+4. 嵌套过深: 禁止超过 3 层目录嵌套
+5. 同义命名: 禁止 `xxx` 和 `xxx_yyy` 同时表示同一概念
+```
+
+### V3 正确示例
+
+```
+✅ 正确:
+src/xiyan/
+├── core/
+│   └── XiYuanConfig.lua     # 简洁，不重复
+├── protocol/
+│   └── XiYuanIMAP.lua
+└── storage/
+    └── XiYuanDB.lua         # 不带前缀，与目录功能对应
+
+❌ 错误:
+src/xiyan/
+├── xiyuan_config/           # 不允许
+│   └── xiyuan_config/loader.lua  # 不允许
+```

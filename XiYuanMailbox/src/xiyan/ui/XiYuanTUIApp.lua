@@ -1,0 +1,67 @@
+--[[
+XiYuanTUIApp.lua - XiYuan Mailbox 终端 UI 应用
+
+汐源邮箱 - 潮汐之源，连接无限
+
+@module xiyan.ui.tui
+]]
+
+------------------------------------------------------------------------------
+-- 模块定义
+------------------------------------------------------------------------------
+
+--- XiYuanTUIApp TUI 应用类
+-- @type XiYuanTUIApp
+local XiYuanTUIApp = {}
+XiYuanTUIApp.__index = XiYuanTUIApp
+
+------------------------------------------------------------------------------
+-- XiYuanTUIApp 方法
+------------------------------------------------------------------------------
+
+--- 创建 TUI 应用实例
+-- @function new
+-- @tparam table options 配置选项
+-- @treturn XiYuanTUIApp 应用实例
+function XiYuanTUIApp.new(options)
+    local self = setmetatable({}, XiYuanTUIApp)
+    self._options = options or {}
+    self._running = false
+    self._screen = nil
+    return self
+end
+
+--- 初始化 TUI 应用
+-- @function init
+-- @treturn boolean 成功返回 true
+function XiYuanTUIApp:init()
+    -- TODO: 初始化 CDK/TUI 框架
+    return true
+end
+
+--- 运行 TUI 应用
+-- @function run
+-- @treturn boolean 成功返回 true
+function XiYuanTUIApp:run()
+    self._running = true
+    -- TODO: 启动 TUI 主循环
+    return true
+end
+
+--- 停止 TUI 应用
+-- @function stop
+function XiYuanTUIApp:stop()
+    self._running = false
+end
+
+--- 渲染界面
+-- @function render
+function XiYuanTUIApp:render()
+    -- TODO: 渲染 TUI 界面
+end
+
+------------------------------------------------------------------------------
+-- 模块导出
+------------------------------------------------------------------------------
+
+return XiYuanTUIApp

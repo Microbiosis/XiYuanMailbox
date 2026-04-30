@@ -22,6 +22,39 @@
 
 ### 新增
 
+#### Phase 34: C 扩展完善与测试
+
+#### Phase 34: C 扩展完善与测试
+
+| 编号 | 文件 | 说明 |
+|------|------|------|
+| 1 | `ext/src/tls.lua` | TLS/Lua 绑定 |
+| 2 | `ext/src/socket.lua` | Socket/Lua 绑定 |
+| 3 | `ext/src/json.lua` | JSON/Lua 绑定 |
+| 4 | `tests/unit/test_ext_module.lua` | 单元测试 |
+| 5 | `tests/integration/test_ext_integration.lua` | 集成测试 |
+
+**TLS 模块完善**：
+- Lua 绑定层封装
+- TLS 1.2/TLS 1.3 支持
+- 证书验证模式
+- SNI 设置
+- HTTPS 请求便捷函数
+
+**Socket 模块完善**：
+- Lua 绑定层封装
+- TCP/UDP Socket
+- 阻塞/非阻塞模式
+- IP 地址转换
+
+**JSON 模块完善**：
+- Lua 完整实现
+- JSON 解析器
+- JSON 编码器
+- 格式化输出
+
+**测试结果**：58/58 全部通过
+
 #### Phase 33: TUI 界面适配
 
 | 编号 | 文件 | 说明 |
@@ -445,12 +478,13 @@ V2:
 
 | 版本/阶段 | 测试用例数 | 状态 |
 |-----------|------------|------|
+| V2.0.2 - Phase 34 | 58 | ✅ |
 | V2.0.2 - Phase 33 | 29 | ✅ |
 | V2.0.2 - Phase 32 | 19 | ✅ |
 | V2.0.2 - Phase 31 | 24 | ✅ |
 | V2.0.2 - Phase 30 | 73 | ✅ |
 | V2.0.1-alpha | 33 | ✅ |
-| **总计** | **178** | ✅ **全部通过** |
+| **总计** | **236** | ✅ **全部通过** |
 
 ### 新增文件统计
 

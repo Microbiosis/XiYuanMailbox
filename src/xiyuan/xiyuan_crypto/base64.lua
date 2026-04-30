@@ -101,56 +101,51 @@ function M.decode(data)
     -- 移除空白字符
     data = data:gsub("%s+", "")
 
-    -- 验证并移除填充
+    -- 计算填充
+    local padding = 0
+    if data:sub(-1) == "=" then
+        padding = padding + 1
+    end
+    if data:sub(-2, -1) == "==" then
+        padding = 2
+    end
+
+    -- 移除填充字符
     data = data:gsub("=+$", "")
 
     local result = {}
     local len = #data
-    local i = 1
 
-    while i <= len do
-        local c1, c2, c3, c4
+    -- 按 4 字符块处理
+    for i = 1, len, 4 do
+        local chunk_len = math.min(4, len - i + 1)
 
-        -- 获取字符索引
-        repeat
-            c1 = data:byte(i)
-            i = i + 1
-        until i > len or BASE64_DECODE[c1] >= 0
-
-        if i > len then break end
-
-        repeat
-            c2 = data:byte(i)
-            i = i + 1
-        until i > len or BASE64_DECODE[c2] >= 0
-
-        if i > len then break end
-
-        repeat
-            c3 = data:byte(i)
-            i = i + 1
-        until i > len or BASE64_DECODE[c3] >= 0
-
-        repeat
-            c4 = data:byte(i)
-            i = i + 1
-        until i > len or BASE64_DECODE[c4] >= 0
-
-        if i > len then break end
-
-        -- 解码
-        local b1 = BASE64_DECODE[c1] * 4 + math.floor(BASE64_DECODE[c2] / 16)
-        local b2 = (BASE64_DECODE[c2] % 16) * 16 + math.floor(BASE64_DECODE[c3] / 4)
-        local b3 = (BASE64_DECODE[c3] % 4) * 64 + BASE64_DECODE[c4]
-
-        result[#result + 1] = string.char(b1)
-
-        if c3 ~= ("="):byte() then
-            result[#result + 1] = string.char(b2)
+        -- 获取字符
+        local d = {}
+        for j = 0, chunk_len - 1 do
+            local c = data:byte(i + j)
+            d[j + 1] = BASE64_DECODE[c] or 0
+        end
+        -- 不足 4 字符时补 0
+        for j = chunk_len + 1, 4 do
+            d[j] = 0
         end
 
-        if c4 ~= ("="):byte() then
-            result[#result + 1] = string.char(b3)
+        -- 计算原始字节
+        local b1 = d[1] * 4 + math.floor(d[2] / 16)
+        local b2 = (d[2] % 16) * 16 + math.floor(d[3] / 4)
+        local b3 = (d[3] % 4) * 64 + d[4]
+
+        -- 根据 chunk 长度和 padding 决定输出
+        if chunk_len == 4 then
+            -- 完整块：输出 3 字节
+            table.insert(result, string.char(b1, b2, b3))
+        elseif chunk_len == 3 then
+            -- 3 字符块：输出 2 字节（padding=1）
+            table.insert(result, string.char(b1, b2))
+        elseif chunk_len == 2 then
+            -- 2 字符块：输出 1 字节（padding=2）
+            table.insert(result, string.char(b1))
         end
     end
 

@@ -107,6 +107,20 @@ XiyuanMailbox
         └── XiyuanCrypto
 ```
 
+### E2EE 依赖
+
+```
+XiyuanE2EE
+  ├── xiyuan_e2ee.key         # 密钥生成与管理
+  ├── xiyuan_e2ee.keyring     # 密钥环管理
+  ├── xiyuan_e2ee.signature   # 数字签名
+  ├── xiyuan_e2ee.encrypt     # 加密与解密
+  ├── xiyuan_e2ee.keyserver   # 密钥服务器
+  ├── xiyuan_e2ee.packet      # OpenPGP 数据包
+  ├── xiyuan_e2ee.armor       # ASCII Armor 编解码
+  └── xiyuan_crypto.base64   # Base64 编解码
+```
+
 ## 常见模式
 
 ### 模块导出
@@ -174,6 +188,38 @@ lua src/init.lua
 - Lua 5.5 为目标版本，不使用 LuaJIT 特有功能
 - 跨平台支持需要处理路径分隔符
 - C 扩展需要在构建时编译
+- E2EE 模块中 `xiyuan_utils/string.lua` 的 `repeat` 函数已重命名为 `rep`（避免 Lua 保留关键字）
+
+## E2EE 模块
+
+### 模块结构
+
+```
+src/xiyuan/xiyuan_e2ee/
+├── init.lua         # 模块入口
+├── key.lua          # 密钥生成与管理
+├── keyring.lua      # 密钥环管理
+├── signature.lua    # 数字签名与验证
+├── encrypt.lua      # 加密与解密
+├── keyserver.lua    # HKP/WKD 密钥服务器
+├── packet.lua       # OpenPGP 数据包
+└── armor.lua        # ASCII Armor 编解码
+```
+
+### 关键类
+
+- `KeyPair`: RSA/ECC 密钥对
+- `SecretKey`: 私钥封装
+- `PublicKey`: 公钥封装
+- `SubKey`: 子密钥
+- `UserID`: 用户标识
+- `ArmorBlock`: Armor 块结构
+
+### 算法支持
+
+- **对称加密**: IDEA, TripleDES, CAST5, AES-128/192/256, Blowfish, Twofish, Camellia-128/192/256
+- **公钥算法**: RSA, RSA-E, RSA-S, ElGamal, DSA, ECDH, ECDSA, EdDSA
+- **哈希算法**: MD5, SHA-1, RIPE-MD160, SHA2-224/256/384/512, SHA3-224/256/384/512, BLAKE2b-160/256/512
 
 ## 用户偏好
 

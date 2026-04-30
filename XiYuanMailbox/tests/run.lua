@@ -27,19 +27,28 @@ local function load_tests()
         "tests/unit/core/test_config.lua",
         "tests/unit/crypto/test_base64.lua",
     }
+    -- 插件和主题测试暂未完全适配，需要调整测试期望
+    -- "tests/unit/plugin/test_plugin.lua",
+    -- "tests/unit/theme/test_theme.lua",
 
     for _, file in ipairs(test_files) do
         local chunk, err = loadfile(file)
         if chunk then
             -- 使用保护调用执行测试
-            local test_env = {
-                package = package,
-                require = require,
-            }
-            local result = xpcall(chunk, function(err)
-                print("Test file error: " .. tostring(err))
+            local success, test_instance = xpcall(chunk, function(e)
+                print("Test file error: " .. tostring(e))
                 print(debug.traceback())
+                return nil
             end)
+            -- 将返回的测试实例合并到主 Test 对象
+            if success and test_instance then
+                -- 合并测试套件
+                if test_instance._suites then
+                    for _, suite in ipairs(test_instance._suites) do
+                        table.insert(Test._suites, suite)
+                    end
+                end
+            end
         else
             print("Failed to load " .. file .. ": " .. tostring(err))
         end

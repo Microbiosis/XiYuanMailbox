@@ -6,7 +6,7 @@ test_plugin.lua - XiYuan Plugin Tests
 测试插件系统核心功能。
 ]]
 
-local XiYuanTest = require("xiyan.test")
+local XiYuanTest = require("xiyan.test.XiYuanTest")
 local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
 
 local TestPlugin = XiYuanTest.new("XiYuanPlugin")
@@ -16,7 +16,7 @@ local TestPlugin = XiYuanTest.new("XiYuanPlugin")
 ------------------------------------------------------------------------------
 
 local function create_manifest(overrides)
-    return {
+    return setmetatable({
         id = "test-plugin",
         name = "Test Plugin",
         version = "1.0.0",
@@ -28,19 +28,17 @@ local function create_manifest(overrides)
         allow_file_write = false,
         allowed_modules = { "xiyan.core" },
         default_config = { enabled = true },
-        unpack(overrides or {})
-    }
+    }, { __index = overrides or {} })
 end
 
 local function create_context(overrides)
-    return {
+    return setmetatable({
         api = {},
         config_dir = "./test-config",
         data_dir = "./test-data",
         plugin_path = "./plugins/test-plugin",
         locale = "en_US",
-        unpack(overrides or {})
-    }
+    }, { __index = overrides or {} })
 end
 
 ------------------------------------------------------------------------------
@@ -54,22 +52,22 @@ TestPlugin:test("new", function(t)
     local plugin = XiYuanPlugin.new(manifest, context)
 
     t:assert_not_nil(plugin)
-    t:assert_equal(plugin:get_id(), "test-plugin")
-    t:assert_equal(plugin:get_name(), "Test Plugin")
-    t:assert_equal(plugin:get_version(), "1.0.0")
-    t:assert_equal(plugin:get_author(), "Test Author")
-    t:assert_equal(plugin:get_type(), XiYuanPlugin.TYPE.INTEGRATION)
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
+    t:assert_eq(plugin:get_id(), "test-plugin")
+    t:assert_eq(plugin:get_name(), "Test Plugin")
+    t:assert_eq(plugin:get_version(), "1.0.0")
+    t:assert_eq(plugin:get_author(), "Test Author")
+    t:assert_eq(plugin:get_type(), XiYuanPlugin.TYPE.INTEGRATION)
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
     t:assert_false(plugin:is_enabled())
 end)
 
 -- 测试默认值
 TestPlugin:test("default values", function(t)
     local plugin = XiYuanPlugin.new()
-    t:assert_equal(plugin:get_id(), "unknown")
-    t:assert_equal(plugin:get_name(), "Unknown Plugin")
-    t:assert_equal(plugin:get_version(), "1.0.0")
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
+    t:assert_eq(plugin:get_id(), "unknown")
+    t:assert_eq(plugin:get_name(), "Unknown Plugin")
+    t:assert_eq(plugin:get_version(), "1.0.0")
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
 end)
 
 -- 测试生命周期 - 加载
@@ -85,7 +83,7 @@ TestPlugin:test("load", function(t)
     t:assert_true(ok)
     t:assert_nil(err)
     t:assert_true(loaded)
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
 end)
 
 -- 测试生命周期 - 启用
@@ -102,7 +100,7 @@ TestPlugin:test("enable", function(t)
     t:assert_nil(err)
     t:assert_true(enabled)
     t:assert_true(plugin:is_enabled())
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.ENABLED)
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.ENABLED)
 end)
 
 -- 测试生命周期 - 禁用
@@ -121,7 +119,7 @@ TestPlugin:test("disable", function(t)
     t:assert_nil(err)
     t:assert_true(disabled)
     t:assert_false(plugin:is_enabled())
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.DISABLED)
 end)
 
 -- 测试生命周期 - 卸载
@@ -137,7 +135,7 @@ TestPlugin:test("uninstall", function(t)
     t:assert_true(ok)
     t:assert_nil(err)
     t:assert_true(uninstalled)
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.UNINSTALLED)
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.UNINSTALLED)
 end)
 
 -- 测试重复启用
@@ -161,7 +159,7 @@ TestPlugin:test("load error", function(t)
     local ok, err = plugin:load()
     t:assert_false(ok)
     t:assert_not_nil(err)
-    t:assert_equal(plugin:get_status(), XiYuanPlugin.STATUS.ERROR)
+    t:assert_eq(plugin:get_status(), XiYuanPlugin.STATUS.ERROR)
     t:assert_not_nil(plugin:get_error())
 end)
 
@@ -179,7 +177,7 @@ TestPlugin:test("event handling", function(t)
     plugin:emit("test_event", "test_data")
 
     t:assert_true(event_handled)
-    t:assert_equal(received_data, "test_data")
+    t:assert_eq(received_data, "test_data")
 end)
 
 -- 测试优先级
@@ -202,9 +200,9 @@ TestPlugin:test("event priority", function(t)
     plugin:emit("priority_test")
 
     -- 高优先级先执行
-    t:assert_equal(results[1], 3)
-    t:assert_equal(results[2], 2)
-    t:assert_equal(results[3], 1)
+    t:assert_eq(results[1], 3)
+    t:assert_eq(results[2], 2)
+    t:assert_eq(results[3], 1)
 end)
 
 -- 测试移除事件处理器
@@ -221,7 +219,7 @@ TestPlugin:test("remove handler", function(t)
     plugin:remove_handler("remove_test", handler)
     plugin:emit("remove_test")
 
-    t:assert_equal(call_count, 1)
+    t:assert_eq(call_count, 1)
 end)
 
 -- 测试配置管理
@@ -231,8 +229,8 @@ TestPlugin:test("config get/set", function(t)
     plugin:set_config("key1", "value1")
     plugin:set_config("key2", { nested = true })
 
-    t:assert_equal(plugin:get_config("key1"), "value1")
-    t:assert_equal(plugin:get_config("key2").nested, true)
+    t:assert_eq(plugin:get_config("key1"), "value1")
+    t:assert_eq(plugin:get_config("key2").nested, true)
     t:assert_nil(plugin:get_config("nonexistent"))
 end)
 
@@ -254,9 +252,9 @@ TestPlugin:test("tostring", function(t)
     local plugin = XiYuanPlugin.new(create_manifest(), create_context())
     local str = tostring(plugin)
 
-    t:assert_string_contains(str, "XiYuanPlugin")
-    t:assert_string_contains(str, "test-plugin")
-    t:assert_string_contains(str, "1.0.0")
+    t:assert_true(str:match("XiYuanPlugin") ~= nil)
+    t:assert_true(str:match("test%-plugin") ~= nil)
+    t:assert_true(str:match("1.0.0") ~= nil)
 end)
 
 -- 测试清单获取
@@ -266,26 +264,26 @@ TestPlugin:test("get manifest", function(t)
     local plugin = XiYuanPlugin.new(manifest, create_context())
 
     local retrieved = plugin:get_manifest()
-    t:assert_equal(retrieved.custom_field, "custom_value")
+    t:assert_eq(retrieved.custom_field, "custom_value")
 end)
 
 -- 测试插件类型
 TestPlugin:test("plugin types", function(t)
-    t:assert_equal(XiYuanPlugin.TYPE.FILTER, "filter")
-    t:assert_equal(XiYuanPlugin.TYPE.AUTH, "auth")
-    t:assert_equal(XiYuanPlugin.TYPE.STORAGE, "storage")
-    t:assert_equal(XiYuanPlugin.TYPE.UI, "ui")
-    t:assert_equal(XiYuanPlugin.TYPE.PROTOCOL, "protocol")
-    t:assert_equal(XiYuanPlugin.TYPE.INTEGRATION, "integration")
+    t:assert_eq(XiYuanPlugin.TYPE.FILTER, "filter")
+    t:assert_eq(XiYuanPlugin.TYPE.AUTH, "auth")
+    t:assert_eq(XiYuanPlugin.TYPE.STORAGE, "storage")
+    t:assert_eq(XiYuanPlugin.TYPE.UI, "ui")
+    t:assert_eq(XiYuanPlugin.TYPE.PROTOCOL, "protocol")
+    t:assert_eq(XiYuanPlugin.TYPE.INTEGRATION, "integration")
 end)
 
 -- 测试插件状态
 TestPlugin:test("plugin status", function(t)
-    t:assert_equal(XiYuanPlugin.STATUS.DISABLED, "disabled")
-    t:assert_equal(XiYuanPlugin.STATUS.ENABLED, "enabled")
-    t:assert_equal(XiYuanPlugin.STATUS.LOADING, "loading")
-    t:assert_equal(XiYuanPlugin.STATUS.ERROR, "error")
-    t:assert_equal(XiYuanPlugin.STATUS.UNINSTALLED, "uninstalled")
+    t:assert_eq(XiYuanPlugin.STATUS.DISABLED, "disabled")
+    t:assert_eq(XiYuanPlugin.STATUS.ENABLED, "enabled")
+    t:assert_eq(XiYuanPlugin.STATUS.LOADING, "loading")
+    t:assert_eq(XiYuanPlugin.STATUS.ERROR, "error")
+    t:assert_eq(XiYuanPlugin.STATUS.UNINSTALLED, "uninstalled")
 end)
 
 -- 测试禁用错误状态的插件
@@ -299,7 +297,7 @@ TestPlugin:test("enable error plugin", function(t)
 
     local ok, err = plugin:enable()
     t:assert_false(ok)
-    t:assert_string_contains(err, "Cannot enable")
+    t:assert_true(err:match("Cannot enable") ~= nil)
 end)
 
 return TestPlugin

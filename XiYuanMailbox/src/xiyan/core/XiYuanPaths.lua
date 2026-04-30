@@ -911,8 +911,6 @@ function XiYuanPaths.make_temp_dir(prefix)
 
     return nil, "Failed to create temporary directory after 10 attempts"
 end
-    return path
-end
 
 ------------------------------------------------------------------------------
 -- 工作目录

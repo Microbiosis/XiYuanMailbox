@@ -492,7 +492,8 @@ function XiYuanUtils.ensure_dir(path)
         cmd = string.format('if not exist "%s" mkdir "%s"', path, path)
     end
 
-    return os.execute(cmd) == 0
+    local ok = os.execute(cmd)
+    return ok == 0 or ok == true
 end
 
 ------------------------------------------------------------------------------

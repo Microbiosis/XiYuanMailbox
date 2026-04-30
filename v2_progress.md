@@ -405,7 +405,7 @@ src/service/
 - ✅ 创建 `xiyuan_crypto/` 加密模块（hash/hmac/base64）
 - ✅ 创建 `xiyuan_net/` 网络工具（url/encode）
 - ✅ 统一命名规范为 `xiyuan_` 前缀
-- ✅ 所有旧项目文件迁移至 `legacy/`
+- ✅ 所有旧项目文件迁移至 `v1_legacy/`
 
 **Phase 2 协议服务层**
 
@@ -1481,7 +1481,7 @@ local token = oauth:get_access_token()
 | docs/ | ✅ 存在 | API/ARCHITECTURE/IMPLEMENTATION |
 | tui/panel/ | ✅ 存在 | panel/folder/list/message/compose |
 | tui/window/ | ✅ 存在 | dialog/input/listview/table |
-| legacy/ | ✅ 存在 | v1 参考 |
+| v1_legacy/ | ✅ 存在 | v1 参考 |
 
 **新增模块**：
 

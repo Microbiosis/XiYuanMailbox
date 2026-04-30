@@ -835,6 +835,34 @@ xiyuan/
   - `src/tui/xiyuan_tui/tui.lua` - TUI 主控模块
   - `src/desktop/init.lua` - Desktop 模块入口
 
+**Phase 21：协议与业务模块补全 ✅ 已完成**
+- ✅ 核心引擎层补全
+  - `xiyuan_mime/content.lua` - MIME 内容类型解析
+  - `xiyuan_mime/encoding.lua` - MIME 编码转换（Quoted-Printable/Base64）
+  - `xiyuan_net/url.lua` - URL 解析和构建（RFC 3986）
+  - `xiyuan_net/encode.lua` - 网络编码工具（HTML/JSON/IP/HEX）
+- ✅ IMAP 协议补全
+  - `xiyuan_imap/folder.lua` - 文件夹操作（订阅/创建/删除/重命名）
+  - `xiyuan_imap/message.lua` - 消息操作（标志/获取/移动/复制）
+  - `xiyuan_imap/search.lua` - 搜索命令（多种搜索条件/Gmail 语法）
+- ✅ SMTP 协议补全
+  - `xiyuan_smtp/parser.lua` - 响应解析（状态码/多行响应/能力）
+  - `xiyuan_smtp/command.lua` - 命令封装（HELO/EHLO/MAIL/RCPT/DATA）
+  - `xiyuan_smtp/auth.lua` - 认证机制（PLAIN/LOGIN/CRAM/OAuth2）
+  - `xiyuan_smtp/mime.lua` - MIME 消息构建
+- ✅ POP3 协议补全
+  - `xiyuan_pop3/parser.lua` - 响应解析
+  - `xiyuan_pop3/command.lua` - 命令封装
+- ✅ OAuth 认证补全
+  - `xiyuan_oauth/token.lua` - Token 管理（存储/刷新/过期检测）
+  - `xiyuan_oauth/google.lua` - Google OAuth 2.0（PKCE/Scopes）
+  - `xiyuan_oauth/microsoft.lua` - Microsoft OAuth 2.0（Azure AD）
+- ✅ 业务服务补全
+  - `xiyuan_sync/imap_sync.lua` - IMAP 邮件同步（增量/全量）
+  - `xiyuan_sync/smtp_sync.lua` - SMTP 草稿同步（发送队列/重试）
+  - `xiyuan_search/engine.lua` - 搜索引擎（索引/分词/评分）
+  - `xiyuan_search/query.lua` - 查询构建（布尔/短语/范围/自然语言）
+
 ---
 
 ## 八、附录

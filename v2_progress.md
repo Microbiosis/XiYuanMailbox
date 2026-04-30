@@ -102,14 +102,14 @@ src/protocol/
 
 ---
 
-## 📊 Phase 1-20 成果统计
+## 📊 Phase 1-21 成果统计
 
-| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | 合计 |
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | 合计 |
 |------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 204 |
-| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~58,550+ |
-| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 66 |
-| **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 310+ |
+| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 224 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~63,550+ |
+| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 86 |
+| **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 50+ | 360+ |
 | **测试用例数** | - | - | - | - | - | - | - | 156 | - | 37 | 5+ | - | 2+ | 193 | - | - | - | - | - | 393+ |
 | **文档页数** | - | - | - | - | - | - | - | - | 8+ | 2+ | 5+ | 2+ | 2+ | - | - | 1+ | - | 1+ | 1+ | 22+ |
 | **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -1281,3 +1281,45 @@ local token = oauth:get_access_token()
 ---
 
 > *「汐之渊深，源之流长」—— 汐源邮箱 v2.0，正在成长中...*
+
+---
+
+**Phase 21：协议与业务模块补全**
+
+- ✅ 核心引擎层补全
+  - `src/xiyuan/xiyuan_mime/content.lua` - MIME 内容类型解析（标准类型/扩展名映射）
+  - `src/xiyuan/xiyuan_mime/encoding.lua` - MIME 编码转换（QP/Base64/MIME Word）
+  - `src/xiyuan/xiyuan_net/url.lua` - URL 解析和构建（RFC 3986）
+  - `src/xiyuan/xiyuan_net/encode.lua` - 网络编码工具（HTML/JSON/IP/Punycode）
+
+- ✅ IMAP 协议补全
+  - `src/protocol/xiyuan_imap/folder.lua` - 文件夹操作（订阅/创建/删除/重命名/列表）
+  - `src/protocol/xiyuan_imap/message.lua` - 消息操作（标志/获取/移动/复制/部分获取）
+  - `src/protocol/xiyuan_imap/search.lua` - 搜索命令（多种条件/Gmail 语法/日期范围）
+
+- ✅ SMTP 协议补全
+  - `src/protocol/xiyuan_smtp/parser.lua` - 响应解析（状态码/多行/能力/地址）
+  - `src/protocol/xiyuan_smtp/command.lua` - 命令封装（HELO/EHLO/MAIL/RCPT/DATA）
+  - `src/protocol/xiyuan_smtp/auth.lua` - 认证机制（PLAIN/LOGIN/CRAM/XOAUTH2）
+  - `src/protocol/xiyuan_smtp/mime.lua` - MIME 消息构建（多部分/附件/编码）
+
+- ✅ POP3 协议补全
+  - `src/protocol/xiyuan_pop3/parser.lua` - 响应解析
+  - `src/protocol/xiyuan_pop3/command.lua` - 命令封装
+
+- ✅ OAuth 认证补全
+  - `src/protocol/xiyuan_oauth/token.lua` - Token 管理（存储/刷新/过期检测）
+  - `src/protocol/xiyuan_oauth/google.lua` - Google OAuth 2.0（PKCE/Scopes/用户信息）
+  - `src/protocol/xiyuan_oauth/microsoft.lua` - Microsoft OAuth 2.0（Azure AD/Outlook）
+
+- ✅ 业务服务补全
+  - `src/service/xiyuan_sync/imap_sync.lua` - IMAP 邮件同步（增量/全量/文件夹）
+  - `src/service/xiyuan_sync/smtp_sync.lua` - SMTP 草稿同步（发送队列/重试/清理）
+  - `src/service/xiyuan_search/engine.lua` - 搜索引擎（索引/分词/词干/评分）
+  - `src/service/xiyuan_search/query.lua` - 查询构建（布尔/短语/范围/自然语言）
+
+- ✅ 更新开发文档
+  - `v2_plan.md` - 添加 Phase 21 完成状态
+  - `v2_progress.md` - 统计表扩展至 Phase 21
+
+---

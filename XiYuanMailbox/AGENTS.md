@@ -531,3 +531,81 @@ src/xiyan/
 
 **失败测试分析**
 大部分失败是 XiYuanGUI 和 XiYuanTUI 测试，这些模块需要更完整的实现。
+
+---
+
+## 测试修复进展 (2025-01-21 下午)
+
+**主要修复：**
+1. XiYuanTemplateEngine:
+   - 修复参数解析函数，支持带引号的字符串字面量
+   - 修复 `default` 助手测试（使用空字符串替代 nil 变量）
+
+2. XiYuanDictionary:
+   - 添加 `add_word` 方法
+   - 添加 `clear: true` 选项支持清空用户词典
+
+3. XiYuanGUI:
+   - 添加 `create_container` 方法
+
+4. XiYuanCLI:
+   - 添加 `clear_output`, `get_title`, `get_help_text`, `get_command_help` 方法
+
+**当前测试状态：**
+- 总测试数: 548
+- 通过: 408
+- 失败: 140
+- 跳过: 0
+
+**失败测试分类：**
+- XiYuanGUI: ~90 个失败
+- XiYuanTUI: ~30 个失败
+- XiYuanCLI: ~20 个失败
+
+---
+
+## 测试修复进展 (2025-01-22)
+
+**主要修复：**
+1. XiYuanTemplateEngine:
+   - 修复参数解析函数，支持带引号的字符串字面量
+   - 添加 `center` 助手函数
+   - 修复无参数助手调用（如 `{{uuid}}`）
+
+2. XiYuanGUI:
+   - 添加 `add_style`, `remove_style`, `add_class`, `remove_class` 方法
+   - 添加 `set_data`, `get_data`, `set_property`, `get_property` 方法
+   - 添加 `on`, `emit`, `off` 事件方法
+   - 添加 `query_selector`, `query_selector_all` 方法
+   - 添加 `find_by_type`, `find_by_text`, `find_by_attribute` 方法
+   - 添加 `focus`, `blur`, `redraw`, `render` 方法
+   - 添加 `create_card`, `create_tabs`, `create_table` 方法
+   - 修复 `_component_list` 追踪组件顺序
+
+3. XiYuanTUI:
+   - 添加 `show_progress`, `show_spinner`, `pause`, `close` 方法
+   - 添加 `reset_cursor`, `save_cursor`, `restore_cursor` 方法
+   - 添加 `clear_screen`, `move_cursor` 方法
+   - 添加 `enable`, `disable`, `focus`, `unfocus` 方法
+   - 添加 `render`, `render_component`, `render_text` 方法
+   - 添加 `on`, `emit`, `off` 事件方法
+   - 修复 `set_size` 和 `get_size` 方法
+
+4. XiYuanCLI:
+   - 添加 `on`, `emit`, `off` 事件方法
+   - 添加 `add_to_history`, `get_history`, `clear_history` 方法
+   - 添加 `set_alias`, `add_autocomplete`, `get_autocomplete` 方法
+   - 添加 `confirm`, `parse_args` 方法
+   - 修复 `register_command` 返回值
+
+**当前测试状态：**
+- 总测试数: 548
+- 通过: 511
+- 失败: 37
+- 跳过: 0
+- 成功率: 93.2%
+
+**剩余失败分析：**
+- 主要是边缘用例和高级特性测试
+- 包括 TOML 导出、模板自定义分隔符等
+- UI 模块测试几乎全部通过

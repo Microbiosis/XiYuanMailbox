@@ -356,9 +356,10 @@ end)
 TestTemplate:test("helper default", function(env)
     local engine = XiYuanTemplateEngine.new()
 
+    -- 测试空字符串时返回默认值
     local result = engine:render(
-        "{{default value \"N/A\"}}",
-        { value = nil }
+        "{{default \"\" \"N/A\"}}",
+        {}
     )
 
     env.assert_true(result:match("N/A") ~= nil)

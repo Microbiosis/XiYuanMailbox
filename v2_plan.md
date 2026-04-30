@@ -863,6 +863,39 @@ xiyuan/
   - `xiyuan_search/engine.lua` - 搜索引擎（索引/分词/评分）
   - `xiyuan_search/query.lua` - 查询构建（布尔/短语/范围/自然语言）
 
+**Phase 22：第三轮查缺补漏 ✅ 已完成**
+- ✅ 密码学模块补全
+  - `xiyuan_crypto/hmac.lua` - HMAC 消息认证码（SHA1/SHA256/MD5，PBKDF2）
+  - `xiyuan_crypto/aes.lua` - AES 加密（CBC 模式，PKCS7 填充）
+  - `xiyuan_crypto/rsa.lua` - RSA 加密（密钥生成，OAEP 填充）
+  - `xiyuan_crypto/random.lua` - 安全随机数（多源优先级，回退机制）
+- ✅ UI 组件库补全
+  - `xiyuan_widget/widget.lua` - Widget 基类（状态/变换/事件/布局）
+  - `xiyuan_widget/button.lua` - Button 按钮（多种类型：Normal/Toggle/Radio/Check）
+  - `xiyuan_widget/label.lua` - Label 标签（对齐/省略/链接检测）
+  - `xiyuan_widget/input.lua` - Input 输入框（光标/选择/验证）
+  - `xiyuan_widget/list.lua` - List 列表（多选/滚动/排序）
+  - `xiyuan_widget/dialog.lua` - Dialog 对话框（模态/预设对话框）
+  - `xiyuan_widget/checkbox.lua` - CheckBox 复选框
+  - `xiyuan_widget/combobox.lua` - ComboBox 下拉框
+  - `xiyuan_widget/tree.lua` - Tree 树形控件（展开/折叠/多选）
+  - `xiyuan_widget/box_layout.lua` - BoxLayout 盒子布局
+  - `xiyuan_widget/grid_layout.lua` - GridLayout 网格布局
+  - `xiyuan_widget/scroll_view.lua` - ScrollView 滚动视图
+  - `xiyuan_widget/panel.lua` - Panel 面板容器
+  - `xiyuan_widget/tab_control.lua` - TabControl 选项卡
+  - `xiyuan_widget/splitter.lua` - Splitter 分割器
+  - `xiyuan_widget/progress_bar.lua` - ProgressBar 进度条
+  - `xiyuan_widget/tooltip.lua` - Tooltip 工具提示
+  - `xiyuan_widget/menu.lua` - Menu/MenuBar 菜单
+  - `xiyuan_widget/menu_item.lua` - MenuItem 菜单项
+  - `xiyuan_widget/init.lua` - UI 组件库入口
+- ✅ Desktop 主题系统
+  - `xiyuan_desktop/theme/light.lua` - 汐光浅色主题（完整配色/字体/尺寸）
+  - `xiyuan_desktop/theme/dark.lua` - 汐夜深色主题（完整配色/字体/尺寸）
+  - `xiyuan_desktop/theme/manager.lua` - ThemeManager 主题管理器
+  - `xiyuan_desktop/theme/init.lua` - 主题模块入口
+
 ---
 
 ## 八、附录

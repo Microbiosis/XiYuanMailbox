@@ -102,18 +102,17 @@ src/protocol/
 
 ---
 
-## 📊 Phase 1-21 成果统计
+## 📊 Phase 1-22 成果统计
 
-| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | 合计 |
-|------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 224 |
-| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~63,550+ |
-| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 86 |
-| **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 50+ | 360+ |
-| **测试用例数** | - | - | - | - | - | - | - | 156 | - | 37 | 5+ | - | 2+ | 193 | - | - | - | - | - | 393+ |
-| **文档页数** | - | - | - | - | - | - | - | - | 8+ | 2+ | 5+ | 2+ | 2+ | - | - | 1+ | - | 1+ | 1+ | 22+ |
-| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | Phase 22 | 合计 |
+|------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
+| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 246 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~5,500+ | ~69,550+ |
+| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 24 | 110 |
+| **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 50+ | 60+ | 420+ |
+| **测试用例数** | - | - | - | - | - | - | - | 156 | - | 37 | 5+ | - | 2+ | 193 | - | - | - | - | - | - | 393+ | - | 393+ |
+| **文档页数** | - | - | - | - | - | - | - | - | 8+ | 2+ | 5+ | 2+ | 2+ | - | - | 1+ | - | 1+ | 1+ | 22+ | - | - | 44+ |
+| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ---
 
@@ -122,7 +121,7 @@ src/protocol/
 ### Utils 模块 `xiyuan_utils/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `time.lua` | 时间工具 | 时间戳、格式化、解析、时区转换 |
 | `path.lua` | 路径工具 | 跨平台路径、目录操作、文件查找 |
 | `table.lua` | 表工具 | 数组/字典操作、深度克隆、安全合并 |
@@ -132,7 +131,7 @@ src/protocol/
 ### Config 模块 `xiyuan_config/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `loader.lua` | 配置加载器 | Lua/JSON/YAML/INI 格式、环境变量、合并覆盖 |
 | `validator.lua` | 配置验证器 | Schema 验证、类型检查、默认值填充 |
 | `schema.lua` | Schema 定义 | 完整配置 Schema（app/log/ui/account/sync/security/storage/network） |
@@ -141,7 +140,7 @@ src/protocol/
 ### Log 模块 `xiyuan_log/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `logger.lua` | 日志主类 | 多级别、多输出、格式化、上下文、异步队列 |
 | `writer.lua` | 日志输出器 | Console/File/RingBuffer/Syslog 多种输出方式 |
 | `rotation.lua` | 日志轮转 | 大小/时间/日期轮转、压缩、清理 |
@@ -151,7 +150,7 @@ src/protocol/
 ### Event 模块 `xiyuan_event/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `emitter.lua` | 事件发射器 | 发布订阅、内存安全、异步队列 |
 | `listener.lua` | 事件监听器 | 生命周期、过滤器、优先级、统计 |
 | `hook.lua` | 钩子系统 | 40+ 生命周期钩子、before/after/filter |
@@ -160,7 +159,7 @@ src/protocol/
 ### Error 模块 `xiyuan_error/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `error.lua` | 错误基类 | 分类错误码、工厂方法、断言函数 |
 | `codes.lua` | 错误码定义 | SYS/NET/PROT/STO/AUTH/CFG/VAL/USR/INT |
 | `handler.lua` | 错误处理器 | THROW/LOG/IGNORE/RETRY/FALLBACK 策略 |
@@ -169,7 +168,7 @@ src/protocol/
 ### Thread 模块 `xiyuan_thread/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `pool.lua` | 线程池 | 协程调度、动态扩容、idle_timeout |
 | `worker.lua` | 工作线程 | 状态管理、回调钩子、定时任务 |
 | `queue.lua` | 任务队列 | FIFO/LIFO/PRIORITY、阻塞获取、批量操作 |
@@ -178,7 +177,7 @@ src/protocol/
 ### MIME 模块 `xiyuan_mime/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `parser.lua` | MIME 解析器 | multipart 递归解析、QP/Base64 解码 |
 | `builder.lua` | MIME 构建器 | multipart 构建、附件编码、头部编码 |
 | `init.lua` | 模块入口 | 便捷解析/构建函数 |
@@ -186,13 +185,13 @@ src/protocol/
 ### Crypto 模块 `xiyuan_crypto/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `init.lua` | 加密模块入口 | MD5/SHA1/SHA256、HMAC、Base64、密码哈希 |
 
 ### Net 模块 `xiyuan_net/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `init.lua` | 网络模块入口 | URL 解析构建、QueryString、邮件地址、IP/端口工具 |
 
 ---
@@ -202,7 +201,7 @@ src/protocol/
 ### IMAP 模块 `xiyuan_imap/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `client.lua` | IMAP 客户端主类 | 连接、认证、邮箱操作、邮件收发、IDLE 机制 |
 | `command.lua` | 命令封装 | CAPABILITY/LOGIN/SELECT/FETCH/SEARCH 等 40+ 命令 |
 | `parser.lua` | 响应解析器 | 标签响应、无标签响应、字面量解析、错误处理 |
@@ -211,21 +210,21 @@ src/protocol/
 ### SMTP 模块 `xiyuan_smtp/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `client.lua` | SMTP 客户端主类 | 连接、认证、邮件发送 (AUTH/MAIL/RCPT/DATA) |
 | `init.lua` | 模块入口 | MIME 构建器 (text/html/multipart/attachment) |
 
 ### POP3 模块 `xiyuan_pop3/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `client.lua` | POP3 客户端主类 | 连接、APOP/USER-PASS 认证、邮件下载、UIDL 同步 |
 | `init.lua` | 模块入口 | 快捷方法 |
 
 ### OAuth 模块 `xiyuan_oauth/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `oauth2.lua` | OAuth2 客户端 | 授权码流程、PKCE、令牌刷新、Google/Microsoft/Generic 支持 |
 | `init.lua` | 模块入口 | 令牌管理、回调解析、邮件服务集成 |
 
@@ -273,7 +272,7 @@ src/storage/
 ### Maildir 模块 `xiyuan_maildir/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `store.lua` | MaildirStore 邮件存储 | 递送/读取/标志设置/统计 |
 | `folder.lua` | MaildirFolder 文件夹管理 | 创建/删除/重命名/列表/默认文件夹 |
 | `lock.lua` | 文件锁机制 | DotLock/Flock/FCNTL/自动释放 |
@@ -282,7 +281,7 @@ src/storage/
 ### Cache 模块 `xiyuan_cache/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `cache.lua` | 通用缓存 | TTL/max_size/max_memory/批量操作/统计 |
 | `lru.lua` | LRU 缓存 | 双向链表/TTL-LRU/访问追踪 |
 | `ttl.lua` | TTL 缓存 | 过期策略/分层缓存/自动清理 |
@@ -291,7 +290,7 @@ src/storage/
 ### Index 模块 `xiyuan_index/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `indexer.lua` | 邮件索引器 | 倒排索引/字段索引/分词/更新/删除 |
 | `search.lua` | 搜索服务 | 查询解析/AND-OR/范围查询/分页 |
 | `fields.lua` | 字段定义 | 25+ 邮件字段/别名/验证/转换 |
@@ -300,7 +299,7 @@ src/storage/
 ### DB 模块 `xiyuan_db/`
 
 | 文件 | 说明 | 关键功能 |
-|------|------|---------|
+|------|------|------|---------|
 | `db.lua` | SQLite 封装 | LuaSQL/lsqlite3/FFI/事务/WAL |
 | `account.lua` | AccountDAO | CRUD/OAuth 令牌/密码加密 |
 | `contact.lua` | ContactDAO | CRUD/搜索/分组/自动补全/频率追踪 |
@@ -357,20 +356,20 @@ src/service/
 
 ## 📊 Phase 1-6 成果统计
 
-| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | 合计 |
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | 合计 |
 |------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 个 | 10 个 | 16 个 | 18 个 | 19 个 | 21 个 | 107 个 |
+| **创建文件数** | 23 个 | 10 个 | 16 个 | 18 个 | 19 个 | 21 个 | 21 个 | 107 个 |
 | **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~6,000+ | ~4,000+ | ~5,000+ | ~25,500+ |
 | **核心模块数** | 9 个 | 4 个 | 4 个 | 6 个 | 6 个 | 8 个 | 37 个 |
 | **子模块数** | 20 个 | 20+ 个 | 15+ 个 | 20+ 个 | 25+ 个 | 30+ 个 | 130+ 个 |
-| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **状态** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ---
 
 ## 📅 开发路线图
 
 | 阶段 | 内容 | 状态 | 进度 |
-|------|------|------|------|
+|------|------|------|------|------|
 | **Phase 1** | 核心引擎层 (xiyuan/) | ✅ 已完成 | 100% |
 | **Phase 2** | 协议服务层 (protocol/) | ✅ 已完成 | 100% |
 | **Phase 3** | 数据存储层 (storage/) | ✅ 已完成 | 100% |
@@ -1323,3 +1322,46 @@ local token = oauth:get_access_token()
   - `v2_progress.md` - 统计表扩展至 Phase 21
 
 ---
+
+**Phase 22：第三轮查缺补漏**
+
+- ✅ 密码学模块补全
+  - `src/xiyuan/xiyuan_crypto/hmac.lua` - HMAC 消息认证码（SHA1/SHA256/MD5，PBKDF2）
+  - `src/xiyuan/xiyuan_crypto/aes.lua` - AES 加密（CBC 模式，PKCS7 填充）
+  - `src/xiyuan/xiyuan_crypto/rsa.lua` - RSA 加密（密钥生成，OAEP 填充）
+  - `src/xiyuan/xiyuan_crypto/random.lua` - 安全随机数（多源优先级，回退机制）
+
+- ✅ UI 组件库补全
+  - `src/ui/xiyuan_widget/widget.lua` - Widget 基类（状态/变换/事件/布局）
+  - `src/ui/xiyuan_widget/button.lua` - Button 按钮（多种类型）
+  - `src/ui/xiyuan_widget/label.lua` - Label 标签（对齐/省略/链接）
+  - `src/ui/xiyuan_widget/input.lua` - Input 输入框（光标/选择/验证）
+  - `src/ui/xiyuan_widget/list.lua` - List 列表（多选/滚动/排序）
+  - `src/ui/xiyuan_widget/dialog.lua` - Dialog 对话框（模态/预设对话框）
+  - `src/ui/xiyuan_widget/checkbox.lua` - CheckBox 复选框
+  - `src/ui/xiyuan_widget/combobox.lua` - ComboBox 下拉框
+  - `src/ui/xiyuan_widget/tree.lua` - Tree 树形控件
+  - `src/ui/xiyuan_widget/box_layout.lua` - BoxLayout 盒子布局
+  - `src/ui/xiyuan_widget/grid_layout.lua` - GridLayout 网格布局
+  - `src/ui/xiyuan_widget/scroll_view.lua` - ScrollView 滚动视图
+  - `src/ui/xiyuan_widget/panel.lua` - Panel 面板容器
+  - `src/ui/xiyuan_widget/tab_control.lua` - TabControl 选项卡
+  - `src/ui/xiyuan_widget/splitter.lua` - Splitter 分割器
+  - `src/ui/xiyuan_widget/progress_bar.lua` - ProgressBar 进度条
+  - `src/ui/xiyuan_widget/tooltip.lua` - Tooltip 工具提示
+  - `src/ui/xiyuan_widget/menu.lua` - Menu/MenuBar 菜单
+  - `src/ui/xiyuan_widget/menu_item.lua` - MenuItem 菜单项
+  - `src/ui/xiyuan_widget/init.lua` - UI 组件库入口
+
+- ✅ Desktop 主题系统
+  - `src/desktop/xiyuan_desktop/theme/light.lua` - 汐光浅色主题
+  - `src/desktop/xiyuan_desktop/theme/dark.lua` - 汐夜深色主题
+  - `src/desktop/xiyuan_desktop/theme/manager.lua` - ThemeManager 主题管理器
+  - `src/desktop/xiyuan_desktop/theme/init.lua` - 主题模块入口
+
+- ✅ 更新开发文档
+  - `v2_plan.md` - 添加 Phase 22 完成状态
+  - `v2_progress.md` - 统计表扩展至 Phase 22
+
+---
+

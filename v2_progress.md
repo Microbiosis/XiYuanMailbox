@@ -104,11 +104,11 @@ src/protocol/
 
 ## 📊 Phase 1-23 成果统计
 
-| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | Phase 22 | Phase 23 | Phase 24 | 合计 |
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | Phase 22 | Phase 23 | Phase 24 | Phase 25 | 合计 |
 |------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 4 | 6 | 256 |
-| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~5,500+ | ~1,000+ | ~1,000+ | ~70,550+ |
-| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 24 | 2 | 1 | 113 |
+| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 4 | 6 | 17 | 273 |
+| **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~5,500+ | ~1,000+ | ~1,000+ | ~6,000+ | ~76,550+ |
+| **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 24 | 2 | 2 | 115 |
 | **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 50+ | 60+ | 10+ | 430+ |
 | **测试用例数** | - | - | - | - | - | - | - | 156 | - | 37 | 5+ | - | 2+ | 193 | - | - | - | - | - | - | 393+ | - | - | 393+ |
 | **文档页数** | - | - | - | - | - | - | - | - | 8+ | 2+ | 5+ | 2+ | 2+ | - | - | 1+ | - | 1+ | 1+ | 22+ | - | - | - | 1+ | 45+ |
@@ -1391,6 +1391,52 @@ local token = oauth:get_access_token()
   - `scripts/package.sh` - 打包脚本
   - `scripts/test.sh` - 测试脚本
   - `scripts/README.md` - 脚本使用文档
+
+---
+
+## 🌊 Phase 25：第五轮查缺补漏
+
+**完成时间**：2024 年
+
+**新增模块**：
+
+- ✅ C 扩展补全
+  - `ext/src/xiyuan_thread.c` - 多线程扩展（pthread/mutex/cond/sem/rwlock）
+  - `ext/src/xiyuan_dns.c` - DNS 解析扩展（getaddrinfo/reverse/is_ip）
+
+- ✅ 构建系统
+  - `build/cmake/XiYuanConfig.cmake` - CMake 主配置
+  - `build/cmake/XiYuanModules.cmake` - CMake 模块配置
+  - `build/cmake/xiyuan.pc.in` - pkg-config 模板
+  - `build/Makefile` - 主 Makefile
+  - `build/package/package.py` - Python 打包工具
+
+- ✅ 数据目录
+  - `data/README.md` - 数据目录说明
+  - `data/accounts/` - 账户数据目录
+  - `data/cache/` - 缓存目录
+  - `data/index/` - 搜索索引目录
+
+- ✅ 主题配置
+  - `config/theme/proton.toml` - Proton 风格主题
+  - `config/theme/dark.toml` - 汐夜深色主题
+  - `config/theme/light.toml` - 汐光浅色主题
+
+- ✅ 资源目录
+  - `assets/README.md` - 资源目录说明
+  - `assets/icons/` - 图标资源目录
+  - `assets/fonts/` - 字体资源目录
+  - `assets/themes/` - 主题资源目录
+
+- ✅ 项目配置
+  - `LICENSE` - GPLv3 许可证
+  - `VERSION` - 版本文件
+
+- ✅ 测试目录
+  - `tests/README.md` - 测试说明
+  - `tests/unit/` - 单元测试目录
+  - `tests/integration/` - 集成测试目录
+  - `tests/fixtures/` - 测试数据目录
 
 ---
 

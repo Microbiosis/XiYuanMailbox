@@ -28,12 +28,17 @@
 │   ├── xiyuan/           # 核心引擎层 (xiyuan_*)
 │   ├── protocol/         # 协议服务层 (xiyuan_imap/smtp/pop3/oauth)
 │   ├── service/          # 业务逻辑层 (sync/search/contact)
-│   ├── ui/               # 界面展现层
-│   │   ├── tui/         # TUI 界面
-│   │   └── widget/       # UI 组件库
-│   ├── desktop/          # 桌面应用
-│   │   └── xiyuan_desktop/
-│   └── init.lua          # 主入口
+│   ├── storage/         # 数据存储层 (maildir/cache/index/db)
+│   ├── tui/              # 界面展现层 - 终端界面
+│   │   ├── init.lua
+│   │   ├── xiyuan_tui/   # TUI 核心模块
+│   │   ├── desktop/      # 桌面界面模块
+│   │   │   └── xiyuan_desktop/
+│   │   └── themes/       # TUI 主题
+│   └── ui/               # 界面展现层 - GUI 组件
+│       ├── init.lua
+│       ├── xiyuan_widget/ # Widget 组件库
+│       └── xiyuan_markdown/ # Markdown 编辑器
 ├── ext/                   # C/C++ 扩展
 │   ├── include/          # 头文件
 │   └── src/              # C 源码

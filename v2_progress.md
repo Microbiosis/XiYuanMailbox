@@ -106,7 +106,7 @@ src/protocol/
 
 | 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | Phase 22 | Phase 23 | Phase 24 | Phase 25 | Phase 26 | Phase 27 | 合计 |
 |------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 4 | 6 | 17 | 1 | 285 |
+| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 4 | 6 | 17 | 4 | 288 |
 | **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~5,500+ | ~1,000+ | ~1,000+ | ~6,000+ | ~300+ | ~79,350+ |
 | **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 24 | 2 | 1 | 124 |
 | **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 50+ | 60+ | 10+ | 430+ |
@@ -1354,10 +1354,10 @@ local token = oauth:get_access_token()
   - `src/ui/xiyuan_widget/init.lua` - UI 组件库入口
 
 - ✅ Desktop 主题系统
-  - `src/desktop/xiyuan_desktop/theme/light.lua` - 汐光浅色主题
-  - `src/desktop/xiyuan_desktop/theme/dark.lua` - 汐夜深色主题
-  - `src/desktop/xiyuan_desktop/theme/manager.lua` - ThemeManager 主题管理器
-  - `src/desktop/xiyuan_desktop/theme/init.lua` - 主题模块入口
+  - `src/tui/desktop/xiyuan_desktop/theme/light.lua` - 汐光浅色主题
+  - `src/tui/desktop/xiyuan_desktop/theme/dark.lua` - 汐夜深色主题
+  - `src/tui/desktop/xiyuan_desktop/theme/manager.lua` - ThemeManager 主题管理器
+  - `src/tui/desktop/xiyuan_desktop/theme/init.lua` - 主题模块入口
 
 - ✅ 更新开发文档
   - `v2_plan.md` - 添加 Phase 22 完成状态
@@ -1461,7 +1461,7 @@ local token = oauth:get_access_token()
   - `CHANGELOG.md` - 更新日志
 
 - ✅ 桌面组件
-  - `src/desktop/xiyuan_desktop/component/init.lua` - 组件库入口
+  - `src/tui/desktop/xiyuan_desktop/component/init.lua` - 组件库入口
 
 ---
 
@@ -1487,6 +1487,12 @@ local token = oauth:get_access_token()
 
 - ✅ 密码学补全
   - `src/xiyuan/xiyuan_crypto/base64.lua` - Base64 编解码（RFC 4648）
+
+- ✅ 目录结构重组
+  - 移动 `src/desktop/` → `src/tui/desktop/xiyuan_desktop/`
+  - 合并 `src/ui/tui/` → `src/tui/xiyuan_tui/` 并删除重复文件
+  - 创建 `src/ui/init.lua` - UI 模块入口（仅导出 Widget 和 Markdown）
+  - 创建 `src/ui/xiyuan_markdown/init.lua` - Markdown 解析器
 
 ---
 

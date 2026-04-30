@@ -13,7 +13,7 @@ return {
         patch = 0,
         string = "3.0.0",
         codename = "Moonlight",
-        build = "20250101",
+        build = "20260430",
     },
 
     DEPENDENCIES = {

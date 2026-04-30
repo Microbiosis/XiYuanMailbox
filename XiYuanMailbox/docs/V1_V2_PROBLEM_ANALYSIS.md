@@ -233,4 +233,4 @@ find src -type d -printf '%d %p\n' | awk '$1 > 3 {print "WARNING: Too deep " $2}
 ---
 
 > 本文档由 Agent 在创建 V3 项目时生成
-> 分析时间: 2024
+> 分析时间: 2026年4月

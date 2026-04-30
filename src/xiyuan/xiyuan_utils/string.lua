@@ -128,7 +128,7 @@ end
     @param n number 重复次数
     @return string
 ]]
-function _M.repeat(s, n)
+function _M.rep(s, n)
     if type(s) ~= "string" or type(n) ~= "number" then
         return ""
     end

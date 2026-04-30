@@ -85,9 +85,17 @@ end
 
 --- 注册命令
 -- @tparam string name 命令名称
--- @tparam table command 命令定义
+-- @tparam table|function command 命令定义或回调函数
 -- @tparam string alias 别名
 function XiYuanCLI:register_command(name, command, alias)
+    -- 支持函数作为命令
+    if type(command) == "function" then
+        command = {
+            callback = command,
+            description = "",
+            aliases = {},
+        }
+    end
     self._commands[name] = command
     if alias then
         self._command_aliases[alias] = name

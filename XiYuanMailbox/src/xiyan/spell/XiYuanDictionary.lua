@@ -41,11 +41,15 @@ XiYuanDictionary.LANGUAGES = {
 ------------------------------------------------------------------------------
 
 --- 创建词典实例
--- @tparam table options 配置选项
+-- @tparam table|string options 配置选项或语言代码
 -- @treturn XiYuanDictionary 词典实例
 function XiYuanDictionary.new(options)
     local self = setmetatable({}, XiYuanDictionary)
 
+    -- 支持字符串参数
+    if type(options) == "string" then
+        options = { language = options }
+    end
     options = options or {}
 
     -- 路径配置
@@ -58,8 +62,9 @@ function XiYuanDictionary.new(options)
     self._ignored_words = {}     -- 忽略的词
     self._affix_rules = {}      -- 词缀规则
 
-    -- 当前语言
+    -- 当前语言（保持原始输入）
     self._current_language = options.language or "en_US"
+    self._original_language = self._current_language
 
     -- 确保目录存在
     XiYuanUtils.ensure_dir(self._dict_dir)
@@ -369,8 +374,20 @@ end
 -- @tparam string lang 语言代码
 -- @treturn boolean 是否成功
 function XiYuanDictionary:set_language(lang)
-    if XiYuanDictionary.LANGUAGES[lang] then
-        self._current_language = lang
+    -- 支持简短语言代码
+    local full_lang = lang
+    if not XiYuanDictionary.LANGUAGES[lang] then
+        -- 尝试匹配前缀
+        for code in pairs(XiYuanDictionary.LANGUAGES) do
+            if code:sub(1, 2) == lang:sub(1, 2) then
+                full_lang = code
+                break
+            end
+        end
+    end
+
+    if XiYuanDictionary.LANGUAGES[full_lang] then
+        self._current_language = full_lang
         return true
     end
     return false
@@ -379,7 +396,18 @@ end
 --- 获取当前语言
 -- @treturn string 语言代码
 function XiYuanDictionary:get_language()
-    return self._current_language
+    return self._original_language or self._current_language
+end
+
+--- 获取词典信息
+-- @treturn table 词典信息
+function XiYuanDictionary:get_info()
+    return {
+        language = self._original_language or self._current_language,
+        user_words = self:get_user_word_count(),
+        ignored_words = self:get_ignored_word_count(),
+        available = self._dictionaries[self._current_language] ~= nil,
+    }
 end
 
 --- 获取支持的词典
@@ -522,22 +550,36 @@ function XiYuanDictionary:get_word_count()
     return self:get_user_word_count()
 end
 
+--- 清空用户词典
+-- @treturn boolean 是否成功
+function XiYuanDictionary:clear_user_dict()
+    self._user_words = {}
+    return true
+end
+
+--- 从用户词典移除词
+-- @tparam string word 词
+-- @treturn boolean 是否成功
+function XiYuanDictionary:remove_from_user_dict(word)
+    if self._user_words[word] then
+        self._user_words[word] = nil
+        return true
+    end
+    return false
+end
+
+--- 检查词是否在用户词典中
+-- @tparam string word 词
+-- @treturn boolean 是否在用户词典中
+function XiYuanDictionary:is_in_user_dict(word)
+    return self._user_words[word] ~= nil
+end
+
 --- 添加词到用户词典
 -- @tparam string word 词
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanDictionary:add_to_user_dict(word)
     return self:add_word(word), nil
-end
-
---- 获取词典信息
--- @treturn table 词典信息
-function XiYuanDictionary:get_info()
-    return {
-        language = self._current_language,
-        user_words = self:get_user_word_count(),
-        ignored_words = self:get_ignored_word_count(),
-        available = self._dictionaries[self._current_language] ~= nil,
-    }
 end
 
 ------------------------------------------------------------------------------

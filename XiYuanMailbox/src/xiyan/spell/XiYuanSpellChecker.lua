@@ -109,6 +109,15 @@ end
 -- 核心检查
 ------------------------------------------------------------------------------
 
+--- 检查单词
+-- @tparam string word 单词
+-- @tparam string mode 检查模式
+-- @treturn boolean, string|nil 是否正确，错误信息
+function XiYuanSpellChecker:check_word(word, mode)
+    mode = mode or self._mode
+    return self:_check_word(word, mode)
+end
+
 --- 检查文本
 -- @tparam string text 文本
 -- @tparam table options 选项
@@ -160,6 +169,44 @@ function XiYuanSpellChecker:check_text(text, options)
     end
 
     return result
+end
+
+--- 获取建议
+-- @tparam string word 单词
+-- @tparam table options 选项
+-- @treturn table 建议列表
+function XiYuanSpellChecker:get_suggestions(word, options)
+    options = options or {}
+
+    -- 简单实现：返回编辑距离最小的词
+    local suggestions = {}
+    local max_suggestions = options.max_suggestions or self._max_suggestions
+
+    -- 从词典获取所有词
+    local dict_words = self._dictionary:get_all_words()
+
+    -- 计算编辑距离并排序
+    for _, dict_word in ipairs(dict_words) do
+        local distance = self:_edit_distance(word, dict_word)
+        if distance <= 2 then
+            table.insert(suggestions, {
+                word = dict_word,
+                distance = distance,
+            })
+        end
+    end
+
+    -- 按距离排序
+    table.sort(suggestions, function(a, b)
+        return a.distance < b.distance
+    end)
+
+    -- 限制数量
+    while #suggestions > max_suggestions do
+        table.remove(suggestions)
+    end
+
+    return suggestions
 end
 
 --- 检查单个单词

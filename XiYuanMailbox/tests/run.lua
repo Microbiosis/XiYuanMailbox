@@ -34,9 +34,7 @@ local function load_tests()
         "tests/unit/ui/test_ui.lua",
     }
 
-    -- 跟踪已合并的测试套件数量
-    local initial_suite_count = 0
-    local XiYuanTest = require("xiyan.test.XiYuanTest")
+    -- 跟踪已合并的测试实例
     local merged_instances = {}
 
     for _, file in ipairs(test_files) do
@@ -49,25 +47,11 @@ local function load_tests()
                 return nil
             end)
 
-            -- 跳过已合并的实例
-            if success and test_instance and not merged_instances[test_instance] then
+            -- 合并测试实例的套件到主测试对象
+            if success and test_instance and test_instance._suites and not merged_instances[test_instance] then
                 merged_instances[test_instance] = true
-
-                -- 合并测试套件
-                if test_instance._suites then
-                    for _, suite in ipairs(test_instance._suites) do
-                        table.insert(Test._suites, suite)
-                    end
-                end
-            end
-
-            -- 也检查 XiYuanTest 类的 _suites（用于 Test:suite 语法）
-            if success then
-                if XiYuanTest._suites and #XiYuanTest._suites > initial_suite_count then
-                    for i = initial_suite_count + 1, #XiYuanTest._suites do
-                        table.insert(Test._suites, XiYuanTest._suites[i])
-                    end
-                    initial_suite_count = #XiYuanTest._suites
+                for _, suite in ipairs(test_instance._suites) do
+                    table.insert(Test._suites, suite)
                 end
             end
         else
@@ -81,10 +65,6 @@ end
 ------------------------------------------------------------------------------
 
 local function main(args)
-    print("XiYuan Mailbox Test Suite")
-    print("========================")
-    print()
-
     -- 加载测试
     load_tests()
 

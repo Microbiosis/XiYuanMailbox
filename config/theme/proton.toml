@@ -1,0 +1,178 @@
+#[[
+  Proton 风格主题配置
+
+  汐源邮箱的默认主题，灵感来自 Proton Mail
+  简约、现代、专业
+]]
+
+return {
+    name = "proton",
+    display_name = "Proton",
+    display_name_zh = "质子",
+
+    -- 颜色方案
+    colors = {
+        -- 主色
+        primary = "#194D7E",
+        primary_light = "#2E6BB0",
+        primary_dark = "#0F3360",
+
+        -- 汐·主题色
+        xiyuan_blue = "#194D7E",
+        xiyuan_cyan = "#2E8B8B",
+        xiyuan_orange = "#FF7F50",
+
+        -- 背景色
+        background = "#FFFFFF",
+        background_secondary = "#F5F5F5",
+        background_tertiary = "#EBEBEB",
+
+        -- 文字色
+        text = "#333333",
+        text_secondary = "#666666",
+        text_muted = "#999999",
+        text_inverse = "#FFFFFF",
+
+        -- 边框色
+        border = "#DDDDDD",
+        border_focus = "#194D7E",
+
+        -- 状态色
+        success = "#28A745",
+        warning = "#FFC107",
+        error = "#DC3545",
+        info = "#17A2B8",
+
+        -- 功能色
+        unread = "#194D7E",
+        starred = "#FFC107",
+        important = "#DC3545",
+        draft = "#6C757D",
+        sent = "#28A745",
+        trash = "#DC3545",
+        archive = "#6C757D",
+
+        -- 侧边栏
+        sidebar_background = "#F8F9FA",
+        sidebar_selected = "#E8F0FE",
+        sidebar_hover = "#F0F0F0",
+
+        -- 列表
+        list_background = "#FFFFFF",
+        list_hover = "#F5F5F5",
+        list_selected = "#E8F0FE",
+        list_unread = "#F8F9FA",
+
+        -- 代码
+        code_background = "#F6F8FA",
+        code_text = "#24292E",
+
+        -- 链接
+        link = "#194D7E",
+        link_hover = "#2E6BB0",
+        link_visited = "#6F42C1",
+    },
+
+    -- 字体配置
+    fonts = {
+        -- 主字体
+        sans_serif = {
+            family = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            monospace = "'JetBrains Mono', 'SF Mono', Monaco, monospace",
+        },
+
+        -- 字体大小 (px)
+        sizes = {
+            tiny = 10,
+            small = 12,
+            base = 14,
+            medium = 16,
+            large = 18,
+            xlarge = 20,
+            xxlarge = 24,
+        },
+
+        -- 行高
+        line_height = 1.5,
+        line_height_compact = 1.3,
+    },
+
+    -- 间距配置
+    spacing = {
+        xs = 2,
+        sm = 4,
+        md = 8,
+        lg = 16,
+        xl = 24,
+        xxl = 32,
+    },
+
+    -- 圆角
+    border_radius = {
+        small = 4,
+        medium = 8,
+        large = 12,
+        full = 9999,
+    },
+
+    -- 阴影
+    shadows = {
+        small = "0 1px 2px rgba(0, 0, 0, 0.05)",
+        medium = "0 2px 4px rgba(0, 0, 0, 0.1)",
+        large = "0 4px 12px rgba(0, 0, 0, 0.15)",
+        focus = "0 0 0 3px rgba(25, 77, 126, 0.25)",
+    },
+
+    -- 动画
+    animations = {
+        duration_fast = 100,
+        duration_normal = 200,
+        duration_slow = 300,
+        easing = "cubic-bezier(0.4, 0, 0.2, 1)",
+    },
+
+    -- 组件样式
+    components = {
+        button = {
+            padding_horizontal = 16,
+            padding_vertical = 8,
+            height = 36,
+            border_radius = 8,
+        },
+
+        input = {
+            padding_horizontal = 12,
+            padding_vertical = 8,
+            height = 36,
+            border_radius = 8,
+        },
+
+        list_item = {
+            height = 48,
+            padding_horizontal = 16,
+        },
+
+        sidebar = {
+            width = 240,
+            item_height = 40,
+        },
+
+        toolbar = {
+            height = 48,
+        },
+
+        statusbar = {
+            height = 24,
+        },
+    },
+
+    -- 图标
+    icons = {
+        size = {
+            small = 16,
+            medium = 20,
+            large = 24,
+        },
+        stroke_width = 1.5,
+    },
+}

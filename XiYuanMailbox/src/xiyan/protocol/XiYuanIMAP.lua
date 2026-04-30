@@ -129,8 +129,8 @@ XiYuanIMAP.FETCH_ITEM = {
 XiYuanIMAP.STORE_ITEM = {
     FLAGS = "FLAGS",
     FLAGS_SILENT = "FLAGS.SILENT",
-    +X_GM_MSGID = "+X-GM-MSGID",
-    +X_GM_LABELS = "+X-GM-LABELS",
+    GM_MSGID = "+X-GM-MSGID",
+    GM_LABELS = "+X-GM-LABELS",
 }
 
 --- 默认 IMAP 端口

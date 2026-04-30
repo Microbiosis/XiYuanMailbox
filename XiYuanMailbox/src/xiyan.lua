@@ -1,242 +1,123 @@
 --[[
-xiyan - XiYuan Mailbox 主入口
+init.lua - XiYuan Mailbox 主入口
 
 汐源邮箱 - 潮汐之源，连接无限
 
-提供统一的模块加载接口和版本信息。
+这是项目的主入口文件，提供统一的模块加载接口。
 ]]
 
-------------------------------------------------------------------------------
--- 版本信息
-------------------------------------------------------------------------------
+package.path = package.path .. ";" .. (arg and arg[0]:match("^(.*/)") or "./") .. "../src/?.lua;" .. (arg and arg[0]:match("^(.*/)") or "./") .. "../src/?/init.lua"
 
-local VERSION = {
-    major = 3,
-    minor = 0,
-    patch = 0,
-    string = "3.0.0",
-    codename = "Moonlight",
-    build = "20250101",
-}
+local M = {}
 
-------------------------------------------------------------------------------
--- 模块缓存
-------------------------------------------------------------------------------
+--- XiYuanMailbox 主版本
+M.VERSION = "3.0.0"
 
-local _modules = {}
-local _initialized = false
+--- XiYuanMailbox 代号
+M.CODE_NAME = "Moonlight"
 
-------------------------------------------------------------------------------
--- 延迟加载函数
-------------------------------------------------------------------------------
+--- XiYuanMailbox 版本字符串
+M.VERSION_STRING = string.format("XiYuan Mailbox v%s (%s)", M.VERSION, M.CODE_NAME)
 
---- 创建延迟加载代理
--- @function _create_proxy
--- @local
--- @tparam string module_path 模块路径
--- @treturn table 代理对象
-local function _create_proxy(module_path)
-    return setmetatable({}, {
-        __index = function(self, key)
-            local m = require(module_path)
-            return m[key]
-        end,
-        __call = function(self, ...)
-            local m = require(module_path)
-            return m(...)
-        end,
-    })
-end
+--- 应用程序名称
+M.APP_NAME = "XiYuan Mailbox"
 
-------------------------------------------------------------------------------
--- 子模块代理
-------------------------------------------------------------------------------
+--- 应用程序描述
+M.APP_DESC = "汐源邮箱 - 潮汐之源，连接无限"
 
---- 核心模块
-local _core = _create_proxy("xiyan.core")
+--- 模块导出
+-- @section exports
 
---- 协议模块
-local _protocol = _create_proxy("xiyan.protocol")
-
---- 存储模块
-local _storage = _create_proxy("xiyan.storage")
-
---- 加密模块
-local _crypto = _create_proxy("xiyan.crypto")
-
---- 服务模块
-local _service = _create_proxy("xiyan.service")
-
---- UI 模块
-local _ui = _create_proxy("xiyan.ui")
-
---- 测试模块
-local _test = _create_proxy("xiyan.test")
-
-------------------------------------------------------------------------------
--- 核心 API
-------------------------------------------------------------------------------
-
---- 初始化 xiyan 库
--- @function init
--- @tparam[opt] table options 初始化选项
--- @treturn boolean 是否成功
-local function init(options)
-    options = options or {}
-
-    -- 初始化各模块
-    if options.load_core ~= false then
-        _core  -- 预加载核心
+--- 加载核心模块
+-- @string name 模块名 (如 "Config", "Log", "Paths")
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_core(name)
+    local ok, result = pcall(require, "xiyan.core." .. name)
+    if ok then
+        return result
     end
+    return nil, result
+end
 
-    if options.load_protocol then
-        _protocol
+--- 加载协议模块
+-- @string name 模块名
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_protocol(name)
+    local ok, result = pcall(require, "xiyan.protocol." .. name)
+    if ok then
+        return result
     end
+    return nil, result
+end
 
-    if options.load_storage then
-        _storage
+--- 加载存储模块
+-- @string name 模块名
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_storage(name)
+    local ok, result = pcall(require, "xiyan.storage." .. name)
+    if ok then
+        return result
     end
+    return nil, result
+end
 
-    if options.load_crypto then
-        _crypto
+--- 加载加密模块
+-- @string name 模块名
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_crypto(name)
+    local ok, result = pcall(require, "xiyan.crypto." .. name)
+    if ok then
+        return result
     end
+    return nil, result
+end
 
-    if options.load_service then
-        _service
+--- 加载服务模块
+-- @string name 模块名
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_service(name)
+    local ok, result = pcall(require, "xiyan.service." .. name)
+    if ok then
+        return result
     end
+    return nil, result
+end
 
-    if options.load_ui then
-        _ui
+--- 加载 UI 模块
+-- @string name 模块名
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_ui(name)
+    local ok, result = pcall(require, "xiyan.ui." .. name)
+    if ok then
+        return result
     end
-
-    _initialized = true
-    return true
+    return nil, result
 end
 
---- 检查是否已初始化
--- @function is_initialized
--- @treturn boolean 是否已初始化
-local function is_initialized()
-    return _initialized
-end
-
---- 获取版本信息
--- @function version
--- @treturn table 版本信息
-local function version()
-    return VERSION
-end
-
---- 获取版本字符串
--- @function version_string
--- @treturn string 版本字符串
-local function version_string()
-    return VERSION.string
-end
-
-------------------------------------------------------------------------------
--- 加载器配置
-------------------------------------------------------------------------------
-
---- 设置模块搜索路径
--- @function set_path
--- @tparam string path 搜索路径
-local function set_path(path)
-    package.path = path .. "/?.lua;" .. package.path
-end
-
---- 添加模块搜索路径
--- @function add_path
--- @tparam string path 搜索路径
-local function add_path(path)
-    package.path = package.path .. ";" .. path .. "/?.lua"
-end
-
-------------------------------------------------------------------------------
--- 模块加载器
-------------------------------------------------------------------------------
-
---- 加载模块 (延迟加载)
--- @function load
--- @tparam string name 模块名
--- @treturn any 模块
--- @treturn string|nil 错误信息
-local function load(name)
-    if _modules[name] then
-        return _modules[name]
+--- 加载测试模块
+-- @string name 模块名
+-- @treturn table|nil 模块实例
+-- @treturn[2] nil, string 错误信息
+function M.load_test(name)
+    local ok, result = pcall(require, "xiyan.test." .. name)
+    if ok then
+        return result
     end
-
-    local module_name = "xiyan." .. name
-    local ok, module = pcall(require, module_name)
-
-    if not ok then
-        return nil, module
-    end
-
-    _modules[name] = module
-    return module
+    return nil, result
 end
 
---- 预加载所有模块
--- @function preload
--- @treturn table 所有模块
-local function preload()
-    return {
-        core = _core,
-        protocol = _protocol,
-        storage = _storage,
-        crypto = _crypto,
-        service = _service,
-        ui = _ui,
-        test = _test,
-    }
-end
-
-------------------------------------------------------------------------------
--- 快捷访问
-------------------------------------------------------------------------------
-
---- 快速创建主应用
--- @function create_app
--- @tparam[opt] string mode 运行模式 ("gui", "tui", "cli")
+--- 创建 XiYuanApp 实例
 -- @tparam[opt] table options 配置选项
--- @treturn XiYuanApp 主应用实例
-local function create_app(mode, options)
-    local XiYuanApp = require("xiyan")
-    return XiYuanApp.new(mode, options)
+-- @treturn XiYuanApp 应用实例
+function M.new(options)
+    local XiYuanApp = require("xiyan.init")
+    return XiYuanApp.new(options)
 end
 
-------------------------------------------------------------------------------
--- 模块导出
-------------------------------------------------------------------------------
-
-return {
-    -- 版本
-    version = version,
-    version_string = version_string,
-    VERSION = VERSION,
-
-    -- 初始化
-    init = init,
-    is_initialized = is_initialized,
-
-    -- 路径
-    set_path = set_path,
-    add_path = add_path,
-
-    -- 加载器
-    load = load,
-    preload = preload,
-
-    -- 快捷
-    create_app = create_app,
-
-    -- 子模块 (延迟加载)
-    core = _core,
-    protocol = _protocol,
-    storage = _storage,
-    crypto = _crypto,
-    service = _service,
-    ui = _ui,
-    test = _test,
-}
+return M

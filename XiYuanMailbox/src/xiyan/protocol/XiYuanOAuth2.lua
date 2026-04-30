@@ -318,7 +318,8 @@ function XiYuanOAuth2:revoke_token(token, callback)
         client_secret = self._client_secret,
     }
 
-    local ok, err = self:_http:post(self._provider_config.revoke_url, params)
+    local http = self._http
+    local ok, err = http:post(http, self._provider_config.revoke_url, params)
     return ok
 end
 
@@ -403,7 +404,8 @@ end
 -- @treturn table|nil 令牌信息
 -- @local
 function XiYuanOAuth2:_request_token(data)
-    local ok, response = self:_http:post(self._provider_config.token_url, data)
+    local http = self._http
+    local ok, response = http:post(http, self._provider_config.token_url, data)
 
     if not ok then
         return self:_error("network_error", response or "Failed to request token")
@@ -593,7 +595,9 @@ function XiYuanOAuth2:_parse_json(json)
     json = json:gsub("'", "\\'")
 
     -- 解析键值对
-    for key, value in json:gmatch('"([^"]+)"%s*:%s*"?([^",}]*)"?' do
+    for raw_key, raw_value in json:gmatch('"([^"]+)"%s*:%s*"?([^",}]*)"?') do
+        local key = raw_key
+        local value = raw_value
         -- 尝试解析数字
         local num = tonumber(value)
         if num then

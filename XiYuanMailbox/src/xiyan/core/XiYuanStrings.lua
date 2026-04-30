@@ -337,12 +337,12 @@ function XiYuanStrings.join(arr, sep, start_idx, end_idx)
 end
 
 --- 重复字符串
--- @function repeat
+-- @function repeat_str
 -- @tparam string str 字符串
 -- @tparam number count 重复次数
 -- @tparam[opt] string sep 分隔符
 -- @treturn string 重复后的字符串
-function XiYuanStrings.repeat(str, count, sep)
+function XiYuanStrings.repeat_str(str, count, sep)
     if str == nil or count <= 0 then
         return ""
     end

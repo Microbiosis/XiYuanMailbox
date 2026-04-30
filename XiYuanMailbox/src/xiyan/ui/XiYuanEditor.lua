@@ -907,8 +907,8 @@ function XiYuanEditor:_html_to_text(html)
 
     -- 清理多余空白
     text = text:gsub("%s+", " ")
-    text = text:gsub("^\s+", "")
-    text = text:gsub("\s+$", "")
+    text = text:gsub("^%s+", "")
+    text = text:gsub("%s+$", "")
 
     return text
 end

@@ -955,7 +955,7 @@ function XiYuanTUI:_default_key_bindings()
         ["r"] = "reply",
         ["n"] = "new",
         ["/"] = "search",
-        ["?" = "help",
+        ["?"] = "help",
         ["i"] = "inbox",
         ["s"] = "sent",
         ["d"] = "draft",

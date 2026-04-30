@@ -781,8 +781,9 @@ function XiYuanDB:_build_where(conditions)
     local parts = {}
     local values = {}
 
-    for key, value in pairs(conditions) do
+    for raw_key, value in pairs(conditions) do
         local op = "="
+        local key = raw_key
 
         -- 解析操作符
         if type(key) == "string" then

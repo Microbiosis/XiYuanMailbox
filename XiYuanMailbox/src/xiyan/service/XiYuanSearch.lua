@@ -410,7 +410,7 @@ end
 --- 转义搜索文本
 function XiYuanSearch:_escape_text(text)
     -- IMAP 搜索需要转义特殊字符
-    text = text:gsub("[\\\\()\""]", function(c)
+    text = text:gsub("[\\()\"]", function(c)
         return "\\" .. c
     end)
     return text

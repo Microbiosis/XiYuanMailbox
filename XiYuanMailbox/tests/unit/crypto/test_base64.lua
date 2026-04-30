@@ -4,8 +4,11 @@ test_base64.lua - XiYuanBase64 单元测试
 汐源邮箱 - 潮汐之源，连接无限
 ]]
 
-local Test = require("xiyan.test").Test
-local Base64 = require("xiyan.crypto").Base64
+-- 设置 LUA_PATH
+package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
+
+local Test = require("xiyan.test.XiYuanTest")
+local Base64 = require("xiyan.crypto.XiYuanBase64")
 
 ------------------------------------------------------------------------------
 -- 测试数据

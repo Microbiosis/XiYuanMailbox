@@ -525,12 +525,13 @@ function XiYuanUtils.debounce(fn, delay)
     local timer = nil
 
     return function(...)
+        local args = {...}
         if timer then
             timer:stop()
         end
 
         timer = XiYuanUtils.set_timeout(delay, function()
-            fn(...)
+            fn(unpack(args))
         end)
     end
 end
@@ -544,11 +545,12 @@ function XiYuanUtils.throttle(fn, interval)
     local last_call = 0
 
     return function(...)
+        local args = {...}
         local now = os.time() * 1000
 
         if now - last_call >= interval then
             last_call = now
-            return fn(...)
+            return fn(unpack(args))
         end
     end
 end

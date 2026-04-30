@@ -120,7 +120,8 @@ function XiYuanTheme:_parse_toml(content)
     local data = {}
     local current_section = data
 
-    for line in content:gmatch("[^\r\n]+") do
+    for raw_line in content:gmatch("[^\r\n]+") do
+        local line = raw_line
         -- 跳过注释和空行
         line = line:gsub("^%s*#.*$", ""):gsub("^%s+$", "")
         if line == "" then
@@ -131,7 +132,8 @@ function XiYuanTheme:_parse_toml(content)
         if line:match("^%[.+%]$") then
             local section_name = line:match("^%[(.+)%]$")
             local keys = {}
-            for key in section_name:gmatch("[^.]+") do
+            for raw_key in section_name:gmatch("[^.]+") do
+                local key = raw_key
                 table.insert(keys, key)
             end
 

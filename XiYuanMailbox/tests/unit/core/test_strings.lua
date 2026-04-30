@@ -4,8 +4,11 @@ test_strings.lua - XiYuanStrings 单元测试
 汐源邮箱 - 潮汐之源，连接无限
 ]]
 
-local Test = require("xiyan.test").Test
-local Strings = require("xiyan.core").Strings
+-- 设置 LUA_PATH
+package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
+
+local Test = require("xiyan.test.XiYuanTest")
+local Strings = require("xiyan.core.XiYuanStrings")
 
 ------------------------------------------------------------------------------
 -- 测试套件
@@ -114,11 +117,11 @@ Test:suite("XiYuanStrings", function()
         env.assert_eq(Strings.join({ "a" }, ","), "a")
     end)
 
-    Test:test("repeat", function(env)
-        env.assert_eq(Strings.repeat("a", 3), "aaa")
-        env.assert_eq(Strings.repeat("ab", 2), "abab")
-        env.assert_eq(Strings.repeat("a", 0), "")
-        env.assert_eq(Strings.repeat("", 3), "")
+    Test:test("repeat_str", function(env)
+        env.assert_eq(Strings.repeat_str("a", 3), "aaa")
+        env.assert_eq(Strings.repeat_str("ab", 2), "abab")
+        env.assert_eq(Strings.repeat_str("a", 0), "")
+        env.assert_eq(Strings.repeat_str("", 3), "")
     end)
 
     Test:test("reverse", function(env)

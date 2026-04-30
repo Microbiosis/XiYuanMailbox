@@ -8,7 +8,7 @@ compat.lua - XiYuan Mailbox 跨平台兼容性测试
 
 package.path = package.path .. ";./src/?.lua;./src/?/init.lua"
 
-local Test = require("xiyan.test").Test
+local Test = require("xiyan.test.XiYuanTest")
 local TestRunner = Test.new({ verbose = true })
 
 ------------------------------------------------------------------------------

@@ -1,344 +1,393 @@
----
---- 汐源邮箱 TUI 主入口
----
+--[[
+  xiyuan_tui/tui.lua - TUI 主控模块
 
-local xiyuan_tui = {}
-local _M = xiyuan_tui
-
-_M._VERSION = "2.0.0"
-_M._NAME = "XiYuan TUI"
-_M._DESCRIPTION = "汐源邮箱终端用户界面"
-
--- ============================================
--- 依赖
--- ============================================
-
-local xiyuan_event = require("xiyuan.xiyuan_event")
-local xiyuan_log = require("xiyuan.xiyuan_log")
-
--- ============================================
--- 主 TUI 类
--- ============================================
+  TUI 核心管理器，负责初始化和主循环
+]]
 
 local TUI = {}
 TUI.__index = TUI
 
---- 创建 TUI 实例
-function _M.create(options)
-    options = options or {}
+-- 状态
+local TUI_STATE = {
+    STOPPED = "stopped",
+    RUNNING = "running",
+    PAUSED = "paused",
+}
 
+-- 创建 TUI 实例
+function TUI.new(config)
     local self = setmetatable({}, TUI)
 
-    self.options = {
-        title = options.title or "汐源邮箱",
-        width = options.width or 120,
-        height = options.height or 40,
-        theme = options.theme or "dark",
-        autosave = options.autosave or true,
-        autosave_interval = options.autosave_interval or 300,
-    }
+    config = config or {}
 
-    self._log = xiyuan_log.get_logger("tui")
-    self._event = xiyuan_event
+    -- 核心组件
+    self.screen = require("src.tui.xiyuan_tui.screen").current
+    self.input = require("src.tui.xiyuan_tui.input").new({
+        mode = "raw",
+        echo = false,
+    })
+    self.theme_manager = require("src.tui.xiyuan_tui.themes").create_manager()
+    self.widget = require("src.tui.xiyuan_tui.widget")
+    self.layout = require("src.tui.xiyuan_tui.layout")
 
-    self._screen = nil
-    self._root_window = nil
-    self._active_window = nil
-    self._running = false
-    self._paused = false
+    -- 状态
+    self.state = TUI_STATE.STOPPED
+    self.root_widget = nil
+    self.focused_widget = nil
+    self.modal_stack = {}
+
+    -- 事件回调
+    self.on_init = config.on_init
+    self.on_shutdown = config.on_shutdown
+    self.on_keypress = config.on_keypress
+    self.on_click = config.on_click
+    self.on_resize = config.on_resize
+
+    -- 渲染回调
+    self.needs_render = true
 
     return self
 end
 
--- ============================================
--- 生命周期
--- ============================================
-
---- 初始化
-function TUI:initialize()
-    self._log:info("初始化 TUI...")
-
-    -- 创建根窗口
-    self._root_window = self:_create_root_window()
-
-    -- 初始化完成事件
-    self._event.emit("tui:ready", {tui = self})
-
-    self._log:info("TUI 初始化完成")
-    return true
-end
-
---- 运行 TUI
-function TUI:run()
-    if self._running then
-        return false
-    end
-
-    self._running = true
-    self._log:info("启动 TUI 主循环...")
-
-    -- 启动事件
-    self._event.emit("tui:start", {tui = self})
-
-    -- 主循环（使用原生 curses）
-    self:_main_loop()
-
-    return true
-end
-
---- 停止 TUI
-function TUI:stop()
-    if not self._running then
-        return false
-    end
-
-    self._log:info("停止 TUI...")
-    self._running = false
-
-    -- 停止事件
-    self._event.emit("tui:stop", {tui = self})
-
-    return true
-end
-
---- 暂停 TUI
-function TUI:pause()
-    if self._paused then return end
-    self._paused = true
-    self._event.emit("tui:pause", {tui = self})
-end
-
---- 恢复 TUI
-function TUI:resume()
-    if not self._paused then return end
-    self._paused = false
-    self._event.emit("tui:resume", {tui = self})
-end
-
--- ============================================
--- 主循环
--- ============================================
-
-function TUI:_main_loop()
-    while self._running do
-        if self._paused then
-            -- 暂停时降低 CPU 占用
-            self:_sleep(0.1)
-        else
-            -- 处理输入
-            self:_handle_input()
-
-            -- 渲染
-            self:_render()
-
-            -- 事件循环
-            self._event.process()
-        end
-    end
-end
-
-function TUI:_handle_input()
-    -- 使用 curses 获取输入
-    local ch = self:_getch()
-
-    if ch == -1 then
+-- 初始化
+function TUI:init()
+    if self.state ~= TUI_STATE.STOPPED then
         return
     end
 
-    local key = self:_parse_key(ch)
+    -- 设置主题
+    self.theme_manager:set_theme("proton")
 
-    -- 分发到活动窗口
-    if self._active_window then
-        local handled = self._active_window:handle_input(ch, key)
-        if handled then
-            self:_refresh()
+    -- 初始化终端
+    self:_init_terminal()
+
+    -- 启用鼠标
+    self.input:enable_mouse()
+
+    -- 调用初始化回调
+    if self.on_init then
+        self.on_init(self)
+    end
+
+    self.state = TUI_STATE.RUNNING
+end
+
+-- 初始化终端
+function TUI:_init_terminal()
+    -- 设置原始模式
+    self.input:set_raw_mode(true)
+
+    -- 隐藏光标
+    io.write("\x1b[?25l")
+
+    -- 清屏
+    io.write("\x1b[2J")
+    io.write("\x1b[H")
+
+    -- 确保输出
+    io.stdout:flush()
+end
+
+-- 恢复终端
+function TUI:_restore_terminal()
+    -- 显示光标
+    io.write("\x1b[?25h")
+
+    -- 重置颜色
+    io.write("\x1b[0m")
+
+    -- 移动到终端底部
+    local size = self.input:get_terminal_size()
+    io.write(string.format("\x1b[%d;1H", size.rows))
+
+    -- 禁用鼠标
+    self.input:disable_mouse()
+
+    -- 退出原始模式
+    self.input:set_raw_mode(false)
+end
+
+-- 设置根组件
+function TUI:set_root(widget)
+    self.root_widget = widget
+    self.needs_render = true
+end
+
+-- 获取根组件
+function TUI:get_root()
+    return self.root_widget
+end
+
+-- 设置焦点
+function TUI:set_focus(widget)
+    local old = self.focused_widget
+
+    if old == widget then
+        return
+    end
+
+    if old and old.on_blur then
+        old:on_blur()
+    end
+
+    self.focused_widget = widget
+
+    if widget and widget.on_focus then
+        widget:on_focus()
+    end
+
+    self.needs_render = true
+end
+
+-- 获取焦点
+function TUI:get_focus()
+    return self.focused_widget
+end
+
+-- 运行主循环
+function TUI:run()
+    self:init()
+
+    while self.state == TUI_STATE.RUNNING do
+        self:_process_events()
+        self:_update()
+        self:_render()
+    end
+
+    self:_shutdown()
+end
+
+-- 处理事件
+function TUI:_process_events()
+    -- 读取按键（非阻塞）
+    local key = self.input:get_key(true)
+
+    if not key then
+        return
+    end
+
+    -- 处理特殊键
+    if key == "ctrl_c" then
+        self:stop()
+        return
+    elseif key == "ctrl_z" then
+        self:pause()
+        return
+    elseif key == "resize" then
+        self:_handle_resize()
+        return
+    end
+
+    -- 鼠标事件
+    if key.mouse then
+        self:_handle_mouse(key)
+        return
+    end
+
+    -- 键盘事件
+    self:_handle_keypress(key)
+end
+
+-- 处理键盘
+function TUI:_handle_keypress(key)
+    -- 模态组件优先处理
+    if #self.modal_stack > 0 then
+        local modal = self.modal_stack[#self.modal_stack]
+        if modal.handle_keypress then
+            if modal:handle_keypress(key) then
+                self.needs_render = true
+                return
+            end
+        end
+    end
+
+    -- 焦点组件处理
+    if self.focused_widget and self.focused_widget.handle_keypress then
+        if self.focused_widget:handle_keypress(key) then
+            self.needs_render = true
             return
         end
     end
 
-    -- 全局快捷键
-    if key == "ctrl-c" or key == "ctrl-q" then
-        self:stop()
-    elseif key == "ctrl-z" or key == "ctrl-s" then
-        self:_save_state()
-    end
-end
-
-function TUI:_render()
-    if self._root_window then
-        self._root_window:render()
-    end
-    self:_refresh()
-end
-
--- ============================================
--- 窗口管理
--- ============================================
-
-function TUI:_create_root_window()
-    local Window = require("tui.xiyuan_tui.window")
-    local root = Window.create({
-        title = self.options.title,
-        x = 0,
-        y = 0,
-        width = self.options.width,
-        height = self.options.height,
-    })
-    self._active_window = root
-    return root
-end
-
---- 获取根窗口
-function TUI:get_root_window()
-    return self._root_window
-end
-
---- 获取活动窗口
-function TUI:get_active_window()
-    return self._active_window
-end
-
---- 设置活动窗口
-function TUI:set_active_window(window)
-    if window then
-        self._active_window = window
-    end
-end
-
---- 创建新窗口
-function TUI:create_window(options)
-    local Window = require("tui.xiyuan_tui.window")
-    local window = Window.create(options)
-
-    if self._root_window then
-        self._root_window:add_child(window)
-    end
-
-    return window
-end
-
---- 关闭窗口
-function TUI:close_window(window)
-    if not window then return end
-
-    local parent = window:get_parent()
-    if parent then
-        parent:remove_child(window)
-    end
-
-    if self._active_window == window then
-        self._active_window = self._root_window
-    end
-end
-
--- ============================================
--- 状态保存
--- ============================================
-
-function TUI:_save_state()
-    self._log:debug("保存 TUI 状态...")
-    self._event.emit("tui:save", {tui = self})
-end
-
-function TUI:load_state(state)
-    self._log:debug("加载 TUI 状态...")
-    -- 子类实现
-end
-
--- ============================================
--- 输入处理（原生 curses）
--- ============================================
-
-function TUI:_getch()
-    -- 优先使用原生 curses
-    local ok, curses = pcall(require, "curses")
-    if ok and curses then
-        return curses.getch()
-    end
-
-    -- 回退到 LuaSocket 或 Lua 5.4 io
-    local ok2, socket = pcall(require, "socket")
-    if ok2 and socket then
-        local stdio = socket.stdin()
-        stdio:settimeout(0.01)
-        local ch = stdin:receive(1)
-        if ch then
-            return string.byte(ch)
+    -- 根组件处理
+    if self.root_widget and self.root_widget.handle_keypress then
+        if self.root_widget:handle_keypress(key) then
+            self.needs_render = true
+            return
         end
-        return -1
     end
 
-    return -1
-end
-
-function TUI:_parse_key(ch)
-    if ch == 27 then return "escape"
-    elseif ch == 10 or ch == 13 then return "enter"
-    elseif ch == 127 or ch == 8 then return "backspace"
-    elseif ch == 9 then return "tab"
-    elseif ch == 1 then return "ctrl-a"
-    elseif ch == 2 then return "ctrl-b"
-    elseif ch == 3 then return "ctrl-c"
-    elseif ch == 4 then return "ctrl-d"
-    elseif ch == 5 then return "ctrl-e"
-    elseif ch == 6 then return "ctrl-f"
-    elseif ch == 7 then return "ctrl-g"
-    elseif ch == 8 then return "ctrl-h"
-    elseif ch == 11 then return "ctrl-k"
-    elseif ch == 12 then return "ctrl-l"
-    elseif ch == 19 then return "ctrl-s"
-    elseif ch == 20 then return "ctrl-t"
-    elseif ch == 21 then return "ctrl-u"
-    elseif ch == 22 then return "ctrl-v"
-    elseif ch == 23 then return "ctrl-w"
-    elseif ch == 24 then return "ctrl-x"
-    elseif ch == 25 then return "ctrl-y"
-    elseif ch == 26 then return "ctrl-z"
-    elseif ch == 259 then return "up"
-    elseif ch == 258 then return "down"
-    elseif ch == 260 then return "left"
-    elseif ch == 261 then return "right"
-    elseif ch == 262 then return "home"
-    elseif ch == 263 then return "delete"
-    elseif ch == 264 then return "end"
-    elseif ch == 265 then return "pageup"
-    elseif ch == 266 then return "pagedown"
-    elseif ch == 268 then return "insert"
-    elseif ch == 269 then return "f1"
-    elseif ch == 270 then return "f2"
-    elseif ch == 271 then return "f3"
-    elseif ch == 272 then return "f4"
-    elseif ch == 273 then return "f5"
-    elseif ch == 274 then return "f6"
-    elseif ch == 275 then return "f7"
-    elseif ch == 276 then return "f8"
-    elseif ch == 277 then return "f9"
-    elseif ch == 278 then return "f10"
-    elseif ch == 279 then return "f11"
-    elseif ch == 280 then return "f12"
-    end
-
-    -- 可打印字符
-    if ch >= 32 and ch <= 126 then
-        return string.char(ch)
-    end
-
-    return "unknown"
-end
-
-function TUI:_refresh()
-    -- 刷新屏幕
-    local ok, curses = pcall(require, "curses")
-    if ok and curses then
-        curses.refresh()
+    -- 回调处理
+    if self.on_keypress then
+        self.on_keypress(self, key)
+        self.needs_render = true
     end
 end
 
-function TUI:_sleep(seconds)
-    local ok, socket = pcall(require, "socket")
-    if ok and socket then
-        socket.sleep(seconds)
+-- 处理鼠标
+function TUI:_handle_mouse(event)
+    local x, y = event.x, event.y
+
+    -- 查找点击的组件
+    local target = self:_find_widget_at(x, y)
+
+    if target then
+        if event.type == "press" then
+            self:set_focus(target)
+            if target.handle_click then
+                target:handle_click(x, y, event.button)
+            end
+        elseif event.type == "drag" and target.handle_drag then
+            target:handle_drag(x, y, event.button)
+        elseif event.type == "release" and target.handle_release then
+            target:handle_release(x, y, event.button)
+        end
+    end
+
+    if self.on_click then
+        self.on_click(self, x, y, event.button)
+    end
+
+    self.needs_render = true
+end
+
+-- 处理窗口大小改变
+function TUI:_handle_resize()
+    local size = self.input:get_terminal_size()
+
+    if self.screen then
+        self.screen:resize(size.columns, size.rows)
+    end
+
+    if self.on_resize then
+        self.on_resize(self, size.columns, size.rows)
+    end
+
+    self.needs_render = true
+end
+
+-- 查找指定位置的组件
+function TUI:_find_widget_at(x, y)
+    return self:_search_widget(self.root_widget, x, y)
+end
+
+function TUI:_search_widget(widget, x, y)
+    if not widget or not widget.visible then
+        return nil
+    end
+
+    -- 检查是否在组件范围内
+    local w = widget.width or 0
+    local h = widget.height or 0
+
+    if x < widget.x or x >= widget.x + w or y < widget.y or y >= widget.y + h then
+        return nil
+    end
+
+    -- 检查子组件
+    if widget.children then
+        for _, child in ipairs(widget.children) do
+            local found = self:_search_widget(child, x, y)
+            if found then
+                return found
+            end
+        end
+    end
+
+    return widget
+end
+
+-- 更新
+function TUI:_update()
+    -- 更新根组件
+    if self.root_widget and self.root_widget.update then
+        self.root_widget:update()
+    end
+
+    -- 动画更新
+    self:_update_animations()
+end
+
+-- 更新动画
+function TUI:_update_animations()
+    -- 预留动画系统接口
+end
+
+-- 渲染
+function TUI:_render()
+    if not self.needs_render then
+        return
+    end
+
+    -- 清屏
+    io.write("\x1b[2J")
+    io.write("\x1b[H")
+
+    -- 渲染根组件
+    if self.root_widget and self.root_widget.render then
+        self.root_widget:render(self.screen)
+    end
+
+    -- 渲染模态组件
+    for _, modal in ipairs(self.modal_stack) do
+        if modal.render then
+            modal:render(self.screen)
+        end
+    end
+
+    -- 刷新显示
+    io.stdout:flush()
+
+    self.needs_render = false
+end
+
+-- 标记需要渲染
+function TUI:mark_dirty()
+    self.needs_render = true
+end
+
+-- 停止
+function TUI:stop()
+    self.state = TUI_STATE.STOPPED
+end
+
+-- 暂停
+function TUI:pause()
+    self.state = TUI_STATE.PAUSED
+end
+
+-- 恢复
+function TUI:resume()
+    if self.state == TUI_STATE.PAUSED then
+        self.state = TUI_STATE.RUNNING
     end
 end
 
-return _M
+-- 关闭
+function TUI:_shutdown()
+    self:_restore_terminal()
+
+    if self.on_shutdown then
+        self.on_shutdown(self)
+    end
+
+    self.state = TUI_STATE.STOPPED
+end
+
+-- 推入模态
+function TUI:push_modal(widget)
+    table.insert(self.modal_stack, widget)
+    self.needs_render = true
+end
+
+-- 弹出模态
+function TUI:pop_modal()
+    if #self.modal_stack > 0 then
+        table.remove(self.modal_stack)
+        self.needs_render = true
+    end
+end
+
+TUI.STATE = TUI_STATE
+
+return TUI

@@ -1,72 +1,91 @@
----
---- 汐源邮箱 TUI 模块入口
----
+--[[
+  xiyuan_tui/init.lua - TUI 终端模块入口
 
-local _M = {}
+  提供终端用户界面组件
+]]
 
-_M._VERSION = "2.0.0"
-_M._NAME = "XiYuan TUI"
-_M._DESCRIPTION = "汐源邮箱终端用户界面"
+local TUI = {
+    -- 核心
+    Widget = require("src.tui.xiyuan_tui.widget"),
+    Layout = require("src.tui.xiyuan_tui.layout"),
+    Input = require("src.tui.xiyuan_tui.input"),
+    Panel = require("src.tui.xiyuan_tui.panel"),
+    Screen = require("src.tui.xiyuan_tui.screen"),
+    ThemeManager = require("src.tui.xiyuan_tui.themes"),
+    TUI = require("src.tui.xiyuan_tui.tui"),
 
--- ============================================
--- 子模块
--- ============================================
+    -- 窗口组件
+    Window = require("src.tui.xiyuan_tui.window"),
 
-_M.TUI = require("tui.xiyuan_tui.tui")
-_M.Screen = require("tui.xiyuan_tui.screen")
-_M.Window = require("tui.xiyuan_tui.window")
-_M.Panel = require("tui.xiyuan_tui.panel.panel")
-_M.Widget = require("tui.xiyuan_tui.widget")
-_M.Style = require("tui.xiyuan_tui.style")
-_M.Component = require("tui.xiyuan_tui.component")
+    -- 主题
+    themes = require("src.tui.xiyuan_tui.themes"),
+}
 
--- ============================================
--- 快捷方法
--- ============================================
-
---- 创建 TUI 应用
-function _M.create_app(options)
-    return _M.TUI.create(options)
+-- 便捷工厂函数
+function TUI.new(config)
+    return TUI.TUI.new(config)
 end
 
---- 创建窗口
-function _M.create_window(options)
-    return _M.Window.create(options)
+function TUI.create_widget(config)
+    return TUI.Widget.new(config)
 end
 
---- 创建面板
-function _M.create_panel(options)
-    return _M.Panel.create(options)
+function TUI.create_panel(config)
+    return TUI.Panel.new(config)
 end
 
---- 创建按钮
-function _M.create_button(options)
-    return _M.Component.create_button(options)
+function TUI.create_input(config)
+    return require("src.tui.xiyuan_tui.window.input").new(config)
 end
 
---- 创建标签
-function _M.create_label(options)
-    return _M.Component.create_label(options)
+function TUI.create_button(config)
+    return require("src.tui.xiyuan_tui.component.button").new(config)
 end
 
---- 创建列表
-function _M.create_list(options)
-    return _M.Component.create_list(options)
+function TUI.create_label(config)
+    return require("src.tui.xiyuan_tui.component.label").new(config)
 end
 
---- 创建输入框
-function _M.create_input(options)
-    return _M.Component.create_input(options)
+function TUI.create_list(config)
+    return require("src.tui.xiyuan_tui.window.list").new(config)
 end
 
---- 解析按键名称
-function _M.parse_key(key)
-    return _M.Widget.parse_key(key)
+function TUI.create_table(config)
+    return require("src.tui.xiyuan_tui.window.table").new(config)
 end
 
---- 获取键名
-function _M.get_key_name(ch, mod)
-    return _M.Widget.get_key_name(ch, mod)
+-- 布局快捷函数
+function TUI.vbox(config)
+    return TUI.Layout.new({
+        type = TUI.Layout.VBOX,
+        spacing = config.spacing,
+        padding = config.padding,
+    })
 end
 
-return _M
+function TUI.hbox(config)
+    return TUI.Layout.new({
+        type = TUI.Layout.HBOX,
+        spacing = config.spacing,
+        padding = config.padding,
+    })
+end
+
+function TUI.grid(config)
+    return TUI.Layout.new({
+        type = TUI.Layout.GRID,
+        rows = config.rows,
+        columns = config.columns,
+    })
+end
+
+-- 主题快捷函数
+function TUI.set_theme(name)
+    TUI.themes.get():set_theme(name)
+end
+
+function TUI.get_theme()
+    return TUI.themes.get():get_theme()
+end
+
+return TUI

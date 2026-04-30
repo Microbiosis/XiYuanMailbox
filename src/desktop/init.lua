@@ -1,115 +1,49 @@
----
---- 汐源邮箱桌面界面层入口
----
+--[[
+  xiyuan_desktop/init.lua - Desktop 桌面模块入口
 
-local _M = {}
+  提供桌面应用组件
+]]
 
-_M._VERSION = "2.0.0"
-_M._NAME = "XiYuan Desktop"
-_M._DESCRIPTION = "汐源邮箱桌面用户界面"
+local Desktop = {
+    Application = require("src.desktop.xiyuan_desktop.application"),
+    Window = require("src.desktop.xiyuan_desktop.window"),
+    EventBus = require("src.desktop.xiyuan_desktop.event_bus"),
+    Storage = require("src.desktop.xiyuan_desktop.storage"),
 
--- ============================================
--- 子模块
--- ============================================
+    -- 子模块
+    Menu = require("src.desktop.xiyuan_desktop.menu"),
+    Toolbar = require("src.desktop.xiyuan_desktop.toolbar"),
+    Shortcut = require("src.desktop.xiyuan_desktop.shortcut"),
 
-_M.Desktop = require("desktop.xiyuan_desktop.desktop")
-_M.Application = require("desktop.xiyuan_desktop.application")
-_M.Window = require("desktop.xiyuan_desktop.window")
+    -- 布局
+    Layout = require("src.desktop.xiyuan_desktop.layout"),
+}
 
--- 布局
-_M.Box = require("desktop.xiyuan_desktop.layout.box")
-_M.HBox = require("desktop.xiyuan_desktop.layout.hbox")
-_M.VBox = require("desktop.xiyuan_desktop.layout.vbox")
-_M.Grid = require("desktop.xiyuan_desktop.layout.grid")
-_M.ScrollView = require("desktop.xiyuan_desktop.layout.scroll_view")
-
--- 组件
-_M.Button = require("desktop.xiyuan_desktop.widget.button")
-_M.Label = require("desktop.xiyuan_desktop.widget.label")
-_M.Input = require("desktop.xiyuan_desktop.widget.input")
-_M.TextArea = require("desktop.xiyuan_desktop.widget.text_area")
-_M.List = require("desktop.xiyuan_desktop.widget.list")
-_M.Tree = require("desktop.xiyuan_desktop.widget.tree")
-_M.MenuBar = require("desktop.xiyuan_desktop.widget.menu_bar")
-_M.ToolBar = require("desktop.xiyuan_desktop.widget.tool_bar")
-_M.StatusBar = require("desktop.xiyuan_desktop.widget.status_bar")
-
--- 主题
-_M.Theme = require("desktop.xiyuan_desktop.theme.theme")
-
--- ============================================
--- 快捷方法
--- ============================================
-
---- 创建应用
-function _M.create_app(options)
-    return _M.Application.create(options)
+-- 组件工厂函数
+function Desktop.button(config)
+    return require("src.desktop.xiyuan_desktop.widget.button").new(config)
 end
 
---- 创建窗口
-function _M.create_window(options)
-    return _M.Window.create(options)
+function Desktop.label(config)
+    return require("src.desktop.xiyuan_desktop.widget.label").new(config)
 end
 
---- 创建按钮
-function _M.create_button(options)
-    return _M.Button.create(options)
+function Desktop.input(config)
+    return require("src.desktop.xiyuan_desktop.widget.input").new(config)
 end
 
---- 创建标签
-function _M.create_label(options)
-    return _M.Label.create(options)
+function Desktop.checkbox(config)
+    return require("src.desktop.xiyuan_desktop.widget.checkbox").new(config)
 end
 
---- 创建输入框
-function _M.create_input(options)
-    return _M.Input.create(options)
+-- 创建应用
+function Desktop.create_app(config)
+    return Desktop.Application.new(config)
 end
 
---- 创建列表
-function _M.create_list(options)
-    return _M.List.create(options)
+-- 创建窗口
+function Desktop.create_window(config)
+    return Desktop.Window.new(config)
 end
 
---- 创建树形视图
-function _M.create_tree(options)
-    return _M.Tree.create(options)
-end
-
---- 创建菜单栏
-function _M.create_menu_bar(options)
-    return _M.MenuBar.create(options)
-end
-
---- 创建工具栏
-function _M.create_tool_bar(options)
-    return _M.ToolBar.create(options)
-end
-
---- 创建状态栏
-function _M.create_status_bar(options)
-    return _M.StatusBar.create(options)
-end
-
---- 创建水平布局
-function _M.create_hbox(options)
-    return _M.HBox.create(options)
-end
-
---- 创建垂直布局
-function _M.create_vbox(options)
-    return _M.VBox.create(options)
-end
-
---- 创建网格布局
-function _M.create_grid(options)
-    return _M.Grid.create(options)
-end
-
---- 运行应用
-function _M.run(options)
-    local app = _M.create_app(options)
-    return app:run()
-end
-
-return _M
+return Desktop

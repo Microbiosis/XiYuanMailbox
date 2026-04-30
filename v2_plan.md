@@ -807,6 +807,34 @@ xiyuan/
   - 新增 Phase 17-18 新模块标记
   - 更新各层目录结构
 
+**Phase 20：核心模块实现 ✅ 已完成**
+- ✅ TUI 核心组件
+  - `xiyuan_tui/widget.lua` - Widget 基类（STATE/BORDER 常量、渲染/交互方法）
+  - `xiyuan_tui/layout.lua` - Layout 布局管理器（VBOX/HBOX/GRID/BORDER/STACK）
+  - `xiyuan_tui/input.lua` - Input 输入处理（原始模式、鼠标追踪、按键解析）
+  - `xiyuan_tui/panel.lua` - Panel 面板组件（容器功能、子元素管理）
+  - `xiyuan_tui/themes/` - Themes 主题系统（Proton/Light/Dark 三主题）
+- ✅ TUI UI 组件
+  - `xiyuan_tui/component/button.lua` - Button 按钮组件
+  - `xiyuan_tui/component/label.lua` - Label 标签组件
+- ✅ Desktop 核心组件
+  - `xiyuan_desktop/application.lua` - Application 应用主类
+  - `xiyuan_desktop/window.lua` - Window 窗口组件
+  - `xiyuan_desktop/event_bus.lua` - EventBus 事件总线
+  - `xiyuan_desktop/storage.lua` - Storage 存储服务
+- ✅ Desktop 布局组件
+  - `xiyuan_desktop/layout/box.lua` - BoxLayout 盒子布局
+  - `xiyuan_desktop/layout/hbox.lua` - HBox 水平布局
+  - `xiyuan_desktop/layout/vbox.lua` - VBox 垂直布局
+  - `xiyuan_desktop/layout/grid.lua` - GridLayout 网格布局
+  - `xiyuan_desktop/layout/scroll_view.lua` - ScrollView 滚动视图
+- ✅ 模块入口
+  - `src/init.lua` - 主入口
+  - `src/xiyuan/init.lua` - 核心模块入口
+  - `src/tui/init.lua` - TUI 模块入口
+  - `src/tui/xiyuan_tui/tui.lua` - TUI 主控模块
+  - `src/desktop/init.lua` - Desktop 模块入口
+
 ---
 
 ## 八、附录

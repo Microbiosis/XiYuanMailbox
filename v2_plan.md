@@ -457,7 +457,7 @@ xiyuan/
 │   ├── setup.sh             # 环境安装脚本
 │   └── package.sh           # 打包脚本
 │
-├── legacy/                     # 📦 旧项目（保留参考）
+├── v1_legacy/                     # 📦 旧项目（保留参考）
 │
 ├── .gitignore
 ├── LICENSE

@@ -99,7 +99,7 @@ local config = {
     exclude_patterns = {
         ".git/**",
         "releases/**",
-        "legacy/**",
+        "v1_legacy/**",
         "**/.DS_Store",
         "**/*.o",
         "**/*.so",
@@ -404,7 +404,7 @@ local function collect_files()
         dir = dir:gsub("//+", "/")
 
         -- 使用 find 命令
-        local find_cmd = string.format("find %s -type f -name '%s' 2>/dev/null | grep -v '.git/' | grep -v 'releases/' | grep -v 'legacy/'",
+        local find_cmd = string.format("find %s -type f -name '%s' 2>/dev/null | grep -v '.git/' | grep -v 'releases/' | grep -v 'v1_legacy/'",
             dir, file_pattern)
 
         local result = shell(find_cmd)

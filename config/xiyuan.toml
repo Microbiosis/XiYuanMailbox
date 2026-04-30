@@ -122,7 +122,7 @@ verify_cert = true
 # 允许自签名证书（仅测试用）
 allow_self_signed = false
 # 加密算法优先级
-cipher_suite = "secure"  # secure, compatible, legacy
+cipher_suite = "secure"  # secure, compatible, v1_legacy
 
 # 缓存配置
 [cache]

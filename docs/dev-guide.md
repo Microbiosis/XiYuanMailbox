@@ -93,7 +93,7 @@ xiyuan-mailbox/
 ├── tests/                # 测试文件
 ├── docs/                 # 文档
 ├── assets/              # 资源文件
-└── legacy/              # 旧版本归档
+└── v1_legacy/              # 旧版本归档
 ```
 
 ---

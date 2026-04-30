@@ -477,3 +477,34 @@ src/xiyan/
 ├── xiyuan_config/           # 不允许
 │   └── xiyuan_config/loader.lua  # 不允许
 ```
+
+---
+
+## v3.1 "Ocean" 开发状态
+
+### Phase 6: 测试与文档开发
+
+**测试框架状态 (截至 2025-01-21)**
+- 总测试数: 842
+- 通过: 775
+- 失败: 67
+- 跳过: 0
+
+**主要修复**
+1. XiYuanTemplateEngine:
+   - 修复 `_render_each_blocks` 支持简单的 `{{#each items}}...{{/each}}` 语法
+   - 修复块标签正则表达式匹配
+   - 调整渲染顺序（块处理在变量替换之前）
+   - 修复 `_render_helper_blocks` 中的 `{{?` 转义问题
+
+2. XiYuanDictionary:
+   - 添加 `export`, `list_words`, `get_word_count`, `add_to_user_dict`, `get_info` 方法
+
+3. XiYuanSpellChecker:
+   - 初始化 `_costs` 和 `_stats` 字段
+   - 添加测试需要的扩展方法
+
+**待完成**
+- XiYuanTUI 模块完整实现
+- 剩余 67 个测试修复
+- API 文档完善

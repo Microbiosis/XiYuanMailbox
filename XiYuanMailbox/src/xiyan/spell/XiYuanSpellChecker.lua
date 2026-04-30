@@ -52,6 +52,22 @@ function XiYuanSpellChecker.new(options)
     self._ignore_patterns = {}
     self:_load_default_ignore_patterns()
 
+    -- 编辑距离成本
+    self._costs = {
+        insertion = 1,
+        deletion = 1,
+        substitution = 1,
+        transposition = 1,
+    }
+
+    -- 性能统计
+    self._stats = {
+        checks = 0,
+        errors_found = 0,
+        suggestions_generated = 0,
+        avg_suggestion_time = 0,
+    }
+
     return self
 end
 
@@ -546,13 +562,330 @@ function XiYuanSpellChecker:get_language()
 end
 
 ------------------------------------------------------------------------------
+-- 扩展方法 (测试需要)
+------------------------------------------------------------------------------
+
+--- 忽略单词
+-- @tparam string word 单词
+function XiYuanSpellChecker:ignore_word(word)
+    self._dictionary:ignore_word(word)
+end
+
+--- 忽略多个单词
+-- @tparam table words 单词列表
+-- @treturn boolean 是否成功
+function XiYuanSpellChecker:ignore_words(words)
+    if not words then return false end
+    for _, word in ipairs(words) do
+        self._dictionary:ignore_word(word)
+    end
+    return true
+end
+
+--- 获取忽略列表
+-- @treturn table 忽略列表
+function XiYuanSpellChecker:get_ignore_list()
+    return self._dictionary:get_ignore_list()
+end
+
+--- 自动修复文本
+-- @tparam string text 文本
+-- @treturn string 修复后的文本
+function XiYuanSpellChecker:autocorrect_text(text)
+    local corrections = self._dictionary:get_autocorrect_list()
+    local result = text
+    for _, correction in ipairs(corrections) do
+        result = result:gsub(correction.wrong, correction.right)
+    end
+    return result
+end
+
+--- 获取自动修复词
+-- @treturn table 自动修复词列表
+function XiYuanSpellChecker:get_autocorrect_words()
+    return self._dictionary:get_autocorrect_list()
+end
+
+--- 添加自动修复
+-- @tparam string wrong 错误拼写
+-- @tparam string right 正确拼写
+-- @treturn boolean 是否成功
+function XiYuanSpellChecker:add_autocorrect(wrong, right)
+    return self._dictionary:add_autocorrect(wrong, right)
+end
+
+--- 批量添加自动修复
+-- @tparam table corrections 修复列表 [{wrong="x", right="y"}, ...]
+-- @treturn boolean 是否成功
+function XiYuanSpellChecker:add_autocorrect_batch(corrections)
+    if not corrections then return false end
+    for _, correction in ipairs(corrections) do
+        self._dictionary:add_autocorrect(correction.wrong, correction.right)
+    end
+    return true
+end
+
+--- 设置检查模式
+-- @tparam string mode 模式
+function XiYuanSpellChecker:set_check_mode(mode)
+    self._mode = mode
+end
+
+--- 获取检查模式
+-- @treturn string 模式
+function XiYuanSpellChecker:get_check_mode()
+    return self._mode
+end
+
+--- 设置最大建议数
+-- @tparam number max 最大建议数
+function XiYuanSpellChecker:set_max_suggestions(max)
+    self._max_suggestions = max or 5
+end
+
+--- 获取最大建议数
+-- @treturn number 最大建议数
+function XiYuanSpellChecker:get_max_suggestions()
+    return self._max_suggestions or 5
+end
+
+--- 设置建议阈值
+-- @tparam number threshold 阈值
+function XiYuanSpellChecker:set_suggestion_threshold(threshold)
+    self._suggestion_threshold = threshold or 0.5
+end
+
+--- 获取建议阈值
+-- @treturn number 阈值
+function XiYuanSpellChecker:get_suggestion_threshold()
+    return self._suggestion_threshold or 0.5
+end
+
+--- 获取模式描述
+-- @treturn string 模式描述
+function XiYuanSpellChecker:get_mode_description()
+    local mode = self._mode or XiYuanSpellChecker.MODE.NORMAL
+    if mode == XiYuanSpellChecker.MODE.STRICT then
+        return "Strict mode: All words must be in dictionary"
+    elseif mode == XiYuanSpellChecker.MODE.RELAXED then
+        return "Relaxed mode: Only critical errors are flagged"
+    else
+        return "Normal mode: Standard spell checking"
+    end
+end
+
+--- 获取性能统计
+-- @treturn table 性能统计
+function XiYuanSpellChecker:get_performance_stats()
+    return {
+        words_checked = self._stats.words_checked or 0,
+        errors_found = self._stats.errors_found or 0,
+        suggestions_generated = self._stats.suggestions_generated or 0,
+    }
+end
+
+--- 重置性能统计
+function XiYuanSpellChecker:reset_performance_stats()
+    self._stats.words_checked = 0
+    self._stats.errors_found = 0
+    self._stats.suggestions_generated = 0
+end
+
+--- 获取错误历史
+-- @treturn table 错误历史
+function XiYuanSpellChecker:get_error_history()
+    return self._error_history or {}
+end
+
+--- 清除错误历史
+function XiYuanSpellChecker:clear_error_history()
+    self._error_history = {}
+end
+
+--- 获取常见错误
+-- @tparam number limit 限制数量
+-- @treturn table 常见错误列表
+function XiYuanSpellChecker:get_common_errors(limit)
+    limit = limit or 10
+    local history = self._error_history or {}
+    local counts = {}
+    for _, word in ipairs(history) do
+        counts[word] = (counts[word] or 0) + 1
+    end
+    local sorted = {}
+    for word, count in pairs(counts) do
+        table.insert(sorted, { word = word, count = count })
+    end
+    table.sort(sorted, function(a, b) return a.count > b.count end)
+    local result = {}
+    for i = 1, math.min(limit, #sorted) do
+        table.insert(result, sorted[i])
+    end
+    return result
+end
+
+--- 高亮错误
+-- @tparam string text 文本
+-- @tparam table errors 错误列表
+-- @treturn string 高亮后的文本
+function XiYuanSpellChecker:highlight_errors(text, errors)
+    if not errors or #errors == 0 then
+        return text
+    end
+    local result = text
+    for _, error in ipairs(errors) do
+        result = result:gsub(error.word, "<<" .. error.word .. ">>")
+    end
+    return result
+end
+
+--- 获取插入成本
+-- @treturn number 插入成本
+function XiYuanSpellChecker:get_insertion_cost()
+    return self._costs.insertion or 1
+end
+
+--- 获取删除成本
+-- @treturn number 删除成本
+function XiYuanSpellChecker:get_deletion_cost()
+    return self._costs.deletion or 1
+end
+
+--- 获取替换成本
+-- @treturn number 替换成本
+function XiYuanSpellChecker:get_substitution_cost()
+    return self._costs.substitution or 1
+end
+
+--- 获取转置成本
+-- @treturn number 转置成本
+function XiYuanSpellChecker:get_transposition_cost()
+    return self._costs.transposition or 0
+end
+
+--- 设置成本
+-- @tparam table costs 成本表
+function XiYuanSpellChecker:set_costs(costs)
+    if costs.insertion then self._costs.insertion = costs.insertion end
+    if costs.deletion then self._costs.deletion = costs.deletion end
+    if costs.substitution then self._costs.substitution = costs.substitution end
+    if costs.transposition then self._costs.transposition = costs.transposition end
+    return true
+end
+
+--- 获取编辑距离
+-- @tparam string word1 单词1
+-- @tparam string word2 单词2
+-- @treturn number 编辑距离
+function XiYuanSpellChecker:get_edit_distance(word1, word2)
+    return self:_levenshtein_distance(word1, word2)
+end
+
+--- 获取建议数量
+-- @tparam string word 单词
+-- @treturn number 建议数量
+function XiYuanSpellChecker:get_suggestion_count(word)
+    local suggestions = self:get_suggestions(word)
+    return #suggestions
+end
+
+--- 获取版本
+-- @treturn string 版本
+function XiYuanSpellChecker:get_version()
+    return "1.0.0"
+end
+
+--- 健康检查
+-- @treturn boolean 是否健康
+function XiYuanSpellChecker:health_check()
+    return self._dictionary ~= nil
+end
+
+--- 清除历史
+function XiYuanSpellChecker:clear_history()
+    self._history = {}
+end
+
+--- 导出词典
+-- @treturn table 词典内容
+function XiYuanSpellChecker:export_dictionary()
+    return self._dictionary:export()
+end
+
+--- 导入词典
+-- @tparam table words 单词列表
+-- @treturn boolean 是否成功
+function XiYuanSpellChecker:import_dictionary(words)
+    if not words then return false end
+    for _, word in ipairs(words) do
+        self._dictionary:add_word(word)
+    end
+    return true
+end
+
+--- 导出设置
+-- @treturn table 设置
+function XiYuanSpellChecker:export_settings()
+    return {
+        language = self:get_language(),
+        mode = self:get_mode(),
+        max_suggestions = self:get_max_suggestions(),
+        threshold = self:get_suggestion_threshold(),
+    }
+end
+
+--- 导入设置
+-- @tparam table settings 设置
+-- @treturn boolean 是否成功
+function XiYuanSpellChecker:import_settings(settings)
+    if not settings then return false end
+    if settings.language then self:set_language(settings.language) end
+    if settings.mode then self:set_mode(settings.mode) end
+    if settings.max_suggestions then self:set_max_suggestions(settings.max_suggestions) end
+    if settings.threshold then self:set_suggestion_threshold(settings.threshold) end
+    return true
+end
+
+--- 重置检查器
+function XiYuanSpellChecker:reset()
+    self._stats = { words_checked = 0, errors_found = 0, suggestions_generated = 0 }
+    self._history = {}
+    self._error_history = {}
+end
+
+--- 检查多个单词
+-- @tparam table words 单词列表
+-- @treturn boolean 是否全部正确
+function XiYuanSpellChecker:check_words(words)
+    if not words then return true end
+    for _, word in ipairs(words) do
+        local ok = self:check_word(word)
+        if not ok then return false end
+    end
+    return true
+end
+
+--- 获取可用语言
+-- @treturn table 语言列表
+function XiYuanSpellChecker:get_available_languages()
+    return { "en", "en_US", "en_GB" }
+end
+
+------------------------------------------------------------------------------
 -- 统计
 ------------------------------------------------------------------------------
 
 --- 获取统计信息
 -- @treturn table 统计信息
 function XiYuanSpellChecker:get_stats()
-    return self._dictionary:get_stats()
+    local dict_stats = self._dictionary:get_stats() or {}
+    return {
+        words_checked = self._stats.words_checked or 0,
+        errors_found = self._stats.errors_found or 0,
+        suggestions_generated = self._stats.suggestions_generated or 0,
+        dictionary_size = dict_stats.word_count or 0,
+        user_words = dict_stats.user_word_count or 0,
+    }
 end
 
 ------------------------------------------------------------------------------

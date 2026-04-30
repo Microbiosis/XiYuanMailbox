@@ -60,7 +60,7 @@
 
 ```
 ╔═══════════════════════════════════════════════════════╗
-║  XiYuan Mailbox v2.0.1-beta  Terminal Interface             ║
+║  XiYuan Mailbox v2.0.1-alpha  Terminal Interface             ║
 ╠═══════════════════════════════════════════════════════╣
 ║  [INBOX: 128]  [SENT: 45]  [DRAFTS: 3]                 ║
 ╠═══════════════════════════════════════════════════════╣
@@ -181,7 +181,7 @@ xiyuan-mailbox/
 ```toml
 [app]
 name = "XiYuan Mailbox"
-version = "2.0.1-beta"
+version = "2.0.1-alpha"
 
 [ui]
 theme = "proton"  # proton, light, dark

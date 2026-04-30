@@ -1,6 +1,6 @@
 /**
- * @file xiyyuan_tls.c
- * @brief 汐源邮箱 TLS 加密扩展实现
+ * @file xiyuan_tls.c
+ * @brief XiYuan Mailbox TLS Extension Implementation
  */
 
 #include "xiyuan_tls.h"
@@ -9,6 +9,8 @@
 #include <openssl/rand.h>
 #include <openssl/x509.h>
 #include <openssl/x509_vfy.h>
+#include <unistd.h>
+#include <fcntl.h>
 
 /* ==================== 全局初始化 ==================== */
 
@@ -70,14 +72,14 @@ void xiyuan_tls_ctx_free(xiyuan_tls_ctx_t *ctx) {
     xiyuan_free(ctx);
 }
 
-int xiyuan_tls_ctx_set_verify(xiyyuan_tls_ctx_t *ctx, int mode) {
+int xiyuan_tls_ctx_set_verify(xiyuan_tls_ctx_t *ctx, int mode) {
     if (!ctx || !ctx->ctx) return -1;
     ctx->verify_mode = mode;
     SSL_CTX_set_verify(ctx->ctx, mode, NULL);
     return 0;
 }
 
-int xiyuan_tls_ctx_set_ca(xiyyuan_tls_ctx_t *ctx, const char *ca_file, const char *ca_path) {
+int xiyuan_tls_ctx_set_ca(xiyuan_tls_ctx_t *ctx, const char *ca_file, const char *ca_path) {
     if (!ctx || !ctx->ctx) return -1;
 
     if (ca_file) {
@@ -94,7 +96,7 @@ int xiyuan_tls_ctx_set_ca(xiyyuan_tls_ctx_t *ctx, const char *ca_file, const cha
     return 0;
 }
 
-int xiyuan_tls_ctx_set_cert(xiyyuan_tls_ctx_t *ctx, const char *cert_file, const char *key_file, const char *password) {
+int xiyuan_tls_ctx_set_cert(xiyuan_tls_ctx_t *ctx, const char *cert_file, const char *key_file, const char *password) {
     if (!ctx || !ctx->ctx) return -1;
 
     if (cert_file) {
@@ -123,7 +125,7 @@ int xiyuan_tls_ctx_set_cert(xiyyuan_tls_ctx_t *ctx, const char *cert_file, const
     return 0;
 }
 
-int xiyuan_tls_ctx_set_ciphers(xiyyuan_tls_ctx_t *ctx, const char *ciphers) {
+int xiyuan_tls_ctx_set_ciphers(xiyuan_tls_ctx_t *ctx, const char *ciphers) {
     if (!ctx || !ctx->ctx) return -1;
 
     if (ciphers) {
@@ -136,7 +138,7 @@ int xiyuan_tls_ctx_set_ciphers(xiyyuan_tls_ctx_t *ctx, const char *ciphers) {
     return 0;
 }
 
-int xiyuan_tls_ctx_set_sni(xiyyuan_tls_ctx_t *ctx, const char *name) {
+int xiyuan_tls_ctx_set_sni(xiyuan_tls_ctx_t *ctx, const char *name) {
     if (!ctx) return -1;
 
     ctx->sni_enabled = true;
@@ -298,13 +300,13 @@ int xiyuan_tls_pending(xiyuan_tls_t *tls) {
 
 /* ==================== 证书操作 ==================== */
 
-xiyuan_tls_cert_info_t* xiyuan_tls_get_peer_cert(xiyyuan_tls_t *tls) {
+xiyuan_tls_cert_info_t* xiyuan_tls_get_peer_cert(xiyuan_tls_t *tls) {
     if (!tls || !tls->ssl) return NULL;
 
     X509 *cert = SSL_get_peer_certificate(tls->ssl);
     if (!cert) return NULL;
 
-    xiyuan_tls_cert_info_t *info = (xiyuan_tls_cert_info_t*)xiyuan_malloc(sizeof(xiyyuan_tls_cert_info_t));
+    xiyuan_tls_cert_info_t *info = (xiyuan_tls_cert_info_t*)xiyuan_malloc(sizeof(xiyuan_tls_cert_info_t));
     if (!info) {
         X509_free(cert);
         return NULL;
@@ -380,7 +382,7 @@ void xiyuan_tls_free_cert_info(xiyuan_tls_cert_info_t *info) {
     xiyuan_free(info);
 }
 
-bool xiyuan_tls_verify_cert(xiyyuan_tls_t *tls) {
+bool xiyuan_tls_verify_cert(xiyuan_tls_t *tls) {
     if (!tls || !tls->ssl) return false;
     return SSL_get_verify_result(tls->ssl) == X509_V_OK;
 }

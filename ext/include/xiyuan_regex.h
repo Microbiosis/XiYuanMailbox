@@ -1,12 +1,12 @@
 /**
- * @file xiyuan_regex.h
- * @brief 汐源邮箱正则表达式扩展头文件
+ * @file xiyyuan_regex.h
+ * @brief XiYuan Mailbox Regex Extension Header
  */
 
 #ifndef XIYUAN_REGEX_H
 #define XIYUAN_REGEX_H
 
-#include "../include/xiyuan.h"
+#include "xiyuan.h"
 
 /* 正则标志 */
 typedef enum {

@@ -1,15 +1,14 @@
 /**
- * @file xiyuan_fs.h
- * @brief 汐源邮箱文件系统扩展头文件
+ * @file xiyyuan_fs.h
+ * @brief XiYuan Mailbox Filesystem Extension Header
  */
 
 #ifndef XIYUAN_FS_H
 #define XIYUAN_FS_H
 
-#include "../include/xiyuan.h"
-
 #include <sys/types.h>
 #include <sys/stat.h>
+#include "xiyuan.h"
 
 /* 文件类型 */
 typedef enum {

@@ -1,14 +1,15 @@
 /**
- * @file xiyuan_tls.h
- * @brief 汐源邮箱 TLS 加密扩展头文件
+ * @file xiyyuan_tls.h
+ * @brief XiYuan Mailbox TLS Extension Header
  */
 
 #ifndef XIYUAN_TLS_H
 #define XIYUAN_TLS_H
 
-#include "../include/xiyuan.h"
+/* XiYuan core - includes Lua headers */
+#include "xiyuan.h"
 
-/* TLS 版本 */
+/* TLS versions */
 typedef enum {
     XIYUAN_TLS_SSL3   = 0x0300,
     XIYUAN_TLS_1_0   = 0x0301,

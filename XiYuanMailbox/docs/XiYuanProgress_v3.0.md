@@ -59,47 +59,51 @@
 | XiYuanIMAP IMAP4 客户端 | ✅ 完成 | P0 |
 | XiYuanSMTP SMTP 客户端 | ✅ 完成 | P0 |
 | XiYuanMIME MIME 编解码 | ✅ 完成 | P0 |
-| XiYuanOAuth2 OAuth 2.0 | ⬜ 待开发 | P0 |
-| XiYuanPOP3 POP3 客户端 | ⬜ 待开发 | P1 |
+| XiYuanOAuth2 OAuth 2.0 | ✅ 完成 | P0 |
+| XiYuanPOP3 POP3 客户端 | ✅ 完成 | P1 |
+| 协议层索引 | ✅ 完成 | P0 |
 
-### Phase 3: 存储层 (计划)
-
-| 任务 | 状态 | 优先级 |
-|------|------|--------|
-| XiYuanDB 数据库抽象 | ⬜ 待开发 | P0 |
-| XiYuanCache 缓存系统 | ⬜ 待开发 | P1 |
-| XiYuanIndex 索引引擎 | ⬜ 待开发 | P0 |
-| XiYuanMaildir Maildir | ⬜ 待开发 | P1 |
-
-### Phase 4: 加密层 (计划)
+### Phase 3: 存储层 (进行中)
 
 | 任务 | 状态 | 优先级 |
 |------|------|--------|
-| XiYuanTLS TLS 封装 | ⬜ 待开发 | P0 |
-| XiYuanBase64 Base64 | ⬜ 待开发 | P0 |
-| XiYuanPGP OpenPGP | ⬜ 待开发 | P0 |
-| XiYuanE2EE 端到端加密 | ⬜ 待开发 | P0 |
-| XiYuanKey 密钥管理 | ⬜ 待开发 | P0 |
+| XiYuanDB 数据库抽象 | ✅ 完成 | P0 |
+| XiYuanIndex 索引引擎 | ✅ 完成 | P0 |
+| XiYuanCache 缓存系统 | ✅ 完成 | P1 |
+| XiYuanMaildir Maildir | ✅ 完成 | P1 |
+| 存储层索引 | ✅ 完成 | P0 |
 
-### Phase 5: 服务层 (计划)
+### Phase 4: 加密层 (进行中)
 
 | 任务 | 状态 | 优先级 |
 |------|------|--------|
-| XiYuanAccount 账户服务 | ⬜ 待开发 | P0 |
-| XiYuanMail 邮件服务 | ⬜ 待开发 | P0 |
-| XiYuanSync 同步服务 | ⬜ 待开发 | P0 |
-| XiYuanSearch 搜索服务 | ⬜ 待开发 | P0 |
+| XiYuanTLS TLS 封装 | ✅ 完成 | P0 |
+| XiYuanBase64 Base64 | ✅ 完成 | P0 |
+| XiYuanPGP OpenPGP | ✅ 完成 | P0 |
+| XiYuanE2EE 端到端加密 | ✅ 完成 | P0 |
+| XiYuanKey 密钥管理 | ✅ 完成 | P0 |
+| 加密层索引 | ✅ 完成 | P0 |
+
+### Phase 5: 服务层 (进行中)
+
+| 任务 | 状态 | 优先级 |
+|------|------|--------|
+| XiYuanAccount 账户服务 | ✅ 完成 | P0 |
+| XiYuanMail 邮件服务 | ✅ 完成 | P0 |
+| XiYuanSync 同步服务 | ✅ 完成 | P0 |
+| XiYuanSearch 搜索服务 | ✅ 完成 | P0 |
 | XiYuanFilter 过滤器 | ⬜ 待开发 | P1 |
 | XiYuanThread 线程视图 | ⬜ 待开发 | P0 |
 | XiYuanContact 联系人 | ⬜ 待开发 | P1 |
+| 服务层索引 | ✅ 完成 | P0 |
 
-### Phase 6: UI 框架 (计划)
+### Phase 6: UI 框架 (进行中)
 
 | 任务 | 状态 | 优先级 |
 |------|------|--------|
 | XiYuanGUI 原生界面 | ⬜ 待开发 | P0 |
 | XiYuanTUI 终端界面 | ⬜ 待开发 | P1 |
-| XiYuanTheme 主题系统 | ⬜ 待开发 | P0 |
+| XiYuanTheme 主题系统 | ✅ 完成 | P0 |
 | XiYuanEditor 编辑器 | ⬜ 待开发 | P0 |
 | XiYuanNotify 通知系统 | ⬜ 待开发 | P1 |
 

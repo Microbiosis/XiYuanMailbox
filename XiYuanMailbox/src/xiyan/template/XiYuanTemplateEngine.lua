@@ -177,10 +177,21 @@ function XiYuanTemplateEngine:_render_variables(template, data)
         -- 检查是否是助手调用
         local helper_name, helper_args = expr:match("^(%S+)%s+(.+)$")
         if helper_name and self._helpers[helper_name] then
-            local args = self:_parse_helper_args(helper_args, data)
+            local args = helper_args and self:_parse_helper_args(helper_args, data) or {}
             local helper = self._helpers[helper_name]
             local ok, result = pcall(function()
                 return helper(table.unpack(args, 1, #args))
+            end)
+            if ok then
+                return tostring(result)
+            else
+                return "[Helper error: " .. tostring(result) .. "]"
+            end
+        elseif self._helpers[expr] then
+            -- 无参数的助手调用（如 {{uuid}}）
+            local helper = self._helpers[expr]
+            local ok, result = pcall(function()
+                return helper()
             end)
             if ok then
                 return tostring(result)
@@ -551,17 +562,66 @@ end
 -- @treturn table 参数列表
 function XiYuanTemplateEngine:_parse_helper_args(args_str, data)
     local args = {}
-    -- 支持逗号分隔或空格分隔的参数
-    for arg_content in args_str:gmatch("[^,%s]+") do
-        local trimmed_arg = XiYuanStrings.trim(arg_content)
-        -- 尝试作为变量获取值
-        local value = self:_get_value(trimmed_arg, data)
-        if value == nil then
-            -- 作为字面量
-            value = trimmed_arg
-        end
-        args[#args + 1] = value
+
+    -- 检查字符串是否看起来像变量名（以字母或下划线开头）
+    local function looks_like_variable(str)
+        return str:match("^[a-zA-Z_]") ~= nil
     end
+
+    -- 解析参数，支持带引号的字符串
+    local i = 1
+    while i <= #args_str do
+        local c = args_str:sub(i, i)
+
+        -- 跳过空白
+        if c:match("%s") then
+            i = i + 1
+
+        -- 处理带引号的字符串
+        elseif c == '"' or c == "'" then
+            local quote = c
+            local start = i + 1
+            i = i + 1
+
+            -- 找到匹配的引号
+            while i <= #args_str do
+                if args_str:sub(i, i) == quote and args_str:sub(i - 1, i - 1) ~= "\\" then
+                    break
+                end
+                i = i + 1
+            end
+
+            -- 提取字符串内容（去掉引号）
+            local str_content = args_str:sub(start, i - 1)
+            args[#args + 1] = str_content
+            i = i + 1
+
+        -- 处理变量或普通字面量
+        else
+            local start = i
+            while i <= #args_str and not args_str:sub(i, i):match("[,%s]") do
+                i = i + 1
+            end
+
+            local token = args_str:sub(start, i - 1)
+            if #token > 0 then
+                -- 如果看起来像变量名，尝试获取其值
+                if looks_like_variable(token) then
+                    local value = self:_get_value(token, data)
+                    if value ~= nil then
+                        args[#args + 1] = value
+                    else
+                        -- 变量不存在或为 nil，传递字面量
+                        args[#args + 1] = token
+                    end
+                else
+                    -- 不是变量名，作为字面量
+                    args[#args + 1] = token
+                end
+            end
+        end
+    end
+
     return args
 end
 
@@ -836,6 +896,15 @@ function XiYuanTemplateEngine:_register_default_helpers()
             math.random(0, 0xffff),
             math.random(0, 0xffff),
             math.random(0, 0xffffffffffff))
+    end)
+
+    -- 居中
+    self:register_helper("center", function(str, width)
+        str = tostring(str or "")
+        width = tonumber(width) or 80
+        local padding = math.max(0, width - #str)
+        local left_pad = math.floor(padding / 2)
+        return string.rep(" ", left_pad) .. str .. string.rep(" ", padding - left_pad)
     end)
 
     -- 首元素

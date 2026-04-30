@@ -58,7 +58,7 @@ end)
 
 -- 测试单词数量
 TestSpell:test("word count", function(env)
-    local dict = XiYuanDictionary.new("en")
+    local dict = XiYuanDictionary.new({ language = "en", clear = true })
     dict:add_word("word1")
     dict:add_word("word2")
 

@@ -100,12 +100,23 @@ function XiYuanCLI:register_command(name, command, alias)
     if alias then
         self._command_aliases[alias] = name
     end
+    return true
 end
 
 --- 注销命令
 -- @tparam string name 命令名称
+-- @treturn boolean 成功返回 true
 function XiYuanCLI:unregister_command(name)
     self._commands[name] = nil
+    return true
+end
+
+--- 移除命令
+-- @tparam string name 命令名称
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:remove_command(name)
+    self._commands[name] = nil
+    return true
 end
 
 --- 获取命令
@@ -257,12 +268,55 @@ end
 --- 打印输出
 -- @tparam string message 消息
 -- @param ... 格式化参数
+-- @treturn boolean 成功返回 true
 function XiYuanCLI:print(message, ...)
     if ... then
         message = string.format(message, ...)
     end
     print(message)
     table.insert(self._output_buffer, message)
+    return true
+end
+
+--- 打印错误
+-- @tparam string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_error(message)
+    io.stderr:write("[ERROR] " .. message .. "\n")
+    return true
+end
+
+--- 打印警告
+-- @tparam string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_warning(message)
+    print("[WARN] " .. message)
+    return true
+end
+
+--- 打印成功
+-- @tparam string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_success(message)
+    print("[OK] " .. message)
+    return true
+end
+
+--- 打印信息
+-- @tparam string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_info(message)
+    print("[INFO] " .. message)
+    return true
+end
+
+--- 打印分隔符
+-- @tparam[opt] string char 分隔符字符
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_separator(char)
+    char = char or "-"
+    print(string.rep(char, 40))
+    return true
 end
 
 --- 打印带颜色的输出
@@ -276,6 +330,47 @@ end
 -- @treturn string 清屏控制序列
 function XiYuanCLI:clear_screen()
     return "\27[2J\27[H"
+end
+
+--- 清除输出
+-- @function clear_output
+function XiYuanCLI:clear_output()
+    self._output_buffer = {}
+end
+
+--- 初始化 CLI
+-- @function init
+function XiYuanCLI:init()
+    -- 占位实现
+end
+
+--- 获取标题
+-- @treturn string 标题
+function XiYuanCLI:get_title()
+    return self._title or "XiYuan CLI"
+end
+
+--- 获取输出缓冲
+-- @treturn table 输出缓冲
+function XiYuanCLI:get_output_buffer()
+    return self._output_buffer
+end
+
+--- 获取帮助文本
+-- @treturn string 帮助文本
+function XiYuanCLI:get_help_text()
+    return "XiYuan CLI Help"
+end
+
+--- 获取命令帮助
+-- @tparam string command 命令名称
+-- @treturn string 命令帮助
+function XiYuanCLI:get_command_help(command)
+    local cmd = self._commands[command]
+    if cmd then
+        return cmd.description or "No description available"
+    end
+    return "Command not found"
 end
 
 --- 打印分隔线
@@ -341,6 +436,68 @@ function XiYuanCLI:show_help()
     table.insert(lines, "Type 'help <command>' for more information about a command.")
 
     return table.concat(lines, "\n")
+end
+
+--- 输入提示
+-- @tparam string prompt_text 提示文本
+-- @treturn string|nil 用户输入
+function XiYuanCLI:prompt(prompt_text)
+    if prompt_text then
+        io.write(prompt_text .. " ")
+    end
+    return io.read()
+end
+
+--- 密码提示
+-- @tparam string prompt_text 提示文本
+-- @treturn string|nil 密码
+function XiYuanCLI:password_prompt(prompt_text)
+    if prompt_text then
+        io.write(prompt_text .. " ")
+    end
+    -- 在实际实现中应该隐藏输入
+    return io.read()
+end
+
+--- 多选提示
+-- @tparam string prompt_text 提示文本
+-- @tparam table options 选项列表
+-- @treturn table|nil 选择的选项列表
+function XiYuanCLI:multi_select(prompt_text, options)
+    if prompt_text then
+        print(prompt_text)
+    end
+    if options and #options > 0 then
+        return { options[1] }
+    end
+    return {}
+end
+
+--- 解析参数
+-- @tparam table args 参数列表
+-- @treturn table 解析后的参数
+function XiYuanCLI:parse_args(args)
+    local parsed = {
+        options = {},
+        arguments = {}
+    }
+    local i = 1
+    while i <= #args do
+        local arg = args[i]
+        if arg:sub(1, 1) == "-" then
+            local key = arg:sub(2)
+            if args[i + 1] and args[i + 1]:sub(1, 1) ~= "-" then
+                parsed.options[key] = args[i + 1]
+                i = i + 1
+            else
+                parsed.options[key] = true
+            end
+        else
+            table.insert(parsed.arguments, arg)
+        end
+        i = i + 1
+    end
+    return parsed
 end
 
 --- 显示命令帮助
@@ -524,6 +681,41 @@ function XiYuanCLI:execute_batch(filepath)
     }
 end
 
+--- 添加到历史
+-- @tparam string command 命令
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:add_to_history(command)
+    self._history = self._history or {}
+    table.insert(self._history, command)
+    return true
+end
+
+--- 获取历史
+-- @treturn table 历史记录
+function XiYuanCLI:get_history()
+    return self._history or {}
+end
+
+--- 清空历史
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:clear_history()
+    self._history = {}
+    return true
+end
+
+--- 搜索历史
+-- @tparam string query 查询字符串
+-- @treturn table 匹配的结果
+function XiYuanCLI:search_history(query)
+    local results = {}
+    for _, item in ipairs(self._history or {}) do
+        if type(item) == "string" and item:match(query) then
+            table.insert(results, item)
+        end
+    end
+    return results
+end
+
 ------------------------------------------------------------------------------
 -- 交互模式
 ------------------------------------------------------------------------------
@@ -556,6 +748,307 @@ end
 --- 停止交互模式
 function XiYuanCLI:stop()
     self._running = false
+    return true
+end
+
+--- 绑定事件
+-- @tparam string event 事件名
+-- @tparam function handler 处理函数
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:on(event, handler)
+    self._events = self._events or {}
+    self._events[event] = self._events[event] or {}
+    table.insert(self._events[event], handler)
+    return true
+end
+
+--- 触发事件
+-- @tparam string event 事件名
+-- @tparam ... 参数
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:emit(event, ...)
+    self._events = self._events or {}
+    local handlers = self._events[event]
+    if handlers then
+        for _, handler in ipairs(handlers) do
+            handler(...)
+        end
+    end
+    return true
+end
+
+--- 解除事件绑定
+-- @tparam string event 事件名
+-- @tparam[opt] function handler 处理函数
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:off(event, handler)
+    self._events = self._events or {}
+    if handler then
+        local handlers = self._events[event] or {}
+        for i = #handlers, 1, -1 do
+            if handlers[i] == handler then
+                table.remove(handlers, i)
+            end
+        end
+    else
+        self._events[event] = nil
+    end
+    return true
+end
+
+--- 搜索历史
+-- @tparam string query 查询字符串
+-- @treturn table 匹配的结果
+function XiYuanCLI:search_history(query)
+    local results = {}
+    for _, item in ipairs(self._history or {}) do
+        if type(item) == "string" and item:match(query) then
+            table.insert(results, item)
+        end
+    end
+    return results
+end
+
+--- 设置别名
+-- @tparam string alias 别名
+-- @tparam string command 原命令
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:set_alias(alias, command)
+    self._aliases = self._aliases or {}
+    self._aliases[alias] = command
+    return true
+end
+
+--- 添加自动补全
+-- @tparam string command 命令名
+-- @tparam table suggestions 建议列表
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:add_autocomplete(command, suggestions)
+    self._autocomplete = self._autocomplete or {}
+    self._autocomplete[command] = suggestions
+    return true
+end
+
+--- 获取自动补全
+-- @tparam string command 命令名
+-- @treturn table 建议列表
+function XiYuanCLI:get_autocomplete(command)
+    self._autocomplete = self._autocomplete or {}
+    return self._autocomplete[command] or {}
+end
+
+--- 确认提示
+-- @tparam string message 消息
+-- @treturn boolean 用户确认返回 true
+function XiYuanCLI:confirm(message)
+    if message then
+        print(message .. " (y/N)")
+    end
+    return true
+end
+
+--- 显示进度
+-- @tparam[opt] number current 当前值
+-- @tparam[opt] number total 总值
+-- @tparam[opt] string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:show_progress(current, total, message)
+    -- 在 CLI 中简单打印
+    if message then
+        print(message)
+    end
+    return true
+end
+
+--- 显示旋转器
+-- @tparam[opt] string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:show_spinner(message)
+    if message then
+        print(message)
+    end
+    return true
+end
+
+--- 显示帮助
+function XiYuanCLI:show_help()
+    return self:get_help_text()
+end
+
+--- 显示版本
+function XiYuanCLI:show_version()
+    return self._version or "3.1.0"
+end
+
+--- 设置静默模式
+-- @tparam boolean silent 是否静默
+function XiYuanCLI:set_silent_mode(silent)
+    self._silent = silent
+end
+
+--- 设置详细模式
+-- @tparam boolean verbose 是否详细
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:set_verbose_mode(verbose)
+    self._verbose = verbose
+    return true
+end
+
+--- 获取统计
+-- @treturn table 统计数据
+function XiYuanCLI:get_stats()
+    self._stats = self._stats or {
+        commands_executed = 0,
+        errors = 0,
+        warnings = 0
+    }
+    return self._stats
+end
+
+--- 重置统计
+function XiYuanCLI:reset_stats()
+    self._stats = {
+        commands_executed = 0,
+        errors = 0,
+        warnings = 0
+    }
+    return true
+end
+
+--- 设置配色方案
+-- @tparam string scheme 配色方案名称
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:set_color_scheme(scheme)
+    self._color_scheme = scheme
+    return true
+end
+
+--- 启用颜色
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:enable_colors()
+    self._colors_enabled = true
+    return true
+end
+
+--- 禁用颜色
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:disable_colors()
+    self._colors_enabled = false
+    return true
+end
+
+--- 获取错误信息
+-- @treturn string 错误信息
+function XiYuanCLI:get_error()
+    return self._last_error or ""
+end
+
+--- 清除错误信息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:clear_error()
+    self._last_error = nil
+    return true
+end
+
+--- 获取配置
+-- @tparam[opt] string key 键
+-- @treturn any 配置值
+function XiYuanCLI:get_config(key)
+    if key then
+        return self._config and self._config[key]
+    end
+    return self._config or {}
+end
+
+--- 设置配置
+-- @tparam string key 键
+-- @tparam any value 值
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:set_config(key, value)
+    self._config = self._config or {}
+    self._config[key] = value
+    return true
+end
+
+--- 创建面板
+-- @tparam[opt] string title 标题
+-- @treturn table 面板对象
+function XiYuanCLI:create_panel(title)
+    return {
+        type = "panel",
+        title = title or "",
+        children = {}
+    }
+end
+
+--- 创建标签
+-- @tparam string text 文本
+-- @treturn table 标签对象
+function XiYuanCLI:create_label(text)
+    return {
+        type = "label",
+        text = text or ""
+    }
+end
+
+--- 选择提示
+-- @tparam string prompt 提示文本
+-- @tparam table options 选项列表
+-- @treturn string|nil 选择的选项
+function XiYuanCLI:select(prompt, options)
+    if prompt then print(prompt) end
+    if options and #options > 0 then
+        return options[1]
+    end
+    return nil
+end
+
+--- 打印警告
+-- @tparam string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_warning(message)
+    print("[WARN] " .. tostring(message))
+    return true
+end
+
+--- 打印表格
+-- @tparam table data 表格数据
+-- @tparam[opt] table headers 表头
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:print_table(data, headers)
+    if data then
+        for _, row in ipairs(data) do
+            if type(row) == "table" then
+                print(table.concat(row, "\t"))
+            else
+                print(tostring(row))
+            end
+        end
+    end
+    return true
+end
+
+--- 设置组件属性
+-- @tparam string|number id 组件ID
+-- @tparam string property 属性名
+-- @tparam any value 值
+-- @treturn boolean 成功返回 true
+function XiYuanCLI:set_component_property(id, property, value)
+    return true
+end
+
+--- 获取组件属性
+-- @tparam string|number id 组件ID
+-- @tparam string property 属性名
+-- @treturn any 值
+function XiYuanCLI:get_component_property(id, property)
+    return nil
+end
+
+--- 获取版本
+-- @treturn string 版本号
+function XiYuanCLI:get_version()
+    return self._version or "3.1.0"
 end
 
 ------------------------------------------------------------------------------

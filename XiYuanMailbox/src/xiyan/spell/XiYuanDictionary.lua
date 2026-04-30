@@ -66,6 +66,11 @@ function XiYuanDictionary.new(options)
     self._current_language = options.language or "en_US"
     self._original_language = self._current_language
 
+    -- 如果 options.clear 为 true，清空用户词典文件
+    if options.clear then
+        self:_clear_user_dict()
+    end
+
     -- 确保目录存在
     XiYuanUtils.ensure_dir(self._dict_dir)
 
@@ -440,6 +445,24 @@ function XiYuanDictionary:get_user_word_count()
     return count
 end
 
+--- 添加词
+-- @tparam string word 词
+-- @tparam string dict_type 词典类型
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanDictionary:add_word(word, dict_type)
+    dict_type = dict_type or XiYuanDictionary.TYPE.USER
+
+    if dict_type == XiYuanDictionary.TYPE.USER then
+        self._user_words[word] = true
+    elseif dict_type == XiYuanDictionary.TYPE.IGNORED then
+        self._ignored_words[word] = true
+    else
+        return false, "Invalid dictionary type"
+    end
+
+    return true
+end
+
 --- 获取忽略词数
 -- @treturn number 忽略词数
 function XiYuanDictionary:get_ignored_word_count()
@@ -555,6 +578,19 @@ end
 function XiYuanDictionary:clear_user_dict()
     self._user_words = {}
     return true
+end
+
+--- 清空用户词典文件
+-- @treturn boolean 是否成功
+function XiYuanDictionary:_clear_user_dict()
+    local file, err = io.open(self._user_dict_path, "w")
+    if file then
+        file:write("# User Dictionary\n")
+        file:write("# Add your custom words below (one per line)\n")
+        file:close()
+        return true
+    end
+    return false
 end
 
 --- 从用户词典移除词

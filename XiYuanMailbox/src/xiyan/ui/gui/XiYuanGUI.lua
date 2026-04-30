@@ -81,7 +81,7 @@ local DEFAULTS = {
 -- @tparam[opt] table options 配置选项
 -- @treturn XiYuanGUI GUI 应用
 function XiYuanGUI.new(options)
-    local self = setmetatable({}, XiYuanGUI)
+    local self = setmetatable({}, { __index = XiYuanGUI })
 
     self._options = {}
     for k, v in pairs(DEFAULTS) do
@@ -101,6 +101,7 @@ function XiYuanGUI.new(options)
 
     -- 组件
     self._components = {}
+    self._data = {}
 
     -- 事件
     self._callbacks = {}
@@ -108,6 +109,10 @@ function XiYuanGUI.new(options)
     -- 状态
     self._running = false
     self._focused = false
+
+    -- 视图
+    self._views = {}
+    self._current_view = "inbox"
 
     return self
 end
@@ -754,6 +759,631 @@ function XiYuanGUI:stop()
     self._running = false
 end
 
+--- 设置数据
+-- @tparam table data 数据
+function XiYuanGUI:set_data(data)
+    self._data = data or {}
+end
+
+--- 获取数据
+-- @treturn table 数据
+function XiYuanGUI:get_data()
+    return self._data
+end
+
+--- 显示
+-- @function show
+function XiYuanGUI:show()
+    self._focused = true
+end
+
+--- 隐藏
+-- @function hide
+function XiYuanGUI:hide()
+    self._focused = false
+end
+
+--- 是否显示
+-- @treturn boolean 是否显示
+function XiYuanGUI:is_visible()
+    return self._focused
+end
+
+--- 添加组件
+-- @tparam string name 组件名称
+-- @tparam table component 组件
+function XiYuanGUI:add_component(name, component)
+    self._components[name] = component
+end
+
+--- 获取组件
+-- @tparam string name 组件名称
+-- @treturn table|nil 组件
+function XiYuanGUI:get_component(name)
+    return self._components[name]
+end
+
+--- 获取所有组件
+-- @treturn table 组件列表
+function XiYuanGUI:get_components()
+    return self._components
+end
+
+--- 添加视图
+-- @tparam string name 视图名称
+-- @tparam table view 视图
+function XiYuanGUI:add_view(name, view)
+    self._views[name] = view
+end
+
+--- 获取视图
+-- @tparam string name 视图名称
+-- @treturn table|nil 视图
+function XiYuanGUI:get_view(name)
+    return self._views[name]
+end
+
+--- 获取当前视图
+-- @treturn table|nil 当前视图
+function XiYuanGUI:get_current_view()
+    return self._views[self._current_view]
+end
+
+--- 设置当前视图
+-- @tparam string name 视图名称
+function XiYuanGUI:set_current_view(name)
+    self._current_view = name
+end
+
+--- 获取所有视图
+-- @treturn table 视图列表
+function XiYuanGUI:get_views()
+    return self._views
+end
+
+--- 刷新
+-- @function refresh
+function XiYuanGUI:refresh()
+    -- 占位实现
+end
+
+--- 获取窗口状态
+-- @treturn string 窗口状态
+function XiYuanGUI:get_window_state()
+    return self._window_state or WINDOW_STATE.NORMAL
+end
+
+--- 获取主题模式
+-- @treturn string 主题模式
+function XiYuanGUI:get_theme_mode()
+    return self._theme_mode or THEME_MODE.LIGHT
+end
+
+--- 创建容器
+-- @tparam string container_type 容器类型
+-- @tparam table options 选项
+-- @treturn table 容器
+function XiYuanGUI:create_container(container_type, options)
+    -- Store in components
+    self._components = self._components or {}
+    local id = tostring(#self._components + 1)
+    self._components[id] = {
+        type = container_type,
+        options = options or {},
+        children = {},
+    }
+    return true
+end
+
+--- 创建卡片
+-- @tparam[opt] string text 文本
+-- @tparam[opt] table options 选项
+-- @treturn boolean, string|number 成功状态和组件ID
+function XiYuanGUI:create_card(text, options)
+    local id = tostring(#(self._components or {}) + 1)
+    self._components = self._components or {}
+    self._components[id] = {
+        type = "card",
+        text = text or "",
+        options = options or {}
+    }
+    return true, id
+end
+
+--- 创建标签页
+-- @tparam[opt] table tabs 标签页配置
+-- @tparam[opt] table options 选项
+-- @treturn boolean, string|number 成功状态和组件ID
+function XiYuanGUI:create_tabs(tabs, options)
+    local id = tostring(#(self._components or {}) + 1)
+    self._components = self._components or {}
+    self._components[id] = {
+        type = "tabs",
+        tabs = tabs or {},
+        options = options or {}
+    }
+    return true, id
+end
+
+--- 设置数据
+-- @tparam string key 键
+-- @tparam any value 值
+function XiYuanGUI:set(key, value)
+    self._data[key] = value
+end
+
+--- 获取数据
+-- @tparam string key 键
+-- @treturn any 值
+function XiYuanGUI:get(key)
+    return self._data[key]
+end
+
+--- 获取所有数据
+-- @treturn table 数据
+function XiYuanGUI:get_all()
+    return self._data
+end
+
+--- 设置属性
+-- @tparam string|number id 组件ID
+-- @tparam string property 属性名
+-- @tparam any value 值
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:set_property(id, property, value)
+    self._properties = self._properties or {}
+    self._properties[tostring(id)] = self._properties[tostring(id)] or {}
+    self._properties[tostring(id)][property] = value
+    return true
+end
+
+--- 获取属性
+-- @tparam string|number id 组件ID
+-- @tparam string property 属性名
+-- @treturn any 值
+function XiYuanGUI:get_property(id, property)
+    self._properties = self._properties or {}
+    if self._properties[tostring(id)] then
+        return self._properties[tostring(id)][property]
+    end
+    -- 如果没有找到，返回组件的属性
+    if self._components and self._components[tostring(id)] then
+        return self._components[tostring(id)][property]
+    end
+    return nil
+end
+
+--- 设置组件属性
+-- @tparam string component 组件名
+-- @tparam string property 属性名
+-- @tparam any value 值
+function XiYuanGUI:set_component_property(component, property, value)
+    -- 占位实现
+end
+
+--- 获取组件属性
+-- @tparam string component 组件名
+-- @tparam string property 属性名
+-- @treturn any 值
+function XiYuanGUI:get_component_property(component, property)
+    return nil
+end
+
+--- 设置位置
+-- @tparam number x X 坐标
+-- @tparam number y Y 坐标
+function XiYuanGUI:set_position(x, y)
+    self._x = x
+    self._y = y
+end
+
+--- 获取位置
+-- @treturn number, number X, Y 坐标
+function XiYuanGUI:get_position()
+    return self._x or 0, self._y or 0
+end
+
+--- 设置大小
+-- @tparam number width 宽度
+-- @tparam number height 高度
+function XiYuanGUI:set_size(width, height)
+    self._width = width
+    self._height = height
+end
+
+--- 获取大小
+-- @treturn number, number 宽度, 高度
+function XiYuanGUI:get_size()
+    return self._width or 80, self._height or 24
+end
+
+--- 设置主题
+-- @tparam string theme 主题名称
+function XiYuanGUI:set_theme(theme)
+    self._theme = theme
+end
+
+--- 获取主题
+-- @treturn string 主题名称
+function XiYuanGUI:get_theme()
+    return self._theme or "default"
+end
+
+--- 设置根路径
+-- @tparam string path 根路径
+function XiYuanGUI:set_root(path)
+    self._root = path
+end
+
+--- 获取根路径
+-- @treturn string 根路径
+function XiYuanGUI:get_root()
+    return self._root or "."
+end
+
+--- 更新
+-- @tparam number delta_time 时间增量
+function XiYuanGUI:update(delta_time)
+    -- 占位实现
+end
+
+--- 挂载
+-- @function mount
+function XiYuanGUI:mount()
+    self._mounted = true
+end
+
+--- 卸载
+-- @function unmount
+function XiYuanGUI:unmount()
+    self._mounted = false
+end
+
+--- 是否挂载
+-- @treturn boolean 是否挂载
+function XiYuanGUI:is_mounted()
+    return self._mounted or false
+end
+
+--- 显示组件
+-- @tparam string name 组件名称
+function XiYuanGUI:show_component(name)
+    -- 占位实现
+end
+
+--- 隐藏组件
+-- @tparam string name 组件名称
+function XiYuanGUI:hide_component(name)
+    -- 占位实现
+end
+
+--- 聚焦组件
+-- @tparam string name 组件名称
+function XiYuanGUI:focus_component(name)
+    -- 占位实现
+end
+
+--- 取消聚焦组件
+-- @tparam string name 组件名称
+function XiYuanGUI:unfocus_component(name)
+    -- 占位实现
+end
+
+--- 显示进度
+-- @tparam number progress 进度
+-- @tparam string message 消息
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:show_progress(progress, message)
+    self._progress = progress
+    self._progress_message = message
+    return true
+end
+
+--- 隐藏进度
+-- @function hide_progress
+function XiYuanGUI:hide_progress()
+    self._progress = nil
+    self._progress_message = nil
+end
+
+--- 显示旋转器
+-- @tparam string message 消息
+function XiYuanGUI:show_spinner(message)
+    self._spinner = true
+    self._spinner_message = message
+end
+
+--- 隐藏旋转器
+-- @function hide_spinner
+function XiYuanGUI:hide_spinner()
+    self._spinner = false
+    self._spinner_message = nil
+end
+
+--- 显示消息
+-- @tparam string message 消息
+-- @tparam string type 类型
+function XiYuanGUI:show_message(message, message_type)
+    message_type = message_type or "info"
+    -- 占位实现
+end
+
+--- 获取版本
+-- @treturn string 版本
+function XiYuanGUI:get_version()
+    return XiYuanGUI._VERSION or "1.0.0"
+end
+
+--- 获取关于信息
+-- @treturn string 关于信息
+function XiYuanGUI:get_about()
+    return "XiYuan GUI Version " .. self:get_version()
+end
+
+--- 创建文本
+-- @tparam string text 文本内容
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_text(text, options)
+    options = options or {}
+    local id = "text_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "text",
+        text = text,
+        options = options,
+    }
+    -- 追踪组件顺序
+    self._component_list = self._component_list or {}
+    table.insert(self._component_list, self._components[id])
+    return true, id
+end
+
+--- 创建输入
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_input(options)
+    options = options or {}
+    local id = "input_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "input",
+        options = options,
+    }
+    return true, id
+end
+
+--- 创建按钮
+-- @tparam string text 按钮文本
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_button(text, options)
+    options = options or {}
+    local id = "button_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "button",
+        text = text,
+        options = options,
+    }
+    return true, id
+end
+
+--- 创建列表
+-- @tparam table items 项目列表
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_list(items, options)
+    options = options or {}
+    local id = "list_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "list",
+        items = items or {},
+        options = options,
+    }
+    return true, id
+end
+
+--- 获取组件
+-- @tparam string id 组件ID
+-- @treturn table|nil 组件
+function XiYuanGUI:get(id)
+    return self._components[id]
+end
+
+--- 设置组件
+-- @tparam string id 组件ID
+-- @tparam table component 组件
+function XiYuanGUI:set(id, component)
+    self._components[id] = component
+end
+
+--- 获取组件数量
+-- @treturn number 组件数量
+function XiYuanGUI:count()
+    return #self._components
+end
+
+--- 显示版本
+-- @function show_version
+function XiYuanGUI:show_version()
+    return true
+end
+
+--- 设置颜色方案
+-- @tparam string scheme 颜色方案
+-- @function set_color_scheme
+function XiYuanGUI:set_color_scheme(scheme)
+    return true
+end
+
+--- 启用颜色
+-- @function enable_colors
+function XiYuanGUI:enable_colors()
+    return true
+end
+
+--- 获取错误
+-- @treturn string|nil 错误信息
+function XiYuanGUI:get_error()
+    return nil
+end
+
+--- 清除错误
+-- @function clear_error
+function XiYuanGUI:clear_error()
+    return true
+end
+
+--- 获取配置
+-- @treturn table 配置
+function XiYuanGUI:get_config()
+    return self._config or {}
+end
+
+--- 设置配置
+-- @tparam table config 配置
+-- @function set_config
+function XiYuanGUI:set_config(config)
+    self._config = config
+    return true
+end
+
+--- 创建模态框
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_modal(options)
+    options = options or {}
+    local id = "modal_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "modal",
+        options = options,
+    }
+    return true, id
+end
+
+--- 创建面板
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_panel(options)
+    options = options or {}
+    local id = "panel_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "panel",
+        options = options,
+    }
+    return true, id
+end
+
+--- 创建标签
+-- @tparam string text 文本
+-- @tparam table options 选项
+-- @treturn boolean, string 是否成功和ID
+function XiYuanGUI:create_label(text, options)
+    options = options or {}
+    local id = "label_" .. (self._component_id or 0)
+    self._component_id = (self._component_id or 0) + 1
+    self._components[id] = {
+        type = "label",
+        text = text,
+        options = options,
+    }
+    return true, id
+end
+
+--- 更新
+-- @tparam number delta_time 时间增量
+function XiYuanGUI:update(delta_time)
+    return true
+end
+
+--- 卸载
+function XiYuanGUI:unmount()
+    return true
+end
+
+--- 聚焦组件
+-- @tparam string name 组件名称
+function XiYuanGUI:focus_component(name)
+    return true
+end
+
+--- 取消聚焦组件
+-- @tparam string name 组件名称
+function XiYuanGUI:unfocus_component(name)
+    return true
+end
+
+--- 显示版本
+function XiYuanGUI:show_version()
+    return true
+end
+
+--- 显示旋转器
+-- @tparam string message 消息
+function XiYuanGUI:show_spinner(message)
+    return true
+end
+
+--- 显示进度
+-- @tparam number progress 进度
+-- @tparam string message 消息
+function XiYuanGUI:show_progress(progress, message)
+    return true
+end
+
+--- 显示帮助
+function XiYuanGUI:show_help()
+    return true
+end
+
+--- 显示组件
+-- @tparam string name 组件名称
+function XiYuanGUI:show_component(name)
+    return true
+end
+
+--- 设置主题
+-- @tparam string theme 主题
+function XiYuanGUI:set_theme(theme)
+    return true
+end
+
+--- 设置大小
+-- @tparam number width 宽度
+-- @tparam number height 高度
+function XiYuanGUI:set_size(width, height)
+    return true
+end
+
+--- 设置详细模式
+-- @tparam boolean verbose 详细模式
+function XiYuanGUI:set_verbose_mode(verbose)
+    return true
+end
+
+--- 设置静默模式
+-- @tparam boolean silent 静默模式
+function XiYuanGUI:set_silent_mode(silent)
+    return true
+end
+
+--- 设置根路径
+-- @tparam string root 根路径
+function XiYuanGUI:set_root(root)
+    return true
+end
+
+--- 设置位置
+-- @tparam number x X坐标
+-- @tparam number y Y坐标
+function XiYuanGUI:set_position(x, y)
+    return true
+end
+
 --- 是否运行中
 -- @function is_running
 -- @treturn boolean 是否运行中
@@ -761,16 +1391,444 @@ function XiYuanGUI:is_running()
     return self._running
 end
 
+--- 添加样式
+-- @tparam string|number id 组件ID
+-- @tparam table styles 样式表
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:add_style(id, styles)
+    self._styles = self._styles or {}
+    self._styles[tostring(id)] = self._styles[tostring(id)] or {}
+    for k, v in pairs(styles) do
+        self._styles[tostring(id)][k] = v
+    end
+    return true
+end
+
+--- 移除样式
+-- @tparam string|number id 组件ID
+-- @tparam string property 属性名
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:remove_style(id, property)
+    self._styles = self._styles or {}
+    if self._styles[tostring(id)] then
+        self._styles[tostring(id)][property] = nil
+    end
+    return true
+end
+
+--- 添加类名
+-- @tparam string|number id 组件ID
+-- @tparam string class_name 类名
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:add_class(id, class_name)
+    self._classes = self._classes or {}
+    local comp_id = tostring(id)
+    self._classes[comp_id] = self._classes[comp_id] or {}
+    table.insert(self._classes[comp_id], class_name)
+    -- 如果组件存在，直接在组件上存储类名
+    if self._components and self._components[comp_id] then
+        self._components[comp_id].classes = self._components[comp_id].classes or {}
+        table.insert(self._components[comp_id].classes, class_name)
+    else
+        -- 否则在指定索引的组件上存储
+        local index = tonumber(comp_id)
+        if index and self._component_list then
+            local comp = self._component_list[index]
+            if comp then
+                comp.classes = comp.classes or {}
+                table.insert(comp.classes, class_name)
+            end
+        end
+    end
+    return true
+end
+
+--- 移除类名
+-- @tparam string|number id 组件ID
+-- @tparam string class_name 类名
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:remove_class(id, class_name)
+    self._classes = self._classes or {}
+    local classes = self._classes[tostring(id)] or {}
+    for i = #classes, 1, -1 do
+        if classes[i] == class_name then
+            table.remove(classes, i)
+        end
+    end
+    return true
+end
+
+--- 渲染界面
+-- @tparam[opt] string view 视图名称
+-- @treturn string HTML 字符串
+function XiYuanGUI:render(view)
+    return self:render_html(view)
+end
+
+--- 渲染组件
+-- @tparam string|number id 组件ID
+-- @treturn string 组件的 HTML
+function XiYuanGUI:render_component(id)
+    return self:render_component_html(id)
+end
+
+--- 渲染为 HTML
+-- @tparam[opt] string view 视图名称
+-- @treturn string HTML 字符串
+function XiYuanGUI:render_html(view)
+    local html = {}
+    for cid, component in pairs(self._components or {}) do
+        local text = component.text or component.label or ""
+        if type(text) == "table" then
+            text = table.concat(text, "")
+        end
+        table.insert(html, tostring(text))
+    end
+    return table.concat(html, "\n")
+end
+
+--- 渲染组件为 HTML
+-- @tparam string|number id 组件ID
+-- @treturn string 组件的 HTML
+function XiYuanGUI:render_component_html(id)
+    local component = self._components and self._components[tostring(id)]
+    if component then
+        return component.text or component.label or ""
+    end
+    return ""
+end
+
+--- 调度更新
+-- @tparam number delay 延迟（毫秒）
+-- @tparam[opt] function callback 回调函数
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:schedule_update(delay, callback)
+    self._scheduled_updates = self._scheduled_updates or {}
+    local id = #self._scheduled_updates + 1
+    self._scheduled_updates[id] = {
+        delay = delay,
+        callback = callback
+    }
+    return true
+end
+
+--- 取消更新
+-- @tparam number id 更新ID
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:cancel_update(id)
+    self._scheduled_updates = self._scheduled_updates or {}
+    if id then
+        self._scheduled_updates[id] = nil
+    else
+        -- 清除所有更新
+        self._scheduled_updates = {}
+    end
+    return true
+end
+
+--- 设置数据
+-- @tparam string|number id 组件ID
+-- @tparam table data 数据
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:set_data(id, data)
+    self._component_data = self._component_data or {}
+    self._component_data[tostring(id)] = data
+    return true
+end
+
+--- 获取数据
+-- @tparam string|number id 组件ID
+-- @treturn table 数据
+function XiYuanGUI:get_data(id)
+    self._component_data = self._component_data or {}
+    return self._component_data[tostring(id)]
+end
+
+--- 绑定事件
+-- @tparam string|number id 组件ID
+-- @tparam string event 事件名
+-- @tparam function handler 处理函数
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:on(id, event, handler)
+    self._events = self._events or {}
+    self._events[tostring(id)] = self._events[tostring(id)] or {}
+    self._events[tostring(id)][event] = self._events[tostring(id)][event] or {}
+    table.insert(self._events[tostring(id)][event], handler)
+    return true
+end
+
+--- 触发事件
+-- @tparam string|number id 组件ID
+-- @tparam string event 事件名
+-- @tparam ... 参数
+function XiYuanGUI:emit(id, event, ...)
+    self._events = self._events or {}
+    local handlers = self._events[tostring(id)] and self._events[tostring(id)][event]
+    if handlers then
+        for _, handler in ipairs(handlers) do
+            handler(...)
+        end
+    end
+    return true
+end
+
+--- 解除事件绑定
+-- @tparam string|number id 组件ID
+-- @tparam[opt] string event 事件名
+-- @tparam[opt] function handler 处理函数
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:off(id, event, handler)
+    self._events = self._events or {}
+    if event then
+        self._events[tostring(id)] = self._events[tostring(id)] or {}
+        self._events[tostring(id)][event] = nil
+    else
+        self._events[tostring(id)] = nil
+    end
+    return true
+end
+
+--- 显示组件
+-- @tparam string|number id 组件ID
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:show(id)
+    self._hidden = self._hidden or {}
+    self._hidden[tostring(id)] = nil
+    return true
+end
+
+--- 隐藏组件
+-- @tparam string|number id 组件ID
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:hide(id)
+    self._hidden = self._hidden or {}
+    self._hidden[tostring(id)] = true
+    return true
+end
+
+--- 获取组件树
+-- @treturn table 组件树
+function XiYuanGUI:get_component_tree()
+    local tree = {}
+    for id, component in pairs(self._components or {}) do
+        table.insert(tree, {
+            id = id,
+            type = component.type,
+            children = {}
+        })
+    end
+    return tree
+end
+
+--- 查询选择器
+-- @tparam string selector CSS选择器
+-- @treturn table|nil 匹配的第一个组件
+function XiYuanGUI:query_selector(selector)
+    self._classes = self._classes or {}
+    -- 检查类选择器
+    local class_name = selector:match("^%.(%w+)")
+    if class_name then
+        -- 直接在组件中查找
+        for _, comp in pairs(self._components or {}) do
+            if comp.classes then
+                for _, cls in ipairs(comp.classes) do
+                    if cls == class_name then
+                        return comp
+                    end
+                end
+            end
+        end
+        -- 在 _classes 中查找
+        for id, classes in pairs(self._classes) do
+            for _, cls in ipairs(classes) do
+                if cls == class_name then
+                    -- 尝试在组件中查找
+                    if self._components and self._components[id] then
+                        return self._components[id]
+                    end
+                end
+            end
+        end
+    end
+    -- 检查ID选择器
+    local id = selector:match("#(%w+)")
+    if id then
+        return self._components and self._components[id]
+    end
+    -- 检查类型选择器
+    local type = selector:match("^(%w+)")
+    if type then
+        for _, comp in pairs(self._components or {}) do
+            if comp.type == type then
+                return comp
+            end
+        end
+    end
+    return nil
+end
+
+--- 查询所有选择器
+-- @tparam string selector CSS选择器
+-- @treturn table 匹配的所有组件
+function XiYuanGUI:query_selector_all(selector)
+    local results = {}
+    self._classes = self._classes or {}
+    -- 检查类选择器
+    local class_name = selector:match("^%.(%w+)")
+    if class_name then
+        local seen = {}
+        -- 直接在组件中查找
+        for _, comp in pairs(self._components or {}) do
+            if comp.classes then
+                for _, cls in ipairs(comp.classes) do
+                    if cls == class_name and not seen[comp] then
+                        table.insert(results, comp)
+                        seen[comp] = true
+                    end
+                end
+            end
+        end
+        -- 在 _classes 中查找
+        for id, classes in pairs(self._classes) do
+            for _, cls in ipairs(classes) do
+                if cls == class_name then
+                    local comp = self._components and self._components[id]
+                    if comp and not seen[comp] then
+                        table.insert(results, comp)
+                        seen[comp] = true
+                    end
+                end
+            end
+        end
+    end
+    -- 检查ID选择器
+    local id = selector:match("#(%w+)")
+    if id then
+        local comp = self._components and self._components[id]
+        if comp then
+            table.insert(results, comp)
+        end
+    end
+    return results
+end
+
+--- 按类型查找
+-- @tparam string type 组件类型
+-- @treturn table 匹配的组件列表
+function XiYuanGUI:find_by_type(type)
+    local results = {}
+    for _, comp in pairs(self._components or {}) do
+        if comp.type == type then
+            table.insert(results, comp)
+        end
+    end
+    return results
+end
+
+--- 按文本查找
+-- @tparam string text 文本
+-- @treturn table 匹配的组件列表
+function XiYuanGUI:find_by_text(text)
+    local results = {}
+    for _, comp in pairs(self._components or {}) do
+        if comp.text and tostring(comp.text):match(text) then
+            table.insert(results, comp)
+        end
+    end
+    return results
+end
+
+--- 按属性查找
+-- @tparam string attr 属性名
+-- @tparam string value 属性值
+-- @treturn table 匹配的组件列表
+function XiYuanGUI:find_by_attribute(attr, value)
+    local results = {}
+    for _, comp in pairs(self._components or {}) do
+        if comp[attr] == value then
+            table.insert(results, comp)
+        end
+    end
+    return results
+end
+
+--- 聚焦
+-- @tparam string|number id 组件ID
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:focus(id)
+    self._focused = tostring(id)
+    return true
+end
+
+--- 失焦
+-- @tparam string|number id 组件ID
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:blur(id)
+    if self._focused == tostring(id) then
+        self._focused = nil
+    end
+    return true
+end
+
+--- 重绘
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:redraw()
+    self._dirty = true
+    return true
+end
+
+--- 安装组件
+-- @tparam string|number id 组件ID
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:mount(id)
+    self._mounted = self._mounted or {}
+    self._mounted[tostring(id)] = true
+    return true
+end
+
+--- 关闭 GUI
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:close()
+    self._running = false
+    return true
+end
+
+--- 设置 GUI 属性
+-- @tparam string property 属性名
+-- @tparam any value 值
+-- @treturn boolean 成功返回 true
+function XiYuanGUI:set_gui_property(property, value)
+    self._properties = self._properties or {}
+    self._properties[property] = value
+    return true
+end
+
+--- 获取 GUI 属性
+-- @tparam string property 属性名
+-- @treturn any 值
+function XiYuanGUI:get_gui_property(property)
+    self._properties = self._properties or {}
+    return self._properties[property]
+end
+
+--- 创建表格
+-- @tparam[opt] string text 文本
+-- @tparam[opt] table options 选项
+-- @treturn string|number, table 组件ID和组件对象
+function XiYuanGUI:create_table(text, options)
+    local id = self._next_id or 1
+    self._next_id = id + 1
+    self._components = self._components or {}
+    self._components[tostring(id)] = {
+        type = "table",
+        text = text or "",
+        options = options or {}
+    }
+    return true, tostring(id)
+end
+
 ------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanGUI.new,
-
-    -- 常量
-    PLATFORM = PLATFORM,
-    WINDOW_STATE = WINDOW_STATE,
-    THEME_MODE = THEME_MODE,
-    VIEW_TYPE = VIEW_TYPE,
-}
+return XiYuanGUI

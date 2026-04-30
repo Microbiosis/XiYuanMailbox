@@ -1,0 +1,104 @@
+# XiYuan Mailbox v3.0 项目配置
+# 汐源邮箱 - 潮汐之源，连接无限
+
+[project]
+name = "XiYuan Mailbox"
+version = "3.0.0"
+codename = "Tidal"
+description = "跨平台原生桌面邮件系统"
+authors = ["XiYuan Team"]
+license = "AGPL-3.0"
+
+[build]
+lua_version = "5.5"
+c_standard = "c11"
+min_platform = "linux-5.0, windows-10, macos-11"
+
+[features]
+# 核心功能
+core = true
+
+# 协议支持
+imap = true
+smtp = true
+pop3 = false
+webhook = false
+
+# 存储支持
+sqlite = true
+maildir = true
+cache = true
+index = true
+
+# 加密支持
+tls = true
+pgp = true
+e2ee = true
+oauth2 = true
+
+# 界面支持
+gui = true
+tui = true
+cli = true
+
+# 插件支持
+plugins = true
+
+[paths]
+# 相对路径 (相对于可执行文件)
+config = "config"
+data = "data"
+cache = "cache"
+logs = "logs"
+
+[logging]
+level = "INFO"
+format = "[%timestamp%] [%level%] [%module%] %message%"
+max_size = "10MB"
+max_files = 5
+
+[ui]
+# 默认主题: moonlight (月光) / ocean (海洋)
+default_theme = "moonlight"
+
+# 语言: zh_CN / en_US
+default_locale = "zh_CN"
+
+# 界面风格: proton (Proton Mail 风格)
+style = "proton"
+
+[security]
+# 密码存储加密
+encrypt_passwords = true
+
+# E2EE 默认启用
+e2ee_by_default = false
+
+# 证书验证
+verify_certificates = true
+
+[performance]
+# 连接池大小
+connection_pool_size = 5
+
+# 缓存大小 (MB)
+cache_size = 100
+
+# 同步间隔 (秒)
+sync_interval = 300
+
+[platform]
+# Linux
+linux_config_dir = "~/.config/xiyuan"
+linux_data_dir = "~/.local/share/xiyuan"
+linux_cache_dir = "~/.cache/xiyuan"
+
+# Windows
+windows_config_dir = "%APPDATA%/XiYuan"
+windows_data_dir = "%LOCALAPPDATA%/XiYuan"
+windows_cache_dir = "%TEMP%/XiYuan"
+
+# macOS
+macos_config_dir = "~/Library/Application Support/XiYuan"
+macos_data_dir = "~/Library/Application Support/XiYuan"
+macos_cache_dir = "~/Library/Caches/XiYuan"

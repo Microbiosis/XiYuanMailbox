@@ -584,6 +584,44 @@ function XiYuanUtils.random_string(length, charset)
     return table.concat(result)
 end
 
+--- 检查数组是否包含元素
+-- @function in_array
+-- @tparam table arr 数组
+-- @tparam any value 要查找的值
+-- @tparam[opt] boolean case_insensitive 是否大小写不敏感
+-- @treturn boolean 是否包含
+function XiYuanUtils.in_array(arr, value, case_insensitive)
+    if not arr then return false end
+
+    for i, v in ipairs(arr) do
+        if case_insensitive and type(v) == "string" and type(value) == "string" then
+            if v:lower() == value:lower() then
+                return true
+            end
+        elseif v == value then
+            return true
+        end
+    end
+    return false
+end
+
+--- 从数组中移除元素
+-- @function array_remove
+-- @tparam table arr 数组
+-- @tparam any value 要移除的值
+-- @treturn table 数组
+function XiYuanUtils.array_remove(arr, value)
+    if not arr then return {} end
+
+    local result = {}
+    for i, v in ipairs(arr) do
+        if v ~= value then
+            table.insert(result, v)
+        end
+    end
+    return result
+end
+
 ------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------

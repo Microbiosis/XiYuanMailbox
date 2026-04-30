@@ -624,6 +624,12 @@ function XiYuanThemeEditor:apply_preset(preset)
             foreground = "#FFFCF2",
             accent = "#219EBC",
         },
+        moonlight = {
+            primary = "#4A90D9",
+            background = "#1a1a2e",
+            foreground = "#eaeaea",
+            accent = "#F4A261",
+        },
     }
 
     local colors = presets[preset]

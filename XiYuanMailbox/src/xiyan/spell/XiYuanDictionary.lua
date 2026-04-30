@@ -8,6 +8,7 @@ XiYuanDictionary.lua - XiYuan Mailbox 词典管理
 
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
+local XiYuanUtils = require("xiyan.core.XiYuanUtils")
 
 local XiYuanDictionary = {}
 XiYuanDictionary.__index = XiYuanDictionary
@@ -61,7 +62,7 @@ function XiYuanDictionary.new(options)
     self._current_language = options.language or "en_US"
 
     -- 确保目录存在
-    XiYuanPaths.make_dir(self._dict_dir, true)
+    XiYuanUtils.ensure_dir(self._dict_dir)
 
     -- 加载词典
     self:_load_dictionaries()
@@ -179,10 +180,10 @@ function XiYuanDictionary:_load_dict_file(path)
         return dict
     end
 
-    for line in file:lines() do
-        line = XiYuanStrings.trim(line)
-        if line ~= "" and line:sub(1, 1) ~= "#" then
-            dict[line:lower()] = true
+    for line_content in file:lines() do
+        local ln = XiYuanStrings.trim(line_content)
+        if ln ~= "" and ln:sub(1, 1) ~= "#" then
+            dict[ln:lower()] = true
         end
     end
 
@@ -202,10 +203,10 @@ function XiYuanDictionary:_load_user_dict()
         return
     end
 
-    for line in file:lines() do
-        line = XiYuanStrings.trim(line)
-        if line ~= "" and line:sub(1, 1) ~= "#" then
-            self._user_words[line:lower()] = true
+    for line_content in file:lines() do
+        local ln = XiYuanStrings.trim(line_content)
+        if ln ~= "" and ln:sub(1, 1) ~= "#" then
+            self._user_words[ln:lower()] = true
         end
     end
 
@@ -456,11 +457,11 @@ function XiYuanDictionary:import_dict(path, dict_type)
         return 0
     end
 
-    for line in file:lines() do
-        line = XiYuanStrings.trim(line)
+    for line_content in file:lines() do
+        local ln = XiYuanStrings.trim(line_content)
         if line ~= "" and line:sub(1, 1) ~= "#" then
             if dict_type == XiYuanDictionary.TYPE.USER then
-                self._user_words[line:lower()] = true
+                self._user_words[ln:lower()] = true
             end
             count = count + 1
         end

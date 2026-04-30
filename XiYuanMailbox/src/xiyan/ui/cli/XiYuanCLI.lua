@@ -487,16 +487,16 @@ function XiYuanCLI:execute_batch(filepath)
     end
 
     local line_num = 0
-    for line in file:lines() do
+    for line_content in file:lines() do
         line_num = line_num + 1
 
         -- 跳过注释和空行
-        line = XiYuanStrings.trim(line)
-        if line ~= "" and line:sub(1, 1) ~= "#" then
-            local result = self:execute(line)
+        local ln = XiYuanStrings.trim(line_content)
+        if ln ~= "" and ln:sub(1, 1) ~= "#" then
+            local result = self:execute(ln)
             table.insert(results, {
                 line = line_num,
-                command = line,
+                command = ln,
                 result = result,
             })
 

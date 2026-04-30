@@ -854,7 +854,7 @@ end
 -- @treturn string|nil 临时文件路径
 -- @treturn string|nil 错误信息
 function XiYuanPaths.temp_file(prefix, suffix)
-    prefix = prefix or "xiyuan_"
+    prefix = prefix or "tmp_"
     suffix = suffix or ""
     local temp_dir = XiYuanPaths.temp_dir()
 

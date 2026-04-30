@@ -6,8 +6,5 @@ index.lua - XiYuan Mailbox TUI 层
 TUI 层索引模块。
 ]]
 
-local XiYuanTUI = require("xiyan.ui.tui.XiYuanTUI")
-
-return {
-    TUI = XiYuanTUI,
-}
+-- TUI 模块暂未实现
+return {}

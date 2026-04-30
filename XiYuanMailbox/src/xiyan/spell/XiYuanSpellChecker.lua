@@ -55,6 +55,13 @@ function XiYuanSpellChecker.new(options)
     return self
 end
 
+--- 初始化拼写检查器
+-- @treturn boolean, string 初始化结果和错误信息
+function XiYuanSpellChecker:init()
+    -- 初始化已在新函数中完成
+    return true
+end
+
 ------------------------------------------------------------------------------
 -- 默认忽略模式
 ------------------------------------------------------------------------------

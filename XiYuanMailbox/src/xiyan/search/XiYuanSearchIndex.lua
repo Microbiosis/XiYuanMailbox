@@ -8,6 +8,7 @@ XiYuanSearchIndex.lua - XiYuan Mailbox 搜索索引
 
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
+local XiYuanUtils = require("xiyan.core.XiYuanUtils")
 
 local XiYuanSearchIndex = {}
 XiYuanSearchIndex.__index = XiYuanSearchIndex
@@ -58,7 +59,7 @@ function XiYuanSearchIndex.new(options)
     self._document_count = 0
 
     -- 确保目录存在
-    XiYuanPaths.make_dir(XiYuanPaths.dirname(self._index_path), true)
+    XiYuanUtils.ensure_dir(XiYuanPaths.dirname(self._index_path))
 
     return self
 end

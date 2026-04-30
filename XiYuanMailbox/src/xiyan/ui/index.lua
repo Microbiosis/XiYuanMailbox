@@ -1,55 +1,110 @@
 --[[
-ui/index.lua - XiYuan Mailbox UI 模块索引
+XiYuan UI Layer - UI 层模块索引
 
 汐源邮箱 - 潮汐之源，连接无限
 
-所有 UI 模块的统一导出点。
+导出所有 UI 层模块。
 ]]
 
-local M = {}
+------------------------------------------------------------------------------
+-- 延迟加载 UI 层模块
+------------------------------------------------------------------------------
 
--- 延迟加载 UI 模块
-setmetatable(M, {
-    __index = function(self, key)
-        if key == "GUI" then
-            return require("xiyan.ui.XiYuanGUIApp")
-        elseif key == "TUI" then
-            return require("xiyan.ui.XiYuanTUIApp")
-        elseif key == "CLI" then
-            return require("xiyan.ui.XiYuanCLI")
-        elseif key == "Theme" then
-            return require("xiyan.ui.XiYuanTheme")
-        elseif key == "Editor" then
-            return require("xiyan.ui.XiYuanEditor")
-        elseif key == "Notify" then
-            return require("xiyan.ui.XiYuanNotify")
-        end
-    end,
-})
+local _ui_modules = {
+    GUIApp = "xiyan.ui.XiYuanGUIApp",
+    TUIApp = "xiyan.ui.XiYuanTUIApp",
+    CLI = "xiyan.ui.XiYuanCLI",
+    Theme = "xiyan.ui.XiYuanTheme",
+    Editor = "xiyan.ui.XiYuanEditor",
+    Notify = "xiyan.ui.XiYuanNotify",
+}
 
--- 便捷访问
-function M.get_gui()
-    return require("xiyan.ui.XiYuanGUIApp")
+local _cache = {}
+
+--- 加载模块
+-- @function load
+-- @tparam string name 模块名
+-- @treturn any 模块
+local function load(name)
+    if _cache[name] then
+        return _cache[name]
+    end
+
+    local module_name = _ui_modules[name]
+    if not module_name then
+        return nil, "module not found: " .. name
+    end
+
+    local ok, module = pcall(require, module_name)
+    if not ok then
+        return nil, module
+    end
+
+    _cache[name] = module
+    return module
 end
 
-function M.get_tui()
-    return require("xiyan.ui.XiYuanTUIApp")
+--- 批量加载
+-- @function require_all
+-- @return table 所有模块
+local function require_all()
+    local result = {}
+    for name in pairs(_ui_modules) do
+        result[name] = load(name)
+    end
+    return result
 end
 
-function M.get_cli()
-    return require("xiyan.ui.XiYuanCLI")
+--- 获取所有模块名
+-- @function list
+-- @return table 模块名列表
+local function list()
+    local result = {}
+    for name in pairs(_ui_modules) do
+        table.insert(result, name)
+    end
+    return result
 end
 
-function M.get_theme()
-    return require("xiyan.ui.XiYuanTheme")
-end
+------------------------------------------------------------------------------
+-- UI 层接口
+------------------------------------------------------------------------------
 
-function M.get_editor()
-    return require("xiyan.ui.XiYuanEditor")
-end
+return {
+    -- 模块加载
+    load = load,
+    require_all = require_all,
+    list = list,
 
-function M.get_notify()
-    return require("xiyan.ui.XiYuanNotify")
-end
-
-return M
+    -- UI 模块
+    GUIApp = setmetatable({}, {
+        __call = function()
+            return load("GUIApp")
+        end,
+    }),
+    TUIApp = setmetatable({}, {
+        __call = function()
+            return load("TUIApp")
+        end,
+    }),
+    CLI = setmetatable({}, {
+        __call = function()
+            return load("CLI")
+        end,
+    }),
+    Theme = setmetatable({}, {
+        __call = function()
+            return load("Theme")
+        end,
+    }),
+    Editor = setmetatable({}, {
+        __call = function()
+            return load("Editor")
+        end,
+    }),
+    Notify = setmetatable({}, {
+        __call = function()
+            return load("Notify")
+        end,
+    }),
+}

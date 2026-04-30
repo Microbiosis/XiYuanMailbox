@@ -104,9 +104,9 @@ src/protocol/
 
 ## 📊 Phase 1-23 成果统计
 
-| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | Phase 22 | Phase 23 | Phase 24 | Phase 25 | Phase 26 | Phase 27 | 合计 |
+| 指标 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 | Phase 9 | Phase 10 | Phase 11 | Phase 12 | Phase 13 | Phase 14 | Phase 15 | Phase 16 | Phase 17 | Phase 18 | Phase 19 | Phase 20 | Phase 21 | Phase 22 | Phase 23 | Phase 24 | Phase 25 | Phase 26 | Phase 27 | Phase 28 | 合计 |
 |------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|---------|------|
-| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 4 | 6 | 17 | 4 | 288 |
+| **创建文件数** | 23 | 10 | 16 | 14 | 12 | 20 | 9 | 6 | 8 | 3 | 6 | 5 | 3 | 0 | 11 | 1 | 17 | 14 | 0 | 26 | 20 | 22 | 4 | 6 | 17 | 4 | 0 | 288 |
 | **代码行数** | ~3,500+ | ~3,000+ | ~4,000+ | ~3,500+ | ~3,000+ | ~5,000+ | ~8,000+ | ~2,500+ | ~8,000+ | ~1,000+ | ~2,000+ | ~2,500+ | ~500+ | - | ~2,500+ | ~50+ | ~3,000+ | ~2,500+ | - | ~5,000+ | ~5,000+ | ~5,500+ | ~1,000+ | ~1,000+ | ~6,000+ | ~300+ | ~79,350+ |
 | **核心模块数** | 9 | 4 | 4 | 6 | 4 | 4 | 6 | 1 | 1 | 1 | 1 | 1 | 1 | - | 1 | - | 4 | 8 | 0 | 10 | 20 | 24 | 2 | 1 | 124 |
 | **子模块数** | 20+ | 20+ | 15+ | 20+ | 12+ | 35+ | 30+ | 25+ | 10+ | 5+ | 10+ | 15+ | 5+ | - | 10+ | - | 25+ | 20+ | - | 30+ | 50+ | 60+ | 10+ | 430+ |
@@ -1493,6 +1493,39 @@ local token = oauth:get_access_token()
   - 合并 `src/ui/tui/` → `src/tui/xiyuan_tui/` 并删除重复文件
   - 创建 `src/ui/init.lua` - UI 模块入口（仅导出 Widget 和 Markdown）
   - 创建 `src/ui/xiyuan_markdown/init.lua` - Markdown 解析器
+
+---
+
+## 🌊 Phase 28：2.0.1 测试版准备
+
+**完成时间**：2024 年
+
+**版本更新**：
+
+- 更新 VERSION → `2.0.1-beta`
+- 更新 CHANGELOG.md 添加 2.0.1-beta 记录
+- 更新 v2_plan.md 版本号 → v2.0.1-beta
+
+**目录结构验证**：
+
+| 目录/模块 | 状态 | 说明 |
+|-----------|------|------|
+| src/tui/ | ✅ 规范 | TUI 模块入口 |
+| src/tui/xiyuan_tui/ | ✅ 规范 | TUI 核心模块 |
+| src/tui/desktop/ | ✅ 规范 | Desktop 桌面模块 |
+| src/tui/desktop/xiyuan_desktop/ | ✅ 规范 | Desktop 核心 |
+| src/tui/themes/ | ✅ 规范 | TUI 主题系统 |
+| src/ui/ | ✅ 规范 | UI 组件入口 |
+| src/ui/xiyuan_widget/ | ✅ 规范 | Widget 组件库 |
+| src/ui/xiyuan_markdown/ | ✅ 规范 | Markdown 解析器 |
+
+**待办事项**：
+
+- [ ] 完善 C 扩展实现
+- [ ] 编写单元测试
+- [ ] 编写集成测试
+- [ ] TLS/SSL 支持
+- [ ] Alpha 版本发布
 
 ---
 

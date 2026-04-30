@@ -291,6 +291,13 @@ xiyuan/
 │   │   │   │   ├── input.lua   # 输入框
 │   │   │   │   ├── table.lua   # 表格
 │   │   │   │   └── init.lua
+│   │   │   ├── window/       # TUI 窗口系统 (Phase 17)
+│   │   │   │   ├── init.lua     # 窗口管理器
+│   │   │   │   ├── dialog.lua   # 对话框
+│   │   │   │   ├── input.lua    # 输入框
+│   │   │   │   ├── list.lua     # 列表
+│   │   │   │   ├── table.lua    # 表格
+│   │   │   │   └── init.lua
 │   │   │   └── init.lua
 │   │   └── themes/            # 主题目录
 │   │       └── init.lua
@@ -327,8 +334,35 @@ xiyuan/
 │       │   │   ├── slider.lua  # 滑块/进度条
 │       │   │   ├── tooltip.lua # 工具提示/托盘
 │       │   │   └── init.lua
-│       │   └── theme/        # 主题系统
-│       │       └── theme.lua  # 主题定义
+│       │   ├── window/       # TUI 窗口系统 (Phase 17)
+│       │   │   ├── init.lua     # 窗口管理器
+│       │   │   ├── dialog.lua   # 对话框
+│       │   │   ├── input.lua    # 输入框
+│       │   │   ├── list.lua     # 列表
+│       │   │   ├── table.lua    # 表格
+│       │   │   └── init.lua
+│       │   ├── menu/         # 菜单系统 (Phase 17)
+│       │   │   ├── init.lua     # 模块入口
+│       │   │   ├── menubar.lua   # 菜单栏
+│       │   │   ├── context_menu.lua # 上下文菜单
+│       │   │   └── init.lua
+│       │   ├── toolbar/      # 工具栏系统 (Phase 17)
+│       │   │   ├── init.lua     # 模块入口
+│       │   │   ├── toolbar.lua   # 工具栏
+│       │   │   ├── tool_button.lua # 工具按钮
+│       │   │   ├── separator.lua # 分隔符
+│       │   │   └── init.lua
+│       │   ├── shortcut/     # 快捷键系统 (Phase 17)
+│       │   │   ├── init.lua     # 模块入口
+│       │   │   ├── shortcut_manager.lua # 快捷键管理器
+│       │   │   ├── key_binding.lua # 按键绑定
+│       │   │   ├── shortcut_registry.lua # 注册表
+│       │   │   └── init.lua
+│       │   └── theme/         # 主题系统
+│       │       ├── init.lua     # 主题管理器
+│       │       ├── proton.lua   # Proton 主题
+│       │       ├── light.lua    # 浅色主题
+│       │       └── dark.lua     # 深色主题
 │       └── init.lua
 │
 ├── ext/                        # ===== 第一层 · C/C++ 扩展 =====
@@ -686,6 +720,28 @@ xiyuan/
   - 10 个补丁文件重命名
 - ✅ 创建补丁索引文档
   - `patches/README.md` - 补丁说明和使用方法
+
+**Phase 17：UI 组件完善 ✅ 已完成**
+- ✅ `tui/window/` - TUI 窗口系统
+  - `tui/window/init.lua` - 窗口管理器（WindowManager 类）
+  - `tui/window/dialog.lua` - 对话框组件（8 种类型）
+  - `tui/window/input.lua` - 输入框组件（5 种输入类型）
+  - `tui/window/list.lua` - 列表组件（3 种选择模式）
+  - `tui/window/table.lua` - 表格组件（可排序/可选择）
+- ✅ `desktop/menu/` - Desktop 菜单系统
+  - `desktop/menu/init.lua` - 菜单模块入口
+  - `desktop/menu/menubar.lua` - 菜单栏组件（ACTION/CHECK/RADIO/SEPARATOR/SUBMENU）
+  - `desktop/menu/context_menu.lua` - 上下文菜单（邮件/文件夹/附件预设）
+- ✅ `desktop/toolbar/` - Desktop 工具栏系统
+  - `desktop/toolbar/init.lua` - 工具栏模块入口
+  - `desktop/toolbar/toolbar.lua` - 工具栏主组件（4 种样式）
+  - `desktop/toolbar/tool_button.lua` - 工具按钮（4 种状态）
+  - `desktop/toolbar/separator.lua` - 分隔符（3 种类型）
+- ✅ `desktop/shortcut/` - Desktop 快捷键系统
+  - `desktop/shortcut/init.lua` - 快捷键模块入口
+  - `desktop/shortcut/shortcut_manager.lua` - 快捷键管理器（3 种模式）
+  - `desktop/shortcut/key_binding.lua` - 按键绑定（修饰键支持）
+  - `desktop/shortcut/shortcut_registry.lua` - 快捷键注册表（10 个分类）
 
 ---
 

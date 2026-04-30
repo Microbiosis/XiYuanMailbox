@@ -12,6 +12,9 @@ local xiyuan_imap = {
     -- 版本
     version = "2.0.0",
 
+    -- 协议版本
+    SPEC = "IMAP4rev1",
+
     -- 客户端类
     Client = xiyuan_imap_client,
 
@@ -26,6 +29,16 @@ local xiyuan_imap = {
 
     -- 状态常量
     STATE = xiyuan_imap_client.STATE,
+
+    -- 邮件标志常量
+    FLAGS = {
+        SEEN = "\\Seen",
+        ANSWERED = "\\Answered",
+        FLAGGED = "\\Flagged",
+        DELETED = "\\Deleted",
+        DRAFT = "\\Draft",
+        RECENT = "\\Recent",
+    },
 }
 
 --- 创建 IMAP 客户端
@@ -242,19 +255,19 @@ function search_builder.not_filename(name)
 end
 
 --- 或条件
-function search_builder.or(cond1, cond2)
+function search_builder.or_cond(cond1, cond2)
     return { "OR", unpack(cond1), unpack(cond2) }
 end
 
 --- 非条件
-function search_builder.not(cond)
+function search_builder.not_cond(cond)
     return { "NOT", unpack(cond) }
 end
 
 --- 大小范围
 function search_builder.size_range(min, max)
     if min and max then
-        return search_builder.and({ search_builder.larger(min) }, { search_builder.smaller(max) })
+        return search_builder["and"]({ search_builder.larger(min) }, { search_builder.smaller(max) })
     elseif min then
         return search_builder.larger(min)
     elseif max then
@@ -273,7 +286,7 @@ function search_builder.date_range(start_date, end_date)
         table.insert(result, { "BEFORE", end_date })
     end
     if #result == 2 then
-        return search_builder.and(result[1], result[2])
+        return search_builder["and"](result[1], result[2])
     elseif #result == 1 then
         return result[1]
     end
@@ -281,7 +294,7 @@ function search_builder.date_range(start_date, end_date)
 end
 
 --- 组合条件
-function search_builder.and(...)
+function search_builder.and_all(...)
     local conditions = {...}
     local result = { "AND" }
     for _, cond in ipairs(conditions) do
@@ -295,7 +308,7 @@ function search_builder.and(...)
 end
 
 --- 组合多个条件
-function search_builder.and_all(...)
+function search_builder.and_all_args(...)
     local conditions = {...}
     local result = {}
     for _, cond in ipairs(conditions) do

@@ -16,6 +16,21 @@ local xiyuan_smtp = {
 
     -- 响应码
     RESPONSE_CODES = xiyuan_smtp_client.RESPONSE_CODES,
+    RESPONSE = {
+        OK = 250,
+        READY = 220,
+        AUTH_REQUIRED = 530,
+        AUTH_SUCCESS = 235,
+        AUTH_CONTINUE = 334,
+    },
+
+    -- 认证类型
+    AUTH = {
+        PLAIN = "plain",
+        LOGIN = "login",
+        CRAM_MD5 = "cram_md5",
+        XOAUTH2 = "xoauth2",
+    },
 
     -- 状态常量
     STATE = xiyuan_smtp_client.STATE,

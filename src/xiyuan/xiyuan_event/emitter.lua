@@ -7,6 +7,18 @@ local _M = {
     _VERSION = "2.0.0",
 }
 
+-- 创建新实例
+function _M.new()
+    local instance = {
+        _listeners = {},
+        _hooks = {},
+        _once_cache = {},
+        _event_queue = {},
+        _processing = false,
+    }
+    return setmetatable(instance, { __index = _M })
+end
+
 --------------------------------------------------------------------------------
 -- 常量
 --------------------------------------------------------------------------------
@@ -46,6 +58,7 @@ local Listener = {}
 Listener.__index = Listener
 
 function Listener.new(callback, options)
+    options = options or {}
     local self = setmetatable({
         callback = callback,
         once = options.once or false,
@@ -102,7 +115,7 @@ function Emitter:on(event, callback, options)
         self._listeners[event] = {}
     end
 
-    local listener = Listener.new(callback, options)
+    local listener = Listener.new(Listener, callback, options)
     listener.id = self._next_id
     self._next_id = self._next_id + 1
 

@@ -69,6 +69,11 @@ local function new(config)
         error = function() end,
     }
 
+    -- 快捷属性
+    self.host = self.config.host
+    self.port = self.config.port
+    self.ssl = self.config.ssl
+
     return self
 end
 
@@ -76,6 +81,24 @@ end
 local function generate_tag(self)
     self.tag_counter = self.tag_counter + 1
     return "T" .. string.format("%06d", self.tag_counter)
+end
+
+--- 创建新命令
+function xiyuan_imap_client:_new_command(command_str, args)
+    local tag = generate_tag(self)
+    return command.new(tag, command_str, args)
+end
+
+--- 规范化文件夹名称
+function xiyuan_imap_client:_normalize_folder(folder)
+    if not folder then return "INBOX" end
+    folder = folder:gsub("^%s+", ""):gsub("%s+$", "")
+    if folder == "" then return "INBOX" end
+    -- 保持 INBOX 大小写
+    if folder:lower() == "inbox" then
+        return "INBOX"
+    end
+    return folder
 end
 
 --- 发送命令

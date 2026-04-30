@@ -1570,5 +1570,11 @@ local token = oauth:get_access_token()
 
 - 创建 `scripts/release.sh` - 自动化发布脚本
 
+**发布文件**：
+
+- `releases/xiyuan-mailbox-2.0.1-alpha.tar.gz` - 发布包
+- `releases/RELEASE_NOTES.md` - 发布说明
+- `releases/SHA256SUMS` - 校验文件
+
 ---
 

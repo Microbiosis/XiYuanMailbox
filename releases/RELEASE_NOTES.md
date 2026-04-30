@@ -1,9 +1,9 @@
-# 汐源邮箱 2.0.0-rc1 发布说明
+# 汐源邮箱 2.0.1-alpha 发布说明
 
 ## 版本信息
 
-- **版本**: 2.0.0-rc1
-- **发布日期**: 2026-04-29
+- **版本**: 2.0.1-alpha
+- **发布日期**: 2024-XX-XX
 - **许可证**: MIT
 
 ## 简介
@@ -16,6 +16,7 @@
 - 安全可靠的邮件同步
 - 支持 IMAP / SMTP / POP3 协议
 - OAuth 认证支持
+- TLS/SSL 加密通信
 - 本地邮件缓存
 - 强大的搜索功能
 - 隐私保护（追踪器阻止、钓鱼检测）
@@ -35,80 +36,109 @@
 
 ```bash
 # 解压安装包
-tar -xzf xiyuan-mailbox-2.0.0-rc1-linux-x64.tar.gz
+tar -xzf xiyuan-mailbox-2.0.1-alpha.tar.gz
 
 # 运行安装脚本
-./install.sh
+cd xiyuan-release
+./scripts/setup.sh
 
 # 或者手动安装
 sudo cp -r src/* /usr/local/lib/xiyuan/
-sudo ln -s /usr/local/lib/xiyuan/init.lua /usr/local/bin/xiyuan
+sudo cp -r ext/* /usr/local/lib/xiyuan/ext/
+sudo ln -s /usr/local/lib/xiyuan/src/init.lua /usr/local/bin/xiyuan
 ```
 
 ### Windows
 
 ```powershell
-# 使用 Git Bash 或 WSL
-tar -xzf xiyuan-mailbox-2.0.0-rc1-windows-x64.tar.gz
-./install.sh
+# 解压安装包
+Expand-Archive xiyuan-mailbox-2.0.1-alpha.tar.gz
+
+# 运行安装脚本
+.\setup.ps1
+```
+
+## 快速开始
+
+```bash
+# 启动汐源邮箱
+xiyuan
+
+# 或指定配置文件
+xiyuan --config /path/to/config.toml
 ```
 
 ## 主要更新
 
-### 核心引擎层
-- 配置管理（TOML/JSON/YAML）
-- 多级别日志系统
-- 事件总线（发布订阅）
-- 统一错误处理
-- 线程池支持
-- MIME 类型处理
-- 加密工具（MD5/SHA/HMAC）
-- URL 编解码
+### 新增功能
 
-### 协议服务层
-- IMAP4rev1 完整实现
-- SMTP 发送支持
-- POP3 支持
-- OAuth 2.0 认证
+- **C 扩展模块**：完整的原生扩展实现
+  - `xiyuan_socket` - 网络 Socket 支持
+  - `xiyuan_tls` - TLS/SSL 加密通信
+  - `xiyuan_json` - JSON 编解码
+  - `xiyuan_regex` - 正则表达式
+  - `xiyuan_thread` - 多线程支持
+  - `xiyuan_dns` - DNS 解析
+  - `xiyuan_fs` - 文件系统操作
 
-### 数据存储层
-- Maildir 本地存储
-- LRU 缓存
-- 全文索引
-- SQLite 数据库
+- **测试框架**：完整的单元测试和集成测试
+  - 核心模块测试
+  - C 扩展测试
+  - 协议层测试
+  - 服务层测试
 
-### 界面层
-- 终端界面（TUI）
-- 桌面界面（GTK/Qt 风格）
-- 深色/浅色主题
-- Proton Mail 风格
+### 改进
 
-### C/C++ 扩展
-- Socket 网络库
-- JSON 解析器
-- POSIX 正则表达式
-- 文件系统操作
-- TLS 加密
+- 目录结构重组，符合 v2_plan.md 规范
+- C 扩展编译系统优化
+- 平台兼容性改进
 
 ## 已知问题
 
-- 性能基准测试中 bit32 模块依赖（需安装 LuaBitOp）
-- 部分 OAuth 提供商可能需要额外的配置
+- 部分功能仍在开发中
+- GUI 界面部分功能未完善
+- 文档仍在更新中
 
-## 下载文件
+## 下载
 
-| 文件名 | 平台 | 说明 |
-|--------|------|------|
-| xiyuan-mailbox-2.0.0-rc1-linux-x64.tar.gz | - | 10.1 KB |
-| xiyuan-mailbox-2.0.0-rc1-macos-universal.tar.gz | - | 10.1 KB |
-| xiyuan-mailbox-2.0.0-rc1-windows-x64.tar.gz | - | 10.1 KB |
+| 文件 | 大小 | SHA256 |
+|------|------|--------|
+| xiyuan-mailbox-2.0.1-alpha.tar.gz | 28 MB | `6b1483575721c38658d5815afd3f5f66490c755e494defb4a8028bd0e4977954` |
 
-## 联系我们
+## 反馈与支持
 
-- 官方网站: https://xiyuan.io
-- 问题反馈: https://github.com/xiyuan/xiyuan-mailbox/issues
-- 社区论坛: https://community.xiyuan.io
+- 问题反馈：https://github.com/xiyuan/xiyuan-mailbox/issues
+- 文档：https://github.com/xiyuan/xiyuan-mailbox/wiki
 
 ---
 
-*此版本为 Beta 测试版，可能存在不稳定情况。欢迎提交问题反馈！*
+# 汐源邮箱 2.0.0 发布说明
+
+## 版本信息
+
+- **版本**: 2.0.0
+- **发布日期**: 2026-04-30
+- **许可证**: MIT
+
+## 简介
+
+汐源邮箱 v2.0.0 是首个正式版本，带来了完整的 TUI 和 Desktop 双界面支持。
+
+## 主要功能
+
+- 跨平台支持 (Linux / macOS / Windows)
+- 简洁高效的终端界面 (TUI)
+- 功能完整的桌面界面 (Desktop)
+- IMAP / SMTP / POP3 协议支持
+- OAuth 2.0 认证
+- 本地邮件缓存
+- 全文搜索
+- 隐私保护
+
+## 下载
+
+| 文件 | 大小 | SHA256 |
+|------|------|--------|
+| xiyuan-mailbox-2.0.0-linux-x64.tar.gz | 308 KB | `3e42be09c8a253a042702c12a4642b2bc0a933294e7b62db02696e3f47002f95` |
+| xiyuan-mailbox-2.0.0-macos-universal.tar.gz | 308 KB | `3e42be09c8a253a042702c12a4642b2bc0a933294e7b62db02696e3f47002f95` |
+| xiyuan-mailbox-2.0.0-windows-x64.tar.gz | 308 KB | `3e42be09c8a253a042702c12a4642b2bc0a933294e7b62db02696e3f47002f95` |

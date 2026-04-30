@@ -17,6 +17,8 @@ local _ui_modules = {
     Theme = "xiyan.ui.XiYuanTheme",
     Editor = "xiyan.ui.XiYuanEditor",
     Notify = "xiyan.ui.XiYuanNotify",
+    GUI = "xiyan.ui.XiYuanGUI",
+    TUI = "xiyan.ui.XiYuanTUI",
 }
 
 local _cache = {}
@@ -105,6 +107,16 @@ return {
     Notify = setmetatable({}, {
         __call = function()
             return load("Notify")
+        end,
+    }),
+    GUI = setmetatable({}, {
+        __call = function()
+            return load("GUI")
+        end,
+    }),
+    TUI = setmetatable({}, {
+        __call = function()
+            return load("TUI")
         end,
     }),
 }

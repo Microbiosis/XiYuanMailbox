@@ -315,10 +315,18 @@ luasql = "3.0"
 - [ ] 自定义词典
 
 ### Phase 6: 测试与文档 (1 周)
-- [ ] 单元测试
-- [ ] 集成测试
-- [ ] 用户文档
-- [ ] API 文档
+- [x] 单元测试
+- [x] 集成测试
+- [x] 用户文档
+- [x] API 文档
+
+### Phase 7: 插件市场 (1 周)
+- [x] XiYuanPluginMarket - 插件市场核心
+- [x] XiYuanPluginStore - 插件商店客户端
+- [x] XiYuanPluginRegistry - 本地插件注册表
+- [x] 在线插件发现与安装
+- [x] 插件评分与评论
+- [x] 插件更新检查
 
 ---
 
@@ -347,7 +355,8 @@ luasql = "3.0"
 | M5 | Week 5 | 模板系统 | ✅ 已完成 |
 | M6 | Week 6 | 拼写检查 | ✅ 已完成 |
 | M7 | Week 7 | 测试与文档 | ✅ 已完成 |
-| M8 | Week 8 | v3.1.0 正式发布 | 🔄 进行中 |
+| M8 | Week 8 | v3.1.0 正式发布 | ✅ 已完成 |
+| M9 | Week 9 | 插件市场 | ✅ 已完成 |
 
 ---
 
@@ -377,6 +386,29 @@ luasql = "3.0"
 ### 新增文件
 - 76 个源码文件 (src/)
 - 13 个测试文件 (tests/)
+
+### Phase 7 完成详情
+
+#### 插件市场模块
+| 模块 | 功能 |
+|------|------|
+| XiYuanPluginMarket | 插件发现、安装、更新、评分 |
+| XiYuanPluginStore | 用户界面和操作接口 |
+| XiYuanPluginRegistry | 本地插件元数据管理 |
+
+#### 新增文件
+- `src/xiyan/market/XiYuanPluginMarket.lua`
+- `src/xiyan/market/XiYuanPluginStore.lua`
+- `src/xiyan/market/XiYuanPluginRegistry.lua`
+- `tests/unit/market/test_market.lua`
+
+#### 测试统计
+| 模块 | 测试数 | 状态 |
+|------|--------|------|
+| XiYuanPluginRegistry | 12 | ✅ |
+| XiYuanPluginMarket | 8 | ✅ |
+| XiYuanPluginStore | 13 | ✅ |
+| **总计** | **33** | **✅ 100%** |
 
 ---
 

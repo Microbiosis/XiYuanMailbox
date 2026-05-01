@@ -324,24 +324,34 @@ return {
 ### v3.2.0 "Stellar" 版本开发进度
 
 **主题**: 探索无限可能，连接万千世界
-**重点**: 协作与组织能力增强
+**主线**: 个人效率提升 - 让用户掌控收件箱
 
-| Phase | 模块 | 状态 |
-|-------|------|------|
-| Phase 1 | 智能文件夹与标签系统 (XiYuanSmartFolder/XiYuanTag) | ✅ 完成 |
-| Phase 2 | 共享邮箱与委托访问 (XiYuanSharedMailbox/XiYuanACL) | 🔄 待开发 |
-| Phase 3 | 邮件规则引擎 (XiYuanRule/XiYuanRuleEngine) | 🔄 待开发 |
-| Phase 4 | 定时发送与批量管理 (XiYuanScheduler/XiYuanQueue) | 🔄 待开发 |
-| Phase 5 | 邮件合并与群组管理 (XiYuanMailMerge/XiYuanGroup) | 🔄 待开发 |
-| Phase 6 | 离线模式支持 (XiYuanOfflineCache/XiYuanSyncManager) | 🔄 待开发 |
-| Phase 7 | 数据导入导出 (XiYuanImporter/XiYuanExporter) | 🔄 待开发 |
-| Phase 8 | 邮箱清理向导 (XiYuanCleanupWizard/XiYuanAnalyzer) | 🔄 待开发 |
-| Phase 9 | 通知系统 (XiYuanNotifier/XiYuanDesktopNotify) | 🔄 待开发 |
-| Phase 10 | 性能优化 (XiYuanCache/XiYuanLazyLoad) | 🔄 待开发 |
-| Phase 11 | 测试与文档 | 🔄 待开发 |
-| Phase 12 | v3.2.0 正式发布 | 🔄 待开发 |
+| Phase | 模块 | 状态 | 说明 |
+|-------|------|------|------|
+| Phase 1 | 智能文件夹与标签系统 | ✅ 完成 | XiYuanSmartFolder/XiYuanTag |
+| Phase 2 | 邮件规则引擎 | 🔄 待开发 | XiYuanRuleEngine - 自动化处理 |
+| Phase 3 | 批量操作与定时处理 | 🔄 待开发 | XiYuanBatchOp - 批量效率 |
+| Phase 4 | 邮箱清理向导 | 🔄 待开发 | XiYuanCleanupWizard - 定期维护 |
+| Phase 5 | 通知系统 | 🔄 待开发 | XiYuanNotifier - 重要提醒 |
+| Phase 6 | 离线模式支持 | 🔄 待开发 | XiYuanOfflineCache - 随时可用 |
+| Phase 7 | 数据导入导出 | 🔄 待开发 | XiYuanImporter - 数据迁移 |
+| Phase 8 | 性能优化 | 🔄 待开发 | XiYuanCache - 响应流畅 |
+| Phase 9 | 测试与文档 | 🔄 待开发 | 质量保障 |
+| Phase 10 | v3.2.0 正式发布 | 🔄 待开发 | 发布上线 |
+
+**延后功能**:
+- 共享邮箱/ACL → v3.3 团队版
+- 邮件合并/群组 → v3.x 后续版本
 
 **规划文档**: `docs/V3.2.0_PLAN.md`
+
+---
+
+**里程碑**:
+- M1: Phase 1-2 → 智能分类 + 自动规则
+- M2: Phase 3-4 → 批量操作 + 清理工具
+- M3: Phase 5-7 → 通知 + 离线 + 导入导出
+- M4: Phase 8-10 → 优化 + 测试 + 发布
 
 ---
 

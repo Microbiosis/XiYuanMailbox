@@ -92,7 +92,6 @@ from:john subject:urgent is:unread date:2026-04
 | 组件 | 最低版本 |
 |------|----------|
 | Lua | 5.5 |
-| LuaJIT | 2.1+
 | OpenSSL | 1.1.0 |
 | SQLite | 3.30 |
 

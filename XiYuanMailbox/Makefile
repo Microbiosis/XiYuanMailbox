@@ -1,6 +1,10 @@
 # XiYuan Mailbox Makefile
 # 汐源邮箱 - 潮汐之源，连接无限
 
+# 版本信息
+VERSION = 3.1.0
+CODENAME = Ocean
+
 .PHONY: all help test bench clean install uninstall build ext docs
 
 # 默认目标
@@ -8,7 +12,7 @@ all: help
 
 # 帮助信息
 help:
-	@echo "XiYuan Mailbox v3.0.0 - 汐源邮箱"
+	@echo "XiYuan Mailbox v$(VERSION) \"$(CODENAME)\" - 汐源邮箱"
 	@echo ""
 	@echo "可用目标:"
 	@echo "  build      - 构建项目"

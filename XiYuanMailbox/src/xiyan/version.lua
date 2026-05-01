@@ -9,15 +9,15 @@ version.lua - XiYuan Mailbox 版本信息
 return {
     VERSION = {
         major = 3,
-        minor = 0,
+        minor = 1,
         patch = 0,
-        string = "3.0.0",
-        codename = "Moonlight",
-        build = "20260430",
+        string = "3.1.0",
+        codename = "Ocean",
+        build = "20260501",
     },
 
     DEPENDENCIES = {
-        lua = "5.4",
+        lua = "5.5",
         lua_jit = "2.1",
         openssl = "1.1.0",
         sqlite = "3.30",
@@ -26,6 +26,6 @@ return {
     BUILD_INFO = {
         timestamp = os.date("%Y-%m-%d %H:%M:%S"),
         git_commit = os.getenv("GIT_COMMIT") or "unknown",
-        build_type = os.getenv("BUILD_TYPE") or "debug",
+        build_type = os.getenv("BUILD_TYPE") or "release",
     },
 }

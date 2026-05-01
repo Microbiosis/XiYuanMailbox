@@ -4,7 +4,7 @@ XiYuanInit.lua - XiYuan Mailbox 主入口
 汐源邮箱 - 潮汐之源，连接无限
 
 @author XiYuan Team
-@version 3.0.0
+@version 3.1.0
 ]]
 
 --
@@ -12,12 +12,12 @@ XiYuanInit.lua - XiYuan Mailbox 主入口
 --
 -- The MIT License (MIT)
 --
--- Copyright (c) 2024 XiYuan Mailbox Project
+-- Copyright (c) 2024-2026 XiYuan Mailbox Project
 --
 
 --- XiYuan Mailbox 主入口模块
 -- @module xiyan.init
--- @release 3.0.0
+-- @release 3.1.0
 -- @description 汐源邮箱主入口，负责初始化和管理应用生命周期
 
 local setmetatable = setmetatable
@@ -39,8 +39,8 @@ local ipairs = ipairs
 
 --- 应用元数据
 local APP_NAME = "XiYuan Mailbox"
-local APP_VERSION = "3.0.0"
-local APP_CODE = "Tidal"
+local APP_VERSION = "3.1.0"
+local APP_CODE = "Ocean"
 
 --- 运行模式
 local MODE = {

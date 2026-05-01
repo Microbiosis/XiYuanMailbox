@@ -11,7 +11,7 @@ package.path = package.path .. ";" .. (arg and arg[0]:match("^(.*/)") or "./") .
 local M = {}
 
 --- XiYuanMailbox 主版本
-M.VERSION = "3.0.0"
+M.VERSION = "3.1.0"
 
 --- XiYuanMailbox 代号
 M.CODE_NAME = "Moonlight"

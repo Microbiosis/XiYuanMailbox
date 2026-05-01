@@ -82,6 +82,38 @@
   - 自定义模板
   - 批量导出
 
+#### Phase 8: 通知系统
+- **XiYuanNotify** - 通知系统主入口 (59行)
+  - 整合子模块
+  - 代理核心方法
+  - 工厂模式创建实例
+- **XiYuanNotifyCore** - 通知核心管理器 (1109行)
+  - 通知发送 (notify, notify_new_mail, notify_error 等)
+  - 过滤逻辑 (按类型、优先级、发件人)
+  - 聚合逻辑 (按发件人、线程、时间窗口)
+  - 渠道处理 (桌面、声音、徽章)
+  - 免打扰模式 (5 种预设)
+  - 联系人管理
+  - 事件系统
+  - 统计数据
+- **XiYuanNotifyTypes** - 类型定义 (278行)
+  - 12 种通知类型 (NEW_MAIL/REPLY/FORWARD 等)
+  - 4 级优先级 (LOW/NORMAL/HIGH/URGENT)
+  - 4 种渠道 (DESKTOP/SOUND/BADGE/EMAIL_NOTIFY)
+  - 5 种免打扰预设 (OFF/SLEEP/MEETING/FOCUS/CUSTOM)
+  - 4 种聚合策略 (NONE/SENDER/THREAD/TIME)
+  - 7 种桌面后端 (libnotify/dunst/KDE/GNOME/macOS/Windows/Terminal)
+  - 通知模板 (new_mail/reply/error/system/success)
+  - 分类规则 (social/promo/newsletter/system)
+- **XiYuanNotifyDesktop** - 桌面通知后端 (541行)
+  - 自动后端检测
+  - 多平台支持
+  - 操作通知
+  - 声音播放
+  - 徽章更新
+
+**模块拆分记录**: 原 1714 行统一模块拆分为 4 个职责分明的子模块，总计 1987 行
+
 #### Phase 8: 性能优化
 - **XiYuanCacheOptimizer** - 缓存优化器
   - 热点分析

@@ -15,19 +15,24 @@ local XiYuanGUI = require("xiyan.ui.gui.XiYuanGUI")
 
 local TestUI = XiYuanTest.new("XiYuanUI")
 
+-- 测试模式下创建 CLI 的辅助函数
+local function new_test_cli()
+    return XiYuanCLI.new({ test_mode = true, non_interactive = true })
+end
+
 ------------------------------------------------------------------------------
 -- 测试用例 - CLI 组件
 ------------------------------------------------------------------------------
 
 -- 测试 CLI 创建
 TestUI:test("cli new", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     env.assert_not_nil(cli)
 end)
 
 -- 测试注册命令
 TestUI:test("register command", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:register_command("test", function(args)
         return "test executed"
@@ -38,7 +43,7 @@ end)
 
 -- 测试获取命令
 TestUI:test("get command", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("test", function() end)
 
     local cmd = cli:get_command("test")
@@ -47,7 +52,7 @@ end)
 
 -- 测试列出命令
 TestUI:test("list commands", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("cmd1", function() end)
     cli:register_command("cmd2", function() end)
 
@@ -57,7 +62,7 @@ end)
 
 -- 测试移除命令
 TestUI:test("remove command", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("test", function() end)
 
     local ok = cli:remove_command("test")
@@ -66,7 +71,7 @@ end)
 
 -- 测试执行命令
 TestUI:test("execute command", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("greet", function(args)
         return "Hello, " .. (args[1] or "World") .. "!"
     end)
@@ -77,7 +82,7 @@ end)
 
 -- 测试命令历史
 TestUI:test("add to history", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     cli:add_to_history("command1")
     cli:add_to_history("command2")
@@ -88,7 +93,7 @@ end)
 
 -- 测试搜索历史
 TestUI:test("search history", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:add_to_history("test command")
     cli:add_to_history("another test")
 
@@ -98,7 +103,7 @@ end)
 
 -- 测试清除历史
 TestUI:test("clear history", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:add_to_history("cmd1")
     cli:add_to_history("cmd2")
 
@@ -109,7 +114,7 @@ end)
 
 -- 测试输出
 TestUI:test("print output", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:print("Test output")
     env.assert_true(ok)
@@ -117,7 +122,7 @@ end)
 
 -- 测试错误输出
 TestUI:test("print error", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:print_error("Test error")
     env.assert_true(ok)
@@ -125,7 +130,7 @@ end)
 
 -- 测试警告输出
 TestUI:test("print warning", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:print_warning("Test warning")
     env.assert_true(ok)
@@ -133,7 +138,7 @@ end)
 
 -- 测试成功输出
 TestUI:test("print success", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:print_success("Success!")
     env.assert_true(ok)
@@ -141,7 +146,7 @@ end)
 
 -- 测试信息输出
 TestUI:test("print info", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:print_info("Info message")
     env.assert_true(ok)
@@ -149,7 +154,7 @@ end)
 
 -- 测试表格输出
 TestUI:test("print table", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local data = {
         { name = "Alice", age = 30 },
@@ -162,7 +167,7 @@ end)
 
 -- 测试分隔线
 TestUI:test("print separator", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:print_separator()
     env.assert_true(ok)
@@ -170,7 +175,7 @@ end)
 
 -- 测试进度条
 TestUI:test("show progress", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:show_progress(50, 100)
     env.assert_true(ok)
@@ -178,7 +183,7 @@ end)
 
 -- 测试加载动画
 TestUI:test("show spinner", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:show_spinner("Loading...")
     env.assert_true(ok)
@@ -186,7 +191,7 @@ end)
 
 -- 测试确认提示
 TestUI:test("confirm prompt", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:confirm("Continue?")
     env.assert_not_nil(ok)
@@ -194,7 +199,7 @@ end)
 
 -- 测试输入提示
 TestUI:test("input prompt", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:prompt("Enter name:")
     env.assert_not_nil(ok)
@@ -202,7 +207,7 @@ end)
 
 -- 测试密码提示
 TestUI:test("password prompt", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:password_prompt("Enter password:")
     env.assert_not_nil(ok)
@@ -210,7 +215,7 @@ end)
 
 -- 测试选择提示
 TestUI:test("select prompt", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local options = { "Option A", "Option B", "Option C" }
     local ok, err = cli:select("Choose one:", options)
@@ -219,7 +224,7 @@ end)
 
 -- 测试多选提示
 TestUI:test("multi select prompt", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local options = { "Option A", "Option B", "Option C" }
     local ok, err = cli:multi_select("Choose multiple:", options)
@@ -228,7 +233,7 @@ end)
 
 -- 测试自动补全
 TestUI:test("add autocomplete", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("test", function() end)
 
     local ok, err = cli:add_autocomplete("test", { "arg1", "arg2" })
@@ -237,7 +242,7 @@ end)
 
 -- 测试获取自动补全
 TestUI:test("get autocomplete", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:add_autocomplete("test", { "arg1" })
 
     local suggestions = cli:get_autocomplete("test")
@@ -246,7 +251,7 @@ end)
 
 -- 测试设置别名
 TestUI:test("set alias", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("test", function() end)
 
     local ok, err = cli:set_alias("t", "test")
@@ -255,7 +260,7 @@ end)
 
 -- 测试获取别名
 TestUI:test("get alias", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:set_alias("g", "greet")
 
     local alias = cli:get_alias("g")
@@ -264,7 +269,7 @@ end)
 
 -- 测试解析参数
 TestUI:test("parse args", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local args = cli:parse_args({ "--name=John", "--age=30", "extra" })
     env.assert_not_nil(args.name)
@@ -273,7 +278,7 @@ end)
 
 -- 测试获取帮助
 TestUI:test("get help", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
     cli:register_command("test", function() end)
 
     local help = cli:get_help("test")
@@ -282,7 +287,7 @@ end)
 
 -- 测试显示帮助
 TestUI:test("show help", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:show_help()
     env.assert_true(ok)
@@ -290,7 +295,7 @@ end)
 
 -- 测试显示版本
 TestUI:test("show version", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:show_version()
     env.assert_true(ok)
@@ -298,7 +303,7 @@ end)
 
 -- 测试设置配色方案
 TestUI:test("set color scheme", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:set_color_scheme("dark")
     env.assert_true(ok)
@@ -306,7 +311,7 @@ end)
 
 -- 测试启用颜色
 TestUI:test("enable colors", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:enable_colors()
     env.assert_true(ok)
@@ -314,7 +319,7 @@ end)
 
 -- 测试禁用颜色
 TestUI:test("disable colors", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:disable_colors()
     env.assert_true(ok)
@@ -322,7 +327,7 @@ end)
 
 -- 测试设置静默模式
 TestUI:test("set silent mode", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:set_silent_mode(true)
     env.assert_true(ok)
@@ -330,7 +335,7 @@ end)
 
 -- 测试设置详细模式
 TestUI:test("set verbose mode", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local ok, err = cli:set_verbose_mode(true)
     env.assert_true(ok)
@@ -338,7 +343,7 @@ end)
 
 -- 测试获取统计
 TestUI:test("get stats", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     local stats = cli:get_stats()
     env.assert_not_nil(stats)
@@ -346,7 +351,7 @@ end)
 
 -- 测试重置统计
 TestUI:test("reset stats", function(env)
-    local cli = XiYuanCLI.new()
+    local cli = new_test_cli()
 
     cli:reset_stats()
     local stats = cli:get_stats()

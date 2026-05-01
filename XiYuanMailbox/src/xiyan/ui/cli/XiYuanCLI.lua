@@ -60,6 +60,7 @@ function XiYuanCLI.new(options)
     self._version = options.version or "3.1.0"
     self._prompt = options.prompt or "xiyan> "
     self._color_enabled = options.color_enabled ~= false
+    self._test_mode = options.test_mode or false
 
     -- 命令注册
     self._commands = {}
@@ -870,10 +871,15 @@ end
 -- @tparam string message 消息
 -- @treturn boolean 用户确认返回 true
 function XiYuanCLI:confirm(message)
+    -- 测试模式下默认返回 false
+    if self._test_mode then
+        return false
+    end
     if message then
         print(message .. " (y/N)")
     end
-    return true
+    local input = io.read()
+    return input and (input:lower() == "y" or input:lower() == "yes")
 end
 
 --- 显示进度

@@ -213,3 +213,4 @@ Test:suite("XiYuanBase64", function()
     end)
 
 end)
+return Test

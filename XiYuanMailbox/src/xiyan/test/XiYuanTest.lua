@@ -312,19 +312,28 @@ function XiYuanTest:_run_test(suite, test)
     result.assertions = test_env._assertions
 
     if not ok then
-        result.status = TEST_STATUS.FAILED
-        result.message = tostring(err)
-        if self._options.show_traceback then
-            result.traceback = debug.traceback(err, 2)
-        end
+        -- 检查是否是 skip 信号
+        if type(err) == "table" and err._skip then
+            result.status = TEST_STATUS.SKIPPED
+            result.message = err._reason or "skipped"
+            self:_print_skipped(test.name, err._reason)
+            suite.skipped = suite.skipped + 1
+            self._total_skipped = self._total_skipped + 1
+        else
+            result.status = TEST_STATUS.FAILED
+            result.message = tostring(err)
+            if self._options.show_traceback then
+                result.traceback = debug.traceback(err, 2)
+            end
 
-        self:_print_failure(test.name, result.message)
+            self:_print_failure(test.name, result.message)
 
-        suite.failed = suite.failed + 1
-        self._total_failed = self._total_failed + 1
+            suite.failed = suite.failed + 1
+            self._total_failed = self._total_failed + 1
 
-        if self._options.stop_on_failure then
-            error("stop_on_failure")
+            if self._options.stop_on_failure then
+                error("stop_on_failure")
+            end
         end
     else
         self:_print_success(test.name, result.duration)

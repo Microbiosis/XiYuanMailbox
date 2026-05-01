@@ -149,11 +149,12 @@ end
 --- 生成 RSA 密钥对（模拟）
 function XiYuanKeyManager:_generate_rsa_keypair(bits, options)
     -- 简化实现，实际应使用真实的 RSA 密钥生成
-    local key_id = self:_generate_key_id()
+    local public_key_id = self:_generate_key_id()
+    local private_key_id = self:_generate_key_id()
     local created = os.time()
 
     local public_key = {
-        key_id = key_id,
+        key_id = public_key_id,
         algorithm = "RSA-" .. bits,
         bits = bits,
         type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
@@ -164,7 +165,7 @@ function XiYuanKeyManager:_generate_rsa_keypair(bits, options)
     }
 
     local private_key = {
-        key_id = key_id,
+        key_id = private_key_id,
         algorithm = "RSA-" .. bits,
         bits = bits,
         type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
@@ -179,11 +180,12 @@ end
 
 --- 生成 Ed25519 密钥对（模拟）
 function XiYuanKeyManager:_generate_ed25519_keypair(options)
-    local key_id = self:_generate_key_id()
+    local public_key_id = self:_generate_key_id()
+    local private_key_id = self:_generate_key_id()
     local created = os.time()
 
     local public_key = {
-        key_id = key_id,
+        key_id = public_key_id,
         algorithm = "Ed25519",
         bits = 256,
         type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
@@ -194,7 +196,7 @@ function XiYuanKeyManager:_generate_ed25519_keypair(options)
     }
 
     local private_key = {
-        key_id = key_id,
+        key_id = private_key_id,
         algorithm = "Ed25519",
         bits = 256,
         type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,

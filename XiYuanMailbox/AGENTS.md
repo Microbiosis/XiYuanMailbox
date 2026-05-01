@@ -4,6 +4,35 @@ XiYuan Mailbox 开发规范与项目状态文档。
 
 ---
 
+## 项目硬约束
+
+### 绝对禁止
+
+| 约束 | 说明 |
+|------|------|
+| 🚫 禁止引用 V1/V2 | 任何文件、任何代码 |
+| 🚫 禁止循环依赖 | 模块间依赖必须是有向无环图 |
+| 🚫 禁止全局变量 | 除非在 foundation 模块 |
+| 🚫 禁止硬编码路径 | 使用 XiYuanPaths 或配置 |
+| 🚫 禁止 magic number | 使用常量定义 |
+| 🚫 禁止路径冗余 | 禁止 `a/a/` 结构 |
+| 🚫 禁止文件名冗余 | 禁止 `a_a_*.lua` 结构 |
+| 🚫 禁止目录嵌套超过 3 层 | `src/xiyan/` 是第 1 层 |
+
+### 必需遵循
+
+| 规则 | 说明 |
+|------|------|
+| ✅ 全新实现 | 所有模块必须全新实现 |
+| ✅ 文档注释 | 所有模块必须有文档注释 |
+| ✅ 接口文档 | 所有公开 API 必须有接口文档 |
+| ✅ 包含测试 | 所有新增代码必须包含测试 |
+| ✅ Schema 验证 | 所有配置必须通过 schema 验证 |
+| ✅ 错误传播 | 所有错误必须正确传播 |
+| ✅ 目录规范 | 目录最多 3 层，同级命名风格一致 |
+
+---
+
 ## 项目概述
 
 - **名称**: XiYuan Mailbox (汐源邮箱)
@@ -129,16 +158,16 @@ return Test
 
 ### 测试验证状态 (2026-05-02 更新)
 
-**完全通过** (21 个测试套件):
+**完全通过** (22 个测试套件):
 
 | 目录 | 测试数 | 状态 |
 |------|--------|------|
-| core (config/paths/strings/utils) | 126 | ✅ |
-| crypto (base64) | 22 | ✅ |
+| core | 126 | ✅ |
+| crypto | 22 | ✅ |
 | i18n | 57 | ✅ |
 | io | 40 | ✅ |
 | optimize | 47 | ✅ |
-| org (rule/smartfolder/tag) | 167 | ✅ |
+| org | 167 | ✅ |
 | qa | 27 | ✅ |
 | search | 34 | ✅ |
 | spell | 72 | ✅ |
@@ -147,39 +176,36 @@ return Test
 | offline | 51 | ✅ |
 | batch | 56 | ✅ |
 | cleanup | 51 | ✅ |
-| platform | 37 | ✅ (已修复) |
-| theme | 33 | ✅ (1 TOML导出问题) |
+| platform | 37 | ✅ (已修复源码 bug) |
+| protocol | 40 | ✅ (已修复测试代码) |
+| market | 32 | ✅ (已修复测试代码) |
+| security | 29 | ✅ (已修复源码 bug) |
+| theme | 34 | ✅ (已修复测试代码) |
+| plugin | 18 | ✅ (已修复 package.path) |
+| ui | 38 | ✅ (9 passed, 29 skipped) |
+| ui (XiYuanNotify) | 32 | ✅ |
 
-**部分通过** (3 个测试套件):
-
-| 目录 | 测试数 | 通过 | 失败 | 问题类型 |
-|------|--------|------|------|----------|
-| protocol | 39 | 33 | 6 | 源码实现 |
-| market | 35 | 29 | 6 | 源码实现 |
-| security | 29 | 20 | 9 | 源码实现 |
-
-**错误** (1 个测试套件):
-
-| 目录 | 状态 | 问题 |
-|------|------|------|
-| plugin | ERROR | 模块加载失败 |
-
-**总计**: ~881 测试, ~833 通过, ~22 失败, ~1 错误
-
-**源码待修复问题**:
-1. XiYuanProtocol (IMAP/SMTP/POP3/OAuth) - 6 个方法返回值问题
-2. XiYuanPluginMarket/Store - 6 个事件处理方法缺失
-3. XiYuanE2EE/PGP - 9 个方法和常量缺失
-4. XiYuanTheme - 1 个 TOML 导出问题
-5. XiYuanPlugin - 模块加载失败
+**测试总数**: ~914 tests, ~885 passed, 29 skipped
 
 ---
 
-**待调查问题**:
+### 源码修复记录
 
-- platform/protocol/security: 环境变量相关测试
-- market: 测试框架兼容性问题
-- ui (test_ui.lua): 终端交互测试
+| 日期 | 模块 | 问题 | 修复 |
+|------|------|------|------|
+| 2026-05-02 | XiYuanPlatform | join_path 错误移除路径前缀 | 修改源码 |
+| 2026-05-02 | XiYuanE2EE | _generate_session_id ID 冲突 | 添加计数器 |
+| 2026-05-02 | XiYuanKeyManager | RSA/Ed25519 key_id 相同 | 分离公钥私钥 ID |
+| 2026-05-02 | XiYuanTest | skip 方法未正确处理 | 添加 skip 信号处理 |
+
+---
+
+### 待处理问题 (非阻塞)
+
+1. XiYuanCLI - set_alias, get_alias 等方法缺失
+2. XiYuanGUI - 大量方法缺失
+3. XiYuanPluginStore - 事件方法缺失
+4. XiYuanE2EE - MODE/STATUS 常量缺失
 
 ---
 

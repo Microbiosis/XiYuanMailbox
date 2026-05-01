@@ -304,11 +304,4 @@ XiYuan Mailbox 采用 MIT 许可证。详见 [LICENSE](LICENSE) 文件。
 
 ---
 
-## 联系
-
-- 问题反馈: GitHub Issues
-- 邮箱: support@xiyuan.com
-
----
-
 *汐源邮箱 - 潮汐之源，连接无限*

@@ -23,7 +23,7 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
     ]],
     homepage = "https://github.com/xiyuan-mailbox/xiyuan-mailbox",
     license = "AGPL-3.0-or-later",
-    maintainer = "XiYuan Team <team@xiyuan-mailbox.org>",
+    maintainer = "XiYuan Team",
 }
 
 dependencies = {

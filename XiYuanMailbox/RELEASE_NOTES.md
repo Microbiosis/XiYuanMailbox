@@ -1,52 +1,49 @@
-# XiYuan Mailbox v3.1.0 "Ocean" 发布说明
+# XiYuan Mailbox v3.2.0 "Stellar" 发布说明
 
 **发布日期**: 2026-05-01  
-**代号**: Ocean (潮汐)  
-**版本**: 3.1.0
+**代号**: Stellar (星辰)  
+**版本**: 3.2.0
 
 ---
 
 ## 重要更新
 
-### 插件系统 (Phase 1)
+### 通知系统 (Phase 6)
 
-全新的插件架构，支持模块化扩展：
+全新通知架构，支持多渠道推送：
 
-- **XiYuanPlugin** - 插件基类，提供统一的生命周期管理
-- **XiYuanPluginSandbox** - 安全沙箱隔离，保护宿主安全
-- **XiYuanPluginManager** - 插件管理器，支持热插拔
+- **XiYuanNotify** - 统一通知管理器
+- 桌面通知 (libnotify/Dunst/KDE/GNOME/macOS/Windows)
+- 声音通知
+- 徽章通知
+- 免打扰模式
 
-**支持插件类型**:
-- `filter` - 邮件过滤
-- `auth` - 认证扩展
-- `storage` - 存储后端
-- `ui` - UI 扩展
-- `protocol` - 协议扩展
+**支持通知类型**:
+- `NEW_MAIL` - 新邮件
+- `REPLY` - 回复通知
+- `FORWARD` - 转发通知
+- `MENTION` - @提及
+- `IMPORTANT` - 重要邮件
+- `SCHEDULED` - 定时提醒
+- `SYNC_COMPLETE/SYNC_ERROR` - 同步状态
+- `QUOTA_WARNING` - 配额警告
+- `SECURITY_ALERT` - 安全警报
 
-### 主题编辑器 (Phase 2)
+### 批处理与调度系统 (Phase 3)
 
-可视化主题定制系统：
+高效的批量操作和定时任务：
 
-- **XiYuanTheme** - 主题数据模型，支持颜色、字体、布局
-- **XiYuanThemeEditor** - 图形化主题编辑器
-- TOML 格式导入导出
-- 预设主题模板
+- **XiYuanBatchOp** - 批量操作引擎，支持并发控制和自动重试
+- **XiYuanScheduler** - 任务调度器，支持 cron 表达式和延迟执行
+- **XiYuanQueue** - 优先级队列，支持 FIFO/LIFO/优先级三种模式
 
-### 搜索增强 (Phase 3)
+### 数据分析与清理 (Phase 4)
 
-强大的邮件搜索能力：
+智能邮件管理：
 
-- **XiYuanSearchParser** - 高级搜索语法解析器
-- **XiYuanSearchIndex** - 全文搜索索引
-- **XiYuanSearchEngine** - 搜索引擎
-
-**搜索语法支持**:
-```
-from:john subject:urgent is:unread date:2026-04
-(from:alice OR from:bob) NOT subject:draft
-```
-
-### 模板系统 (Phase 4)
+- **XiYuanAnalyzer** - 邮件统计分析，支持趋势分析和异常检测
+- **XiYuanQuota** - 配额管理，支持配额预警和使用报表
+- **XiYuanCleanupWizard** - 清理向导，智能清理建议
 
 灵活的邮件模板引擎：
 

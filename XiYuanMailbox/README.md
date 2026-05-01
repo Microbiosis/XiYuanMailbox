@@ -250,6 +250,16 @@ local encrypted = E2EE:encrypt(message, {
 | 国际化 | `xiyan.i18n.*` | I18n, Locale (Phase 11) |
 | 跨平台 | `xiyan.platform.*` | Platform, Compat (Phase 12) |
 
+## 相关文档
+
+| 文档 | 说明 |
+|------|------|
+| [CHANGELOG.md](./CHANGELOG.md) | 完整变更日志 |
+| [RELEASE_NOTES.md](./RELEASE_NOTES.md) | 发布说明 |
+| [docs/API.md](./docs/API.md) | API 接口文档 |
+| [docs/PROTOCOL_DESIGN.md](./docs/PROTOCOL_DESIGN.md) | 协议设计文档 |
+| [docs/DEVELOPMENT_HISTORY.md](./docs/DEVELOPMENT_HISTORY.md) | 开发历史 |
+
 ## 命名规范
 
 | 类型 | 规范 | 示例 |

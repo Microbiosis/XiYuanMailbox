@@ -189,9 +189,30 @@ return Test
 
 ## 问题记录
 
+### 2026-05-01: 文档重复与结构混乱
+
+**问题**:
+- 重复文档: `CHANGELOG.md` 和 `docs/CHANGELOG.md`
+- 版本错误: `RELEASE_NOTES.md` 标注 v3.1.0，实际应为 v3.2.0
+- 版本代号错误: v3.1.0 标注为 "Ocean"（实为 "Moonlight"）
+- 日期不一致: 各文档日期格式和数值不统一
+- 历史记录分散: 各版本规划文档缺少统一索引
+
+**修复**:
+1. 合并 `docs/CHANGELOG.md` 到根目录 `CHANGELOG.md`
+2. 更新 `RELEASE_NOTES.md` 为 v3.2.0 "Stellar"
+3. 修复所有版本代号和日期
+4. 创建 `docs/DEVELOPMENT_HISTORY.md` 作为历史索引
+5. 更新 `docs/README.md` 作为文档目录索引
+6. 删除重复的 `docs/CHANGELOG.md`
+
+**保留**: 所有历史规划文档 (XiYuanPlan_v3.0.md, XiYuanPlan_v3.1.md 等) - 作为版本发展路线记录
+
+---
+
 ### 2026-05-01: 测试虚假标记问题
 
-**问题**: AGENTS.md 中标记为"通过"的测试实际未执行（14个测试文件缺失 `Test:run()` 调用）
+**问题**: AGENTS.md 中标记为"通过"的测试实际未执行（16个测试文件缺失 `Test:run()` 调用）
 
 **修复**: 添加了所有测试文件的 `Test:run()` 调用
 

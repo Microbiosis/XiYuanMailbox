@@ -14,9 +14,9 @@ XiYuanSpellChecker.__index = XiYuanSpellChecker
 
 -- 检查模式
 XiYuanSpellChecker.MODE = {
-    BASIC = "basic",           -- 基础检查
-    STRICT = "strict",        -- 严格检查
-    NATURAL = "natural",      -- 自然语言检查
+    NORMAL = "normal",       -- 普通检查
+    STRICT = "strict",       -- 严格检查
+    RELAXED = "relaxed",     -- 宽松检查
 }
 
 ------------------------------------------------------------------------------
@@ -39,9 +39,9 @@ function XiYuanSpellChecker.new(options)
     })
 
     -- 配置
-    self._mode = options.mode or XiYuanSpellChecker.MODE.BASIC
+    self._mode = options.mode or XiYuanSpellChecker.MODE.NORMAL
     self._case_sensitive = options.case_sensitive or false
-    self._check_numbers = options.check_numbers or false
+    self._check_numbers = options.check_numbers or true
     self._check_urls = options.check_urls or true
     self._check_emails = options.check_emails or true
     self._min_word_length = options.min_word_length or 2
@@ -117,6 +117,7 @@ function XiYuanSpellChecker:check_word(word, mode)
     mode = mode or self._mode
     return self:_check_word(word, mode)
 end
+
 
 --- 检查文本
 -- @tparam string text 文本
@@ -238,8 +239,8 @@ function XiYuanSpellChecker:_check_word(word, mode)
     end
 
     -- 特殊模式检查
-    if mode == XiYuanSpellChecker.MODE.NATURAL then
-        -- 自然语言模式：首字母大写且词典中没有，可能是专有名词
+    if mode == XiYuanSpellChecker.MODE.RELAXED then
+        -- 宽松模式：忽略首字母大写的单词（可能是专有名词）
         if self._ignore_capitalized and word:sub(1, 1) == word:sub(1, 1):upper() then
             local lower = normalized:lower()
             if lower ~= word then
@@ -285,7 +286,8 @@ end
 -- @treturn boolean 是否匹配
 function XiYuanSpellChecker:_matches_ignore_pattern(word)
     for _, pattern in ipairs(self._ignore_patterns) do
-        if word:match(pattern) then
+        -- 检查整个单词是否完全匹配模式
+        if word:match('^' .. pattern .. '$') then
             return true
         end
     end
@@ -345,6 +347,15 @@ function XiYuanSpellChecker:_normalize_word(word)
     -- 移除首尾符号
     word = word:gsub("^[%p_]+", "")
     word = word:gsub("[%p_]+$", "")
+
+    -- 移除数字（保留字母部分用于词典检查）
+    if self._check_numbers then
+        -- 如果启用数字检查，移除数字但保留单词主体
+        local letters_only = word:gsub("%d+", "")
+        if letters_only ~= "" then
+            return letters_only
+        end
+    end
 
     return word
 end

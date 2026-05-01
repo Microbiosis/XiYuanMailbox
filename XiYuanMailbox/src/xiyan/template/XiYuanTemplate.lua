@@ -44,7 +44,7 @@ function XiYuanTemplate.new(data)
 
     -- 基本信息
     self._id = data.id or XiYuanStrings.uuid()
-    self._name = data.name or "Untitled Template"
+    self._name = data.name or ""
     self._description = data.description or ""
     self._type = data.type or XiYuanTemplate.TYPE.CUSTOM
     self._category = data.category or "general"
@@ -443,12 +443,16 @@ end
 ------------------------------------------------------------------------------
 
 --- 复制模板
--- @tparam string new_name 新名称
+-- @tparam string new_id 新ID（可选）
 -- @treturn XiYuanTemplate 复制的模板
-function XiYuanTemplate:clone(new_name)
+function XiYuanTemplate:clone(new_id)
     local data = self:to_table()
-    data.id = XiYuanStrings.uuid()
-    data.name = new_name or (self._name .. " (Copy)")
+    if new_id then
+        data.id = new_id
+    else
+        data.id = XiYuanStrings.uuid()
+    end
+    -- 保持原始名称
     data.created_at = os.time()
     data.updated_at = os.time()
     data.usage_count = 0

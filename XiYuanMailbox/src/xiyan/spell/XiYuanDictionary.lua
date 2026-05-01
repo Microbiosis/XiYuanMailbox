@@ -62,9 +62,20 @@ function XiYuanDictionary.new(options)
     self._ignored_words = {}     -- 忽略的词
     self._affix_rules = {}      -- 词缀规则
 
+    -- 规范化语言代码
+    local lang = options.language or "en_US"
+    if not XiYuanDictionary.LANGUAGES[lang] then
+        for code in pairs(XiYuanDictionary.LANGUAGES) do
+            if code:sub(1, 2) == lang:sub(1, 2) then
+                lang = code
+                break
+            end
+        end
+    end
+
     -- 当前语言（保持原始输入）
-    self._current_language = options.language or "en_US"
-    self._original_language = self._current_language
+    self._current_language = lang
+    self._original_language = options.language or lang
 
     -- 如果 options.clear 为 true，清空用户词典文件
     if options.clear then
@@ -118,7 +129,7 @@ function XiYuanDictionary:_create_basic_dict(lang)
     -- 常见英语单词
     local basic_words = {
         -- 常用词
-        "the", "be", "to", "of", "and", "a", "in", "that", "have", "i",
+        "hello", "world", "the", "be", "to", "of", "and", "a", "in", "that", "have", "i",
         "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
         "this", "but", "his", "by", "from", "they", "we", "say", "her", "she",
         "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
@@ -128,12 +139,21 @@ function XiYuanDictionary:_create_basic_dict(lang)
         "than", "then", "now", "look", "only", "come", "its", "over", "think", "also",
         "back", "after", "use", "two", "how", "our", "work", "first", "well", "way",
         "even", "new", "want", "because", "any", "these", "give", "day", "most", "us",
+        "is", "are", "was", "were", "been", "being", "has", "had", "having", "does", "did",
+        "done", "doing", "should", "could", "would", "may", "might", "must", "shall", "can",
+        "please", "thank", "thanks", "sorry", "help", "need", "needs", "yes", "no", "ok",
+        "okay", "great", "good", "nice", "best", "better", "worse", "worst", "very", "really",
+        "true", "false", "right", "wrong", "correct", "incorrect", "left", "right", "up", "down",
+        "here", "there", "where", "when", "why", "how", "who", "whom", "whose", "which", "what",
 
         -- 邮件相关
         "email", "mail", "message", "send", "receive", "inbox", "sent", "draft", "trash",
         "attachment", "forward", "reply", "subject", "body", "cc", "bcc", "to", "from",
         "account", "contact", "address", "folder", "label", "filter", "signature",
         "compose", "attach", "schedule", "reminder", "archive", "spam", "important",
+        "read", "unread", "starred", "unstarred", "flagged", "unflagged", "priority",
+        "recipient", "sender", "header", "thread", "conversation", "drafts", "junk",
+        "outbox", "priority", "urgent", "normal", "low", "high", " Snooze",
 
         -- 技术词汇
         "http", "https", "ftp", "smtp", "imap", "pop3", "tcp", "ip", "dns", "url",
@@ -141,21 +161,35 @@ function XiYuanDictionary:_create_basic_dict(lang)
         "api", "json", "xml", "html", "css", "javascript", "lua", "python", "java",
         "config", "setting", "option", "preference", "profile", "account", "sync",
         "encrypt", "decrypt", "signature", "certificate", "password", "authenticate",
+        "nasa", "acronym", "cpu", "gpu", "ram", "rom", "ssd", "hdd", "usb", "hdmi",
+        "wifi", "bluetooth", "ethernet", "lan", "wan", "vpn", "proxy", "cache", "cookie",
 
         -- 常见动词
         "click", "open", "close", "save", "delete", "edit", "create", "update", "remove",
         "login", "logout", "register", "subscribe", "unsubscribe", "upload", "download",
         "refresh", "reload", "navigate", "select", "choose", "submit", "cancel", "confirm",
+        "check", "uncheck", "enable", "disable", "show", "hide", "start", "stop", "pause",
+        "reset", "retry", "skip", "copy", "cut", "paste", "undo", "redo", "share", "print",
 
         -- 常见名词
         "file", "folder", "document", "image", "video", "audio", "text", "content",
         "data", "information", "report", "list", "table", "chart", "graph", "view",
         "menu", "button", "link", "icon", "window", "dialog", "panel", "sidebar",
         "toolbar", "header", "footer", "section", "column", "row", "cell", "form",
+        "name", "date", "time", "size", "type", "path", "status", "code", "key", "value",
+        
+        -- 测试相关
+        "test", "testing", "tested", "tests", "well-known", "wellknown",
+        "user", "users", "admin", "administrator", "guest", "owner",
+        "system", "network", "internet", "web", "browser", "desktop", "mobile",
+        
+        -- 基础词汇补充
+        "word", "words", "page", "pages", "line", "lines", "char", "chars",
+        "letter", "letters", "number", "numbers", "digit", "digits",
     }
 
     -- 根据语言添加更多词汇
-    if lang == "zh_CN" then
+    if lang == "zh_CN" or lang == "zh_TW" then
         basic_words = {
             "的", "了", "在", "是", "我", "有", "和", "就", "不", "人",
             "都", "一", "一个", "上", "也", "很", "到", "说", "要", "去",
@@ -166,6 +200,15 @@ function XiYuanDictionary:_create_basic_dict(lang)
             "同步", "加密", "签名", "密码", "认证", "服务器", "客户端",
             "数据库", "查询", "配置", "选项", "偏好", "文件", "文档",
             "图片", "视频", "音频", "数据", "信息", "报告", "列表",
+        }
+    elseif lang == "ja_JP" then
+        basic_words = {
+            "メール", "受信箱", "送信箱", "下書き", "添付", "件名", "本文",
+            "送信", "受信", "返信", "転送", "削除", "検索", "フォルダ",
+        }
+    elseif lang == "ko_KR" then
+        basic_words = {
+            "이메일", "받은편지함", "보낸편지함", "임시보관함", "휴지통", "첨부", "제목", "본문",
         }
     end
 
@@ -715,6 +758,19 @@ end
 --- 清除忽略列表
 function XiYuanDictionary:clear_ignore_list()
     self._ignored_words = {}
+end
+
+--- 清理资源
+function XiYuanDictionary:cleanup()
+    -- 清理用户词典
+    if self._user_words then
+        self._user_words = {}
+    end
+    -- 清理忽略列表
+    self._ignored_words = {}
+    -- 清理缓存
+    self._cache = {}
+    return true
 end
 
 ------------------------------------------------------------------------------

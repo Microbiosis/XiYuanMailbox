@@ -40,6 +40,10 @@ function XiYuanTemplateEngine.new(options)
     self._auto_escape = options.auto_escape or true   -- 自动转义 HTML
     self._trim_whitespace = options.trim_whitespace or true  -- 去除空白
 
+    -- 自定义分隔符
+    self._left_delimiter = options.left_delimiter or "{{"
+    self._right_delimiter = options.right_delimiter or "}}"
+
     -- 助手函数
     self._helpers = {}
 
@@ -168,10 +172,17 @@ end
 -- @tparam table data 数据
 -- @treturn string 渲染后的模板
 function XiYuanTemplateEngine:_render_variables(template, data)
-    return template:gsub(self.SYNTAX.VARIABLE_START .. "%s*(.-)%s*" .. self.SYNTAX.VARIABLE_END, function(expr)
+    local left = self._left_delimiter
+    local right = self._right_delimiter
+    
+    -- 转义分隔符用于 Lua pattern
+    local left_esc = left:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%1")
+    local right_esc = right:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%1")
+    
+    return template:gsub(left_esc .. "%s*(.-)%s*" .. right_esc, function(expr)
         -- 跳过块标签表达式（以 #、/、? 开头）
         if expr:sub(1, 1) == "#" or expr:sub(1, 1) == "/" or expr:sub(1, 1) == "?" then
-            return self.SYNTAX.VARIABLE_START .. expr .. self.SYNTAX.VARIABLE_END
+            return left .. expr .. right
         end
 
         -- 检查是否是助手调用（带括号的形式）

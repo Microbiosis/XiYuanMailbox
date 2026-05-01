@@ -142,95 +142,172 @@
 
 ---
 
-## [v3.1.0] "Moonlight" 月光 - 2024-12-01
+## [v3.1.0] "Moonlight" 月光 - 2026-04-01
 
 ### 新增功能
 
-#### Phase 1: 核心系统重构
-- **XiYuanConfig** - 配置管理系统
-  - YAML/TOML/JSON 支持
-  - 多环境配置
-  - 热重载
-  - 验证机制
+#### Phase 1: 插件系统
+- **XiYuanPlugin** - 插件基类
+  - 生命周期管理 (init/enable/disable/destroy)
+  - 插件元数据 (name, version, author, description)
+  - 事件回调机制
+- **XiYuanPluginSandbox** - 安全沙箱隔离
+  - API 白名单控制
+  - 资源限制 (CPU/内存/网络)
+  - 权限管理
+- **XiYuanPluginManager** - 插件管理器
+  - 插件注册与发现
+  - 依赖解析
+  - 热插拔支持
 
-- **XiYuanLog** - 日志系统
-  - 多级别日志
-  - 日志轮转
-  - 多输出目标
-  - 结构化日志
+**支持插件类型**: filter, auth, storage, ui, protocol
 
-- **XiYuanEvent** - 事件系统
-  - 事件发射器
-  - 事件队列
-  - 异步处理
-  - 事件历史
+#### Phase 2: 主题编辑器
+- **XiYuanTheme** - 主题数据模型
+  - 颜色方案 (primary, secondary, accent, background, text)
+  - 字体配置 (family, size, weight)
+  - 边框样式 (style, radius, shadow)
+  - 动画配置 (duration, easing)
+- **XiYuanThemeEditor** - 可视化主题编辑器
+  - 实时预览
+  - 预设主题 (Ocean, Moonlight, Forest, Desert)
+  - TOML 导入导出
 
-- **XiYuanUtils** - 工具库
-  - 字符串处理
-  - 路径操作
-  - 时间处理
-  - 通用工具
+#### Phase 3: 搜索增强
+- **XiYuanSearchParser** - 高级搜索语法解析器
+  - AND/OR/NOT 布尔运算
+  - 分组查询 `()`
+  - 字段限定 (from:, subject:, to:, date:)
+  - 范围查询 (date:2024-01..2024-12)
+- **XiYuanSearchIndex** - 全文搜索索引
+  - FTS5 支持
+  - 多字段索引
+  - 增量索引
+- **XiYuanSearchEngine** - 搜索引擎
+  - 搜索建议
+  - 高亮匹配
+  - 搜索历史
 
-- **XiYuanStrings** - 字符串工具
-  - 格式化
-  - 编码转换
-  - 模板引擎
-  - 验证
+#### Phase 4: 模板系统
+- **XiYuanTemplate** - 模板数据模型
+  - 变量支持
+  - 助手函数
+  - 条件渲染
+  - 循环迭代
+- **XiYuanTemplateEngine** - 模板渲染引擎
+  - 自定义分隔符
+  - 沙箱执行
+  - 缓存机制
 
-- **XiYuanPaths** - 路径工具
-  - 跨平台路径
-  - 目录操作
-  - 路径规范化
+#### Phase 5: 拼写检查
+- **XiYuanDictionary** - 多语言词典
+  - en_US, zh_CN, ja_JP, ko_KR
+  - 扩展词库支持
+- **XiYuanSpellChecker** - 拼写检查器
+  - NORMAL/STRICT/RELAXED 三种模式
+  - 缩写词、数字词、连字符词支持
+  - 建议纠错
 
-#### Phase 2: 组织架构
-- **XiYuanOrg** - 组织管理
-  - 多账户支持
-  - 文件夹结构
-  - 标签系统
-  - 搜索组织
+#### Phase 6: 测试框架
+- **XiYuanTest** - Lua 5.5 原生测试框架
+  - 421+ 单元测试
+  - 支持套件、测试用例
+  - 丰富断言 (assert_eq, assert_nil, assert_type 等)
+  - Mock 框架支持
 
-- **XiYuanDB** - 数据库层
-  - Schema 管理
-  - 迁移系统
-  - 查询构建器
-  - 事务支持
+#### Phase 7: 插件市场
+- **XiYuanPluginMarket** - 插件市场核心
+- **XiYuanPluginStore** - 商店 UI
+- **XiYuanPluginRegistry** - 本地插件注册表
 
-### 安全特性
+#### Phase 9: 跨平台支持
+- **XiYuanPlatform** - 跨平台抽象层
+- **XiYuanPlatformLinux** - Linux 平台实现
+- **XiYuanPlatformWindows** - Windows 平台实现
+- **XiYuanPlatformMacOS** - macOS 平台实现
 
-- **XiYuanTLS** - TLS 加密
-  - 证书验证
-  - SNI 支持
-  - TLS 1.3 支持
+#### Phase 10: API 接口与协议
+- **XiYuanIMAP** - IMAP4rev1 协议客户端
+- **XiYuanSMTP** - SMTP 协议客户端
+- **XiYuanPOP3** - POP3 协议客户端
+- **XiYuanOAuth** - OAuth 2.0 认证模块
+- **XiYuanNetClient** - 通用网络客户端
 
-- **XiYuanPGP** - PGP 加密
-  - 密钥生成
-  - 签名验证
-  - 密钥导入导出
+#### Phase 11: 高级安全功能
+- **XiYuanE2EE** - 端到端加密支持
+- **XiYuanPGP** - PGP/GPG 集成
+- **XiYuanKeyManager** - 密钥管理器
 
-- **XiYuanBase64** - Base64 编解码
+### 测试统计
+
+| 模块 | 测试数 |
+|------|--------|
+| 核心模块 | 126 |
+| 扩展模块 | 295 |
+| UI 组件 | 127+ |
+| 插件市场 | 33 |
+| 跨平台 | 30+ |
+| 协议 | 30+ |
+| 安全 | 30+ |
+| **总计** | **540+** |
 
 ---
 
-## [v3.0.0] "Ocean" 海洋 - 2024-09-01
+## [v3.0.0] "Ocean" 海洋 - 2026-03-01
 
 ### 重大变更
 
-- 全新模块化架构
+- 全新模块化架构 (7 层设计)
 - Lua 5.4+ 支持
 - 异步 I/O 支持
 - 性能大幅提升
 
 ### 初始功能
 
-- IMAP4 协议支持
-- SMTP 发送支持
-- POP3 协议支持
-- MIME 邮件处理
-- OAuth2 认证
-- SQLite 数据存储
-- 原生 UI 界面
-- TUI 终端界面
-- CLI 命令行工具
+1. **协议层**
+   - IMAP4rev1 完整实现 (IDLE, SEARCH, FETCH, LIST, CREATE, DELETE 等)
+   - SMTP 发送支持 (PLAIN, LOGIN, CRAM-MD5, XOAUTH2)
+   - POP3 协议支持
+   - MIME 邮件解析与构建
+
+2. **存储层**
+   - SQLite 数据库抽象层
+   - FTS5 全文搜索索引
+   - LRU/LFU/FIFO/TTL 缓存系统
+   - Maildir/Maildir++ 格式支持
+
+3. **加密层**
+   - OpenPGP 实现 (加密、解密、签名、验证)
+   - 端到端加密会话管理
+   - 密钥生成、导入、导出
+   - Base64/32/16 编解码
+
+4. **服务层**
+   - 账户管理 (多账户支持)
+   - 邮件同步 (增量/全量/Delta 同步)
+   - 邮件搜索
+   - 邮件过滤
+   - 线程视图
+   - 联系人管理 (vCard)
+
+5. **界面层**
+   - 原生桌面 GUI (GTK/Qt/Cocoa/Win32)
+   - 终端 TUI
+   - 主题系统
+   - 邮件编辑器
+   - 通知系统
+
+6. **C 扩展**
+   - xiyuan_json - JSON 解析
+   - xiyuan_socket - Socket 封装
+   - xiyuan_hash - 哈希算法
+   - xiyuan_tls - TLS/SSL
+
+### 修复问题
+
+- 从 V1/V2 版本继承的问题已全部解决
+- 新架构避免路径冗余和文件名冗余
+- 目录嵌套限制在 3 层以内
 
 ---
 

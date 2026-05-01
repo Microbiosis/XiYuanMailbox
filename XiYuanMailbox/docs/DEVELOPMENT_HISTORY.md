@@ -1,0 +1,120 @@
+# XiYuan Mailbox 开发历史
+
+> 汐源邮箱 - 潮汐之源，连接无限
+
+本文档记录 XiYuan Mailbox 从 v1.0 到 v3.2.0 的完整发展历程。
+
+---
+
+## 版本时间线
+
+```
+v1.0 ──► v2.0 ──► v3.0 ──► v3.1 ──► v3.2
+ │        │       │       │       │
+ └─ 初期   └─ 发展  └─ 基础  └─ 完善  └─ 优化
+```
+
+---
+
+## 版本代号说明
+
+XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开发主题：
+
+| 代号 | 含义 | 主题 | 版本 |
+|------|------|------|------|
+| Ocean | 海洋 | 基础奠定 | v3.0 |
+| Moonlight | 月光 | 功能完善 | v3.1 |
+| Stellar | 星辰 | 全面优化 | v3.2 |
+
+---
+
+## 完整版本记录
+
+### v3.2.0 "Stellar" 星辰 (2026-05-01)
+
+**主题**: 全面优化 - 性能与稳定性
+
+详见: [RELEASE_NOTES.md](../RELEASE_NOTES.md), [CHANGELOG.md](../CHANGELOG.md)
+
+**核心更新**:
+- Phase 3: 批处理与调度系统
+- Phase 4: 数据分析与清理
+- Phase 5: 离线缓存与数据同步
+- Phase 6: 通知系统
+- Phase 7: 数据导入导出
+- Phase 8: 性能优化
+
+---
+
+### v3.1.0 "Moonlight" 月光 (2026-04-01)
+
+**主题**: 功能完善 - 丰富用户体验
+
+详见: [XiYuanPlan_v3.1.md](./XiYuanPlan_v3.1.md)
+
+**核心更新**:
+- Phase 1: 插件系统
+- Phase 2: 主题编辑器
+- Phase 3: 搜索增强
+- Phase 4: 模板系统
+- Phase 5: 拼写检查
+- Phase 6: 测试框架
+- Phase 7: 插件市场
+- Phase 9: 跨平台支持
+- Phase 10: API 接口与协议
+- Phase 11: 高级安全功能
+
+---
+
+### v3.0.0 "Ocean" 海洋 (2026-03-01)
+
+**主题**: 基础奠定 - 构建核心邮件功能
+
+详见: [XiYuanPlan_v3.0.md](./XiYuanPlan_v3.0.md), [XiYuanProgress_v3.0.md](./XiYuanProgress_v3.0.md)
+
+**核心更新**:
+- 7 层模块化架构
+- IMAP4rev1 完整实现
+- SMTP/POP3 协议支持
+- SQLite 数据库层
+- FTS5 全文搜索
+- OpenPGP 加密
+- 原生 GUI + TUI + CLI
+
+---
+
+### v1.0 - v2.0 早期版本
+
+详见: [V1_V2_DETAILED_ANALYSIS.md](./V1_V2_DETAILED_ANALYSIS.md), [V1_V2_PROBLEM_ANALYSIS.md](./V1_V2_PROBLEM_ANALYSIS.md)
+
+**历史问题**:
+- 架构混乱，模块职责不清
+- 命名不规范 (xiyuan_*, XiYuan*, Xiyuan*)
+- 路径冗余和文件名冗余
+- 目录嵌套过深 (4-7 层)
+
+这些问题的分析和解决详见 [V2_V3_FEATURE_COMPARISON.md](./V2_V3_FEATURE_COMPARISON.md)
+
+---
+
+## 历史文档索引
+
+| 文档 | 版本 | 说明 |
+|------|------|------|
+| [XiYuanPlan_v3.0.md](./XiYuanPlan_v3.0.md) | v3.0 | v3.0 开发规划 |
+| [XiYuanPlan_v3.1.md](./XiYuanPlan_v3.1.md) | v3.1 | v3.1 开发规划 |
+| [XiYuanProgress_v3.0.md](./XiYuanProgress_v3.0.md) | v3.0 | v3.0 开发进度 |
+| [V1_V2_DETAILED_ANALYSIS.md](./V1_V2_DETAILED_ANALYSIS.md) | v1-v2 | v1/v2 版本详细分析 |
+| [V1_V2_PROBLEM_ANALYSIS.md](./V1_V2_PROBLEM_ANALYSIS.md) | v1-v2 | v1/v2 问题分析 |
+| [V2_V3_FEATURE_COMPARISON.md](./V2_V3_FEATURE_COMPARISON.md) | v2-v3 | v2/v3 功能对比 |
+
+---
+
+## 变更记录
+
+| 日期 | 版本 | 变更说明 |
+|------|------|----------|
+| 2026-05-01 | v3.2.0 | 文档合并，移除重复文件，统一历史记录 |
+| 2026-05-01 | v3.2.0 | Phase 6 通知系统开发完成 |
+| 2026-04-01 | v3.1.0 | 插件系统、主题编辑器等功能完成 |
+| 2026-03-01 | v3.0.0 | 全新技术栈，全新架构 |

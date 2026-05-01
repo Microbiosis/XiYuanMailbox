@@ -334,7 +334,7 @@ return {
 | Phase 4 | 邮箱清理向导 | ✅ 完成 | XiYuanAnalyzer/XiYuanQuota/XiYuanCleanupWizard |
 | Phase 5 | 离线缓存与数据同步 | ✅ 完成 | XiYuanCache/XiYuanSync/XiYuanOffline |
 | Phase 6 | 通知系统 | 🔄 待开发 | XiYuanNotifier - 重要提醒 |
-| Phase 7 | 数据导入导出 | 🔄 待开发 | XiYuanImporter - 数据迁移 |
+| Phase 7 | 数据导入导出 | ✅ 完成 | XiYuanImporter/XiYuanExporter - 数据迁移 |
 | Phase 8 | 性能优化 | 🔄 待开发 | XiYuanCache - 响应流畅 |
 | Phase 9 | 测试与文档 | 🔄 待开发 | 质量保障 |
 | Phase 10 | v3.2.0 正式发布 | 🔄 待开发 | 发布上线 |
@@ -350,7 +350,7 @@ return {
 **里程碑**:
 - M1: Phase 1-2 → 智能分类 + 自动规则 ✅
 - M2: Phase 3-4 → 批量操作 + 清理工具 ✅
-- M3: Phase 5-7 → 通知 + 离线 + 导入导出 (Phase 5 ✅)
+- M3: Phase 5-7 → 通知 + 离线 + 导入导出 (Phase 5 ✅, Phase 7 ✅)
 - M4: Phase 8-10 → 优化 + 测试 + 发布
 
 ---
@@ -362,12 +362,13 @@ return {
 - Phase 3 模块测试: 56/56 通过 (BatchOp/Scheduler/Queue)
 - Phase 4 模块测试: 51/51 通过 (Analyzer/Quota/CleanupWizard)
 - Phase 5 模块测试: 51/51 通过 (Cache/Sync/Offline)
+- Phase 7 模块测试: 40/40 通过 (Importer/Exporter)
 - 插件市场测试: 33/33 通过
 - 国际化测试: 57/57 通过
 - 跨平台测试: 30+ 通过
 - 协议测试: 30+ 通过
 - 安全测试: 30+ 通过
-- **总计**: 700+ 测试通过
+- **总计**: 740+ 测试通过
 
 **用户偏好**:
 

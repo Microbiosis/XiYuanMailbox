@@ -139,8 +139,8 @@ CREATE TABLE IF NOT EXISTS custom_dictionary (
 
 ## 下载
 
-- 源码: https://github.com/xiyuan/xiyuan-mailbox
-- 文档: https://docs.xiyuan.example.com
+- 源码: 待发布
+- 文档: 待发布
 
 ---
 

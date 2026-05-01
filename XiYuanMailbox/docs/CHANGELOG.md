@@ -180,7 +180,7 @@ XiYuan Mailbox (汐源邮箱) 是一个现代化、功能完整的邮件客户�
 
 ```bash
 # 克隆仓库
-git clone https://github.com/xiyuan/xiyuan-mailbox.git
+git clone 待发布
 cd xiyuan-mailbox
 
 # 构建 C 扩展 (可选)

@@ -78,7 +78,7 @@ XiYuanMailbox/
 
 ```bash
 # 克隆项目
-git clone https://github.com/xiyuan/xiyuan-mailbox.git
+git clone 待发布
 cd xiyuan-mailbox
 
 # 初始化子模块

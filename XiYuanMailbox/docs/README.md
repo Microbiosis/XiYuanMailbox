@@ -35,6 +35,7 @@
 | [PROTOCOL_DESIGN.md](./PROTOCOL_DESIGN.md) | 协议设计文档 |
 | [API.md](./API.md) | API 接口文档 |
 | [ENVIRONMENT_SNAPSHOT.md](./ENVIRONMENT_SNAPSHOT.md) | 项目环境快照 |
+| [BUILD_ENVIRONMENT.md](./BUILD_ENVIRONMENT.md) | 编译环境记录 |
 | [XiYuanNotify_REFACTORING.md](./XiYuanNotify_REFACTORING.md) | 通知系统重构记录 |
 | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | 发布说明 |
 | [CHANGELOG.md](../CHANGELOG.md) | 变更日志 |

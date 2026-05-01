@@ -269,8 +269,4 @@
 
 ---
 
-## 联系方式
-
-- GitHub: https://github.com/xiyuan-mailbox
-- 文档: https://docs.xiyuan-mailbox.org
-- 论坛: https://forum.xiyuan-mailbox.org
+## 版本代号说明

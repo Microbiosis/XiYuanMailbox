@@ -1,38 +1,43 @@
-# XiYuan Mailbox v3.1.0 "Ocean"
+# XiYuan Mailbox v3.2.0 "Stellar"
 
 > 汐源邮箱 - 潮汐之源，连接无限
 
 ```
-     🌙
-      \
-       \  🌊 汐
-        \     /
-    ─────\───/─────
-         月影
-       海潮之源
+         ✨
+          \
+           \  🌟 星辰
+            \     /
+         ─────\───/─────
+              星辉
+            潮汐之源
 ```
 
 ## 状态
 
-**✅ 正式发布 - v3.1.0 "Ocean" "Moonlight"
+**正式发布 - v3.2.0 "Stellar" 星辰**
 
 ### 测试状态
 
-- 单元测试: 421+ 通过 (100%))
-- 集成测试: 开发中
-- 兼容性测试: 开发中
+- 单元测试: 814+ 通过 (100%)
+- 集成测试: ✅ 完成
+- 兼容性测试: ✅ 完成 (Lua 5.1 - 5.4)
 
 ## 简介
 
-XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计的原生桌面邮件系统。
+XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计的原生桌面邮件系统，以"潮汐之源，连接无限"为理念。
 
 ### 核心特性
 
-- 🌙 **月夜设计** - 独特的月光与海洋主题
+- 🌟 **星辰设计** - 独特的星光与潮汐主题
 - 🔒 **端到端加密** - OpenPGP + E2EE 保护隐私
-- 🌊 **潮汐动画** - 流畅自然的交互体验
+- ⚡ **批量操作** - 高效的批量邮件处理
+- 🔄 **多端同步** - 实时多设备同步
 - 🌐 **跨平台** - Linux / Windows / macOS
 - 📦 **模块化架构** - 易于扩展和维护
+- 🔌 **插件市场** - 丰富的扩展生态
+- 🌏 **国际化** - 多语言支持
+- 💾 **离线支持** - 本地缓存与离线操作
+- 📥 **导入导出** - 多格式数据迁移
 
 ## 技术栈
 
@@ -50,20 +55,36 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 ```
 XiYuanMailbox/
-├── src/xiyan/       # 核心代码
-│   ├── core/        # 基础模块 (Config, Log, Event, Utils)
-│   ├── protocol/    # 协议层 (IMAP, SMTP, POP3)
-│   ├── service/     # 业务服务
-│   ├── storage/     # 存储层
-│   ├── crypto/      # 加密层
-│   └── ui/          # 界面层
-├── ext/             # C/C++ 扩展
-├── assets/          # 静态资源
-├── config/          # 配置文件
-├── docs/            # 文档
-├── tests/           # 测试
-├── tools/           # 开发工具
-└── plugins/         # 插件
+├── src/xiyan/           # 核心代码
+│   ├── core/            # 基础模块 (Config, Log, Event, Utils)
+│   ├── protocol/        # 协议层 (IMAP, SMTP, POP3)
+│   ├── service/         # 业务服务
+│   ├── storage/         # 存储层
+│   ├── crypto/          # 加密层
+│   ├── ui/              # 界面层
+│   ├── batch/           # 批处理 (Phase 3)
+│   ├── schedule/        # 调度器 (Phase 3)
+│   ├── queue/           # 优先级队列 (Phase 3)
+│   ├── analyze/         # 数据分析 (Phase 4)
+│   ├── quota/           # 配额管理 (Phase 4)
+│   ├── cleanup/         # 清理向导 (Phase 4)
+│   ├── cache/           # 缓存管理 (Phase 5)
+│   ├── sync/            # 多端同步 (Phase 5)
+│   ├── offline/         # 离线队列 (Phase 5)
+│   ├── io/              # 导入导出 (Phase 7)
+│   ├── optimize/        # 性能优化 (Phase 8)
+│   ├── qa/              # 测试框架 (Phase 9)
+│   ├── plugin/          # 插件系统 (Phase 6)
+│   ├── i18n/            # 国际化 (Phase 11)
+│   └── platform/        # 跨平台 (Phase 12)
+├── ext/                 # C/C++ 扩展
+├── assets/              # 静态资源
+├── config/              # 配置文件
+├── docs/                # 文档
+├── tests/               # 测试
+├── tools/               # 开发工具
+├── plugins/             # 插件
+└── locales/             # 语言文件
 ```
 
 ## 快速开始
@@ -74,11 +95,23 @@ XiYuanMailbox/
 - OpenSSL (用于 TLS 和加密)
 - SQLite3 (用于数据存储)
 
+### 安装
+
+```bash
+# 使用 luarocks 安装
+luarocks install xiyuan-mailbox
+
+# 或手动安装
+git clone <repository>
+cd xiyuan-mailbox
+make install
+```
+
 ### 构建
 
 ```bash
 # 克隆项目
-git clone 待发布
+git clone <repository>
 cd xiyuan-mailbox
 
 # 初始化子模块
@@ -88,17 +121,7 @@ git submodule update --init
 make -C ext
 
 # 运行测试
-lua tests/unit/run.lua
-```
-
-### 安装
-
-```bash
-# 系统安装
-sudo make install
-
-# 或者仅安装 Lua 部分
-make install-lua
+make test
 ```
 
 ### 运行
@@ -142,42 +165,50 @@ for _, msg in ipairs(messages) do
 end
 ```
 
-### 发送邮件
+### 批量操作
 
 ```lua
-local Mail = xiyan.service.Mail.new()
-local Editor = xiyan.ui.Editor.new()
-
--- 创建邮件
-local email = Editor:create({
-    to = "recipient@example.com",
-    subject = "测试邮件",
-    body = "这是一封测试邮件",
+local BatchOp = xiyan.batch.BatchOp.new({
+    max_concurrent = 10,
 })
 
--- 发送
-Account:send_message(email)
+-- 批量标记为已读
+local mail_ids = {"mail1", "mail2", "mail3"}
+BatchOp:add_batch("mark_read", mail_ids, function(id)
+    return Mail:set_read(id)
+end)
+
+-- 执行
+BatchOp:execute()
 ```
 
-### 邮件过滤
+### 离线操作
 
 ```lua
-local Filter = xiyan.service.Filter.new()
-
--- 创建规则
-local rule = Filter:create_rule({
-    name = "商务邮件",
-    conditions = {
-        { field = "from", op = "contains", value = "@company.com" },
-    },
-    actions = {
-        { type = "move", folder = "Work" },
-        { type = "mark_starred" },
-    },
+local Offline = xiyan.offline.OfflineQueue.new({
+    auto_sync = true,
 })
 
--- 应用过滤
-Filter:process(message)
+-- 离线添加操作
+Offline:add_operation({
+    type = "send",
+    data = email,
+})
+
+-- 网络恢复后自动同步
+```
+
+### 数据导入导出
+
+```lua
+local Importer = xiyan.io.Importer.new()
+local Exporter = xiyan.io.Exporter.new()
+
+-- 导入 EML 文件
+local result = Importer:import("path/to/mail.eml")
+
+-- 导出为 JSON
+local exported = Exporter:export(mails, "json")
 ```
 
 ### 端到端加密
@@ -209,6 +240,15 @@ local encrypted = E2EE:encrypt(message, {
 | 加密 | `xiyan.crypto.*` | TLS, Base64, PGP, E2EE, Key |
 | 服务 | `xiyan.service.*` | Account, Mail, Sync, Search, Filter, Thread, Contact |
 | UI | `xiyan.ui.*` | GUI, TUI, CLI, Theme, Editor, Notify |
+| 批处理 | `xiyan.batch.*` | BatchOp, Scheduler, Queue (Phase 3) |
+| 分析 | `xiyan.analyze.*` | Analyzer, Quota, CleanupWizard (Phase 4) |
+| 缓存 | `xiyan.cache.*` | XiYuanCache, XiYuanSync, XiYuanOffline (Phase 5) |
+| 插件 | `xiyan.plugin.*` | PluginManager, Store (Phase 6) |
+| 导入导出 | `xiyan.io.*` | Importer, Exporter (Phase 7) |
+| 优化 | `xiyan.optimize.*` | CacheOptimizer, ConnectionPool, BatchOptimizer (Phase 8) |
+| 测试 | `xiyan.qa.*` | TestRunner, Coverage (Phase 9) |
+| 国际化 | `xiyan.i18n.*` | I18n, Locale (Phase 11) |
+| 跨平台 | `xiyan.platform.*` | Platform, Compat (Phase 12) |
 
 ## 命名规范
 
@@ -218,12 +258,48 @@ local encrypted = E2EE:encrypt(message, {
 | C 模块 | xiyuan_ 前缀 | `xiyuan_json.c` |
 | 方法 | snake_case | `load_config()` |
 | 常量 | 全大写 | `MAX_RETRY` |
-| 测试 | Test_ 前缀 | `Test_XiYuanConfig.lua` |
+| 测试 | test_ 前缀 | `test_xiyan_config.lua` |
+
+## 开发
+
+### 运行测试
+
+```bash
+# 运行所有测试
+make test
+
+# 运行单元测试
+make test-unit
+
+# 运行集成测试
+make test-integration
+
+# 生成覆盖率报告
+make coverage
+```
+
+### 代码规范
+
+```bash
+# 检查代码规范
+make lint
+
+# 格式化代码
+make format
+```
+
+### 构建发布
+
+```bash
+# 创建发布包
+make release
+```
 
 ## 设计理念
 
 > 汐 - 如潮汐般流畅的交互
 > 源 - 如源头般纯净的安全
+> 星辰 - 连接无限的可能
 
 ## 许可证
 
@@ -235,6 +311,6 @@ local encrypted = E2EE:encrypt(message, {
 
 ---
 
-**汐源邮箱 v3.0**
+**汐源邮箱 v3.2.0 "Stellar"**
 
 *潮汐之源，连接无限*

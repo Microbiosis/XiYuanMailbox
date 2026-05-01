@@ -337,7 +337,7 @@ return {
 | Phase 7 | 数据导入导出 | ✅ 完成 | XiYuanImporter/XiYuanExporter - 数据迁移 |
 | Phase 8 | 性能优化 | ✅ 完成 | XiYuanCacheOptimizer/XiYuanConnectionPool/XiYuanBatchOptimizer - 响应流畅 |
 | Phase 9 | 测试与文档 | ✅ 完成 | XiYuanTestRunner/XiYuanCoverage - 质量保障 |
-| Phase 10 | v3.2.0 正式发布 | 🔄 待开发 | 发布上线 |
+| Phase 10 | v3.2.0 正式发布 | ✅ 完成 | README/CHANGELOG/API 文档/rockspec |
 
 **延后功能**:
 - 共享邮箱/ACL → v3.3 团队版
@@ -351,11 +351,11 @@ return {
 - M1: Phase 1-2 → 智能分类 + 自动规则 ✅
 - M2: Phase 3-4 → 批量操作 + 清理工具 ✅
 - M3: Phase 5-7 → 通知 + 离线 + 导入导出 (Phase 5 ✅, Phase 7 ✅)
-- M4: Phase 8-10 → 优化 + 测试 + 发布 (Phase 8 ✅, Phase 9 ✅)
+- M4: Phase 8-10 → 优化 + 测试 + 发布 (Phase 8 ✅, Phase 9 ✅, Phase 10 ✅)
 
 ---
 
-**测试状态**: ✅ Phase 1/2/3/4/5/7/8/9/10/11/12 完成
+**测试状态**: ✅ Phase 1/2/3/4/5/7/8/9/10 完成
 - 核心模块测试: 126/126 通过
 - 扩展模块测试: 352/352 通过
 - org 模块测试: 167/167 通过 (Phase 1 + Phase 2)
@@ -371,6 +371,7 @@ return {
 - 协议测试: 30+ 通过
 - 安全测试: 30+ 通过
 - **总计**: 814+ 测试通过
+- **文档**: README.md, CHANGELOG.md, API.md, rockspec
 
 **用户偏好**:
 

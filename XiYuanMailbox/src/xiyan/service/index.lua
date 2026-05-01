@@ -18,6 +18,9 @@ local _service_modules = {
     Filter = "xiyan.service.XiYuanFilter",
     Thread = "xiyan.service.XiYuanThread",
     Contact = "xiyan.service.XiYuanContact",
+    BatchOp = "xiyan.service.XiYuanBatchOp",
+    Scheduler = "xiyan.service.XiYuanScheduler",
+    Queue = "xiyan.service.XiYuanQueue",
 }
 
 local _cache = {}

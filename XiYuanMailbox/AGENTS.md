@@ -82,12 +82,19 @@ XiYuan Mailbox 开发规范与项目状态文档。
 
 | 规划 | 实现 | 状态 |
 |------|------|------|
-| XiYuanNotify | ✅ src/xiyan/ui/XiYuanNotify.lua (1714行) | ✅ 已实现 |
-| XiYuanNotification | ⚠️ 合并到 XiYuanNotify | ✅ 已合并 |
-| XiYuanNotifier | ⚠️ 合并到 XiYuanNotify | ✅ 已合并 |
-| XiYuanDesktopNotify | ⚠️ 合并到 XiYuanNotify | ✅ 已合并 |
+| XiYuanNotify | ✅ src/xiyan/ui/XiYuanNotify.lua (59行) | ✅ 主入口 |
+| XiYuanNotifyCore | ✅ src/xiyan/ui/XiYuanNotifyCore.lua (1109行) | ✅ 核心管理 |
+| XiYuanNotifyTypes | ✅ src/xiyan/ui/XiYuanNotifyTypes.lua (278行) | ✅ 类型常量 |
+| XiYuanNotifyDesktop | ✅ src/xiyan/ui/XiYuanNotifyDesktop.lua (541行) | ✅ 桌面通知 |
+| XiYuanNotification | ⚠️ 合并到 XiYuanNotifyCore | ✅ 已合并 |
+| XiYuanNotifier | ⚠️ 合并到 XiYuanNotifyCore | ✅ 已合并 |
+| XiYuanDesktopNotify | ⚠️ 合并到 XiYuanNotifyDesktop | ✅ 已合并 |
 
-**实现差异**: 规划为 4 个独立模块，实际合并为 1 个统一模块
+**模块拆分**: 原 1714 行统一模块拆分为 4 个职责分明的子模块（总计 1987 行）
+- XiYuanNotify: 主入口，代理方法
+- XiYuanNotifyCore: 核心管理器（通知发送、过滤、聚合、渠道）
+- XiYuanNotifyTypes: 类型定义（常量、模板、配置）
+- XiYuanNotifyDesktop: 桌面通知后端（多平台支持）
 
 ---
 

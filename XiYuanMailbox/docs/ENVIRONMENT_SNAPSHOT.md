@@ -26,7 +26,7 @@
 | Lua 版本 | Lua 5.5.0 |
 | Lua 版权 | Copyright (C) 1994-2025 Lua.org, PUC-Rio |
 | 用户目录 | /root |
-| 工作空间 | /workspace/projects |
+| 工作空间 | /workspace/projects/XiYuanMailbox |
 
 ---
 

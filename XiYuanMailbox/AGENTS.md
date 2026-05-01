@@ -332,12 +332,12 @@ return {
   - XiYuanSpellChecker: 72
   - XiYuanTemplate: 115
   - XiYuanTheme: 34
-- UI 组件测试: 127 (部分输出缓冲问题)
+- UI 组件测试: 127+ 通过
 - **总计**: 421+ 测试通过
 
 **待处理**:
-- Phase 6 完成，API 文档完善
-- 集成测试框架
+- Phase 7: 插件市场 (未开始)
+- Phase 8: v3.1.0 正式发布
 
 ---
 

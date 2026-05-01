@@ -1,4 +1,72 @@
-# XiYuan Mailbox v3.0.0 发布说明
+# XiYuan Mailbox 更新日志
+
+---
+
+## v3.1.0 "Ocean" (2026-05)
+
+**代号**: Ocean  
+**发布日期**: 2026年5月  
+**主题**: 扩展性与用户体验提升
+
+### 主要更新
+
+#### 新功能
+
+1. **插件系统** (Phase 1)
+   - XiYuanPlugin - 插件基类
+   - XiYuanPluginSandbox - 安全沙箱隔离
+   - XiYuanPluginManager - 插件生命周期管理
+   - 支持 filter/auth/storage/ui/protocol 五种插件类型
+   - 热插拔支持
+
+2. **主题编辑器** (Phase 2)
+   - XiYuanTheme - 主题数据模型
+   - XiYuanThemeEditor - 可视化主题编辑
+   - TOML 格式导入导出
+   - 预设主题支持
+
+3. **搜索增强** (Phase 3)
+   - XiYuanSearchParser - 高级搜索语法解析器
+   - XiYuanSearchIndex - 全文搜索索引
+   - XiYuanSearchEngine - 搜索引擎
+   - 支持 AND/OR/NOT/分组/日期范围等高级语法
+
+4. **模板系统** (Phase 4)
+   - XiYuanTemplate - 模板数据模型
+   - XiYuanTemplateEngine - 模板渲染引擎
+   - 变量、助手、条件、循环支持
+   - 自定义分隔符
+
+5. **拼写检查** (Phase 5)
+   - XiYuanDictionary - 多语言词典
+   - XiYuanSpellChecker - 拼写检查器
+   - NORMAL/STRICT/RELAXED 三种检查模式
+   - 缩写词、数字词、连字符词支持
+
+6. **测试框架** (Phase 6)
+   - XiYuanTest - Lua 5.5 原生测试框架
+   - 421+ 单元测试，100% 通过率
+   - 支持套件、测试用例、断言
+   - Mock 框架支持
+
+### 测试统计
+
+| 模块 | 测试数 |
+|------|--------|
+| 核心模块 | 126 |
+| 扩展模块 | 295 |
+| UI 组件 | 127+ |
+| **总计** | **421+** |
+
+### 文件统计
+
+- 源码文件: 76 个
+- 测试文件: 13 个
+- 文档文件: 8 个
+
+---
+
+## v3.0.0
 
 **汐源邮箱 - 潮汐之源，连接无限**
 

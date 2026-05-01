@@ -2,7 +2,7 @@
 
 XiYuan Mailbox 开发规范与项目状态文档。
 
----
+
 
 ## 项目硬约束
 
@@ -468,6 +468,124 @@ return Test
 **问题**: `io.read()` 在非交互模式下阻塞
 
 **状态**: 需要添加 mock 或超时控制
+
+---
+
+### 2026-05-02: XiYuanNotify 模块拆分
+
+**拆分时间**: 2026-05-02
+**拆分原因**: 原模块 1714 行，职责不清，难以维护
+
+#### 拆分前后对比
+
+| 指标 | 拆分前 | 拆分后 | 变化 |
+|------|--------|--------|------|
+| 文件数量 | 1 | 4 | +3 |
+| 代码总行数 | 1714 | 1987 | +273 |
+| 平均每文件行数 | 1714 | 497 | -1217 |
+| 最大文件行数 | 1714 | 1109 | -605 |
+| 最小文件行数 | 1714 | 59 | -1655 |
+
+#### 模块职责划分
+
+```
+XiYuanNotify.lua (59行)
+├── 职责: 主入口、工厂方法、模块导出
+└── 内容:
+    - new() 工厂函数
+    - from_template() 模板方法
+    - 常量导出 (TYPE/PRIORITY/CHANNEL 等)
+    - 子模块引用 (Core/Types/Desktop)
+
+XiYuanNotifyCore.lua (1109行)
+├── 职责: 核心业务逻辑
+└── 内容:
+    - notify() 通知发送
+    - 过滤逻辑 (_should_notify)
+    - 聚合逻辑 (_generate_group_id)
+    - 渠道处理 (_send_to_channels)
+    - 免打扰 (_check_quiet_hours)
+    - 联系人管理
+    - 事件系统 (on/_emit)
+    - 统计 (_update_stats)
+
+XiYuanNotifyTypes.lua (278行)
+├── 职责: 类型定义、配置常量
+└── 内容:
+    - TYPE (12种通知类型)
+    - PRIORITY (4级优先级)
+    - CHANNEL (4种渠道)
+    - DND_PRESET (5种免打扰预设)
+    - AGGREGATION (4种聚合策略)
+    - BACKEND (7种桌面后端)
+    - ICON (10种图标)
+    - TEMPLATE (4种模板)
+    - CATEGORY_RULES (6类分类规则)
+    - DEFAULT_CONFIG
+    - DEFAULT_FILTERS
+    - DEFAULT_AGGREGATION
+
+XiYuanNotifyDesktop.lua (541行)
+├── 职责: 桌面通知平台实现
+└── 内容:
+    - 后端检测 (_detect_backend)
+    - Linux: libnotify/dunst/KDE/GNOME
+    - macOS: osascript
+    - Windows: PowerShell
+    - 终端回退模式
+    - 操作通知 (send_with_actions)
+    - 声音播放 (play_sound)
+    - 徽章更新 (get_badge_icon)
+```
+
+#### 代码分布
+
+```
+拆分前: XiYuanNotify.lua (1714行)
+┌─────────────────────────────────────────────────┐
+│ 1-200: 常量定义 (TYPE/PRIORITY/CHANNEL)         │
+│ 201-400: 通知发送核心                           │
+│ 401-600: 桌面通知实现                           │
+│ 601-800: 过滤与聚合逻辑                        │
+│ 801-1000: 免打扰与联系人                        │
+│ 1001-1200: 渠道处理                            │
+│ 1201-1400: 事件与统计                          │
+│ 1401-1714: 配置与运行状态                      │
+└─────────────────────────────────────────────────┘
+
+拆分后:
+XiYuanNotify.lua (59行)        ─┬─ 主入口
+XiYuanNotifyCore.lua (1109行)  ─┼─ 核心逻辑
+XiYuanNotifyTypes.lua (278行)  ─┼─ 类型定义
+XiYuanNotifyDesktop.lua (541行)─┘─ 平台实现
+```
+
+#### 测试覆盖
+
+| 模块 | 测试文件 | 测试数 | 通过 |
+|------|---------|--------|------|
+| XiYuanNotify | test_xiyuan_notify.lua | 32 | ✅ 32/32 |
+
+#### 改进点
+
+1. **职责单一**: 每个模块只负责一类职责
+2. **可测试性**: 小模块更容易编写单元测试
+3. **可维护性**: 修改某一功能只需关注对应模块
+4. **可扩展性**: 新增桌面后端只需修改 XiYuanNotifyDesktop
+5. **代码复用**: Types 模块可被其他模块引用
+
+#### 向后兼容性
+
+| 原接口 | 新位置 | 状态 |
+|--------|--------|------|
+| `require("XiYuanNotify")` | 不变 | ✅ |
+| `M.new()` | 不变 | ✅ |
+| `M.TYPE.*` | 不变 | ✅ |
+| `M.PRIORITY.*` | 不变 | ✅ |
+| `M.CHANNEL.*` | 不变 | ✅ |
+| `M.notify()` | 不变 | ✅ |
+| `M.notify_new_mail()` | 不变 | ✅ |
+| `M.notify_*()` | 不变 | ✅ |
 
 ---
 

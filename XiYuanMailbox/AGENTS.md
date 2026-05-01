@@ -331,7 +331,7 @@ return {
 | Phase 1 | 智能文件夹与标签系统 | ✅ 完成 | XiYuanSmartFolder/XiYuanTag |
 | Phase 2 | 邮件规则引擎 | ✅ 完成 | XiYuanRule/RuleEngine/RuleManager |
 | Phase 3 | 批量操作与定时处理 | ✅ 完成 | XiYuanBatchOp/XiYuanScheduler/XiYuanQueue |
-| Phase 4 | 邮箱清理向导 | 🔄 待开发 | XiYuanCleanupWizard - 定期维护 |
+| Phase 4 | 邮箱清理向导 | ✅ 完成 | XiYuanAnalyzer/XiYuanQuota/XiYuanCleanupWizard |
 | Phase 5 | 通知系统 | 🔄 待开发 | XiYuanNotifier - 重要提醒 |
 | Phase 6 | 离线模式支持 | 🔄 待开发 | XiYuanOfflineCache - 随时可用 |
 | Phase 7 | 数据导入导出 | 🔄 待开发 | XiYuanImporter - 数据迁移 |
@@ -348,24 +348,25 @@ return {
 ---
 
 **里程碑**:
-- M1: Phase 1-2 → 智能分类 + 自动规则
-- M2: Phase 3-4 → 批量操作 + 清理工具
+- M1: Phase 1-2 → 智能分类 + 自动规则 ✅
+- M2: Phase 3-4 → 批量操作 + 清理工具 ✅
 - M3: Phase 5-7 → 通知 + 离线 + 导入导出
 - M4: Phase 8-10 → 优化 + 测试 + 发布
 
 ---
 
-**测试状态**: ✅ Phase 1/2/3/6/7/10/11/12 完成
+**测试状态**: ✅ Phase 1/2/3/4/6/7/10/11/12 完成
 - 核心模块测试: 126/126 通过
 - 扩展模块测试: 352/352 通过
 - org 模块测试: 167/167 通过 (Phase 1 + Phase 2)
 - Phase 3 模块测试: 56/56 通过 (BatchOp/Scheduler/Queue)
+- Phase 4 模块测试: 51/51 通过 (Analyzer/Quota/CleanupWizard)
 - 插件市场测试: 33/33 通过
 - 国际化测试: 57/57 通过
 - 跨平台测试: 30+ 通过
 - 协议测试: 30+ 通过
 - 安全测试: 30+ 通过
-- **总计**: 600+ 测试通过
+- **总计**: 650+ 测试通过
 
 **用户偏好**:
 

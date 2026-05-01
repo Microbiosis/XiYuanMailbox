@@ -258,4 +258,6 @@ Test:suite("XiYuanPaths", function()
     end)
 
 end)
+
+Test:run()
 return Test

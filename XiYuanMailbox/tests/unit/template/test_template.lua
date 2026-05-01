@@ -1339,4 +1339,5 @@ TestTemplate:test("precompile helpers", function(env)
     env.assert_true(#helpers > 0)
 end)
 
+TestTemplate:run()
 return TestTemplate

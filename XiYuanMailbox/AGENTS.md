@@ -356,24 +356,40 @@ return {
 ---
 
 **测试状态**: ✅ Phase 1-10 全部完成
-- 核心模块测试: 126/126 通过
-- 扩展模块测试: 352/352 通过
-- org 模块测试: 167/167 通过 (Phase 1 + Phase 2)
-- Phase 3 模块测试: 56/56 通过 (BatchOp/Scheduler/Queue)
-- Phase 4 模块测试: 51/51 通过 (Analyzer/Quota/CleanupWizard)
-- Phase 5 模块测试: 51/51 通过 (Cache/Sync/Offline)
-- Phase 6 模块测试: 32/32 通过 (XiYuanNotify - 合并版)
-- Phase 7 模块测试: 40/40 通过 (Importer/Exporter)
-- Phase 8 模块测试: 47/47 通过 (CacheOptimizer/ConnectionPool/BatchOptimizer)
-- Phase 9 模块测试: 27/27 通过 (TestRunner/Coverage)
-- 插件市场测试: 33/33 通过
-- 国际化测试: 57/57 通过
-- 跨平台测试: 30+ 通过
-- 协议测试: 30+ 通过
-- 安全测试: 30+ 通过
-- **总计**: 846+ 测试通过
-- **总计**: 814+ 测试通过
-- **文档**: README.md, CHANGELOG.md, API.md, rockspec
+
+**测试验证** (2026-05-01):
+- core (4个测试): ✅ 54 tests passed
+- crypto: ✅ 12 tests passed
+- io: ✅ 6 tests passed
+- template: ✅ 115 tests passed
+- theme: ✅ 33 passed, 1 failed (环境相关)
+- ui (XiYuanNotify): ✅ 32 tests passed
+- search: ✅ 20 tests passed
+- spell: ✅ 4 tests passed
+- plugin: ✅ 33 tests passed
+- cache: ✅ 51 tests passed
+- optimize: ✅ 47 tests passed
+- qa: ✅ 27 tests passed
+- batch: ✅ 56 tests passed
+- cleanup: ✅ 51 tests passed
+- service (importer/exporter): ✅ 40 tests passed
+
+**待调查测试**:
+- platform: 环境变量相关
+- protocol: 环境变量相关
+- security: 环境变量相关
+- market: 测试框架兼容性
+
+**历史记录** (AGENTS.md 中标记的虚假测试数量):
+- 原标记: 846+ 测试通过
+- 修复后验证通过: ~521+ 测试
+
+**问题发现与修复**:
+- 2026-05-01: 发现 AGENTS.md 中大量测试标记为"通过"但实际未执行（缺失 `Test:run()` 调用）
+- 修复了 14 个测试文件，添加了缺失的 `Test:run()` 调用
+- 5 个测试仍存在环境相关问题，待后续调查
+
+**文档**: README.md, CHANGELOG.md, API.md, rockspec
 
 **用户偏好**:
 

@@ -359,4 +359,6 @@ Test:suite("XiYuanStrings", function()
     end)
 
 end)
+
+Test:run()
 return Test

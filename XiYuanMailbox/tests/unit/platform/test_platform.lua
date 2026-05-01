@@ -282,4 +282,5 @@ Test:suite("XiYuanPlatform", function()
 
 end)
 
+Test:run()
 return Test

@@ -723,4 +723,5 @@ TestSpell:test("health check", function(env)
     env.assert_true(healthy)
 end)
 
+TestSpell:run()
 return TestSpell

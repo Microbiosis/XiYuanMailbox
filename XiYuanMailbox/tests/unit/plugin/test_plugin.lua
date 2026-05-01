@@ -300,4 +300,5 @@ TestPlugin:test("enable error plugin", function(env)
     env.assert_true(err:match("Cannot enable") ~= nil)
 end)
 
+TestPlugin:run()
 return TestPlugin

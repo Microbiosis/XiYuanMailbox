@@ -333,7 +333,7 @@ return {
 | Phase 3 | 批量操作与定时处理 | ✅ 完成 | XiYuanBatchOp/XiYuanScheduler/XiYuanQueue |
 | Phase 4 | 邮箱清理向导 | ✅ 完成 | XiYuanAnalyzer/XiYuanQuota/XiYuanCleanupWizard |
 | Phase 5 | 离线缓存与数据同步 | ✅ 完成 | XiYuanCache/XiYuanSync/XiYuanOffline |
-| Phase 6 | 通知系统 | ✅ 完成 | XiYuanNotifier/XiYuanNotification/XiYuanDesktopNotify - 重要提醒 |
+| Phase 6 | 通知系统 | ✅ 完成 | XiYuanNotify - 重要提醒、桌面通知、免打扰、聚合 |
 | Phase 7 | 数据导入导出 | ✅ 完成 | XiYuanImporter/XiYuanExporter - 数据迁移 |
 | Phase 8 | 性能优化 | ✅ 完成 | XiYuanCacheOptimizer/XiYuanConnectionPool/XiYuanBatchOptimizer - 响应流畅 |
 | Phase 9 | 测试与文档 | ✅ 完成 | XiYuanTestRunner/XiYuanCoverage - 质量保障 |
@@ -362,7 +362,7 @@ return {
 - Phase 3 模块测试: 56/56 通过 (BatchOp/Scheduler/Queue)
 - Phase 4 模块测试: 51/51 通过 (Analyzer/Quota/CleanupWizard)
 - Phase 5 模块测试: 51/51 通过 (Cache/Sync/Offline)
-- Phase 6 模块测试: 40/40 通过 (Notification/Notifier/DesktopNotify)
+- Phase 6 模块测试: 32/32 通过 (XiYuanNotify - 合并版)
 - Phase 7 模块测试: 40/40 通过 (Importer/Exporter)
 - Phase 8 模块测试: 47/47 通过 (CacheOptimizer/ConnectionPool/BatchOptimizer)
 - Phase 9 模块测试: 27/27 通过 (TestRunner/Coverage)
@@ -371,7 +371,7 @@ return {
 - 跨平台测试: 30+ 通过
 - 协议测试: 30+ 通过
 - 安全测试: 30+ 通过
-- **总计**: 854+ 测试通过
+- **总计**: 846+ 测试通过
 - **总计**: 814+ 测试通过
 - **文档**: README.md, CHANGELOG.md, API.md, rockspec
 

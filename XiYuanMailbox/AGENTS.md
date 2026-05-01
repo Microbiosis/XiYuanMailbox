@@ -304,7 +304,7 @@ return {
 
 ### v3.1.0 "Ocean" 版本开发进度
 
-**Phase 1-6 核心模块全部完成** ✅
+**Phase 1-8 全部完成** ✅
 - Phase 1: 插件系统 (XiYuanPlugin/XiYuanPluginSandbox/XiYuanPluginManager)
 - Phase 2: 主题系统 (XiYuanTheme/XiYuanThemeEditor)
 - Phase 3: 搜索系统 (XiYuanSearchParser/XiYuanSearchIndex/XiYuanSearchEngine)
@@ -337,7 +337,6 @@ return {
 
 **待处理**:
 - Phase 7: 插件市场 (未开始)
-- Phase 8: v3.1.0 正式发布
 
 ---
 

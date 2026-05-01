@@ -32,7 +32,7 @@ local os = os
 local DEFAULTS = {
     app = {
         name = "XiYuan Mailbox",
-        version = "3.0.0",
+        version = "3.1.0",
         debug = false,
     },
     logging = {

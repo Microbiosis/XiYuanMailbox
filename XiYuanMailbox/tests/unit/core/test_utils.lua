@@ -194,4 +194,6 @@ Test:suite("XiYuanUtils", function()
     end)
 
 end)
+
+Test:run()
 return Test

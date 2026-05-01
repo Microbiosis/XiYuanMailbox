@@ -364,4 +364,5 @@ TestSearch:test("get index stats", function(env)
     env.assert_not_nil(stats)
 end)
 
+TestSearch:run()
 return TestSearch

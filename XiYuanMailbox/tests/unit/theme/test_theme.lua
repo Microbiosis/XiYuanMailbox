@@ -398,4 +398,5 @@ TestTheme:test("get preview", function(env)
     env.assert_not_nil(preview.theme)
 end)
 
+TestTheme:run()
 return TestTheme

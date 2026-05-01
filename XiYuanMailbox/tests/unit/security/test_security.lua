@@ -262,4 +262,5 @@ Test:suite("XiYuanKeyManager", function()
 
 end)
 
+Test:run()
 return Test

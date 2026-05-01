@@ -1197,4 +1197,5 @@ TestUI:test("close gui", function(env)
     env.assert_true(ok)
 end)
 
+TestUI:run()
 return TestUI

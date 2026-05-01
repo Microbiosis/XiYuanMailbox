@@ -122,4 +122,6 @@ Test:suite("XiYuanConfig", function()
     end)
 
 end)
+
+Test:run()
 return Test

@@ -327,4 +327,5 @@ Test:suite("XiYuanNetClient", function()
 
 end)
 
+Test:run()
 return Test

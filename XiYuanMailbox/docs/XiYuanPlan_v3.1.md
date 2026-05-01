@@ -346,8 +346,37 @@ luasql = "3.0"
 | M4 | Week 4 | 搜索增强 | ✅ 已完成 |
 | M5 | Week 5 | 模板系统 | ✅ 已完成 |
 | M6 | Week 6 | 拼写检查 | ✅ 已完成 |
-| M7 | Week 7 | 测试与文档 | 🔄 进行中 |
-| M8 | Week 8 | v3.1.0 正式发布 | 📋 待发布 |
+| M7 | Week 7 | 测试与文档 | ✅ 已完成 |
+| M8 | Week 8 | v3.1.0 正式发布 | 🔄 进行中 |
+
+---
+
+## Phase 6 完成详情
+
+### 测试统计
+| 模块 | 测试数 | 状态 |
+|------|--------|------|
+| XiYuanConfig | 11 | ✅ |
+| XiYuanPaths | 37 | ✅ |
+| XiYuanStrings | 51 | ✅ |
+| XiYuanUtils | 27 | ✅ |
+| XiYuanBase64 | 22 | ✅ |
+| XiYuanPlugin | 18 | ✅ |
+| XiYuanSearch | 34 | ✅ |
+| XiYuanSpellChecker | 72 | ✅ |
+| XiYuanTemplate | 115 | ✅ |
+| XiYuanTheme | 34 | ✅ |
+| **总计** | **421+** | **✅ 100%** |
+
+### 关键修复
+- XiYuanCLI: 添加 test_mode/non_interactive 支持非阻塞测试
+- XiYuanTemplate: 修复 clone() 方法
+- XiYuanTemplateEngine: 添加自定义分隔符支持 (<% %>)
+- XiYuanSpellChecker: 修复 MODE 常量、check_words()、数字处理
+
+### 新增文件
+- 76 个源码文件 (src/)
+- 13 个测试文件 (tests/)
 
 ---
 

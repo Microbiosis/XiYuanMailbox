@@ -49,6 +49,19 @@
    - 支持套件、测试用例、断言
    - Mock 框架支持
 
+7. **插件市场** (Phase 7)
+   - XiYuanPluginMarket - 插件市场核心
+   - XiYuanPluginStore - 商店 UI 和操作
+   - XiYuanPluginRegistry - 本地插件注册表
+   - 离线/本地插件管理支持
+
+8. **跨平台支持** (Phase 9)
+   - XiYuanPlatform - 跨平台抽象层
+   - XiYuanPlatformLinux - Linux 平台实现
+   - XiYuanPlatformWindows - Windows 平台实现
+   - XiYuanPlatformMacOS - macOS 平台实现
+   - 统一的系统路径、文件操作、进程管理
+
 ### 测试统计
 
 | 模块 | 测试数 |
@@ -56,12 +69,14 @@
 | 核心模块 | 126 |
 | 扩展模块 | 295 |
 | UI 组件 | 127+ |
-| **总计** | **421+** |
+| 插件市场 | 33 |
+| 跨平台 | 30+ |
+| **总计** | **480+** |
 
 ### 文件统计
 
-- 源码文件: 76 个
-- 测试文件: 13 个
+- 源码文件: 82 个
+- 测试文件: 15 个
 - 文档文件: 8 个
 
 ---

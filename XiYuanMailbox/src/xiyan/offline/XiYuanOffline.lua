@@ -1,0 +1,755 @@
+--[[
+XiYuanOffline - 离线队列管理
+
+汐源邮箱 - 潮源邮箱 - 潮汐之源，连接无限
+
+提供离线操作队列，支持网络恢复后自动同步。
+]]
+
+------------------------------------------------------------------------------
+-- 依赖
+------------------------------------------------------------------------------
+
+local XiYuanCache = require("xiyan.cache.XiYuanCache")
+
+------------------------------------------------------------------------------
+-- 模块定义
+------------------------------------------------------------------------------
+
+local XiYuanOffline = {}
+XiYuanOffline.__index = XiYuanOffline
+XiYuanOffline.__name = "XiYuanOffline"
+
+------------------------------------------------------------------------------
+-- 常量定义
+------------------------------------------------------------------------------
+
+--- 离线操作类型
+XiYuanOffline.OPERATION = {
+    SEND_MAIL = "send_mail",
+    MOVE_MAIL = "move_mail",
+    DELETE_MAIL = "delete_mail",
+    UPDATE_MAIL = "update_mail",
+    CREATE_FOLDER = "create_folder",
+    DELETE_FOLDER = "delete_folder",
+    UPDATE_FOLDER = "update_folder",
+    ADD_TAG = "add_tag",
+    REMOVE_TAG = "remove_tag",
+    UPDATE_RULE = "update_rule",
+    UPDATE_SETTINGS = "update_settings",
+}
+
+--- 离线操作状态
+XiYuanOffline.STATUS = {
+    PENDING = "pending",     -- 待处理
+    SYNCING = "syncing",     -- 同步中
+    SUCCESS = "success",      -- 成功
+    FAILED = "failed",       -- 失败
+    CANCELLED = "cancelled", -- 已取消
+    RETRY = "retry",         -- 重试中
+}
+
+--- 网络状态
+XiYuanOffline.NETWORK = {
+    ONLINE = "online",        -- 在线
+    OFFLINE = "offline",     -- 离线
+    UNSTABLE = "unstable",   -- 不稳定
+}
+
+--- 默认配置
+XiYuanOffline.DEFAULTS = {
+    max_queue_size = 1000,    -- 最大队列大小
+    max_retries = 3,         -- 最大重试次数
+    retry_delay = 5000,      -- 重试延迟 (毫秒)
+    auto_sync = true,         -- 网络恢复时自动同步
+    auto_sync_delay = 2000,  -- 自动同步延迟 (毫秒)
+    persist_path = nil,      -- 持久化路径
+    compress = true,         -- 压缩存储
+    priority_enabled = true, -- 优先级队列
+}
+
+------------------------------------------------------------------------------
+-- 类型定义
+------------------------------------------------------------------------------
+
+---@class OfflineOperation
+---@field id string 操作 ID
+---@field type string 操作类型
+---@field params table 操作参数
+---@field priority number 优先级 (1-10, 越小越高)
+---@field status string 状态
+---@field created_at number 创建时间
+---@field attempts number 尝试次数
+---@field last_attempt number 上次尝试时间
+---@field error string|null 错误信息
+---@field result table|null 操作结果
+
+---@class OfflineQueue
+---@field pending OfflineOperation[] 待处理队列
+---@field syncing OfflineOperation[] 同步中队列
+---@field failed OfflineOperation[] 失败队列
+---@field completed OfflineOperation[] 已完成队列
+
+---@class NetworkStatus
+---@field status string 网络状态
+---@field latency number 延迟 (毫秒)
+---@field last_check number 上次检测时间
+---@field consecutive_failures number 连续失败次数
+
+------------------------------------------------------------------------------
+-- 构造函数
+------------------------------------------------------------------------------
+
+function XiYuanOffline.new(options)
+    local self = setmetatable({}, XiYuanOffline)
+
+    self._options = {}
+    for k, v in pairs(XiYuanOffline.DEFAULTS) do
+        self._options[k] = options and options[k] or v
+    end
+
+    -- 队列
+    self._queues = {
+        pending = {},
+        syncing = {},
+        failed = {},
+        completed = {},
+    }
+
+    -- 索引（加速查询）
+    self._index = {}  -- id -> operation
+
+    -- 网络状态
+    self._network = {
+        status = XiYuanOffline.NETWORK.ONLINE,
+        latency = 0,
+        last_check = os.time(),
+        consecutive_failures = 0,
+    }
+
+    -- 缓存
+    self._cache = XiYuanCache.new({
+        max_size = 500,
+        ttl = 86400,  -- 24小时
+    })
+
+    -- 回调
+    self._callbacks = {
+        on_network_change = nil,
+        on_operation_queued = nil,
+        on_operation_complete = nil,
+        on_operation_failed = nil,
+        on_sync_start = nil,
+        on_sync_complete = nil,
+    }
+
+    -- 加载持久化数据
+    if self._options.persist_path then
+        self:_load()
+    end
+
+    return self
+end
+
+------------------------------------------------------------------------------
+-- 队列操作
+------------------------------------------------------------------------------
+
+function XiYuanOffline:enqueue(operation_type, params, options)
+    options = options or {}
+
+    -- 检查队列大小
+    if self:get_queue_size() >= self._options.max_queue_size then
+        return nil, "queue full"
+    end
+
+    -- 创建操作
+    local operation = {
+        id = self:_generate_id(),
+        type = operation_type,
+        params = params,
+        priority = options.priority or 5,
+        status = XiYuanOffline.STATUS.PENDING,
+        created_at = os.time(),
+        attempts = 0,
+        last_attempt = 0,
+        error = nil,
+        result = nil,
+    }
+
+    -- 添加到队列
+    table.insert(self._queues.pending, operation)
+    self._index[operation.id] = operation
+
+    -- 排序（如果启用优先级）
+    if self._options.priority_enabled then
+        self:_sort_pending_queue()
+    end
+
+    -- 持久化
+    self:_mark_dirty()
+
+    -- 回调
+    if self._callbacks.on_operation_queued then
+        self._callbacks.on_operation_queued(operation)
+    end
+
+    -- 如果在线，尝试立即同步
+    if self._network.status == XiYuanOffline.NETWORK.ONLINE then
+        self:process_queue()
+    end
+
+    return operation
+end
+
+function XiYuanOffline:dequeue()
+    if #self._queues.pending == 0 then
+        return nil
+    end
+
+    local operation = table.remove(self._queues.pending, 1)
+    self._index[operation.id] = nil
+
+    return operation
+end
+
+function XiYuanOffline:get(operation_id)
+    return self._index[operation_id]
+end
+
+function XiYuanOffline:get_by_type(operation_type)
+    local results = {}
+
+    for _, op in pairs(self._index) do
+        if op.type == operation_type then
+            table.insert(results, op)
+        end
+    end
+
+    return results
+end
+
+function XiYuanOffline:cancel(operation_id)
+    local operation = self._index[operation_id]
+
+    if not operation then
+        return false, "operation not found"
+    end
+
+    if operation.status == XiYuanOffline.STATUS.SYNCING then
+        return false, "cannot cancel syncing operation"
+    end
+
+    operation.status = XiYuanOffline.STATUS.CANCELLED
+    self:_mark_dirty()
+
+    return true
+end
+
+function XiYuanOffline:retry(operation_id)
+    local operation = self._index[operation_id]
+
+    if not operation then
+        return false, "operation not found"
+    end
+
+    if operation.status ~= XiYuanOffline.STATUS.FAILED then
+        return false, "operation not in failed state"
+    end
+
+    operation.status = XiYuanOffline.STATUS.PENDING
+    operation.error = nil
+    operation.attempts = 0
+
+    -- 从失败队列移到待处理队列
+    for i, op in ipairs(self._queues.failed) do
+        if op.id == operation_id then
+            table.remove(self._queues.failed, i)
+            break
+        end
+    end
+
+    table.insert(self._queues.pending, operation)
+
+    if self._options.priority_enabled then
+        self:_sort_pending_queue()
+    end
+
+    self:_mark_dirty()
+
+    return true
+end
+
+function XiYuanOffline:remove(operation_id)
+    local operation = self._index[operation_id]
+
+    if not operation then
+        return false, "operation not found"
+    end
+
+    -- 从所有队列中移除
+    local queues = {self._queues.pending, self._queues.syncing, self._queues.failed, self._queues.completed}
+    for _, queue in ipairs(queues) do
+        for i = #queue, 1, -1 do
+            if queue[i].id == operation_id then
+                table.remove(queue, i)
+                break
+            end
+        end
+    end
+
+    self._index[operation_id] = nil
+    self:_mark_dirty()
+
+    return true
+end
+
+------------------------------------------------------------------------------
+-- 队列处理
+------------------------------------------------------------------------------
+
+function XiYuanOffline:process_queue(max_count)
+    max_count = max_count or 10
+
+    if self._network.status ~= XiYuanOffline.NETWORK.ONLINE then
+        return {processed = 0, skipped = 0, reason = "offline"}
+    end
+
+    local processed = 0
+    local skipped = 0
+
+    for i = 1, max_count do
+        local operation = self:dequeue()
+        if not operation then
+            break
+        end
+
+        -- 移动到同步中队列
+        operation.status = XiYuanOffline.STATUS.SYNCING
+        operation.last_attempt = os.time()
+        operation.attempts = operation.attempts + 1
+        table.insert(self._queues.syncing, operation)
+        self._index[operation.id] = operation
+
+        -- 执行操作
+        local result, err = self:_execute_operation(operation)
+
+        if result then
+            operation.status = XiYuanOffline.STATUS.SUCCESS
+            operation.result = result
+            table.insert(self._queues.completed, operation)
+
+            if self._callbacks.on_operation_complete then
+                self._callbacks.on_operation_complete(operation)
+            end
+        else
+            operation.error = err
+
+            if operation.attempts >= self._options.max_retries then
+                operation.status = XiYuanOffline.STATUS.FAILED
+                table.insert(self._queues.failed, operation)
+
+                if self._callbacks.on_operation_failed then
+                    self._callbacks.on_operation_failed(operation)
+                end
+            else
+                -- 放回待处理队列
+                operation.status = XiYuanOffline.STATUS.RETRY
+                table.insert(self._queues.pending, operation)
+                skipped = skipped + 1
+            end
+        end
+
+        -- 从同步中队列移除
+        for j = #self._queues.syncing, 1, -1 do
+            if self._queues.syncing[j].id == operation.id then
+                table.remove(self._queues.syncing, j)
+                break
+            end
+        end
+
+        self:_mark_dirty()
+        processed = processed + 1
+    end
+
+    -- 重新排序
+    if self._options.priority_enabled then
+        self:_sort_pending_queue()
+    end
+
+    return {processed = processed, skipped = skipped}
+end
+
+function XiYuanOffline:_execute_operation(operation)
+    -- 模拟执行操作
+    -- 实际应用中应根据操作类型调用相应的 API
+
+    local handlers = {
+        [XiYuanOffline.OPERATION.SEND_MAIL] = self._handle_send_mail,
+        [XiYuanOffline.OPERATION.MOVE_MAIL] = self._handle_move_mail,
+        [XiYuanOffline.OPERATION.DELETE_MAIL] = self._handle_delete_mail,
+        [XiYuanOffline.OPERATION.UPDATE_MAIL] = self._handle_update_mail,
+        [XiYuanOffline.OPERATION.CREATE_FOLDER] = self._handle_create_folder,
+        [XiYuanOffline.OPERATION.DELETE_FOLDER] = self._handle_delete_folder,
+        [XiYuanOffline.OPERATION.UPDATE_FOLDER] = self._handle_update_folder,
+        [XiYuanOffline.OPERATION.ADD_TAG] = self._handle_add_tag,
+        [XiYuanOffline.OPERATION.REMOVE_TAG] = self._handle_remove_tag,
+        [XiYuanOffline.OPERATION.UPDATE_RULE] = self._handle_update_rule,
+        [XiYuanOffline.OPERATION.UPDATE_SETTINGS] = self._handle_update_settings,
+    }
+
+    local handler = handlers[operation.type]
+    if handler then
+        return handler(self, operation)
+    end
+
+    return false, "unknown operation type"
+end
+
+-- 操作处理器
+function XiYuanOffline:_handle_send_mail(operation)
+    -- 模拟发送邮件
+    -- 实际应用中：return api.send_mail(operation.params)
+    return {success = true, message_id = "mock_" .. operation.id}
+end
+
+function XiYuanOffline:_handle_move_mail(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_delete_mail(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_update_mail(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_create_folder(operation)
+    return {success = true, folder_id = "mock_" .. operation.id}
+end
+
+function XiYuanOffline:_handle_delete_folder(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_update_folder(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_add_tag(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_remove_tag(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_update_rule(operation)
+    return {success = true}
+end
+
+function XiYuanOffline:_handle_update_settings(operation)
+    return {success = true}
+end
+
+------------------------------------------------------------------------------
+-- 网络状态
+------------------------------------------------------------------------------
+
+function XiYuanOffline:set_network_status(status, latency)
+    local prev_status = self._network.status
+    self._network.status = status
+    self._network.latency = latency or 0
+    self._network.last_check = os.time()
+
+    if status == XiYuanOffline.NETWORK.OFFLINE then
+        self._network.consecutive_failures = self._network.consecutive_failures + 1
+    else
+        self._network.consecutive_failures = 0
+    end
+
+    -- 触发回调
+    if self._callbacks.on_network_change then
+        self._callbacks.on_network_change(status, prev_status)
+    end
+
+    -- 网络恢复时自动同步
+    if prev_status == XiYuanOffline.NETWORK.OFFLINE and
+       status == XiYuanOffline.NETWORK.ONLINE and
+       self._options.auto_sync then
+        -- 延迟执行，等待连接稳定
+        self:_schedule_auto_sync()
+    end
+
+    return true
+end
+
+function XiYuanOffline:get_network_status()
+    return self._network
+end
+
+function XiYuanOffline:is_online()
+    return self._network.status == XiYuanOffline.NETWORK.ONLINE
+end
+
+function XiYuanOffline:_schedule_auto_sync()
+    -- 简单的延迟执行
+    -- 实际应用中应使用定时器
+    if self._options.auto_sync_delay > 0 then
+        -- 在实际应用中，这里应该设置一个定时器
+        -- 为了简化，我们只是标记需要自动同步
+        self._auto_sync_scheduled = true
+    end
+end
+
+function XiYuanOffline:check_and_sync()
+    if self._auto_sync_scheduled and self:is_online() then
+        self._auto_sync_scheduled = false
+        return self:process_queue()
+    end
+    return {processed = 0, skipped = 0, reason = "not scheduled"}
+end
+
+------------------------------------------------------------------------------
+-- 队列管理
+------------------------------------------------------------------------------
+
+function XiYuanOffline:_sort_pending_queue()
+    table.sort(self._queues.pending, function(a, b)
+        if a.priority ~= b.priority then
+            return a.priority < b.priority
+        end
+        return a.created_at < b.created_at
+    end)
+end
+
+function XiYuanOffline:get_queue_size()
+    return #self._queues.pending + #self._queues.syncing
+end
+
+function XiYuanOffline:get_pending_count()
+    return #self._queues.pending
+end
+
+function XiYuanOffline:get_failed_count()
+    return #self._queues.failed
+end
+
+function XiYuanOffline:get_stats()
+    return {
+        pending = #self._queues.pending,
+        syncing = #self._queues.syncing,
+        failed = #self._queues.failed,
+        completed = #self._queues.completed,
+        total = self:get_queue_size(),
+        network = self._network.status,
+    }
+end
+
+function XiYuanOffline:clear_completed()
+    local count = #self._queues.completed
+    self._queues.completed = {}
+    self:_mark_dirty()
+    return count
+end
+
+function XiYuanOffline:clear_failed()
+    local count = #self._queues.failed
+    for _, op in ipairs(self._queues.failed) do
+        self._index[op.id] = nil
+    end
+    self._queues.failed = {}
+    self:_mark_dirty()
+    return count
+end
+
+function XiYuanOffline:clear_all()
+    self._queues = {
+        pending = {},
+        syncing = {},
+        failed = {},
+        completed = {},
+    }
+    self._index = {}
+    self:_mark_dirty()
+end
+
+------------------------------------------------------------------------------
+-- 持久化
+------------------------------------------------------------------------------
+
+function XiYuanOffline:save()
+    if not self._options.persist_path then
+        return false, "no persist path"
+    end
+
+    local data = {
+        queues = self._queues,
+        options = self._options,
+        saved_at = os.time(),
+    }
+
+    -- 简化序列化
+    local content = string.format("return %s", self:_serialize(data))
+
+    local file, err = io.open(self._options.persist_path, "w")
+    if not file then
+        return false, err
+    end
+
+    file:write(content)
+    file:close()
+
+    self._dirty = false
+    return true
+end
+
+function XiYuanOffline:_load()
+    if not self._options.persist_path then
+        return false
+    end
+
+    local file, err = io.open(self._options.persist_path, "r")
+    if not file then
+        return false, err
+    end
+
+    local content = file:read("*a")
+    file:close()
+
+    local ok, data = pcall(loadstring(content))
+    if not ok or not data then
+        return false, "invalid data"
+    end
+
+    self._queues = data.queues or self._queues
+    self._options = data.options or self._options
+
+    -- 重建索引
+    self._index = {}
+    local all_queues = {self._queues.pending, self._queues.syncing, self._queues.failed, self._queues.completed}
+    for _, queue in ipairs(all_queues) do
+        for _, op in ipairs(queue) do
+            self._index[op.id] = op
+        end
+    end
+
+    return true
+end
+
+function XiYuanOffline:_mark_dirty()
+    self._dirty = true
+end
+
+function XiYuanOffline:_serialize(data)
+    -- 简化的序列化
+    local parts = {"{"}
+
+    for k, v in pairs(data) do
+        local key_str = type(k) == "string" and string.format("[\"%s\"]", k) or string.format("[%s]", k)
+
+        if type(v) == "nil" then
+            -- 跳过
+        elseif type(v) == "boolean" then
+            table.insert(parts, string.format("%s=%s,", key_str, tostring(v)))
+        elseif type(v) == "number" then
+            table.insert(parts, string.format("%s=%s,", key_str, tostring(v)))
+        elseif type(v) == "string" then
+            table.insert(parts, string.format("%s=%q,", key_str, v))
+        elseif type(v) == "table" then
+            table.insert(parts, string.format("%s=%s,", key_str, self:_serialize(v)))
+        end
+    end
+
+    table.insert(parts, "}")
+    return table.concat(parts)
+end
+
+------------------------------------------------------------------------------
+-- 回调
+------------------------------------------------------------------------------
+
+function XiYuanOffline:on_network_change(callback)
+    self._callbacks.on_network_change = callback
+end
+
+function XiYuanOffline:on_operation_queued(callback)
+    self._callbacks.on_operation_queued = callback
+end
+
+function XiYuanOffline:on_operation_complete(callback)
+    self._callbacks.on_operation_complete = callback
+end
+
+function XiYuanOffline:on_operation_failed(callback)
+    self._callbacks.on_operation_failed = callback
+end
+
+function XiYuanOffline:on_sync_start(callback)
+    self._callbacks.on_sync_start = callback
+end
+
+function XiYuanOffline:on_sync_complete(callback)
+    self._callbacks.on_sync_complete = callback
+end
+
+------------------------------------------------------------------------------
+-- 便捷方法
+------------------------------------------------------------------------------
+
+function XiYuanOffline:queue_send_mail(params, options)
+    return self:enqueue(XiYuanOffline.OPERATION.SEND_MAIL, params, options)
+end
+
+function XiYuanOffline:queue_move_mail(mail_id, folder, options)
+    return self:enqueue(XiYuanOffline.OPERATION.MOVE_MAIL, {
+        mail_id = mail_id,
+        folder = folder,
+    }, options)
+end
+
+function XiYuanOffline:queue_delete_mail(mail_id, options)
+    return self:enqueue(XiYuanOffline.OPERATION.DELETE_MAIL, {
+        mail_id = mail_id,
+    }, options)
+end
+
+function XiYuanOffline:queue_update_settings(settings, options)
+    return self:enqueue(XiYuanOffline.OPERATION.UPDATE_SETTINGS, {
+        settings = settings,
+    }, options)
+end
+
+------------------------------------------------------------------------------
+-- 辅助方法
+------------------------------------------------------------------------------
+
+function XiYuanOffline:_generate_id()
+    return string.format("offline_%d_%d", os.time(), math.random(1000, 9999))
+end
+
+------------------------------------------------------------------------------
+-- 配置
+------------------------------------------------------------------------------
+
+function XiYuanOffline:set_option(key, value)
+    self._options[key] = value
+end
+
+function XiYuanOffline:get_option(key)
+    return self._options[key]
+end
+
+------------------------------------------------------------------------------
+-- 便捷函数
+------------------------------------------------------------------------------
+
+function XiYuanOffline.create_with_persistence(path)
+    return XiYuanOffline.new({
+        persist_path = path,
+        auto_sync = true,
+    })
+end
+
+return XiYuanOffline

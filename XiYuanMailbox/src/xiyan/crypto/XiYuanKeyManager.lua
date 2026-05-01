@@ -1,0 +1,957 @@
+--[[
+XiYuanKeyManager.lua - 密钥管理器
+
+汐源邮箱 - 潮汐之源，连接无限
+
+提供密钥的生成、存储、轮换和撤销功能。
+]]
+
+local setmetatable = setmetatable
+local type = type
+local pairs = pairs
+local ipairs = ipairs
+local table = table
+local string = string
+local os = os
+local io = io
+local math = math
+local pcall = pcall
+
+------------------------------------------------------------------------------
+-- 模块定义
+------------------------------------------------------------------------------
+
+--- XiYuanKeyManager - 密钥管理器
+-- @type XiYuanKeyManager
+local XiYuanKeyManager = {}
+XiYuanKeyManager.__index = XiYuanKeyManager
+XiYuanKeyManager.__name = "XiYuanKeyManager"
+
+------------------------------------------------------------------------------
+-- 密钥类型
+------------------------------------------------------------------------------
+
+XiYuanKeyManager.KEY_TYPE = {
+    SYMMETRIC = "symmetric",       -- 对称密钥
+    ASYMMETRIC = "asymmetric",     -- 非对称密钥
+    SESSION = "session",           -- 会话密钥
+    MASTER = "master",             -- 主密钥
+    ENCRYPTION = "encryption",     -- 加密密钥
+    SIGNING = "signing",           -- 签名密钥
+}
+
+XiYuanKeyManager.KEY_USAGE = {
+    ENCRYPT = "encrypt",
+    DECRYPT = "decrypt",
+    SIGN = "sign",
+    VERIFY = "verify",
+    WRAP = "wrap",
+    UNWRAP = "unwrap",
+    DERIVE = "derive",
+}
+
+XiYuanKeyManager.KEY_STATUS = {
+    ACTIVE = "active",
+    EXPIRED = "expired",
+    REVOKED = "revoked",
+    DISABLED = "disabled",
+    PENDING = "pending",
+}
+
+XiYuanKeyManager.KEY_ALGORITHM = {
+    RSA = "RSA",
+    RSA2048 = "RSA-2048",
+    RSA4096 = "RSA-4096",
+    ECDSA = "ECDSA",
+    ECDH = "ECDH",
+    ED25519 = "Ed25519",
+    AES256 = "AES-256",
+    AES128 = "AES-128",
+}
+
+------------------------------------------------------------------------------
+-- 构造函数
+------------------------------------------------------------------------------
+
+--- 创建密钥管理器
+-- @tparam table options 配置选项
+-- @treturn XiYuanKeyManager 密钥管理器实例
+function XiYuanKeyManager.new(options)
+    local self = setmetatable({}, XiYuanKeyManager)
+
+    options = options or {}
+    self._options = {
+        storage_path = options.storage_path or "~/.xiyan/keys",
+        master_key = options.master_key,  -- 主密钥（用于加密存储）
+        key_expiry_days = options.key_expiry_days or 365,
+        auto_rotate = options.auto_rotate or false,
+        rotation_days = options.rotation_days or 90,
+        max_keys = options.max_keys or 100,
+    }
+
+    -- 密钥存储
+    self._keys = {}        -- key_id -> KeyInfo
+    self._keyring = {}     -- user_id -> key_ids[]
+    self._revoked = {}     -- revoked key_ids
+
+    -- 缓存
+    self._cache = {}
+    self._cache_enabled = options.cache_enabled ~= false
+
+    return self
+end
+
+------------------------------------------------------------------------------
+-- 密钥生成
+------------------------------------------------------------------------------
+
+--- 生成对称密钥
+-- @tparam string algorithm 算法 (AES-128, AES-256)
+-- @tparam table options 选项
+-- @treturn string, string 密钥和错误信息
+function XiYuanKeyManager:generate_symmetric_key(algorithm, options)
+    algorithm = algorithm or XiYuanKeyManager.KEY_ALGORITHM.AES256
+
+    local key_size
+    if algorithm == XiYuanKeyManager.KEY_ALGORITHM.AES128 then
+        key_size = 16
+    elseif algorithm == XiYuanKeyManager.KEY_ALGORITHM.AES256 then
+        key_size = 32
+    else
+        return nil, "Unsupported algorithm: " .. algorithm
+    end
+
+    -- 生成随机密钥
+    local key = self:_generate_random_bytes(key_size)
+
+    return key, nil
+end
+
+--- 生成非对称密钥对
+-- @tparam string algorithm 算法 (RSA-2048, RSA-4096, Ed25519)
+-- @tparam table options 选项
+-- @treturn table, table 私钥和公钥信息，以及错误信息
+function XiYuanKeyManager:generate_keypair(algorithm, options)
+    options = options or {}
+    algorithm = algorithm or XiYuanKeyManager.KEY_ALGORITHM.RSA2048
+
+    if algorithm == XiYuanKeyManager.KEY_ALGORITHM.RSA2048 then
+        return self:_generate_rsa_keypair(2048, options)
+    elseif algorithm == XiYuanKeyManager.KEY_ALGORITHM.RSA4096 then
+        return self:_generate_rsa_keypair(4096, options)
+    elseif algorithm == XiYuanKeyManager.KEY_ALGORITHM.ED25519 then
+        return self:_generate_ed25519_keypair(options)
+    end
+
+    return nil, nil, "Unsupported algorithm: " .. algorithm
+end
+
+--- 生成 RSA 密钥对（模拟）
+function XiYuanKeyManager:_generate_rsa_keypair(bits, options)
+    -- 简化实现，实际应使用真实的 RSA 密钥生成
+    local key_id = self:_generate_key_id()
+    local created = os.time()
+
+    local public_key = {
+        key_id = key_id,
+        algorithm = "RSA-" .. bits,
+        bits = bits,
+        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
+        usage = { XiYuanKeyManager.KEY_USAGE.ENCRYPT, XiYuanKeyManager.KEY_USAGE.VERIFY },
+        created = created,
+        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
+        fingerprint = self:_generate_fingerprint(),
+    }
+
+    local private_key = {
+        key_id = key_id,
+        algorithm = "RSA-" .. bits,
+        bits = bits,
+        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
+        usage = { XiYuanKeyManager.KEY_USAGE.DECRYPT, XiYuanKeyManager.KEY_USAGE.SIGN },
+        created = created,
+        expires = public_key.expires,
+        encrypted = true,
+    }
+
+    return public_key, private_key, nil
+end
+
+--- 生成 Ed25519 密钥对（模拟）
+function XiYuanKeyManager:_generate_ed25519_keypair(options)
+    local key_id = self:_generate_key_id()
+    local created = os.time()
+
+    local public_key = {
+        key_id = key_id,
+        algorithm = "Ed25519",
+        bits = 256,
+        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
+        usage = { XiYuanKeyManager.KEY_USAGE.VERIFY },
+        created = created,
+        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
+        fingerprint = self:_generate_fingerprint(),
+    }
+
+    local private_key = {
+        key_id = key_id,
+        algorithm = "Ed25519",
+        bits = 256,
+        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
+        usage = { XiYuanKeyManager.KEY_USAGE.SIGN },
+        created = created,
+        expires = public_key.expires,
+        encrypted = true,
+    }
+
+    return public_key, private_key, nil
+end
+
+--- 生成会话密钥
+-- @tparam table options 选项
+-- @treturn table 会话密钥信息
+function XiYuanKeyManager:generate_session_key(options)
+    options = options or {}
+
+    local key_id = self:_generate_key_id()
+    local created = os.time()
+
+    local key_data = {
+        key_id = key_id,
+        algorithm = options.algorithm or XiYuanKeyManager.KEY_ALGORITHM.AES256,
+        type = XiYuanKeyManager.KEY_TYPE.SESSION,
+        usage = { XiYuanKeyManager.KEY_USAGE.ENCRYPT, XiYuanKeyManager.KEY_USAGE.DECRYPT },
+        created = created,
+        expires = created + (options.ttl or 3600),  -- 默认 1 小时
+        metadata = options.metadata or {},
+    }
+
+    -- 生成实际的密钥材料
+    local key_bytes = self:_generate_random_bytes(32)
+    key_data.key = key_bytes
+
+    return key_data
+end
+
+------------------------------------------------------------------------------
+-- 密钥存储
+------------------------------------------------------------------------------
+
+--- 存储密钥
+-- @tparam string key_id 密钥 ID
+-- @tparam table key_info 密钥信息
+-- @tparam string user_id 用户 ID（可选）
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:store_key(key_id, key_info, user_id)
+    if self._keys[key_id] then
+        return false, "Key already exists: " .. key_id
+    end
+
+    if #self._keys >= self._options.max_keys then
+        return false, "Maximum keys reached"
+    end
+
+    -- 添加元数据
+    key_info.key_id = key_id
+    key_info.stored_at = os.time()
+    key_info.status = XiYuanKeyManager.KEY_STATUS.ACTIVE
+
+    self._keys[key_id] = key_info
+
+    -- 添加到密钥环
+    if user_id then
+        if not self._keyring[user_id] then
+            self._keyring[user_id] = {}
+        end
+        table.insert(self._keyring[user_id], key_id)
+    end
+
+    return true, nil
+end
+
+--- 获取密钥
+-- @tparam string key_id 密钥 ID
+-- @treturn table, table 密钥信息和错误信息
+function XiYuanKeyManager:get_key(key_id)
+    -- 检查缓存
+    if self._cache_enabled and self._cache[key_id] then
+        return self._cache[key_id], nil
+    end
+
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return nil, "Key not found: " .. key_id
+    end
+
+    -- 检查状态
+    if key_info.status == XiYuanKeyManager.KEY_STATUS.REVOKED then
+        return nil, "Key has been revoked"
+    end
+
+    if key_info.expires and os.time() > key_info.expires then
+        key_info.status = XiYuanKeyManager.KEY_STATUS.EXPIRED
+        return nil, "Key has expired"
+    end
+
+    -- 缓存
+    if self._cache_enabled then
+        self._cache[key_id] = key_info
+    end
+
+    return key_info, nil
+end
+
+--- 获取用户的所有密钥
+-- @tparam string user_id 用户 ID
+-- @tparam string key_type 密钥类型（可选）
+-- @treturn table 密钥列表
+function XiYuanKeyManager:get_user_keys(user_id, key_type)
+    local key_ids = self._keyring[user_id]
+    if not key_ids then
+        return {}
+    end
+
+    local keys = {}
+    for _, key_id in ipairs(key_ids) do
+        local key_info, err = self:get_key(key_id)
+        if key_info then
+            if not key_type or key_info.type == key_type then
+                table.insert(keys, key_info)
+            end
+        end
+    end
+
+    return keys
+end
+
+--- 删除密钥
+-- @tparam string key_id 密钥 ID
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:delete_key(key_id)
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return false, "Key not found"
+    end
+
+    -- 从存储中删除
+    self._keys[key_id] = nil
+
+    -- 从缓存中删除
+    self._cache[key_id] = nil
+
+    -- 从密钥环中删除
+    for user_id, key_ids in pairs(self._keyring) do
+        for i, kid in ipairs(key_ids) do
+            if kid == key_id then
+                table.remove(key_ids, i)
+                break
+            end
+        end
+    end
+
+    return true, nil
+end
+
+--- 列出所有密钥
+-- @tparam table filters 过滤条件
+-- @treturn table 密钥列表
+function XiYuanKeyManager:list_keys(filters)
+    filters = filters or {}
+
+    local keys = {}
+    for key_id, key_info in pairs(self._keys) do
+        local match = true
+
+        if filters.type and key_info.type ~= filters.type then
+            match = false
+        end
+
+        if filters.status and key_info.status ~= filters.status then
+            match = false
+        end
+
+        if filters.algorithm and key_info.algorithm ~= filters.algorithm then
+            match = false
+        end
+
+        if filters.user_id then
+            local user_keys = self._keyring[filters.user_id]
+            if not user_keys or not self:_table_contains(user_keys, key_id) then
+                match = false
+            end
+        end
+
+        if match then
+            table.insert(keys, key_info)
+        end
+    end
+
+    return keys
+end
+
+------------------------------------------------------------------------------
+-- 密钥操作
+------------------------------------------------------------------------------
+
+--- 加密数据
+-- @tparam string key_id 密钥 ID
+-- @tparam string data 数据
+-- @tparam table options 选项
+-- @treturn string, string 加密结果和错误信息
+function XiYuanKeyManager:encrypt(key_id, data, options)
+    local key_info, err = self:get_key(key_id)
+    if not key_info then
+        return nil, err
+    end
+
+    if not self:_table_contains(key_info.usage, XiYuanKeyManager.KEY_USAGE.ENCRYPT) then
+        return nil, "Key cannot be used for encryption"
+    end
+
+    -- 简化实现
+    local encrypted = self:_xor_encrypt(data, key_info.key or key_id)
+    return self:_base64_encode(encrypted), nil
+end
+
+--- 解密数据
+-- @tparam string key_id 密钥 ID
+-- @tparam string encrypted_data 加密数据
+-- @tparam table options 选项
+-- @treturn string, string 解密结果和错误信息
+function XiYuanKeyManager:decrypt(key_id, encrypted_data, options)
+    local key_info, err = self:get_key(key_id)
+    if not key_info then
+        return nil, err
+    end
+
+    if not self:_table_contains(key_info.usage, XiYuanKeyManager.KEY_USAGE.DECRYPT) then
+        return nil, "Key cannot be used for decryption"
+    end
+
+    -- 简化实现
+    local data = self:_base64_decode(encrypted_data)
+    return self:_xor_encrypt(data, key_info.key or key_id), nil
+end
+
+--- 签名
+-- @tparam string key_id 密钥 ID
+-- @tparam string data 数据
+-- @tparam table options 选项
+-- @treturn string, string 签名和错误信息
+function XiYuanKeyManager:sign(key_id, data, options)
+    local key_info, err = self:get_key(key_id)
+    if not key_info then
+        return nil, err
+    end
+
+    if not self:_table_contains(key_info.usage, XiYuanKeyManager.KEY_USAGE.SIGN) then
+        return nil, "Key cannot be used for signing"
+    end
+
+    -- 简化实现
+    local signature = self:_simple_hash(data .. (key_info.key_id or ""))
+    return signature, nil
+end
+
+--- 验证签名
+-- @tparam string key_id 密钥 ID
+-- @tparam string data 数据
+-- @tparam string signature 签名
+-- @tparam table options 选项
+-- @treturn boolean, string 是否有效和错误信息
+function XiYuanKeyManager:verify(key_id, data, signature, options)
+    local key_info, err = self:get_key(key_id)
+    if not key_info then
+        return false, err
+    end
+
+    if not self:_table_contains(key_info.usage, XiYuanKeyManager.KEY_USAGE.VERIFY) then
+        return false, "Key cannot be used for verification"
+    end
+
+    -- 简化实现
+    local expected = self:_simple_hash(data .. (key_info.key_id or ""))
+    return signature == expected, nil
+end
+
+------------------------------------------------------------------------------
+-- 密钥管理
+------------------------------------------------------------------------------
+
+--- 撤销密钥
+-- @tparam string key_id 密钥 ID
+-- @tparam string reason 撤销原因
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:revoke_key(key_id, reason)
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return false, "Key not found"
+    end
+
+    key_info.status = XiYuanKeyManager.KEY_STATUS.REVOKED
+    key_info.revoked_at = os.time()
+    key_info.revocation_reason = reason or "No reason provided"
+
+    -- 添加到撤销列表
+    self._revoked[key_id] = {
+        revoked_at = os.time(),
+        reason = reason,
+    }
+
+    -- 清除缓存
+    self._cache[key_id] = nil
+
+    return true, nil
+end
+
+--- 禁用密钥
+-- @tparam string key_id 密钥 ID
+-- @tparam string reason 禁用原因
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:disable_key(key_id, reason)
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return false, "Key not found"
+    end
+
+    key_info.status = XiYuanKeyManager.KEY_STATUS.DISABLED
+    key_info.disabled_at = os.time()
+    key_info.disabled_reason = reason
+
+    return true, nil
+end
+
+--- 启用密钥
+-- @tparam string key_id 密钥 ID
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:enable_key(key_id)
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return false, "Key not found"
+    end
+
+    if key_info.status == XiYuanKeyManager.KEY_STATUS.REVOKED then
+        return false, "Cannot enable revoked key"
+    end
+
+    key_info.status = XiYuanKeyManager.KEY_STATUS.ACTIVE
+
+    return true, nil
+end
+
+--- 更新密钥元数据
+-- @tparam string key_id 密钥 ID
+-- @tparam table metadata 元数据
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:update_key_metadata(key_id, metadata)
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return false, "Key not found"
+    end
+
+    for key, value in pairs(metadata) do
+        key_info[key] = value
+    end
+
+    key_info.updated_at = os.time()
+
+    return true, nil
+end
+
+------------------------------------------------------------------------------
+-- 密钥轮换
+------------------------------------------------------------------------------
+
+--- 轮换密钥
+-- @tparam string key_id 要轮换的密钥 ID
+-- @tparam table options 选项
+-- @treturn table, table 新密钥信息和错误信息
+function XiYuanKeyManager:rotate_key(key_id, options)
+    local old_key, err = self:get_key(key_id)
+    if not old_key then
+        return nil, err
+    end
+
+    options = options or {}
+    options.expires_days = options.expires_days or self._options.key_expiry_days
+
+    -- 生成新密钥
+    local new_public, new_private, gen_err
+    if old_key.algorithm:find("RSA") then
+        local bits = tonumber(old_key.algorithm:match("RSA-(%d+)")) or 2048
+        new_public, new_private, gen_err = self:_generate_rsa_keypair(bits, options)
+    else
+        new_public, new_private, gen_err = self:_generate_ed25519_keypair(options)
+    end
+
+    if not new_public then
+        return nil, gen_err
+    end
+
+    -- 存储新密钥
+    local user_id = options.user_id
+    self:store_key(new_public.key_id, new_private, user_id)
+
+    -- 标记旧密钥为过期
+    old_key.status = XiYuanKeyManager.KEY_STATUS.EXPIRED
+    old_key.rotated_at = os.time()
+    old_key.replaced_by = new_public.key_id
+
+    -- 清除缓存
+    self._cache[key_id] = nil
+
+    return new_public, nil
+end
+
+--- 检查需要轮换的密钥
+-- @tparam number days 提前天数
+-- @treturn table 需要轮换的密钥 ID 列表
+function XiYuanKeyManager:check_keys_for_rotation(days)
+    days = days or 30
+    local threshold = os.time() + days * 86400
+
+    local keys_to_rotate = {}
+    for key_id, key_info in pairs(self._keys) do
+        if key_info.status == XiYuanKeyManager.KEY_STATUS.ACTIVE then
+            if key_info.expires and key_info.expires < threshold then
+                table.insert(keys_to_rotate, key_id)
+            end
+        end
+    end
+
+    return keys_to_rotate
+end
+
+--- 批量轮换密钥
+-- @tparam number days 提前天数
+-- @tparam table options 选项
+-- @treturn table, table 结果和错误信息
+function XiYuanKeyManager:auto_rotate_keys(days, options)
+    local keys_to_rotate = self:check_keys_for_rotation(days)
+    local results = {
+        rotated = {},
+        failed = {},
+    }
+
+    for _, key_id in ipairs(keys_to_rotate) do
+        local new_key, err = self:rotate_key(key_id, options)
+        if new_key then
+            table.insert(results.rotated, { old = key_id, new = new_key.key_id })
+        else
+            table.insert(results.failed, { key_id = key_id, error = err })
+        end
+    end
+
+    return results, nil
+end
+
+------------------------------------------------------------------------------
+-- 持久化
+------------------------------------------------------------------------------
+
+--- 保存到文件
+-- @tparam string path 路径
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:save(path)
+    path = path or self._options.storage_path
+
+    local data = {
+        keys = self._keys,
+        keyring = self._keyring,
+        revoked = self._revoked,
+        saved_at = os.time(),
+    }
+
+    -- 序列化（简化实现）
+    local json_str = self:_serialize(data)
+
+    local file, err = io.open(path, "w")
+    if not file then
+        return false, err
+    end
+
+    file:write(json_str)
+    file:close()
+
+    return true, nil
+end
+
+--- 从文件加载
+-- @tparam string path 路径
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanKeyManager:load(path)
+    path = path or self._options.storage_path
+
+    local file, err = io.open(path, "r")
+    if not file then
+        return false, err
+    end
+
+    local content = file:read("*a")
+    file:close()
+
+    local data = self:_deserialize(content)
+    if not data then
+        return false, "Invalid key store format"
+    end
+
+    self._keys = data.keys or {}
+    self._keyring = data.keyring or {}
+    self._revoked = data.revoked or {}
+
+    return true, nil
+end
+
+--- 导出公钥
+-- @tparam string key_id 密钥 ID
+-- @tparam string format 格式 (pem, der, json)
+-- @treturn string, string 导出数据和错误信息
+function XiYuanKeyManager:export_public_key(key_id, format)
+    format = format or "json"
+
+    local key_info, err = self:get_key(key_id)
+    if not key_info then
+        return nil, err
+    end
+
+    -- 只导出公钥信息
+    local public_info = {}
+    for k, v in pairs(key_info) do
+        if k ~= "key" and k ~= "private" then
+            public_info[k] = v
+        end
+    end
+
+    if format == "json" then
+        return self:_serialize(public_info), nil
+    elseif format == "pem" then
+        return self:_to_pem(public_info), nil
+    end
+
+    return nil, "Unsupported format"
+end
+
+--- 导入公钥
+-- @tparam string data 公钥数据
+-- @tparam string format 格式
+-- @tparam string user_id 用户 ID（可选）
+-- @treturn string, string 密钥 ID 和错误信息
+function XiYuanKeyManager:import_public_key(data, format, user_id)
+    format = format or "json"
+
+    local key_info
+    if format == "json" then
+        key_info = self:_deserialize(data)
+    elseif format == "pem" then
+        key_info = self:_from_pem(data)
+    else
+        return nil, "Unsupported format"
+    end
+
+    if not key_info then
+        return nil, "Invalid key data"
+    end
+
+    -- 验证必需字段
+    if not key_info.key_id then
+        key_info.key_id = self:_generate_key_id()
+    end
+
+    -- 存储
+    key_info.imported_at = os.time()
+    local ok, err = self:store_key(key_info.key_id, key_info, user_id)
+    if not ok then
+        return nil, err
+    end
+
+    return key_info.key_id, nil
+end
+
+------------------------------------------------------------------------------
+-- 工具方法
+------------------------------------------------------------------------------
+
+--- 生成随机字节
+function XiYuanKeyManager:_generate_random_bytes(size)
+    local bytes = {}
+    for i = 1, size do
+        bytes[i] = string.char(math.random(0, 255))
+    end
+    return table.concat(bytes)
+end
+
+--- 生成密钥 ID
+function XiYuanKeyManager:_generate_key_id()
+    local chars = "0123456789ABCDEF"
+    local id = {}
+    for i = 1, 16 do
+        id[i] = chars:sub(math.random(1, #chars), math.random(1, #chars))
+    end
+    return table.concat(id)
+end
+
+--- 生成指纹
+function XiYuanKeyManager:_generate_fingerprint()
+    local chars = "0123456789ABCDEF"
+    local fp = {}
+    for i = 1, 40 do
+        if i > 1 and (i - 1) % 4 == 0 then
+            fp[i] = " "
+        else
+            fp[i] = chars:sub(math.random(1, #chars), math.random(1, #chars))
+        end
+    end
+    return table.concat(fp)
+end
+
+--- XOR 加密（简化实现）
+function XiYuanKeyManager:_xor_encrypt(data, key)
+    local result = {}
+    for i = 1, #data do
+        local ki = ((i - 1) % #key) + 1
+        result[i] = string.char(string.byte(data, i) ~ string.byte(key, ki))
+    end
+    return table.concat(result)
+end
+
+--- Base64 编码（简化实现）
+function XiYuanKeyManager:_base64_encode(data)
+    local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local result = {}
+    local i = 1
+    local len = #data
+
+    while i <= len do
+        local b1 = string.byte(data, i)
+        local b2 = i + 1 <= len and string.byte(data, i + 1) or 0
+        local b3 = i + 2 <= len and string.byte(data, i + 2) or 0
+
+        result[#result + 1] = b64chars:sub((b1 >> 2) + 1, (b1 >> 2) + 1)
+        result[#result + 1] = b64chars:sub((((b1 & 3) << 4) | (b2 >> 4)) + 1, (((b1 & 3) << 4) | (b2 >> 4)) + 1)
+        result[#result + 1] = i + 1 <= len and b64chars:sub((((b2 & 15) << 2) | (b3 >> 6)) + 1, (((b2 & 15) << 2) | (b3 >> 6)) + 1) or "="
+        result[#result + 1] = i + 2 <= len and b64chars:sub((b3 & 63) + 1, (b3 & 63) + 1) or "="
+
+        i = i + 3
+    end
+
+    return table.concat(result)
+end
+
+--- Base64 解码（简化实现）
+function XiYuanKeyManager:_base64_decode(data)
+    local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local result = {}
+    local i = 1
+    local len = #data
+
+    data = data:gsub("%s", ""):gsub("=+$", "")
+
+    while i <= len do
+        local c1 = b64chars:find(data:sub(i, i), 1, true) - 1
+        local c2 = i + 1 <= len and b64chars:find(data:sub(i + 1, i + 1), 1, true) - 1 or 0
+        local c3 = i + 2 <= len and b64chars:find(data:sub(i + 2, i + 2), 1, true) - 1 or 0
+        local c4 = i + 3 <= len and b64chars:find(data:sub(i + 3, i + 3), 1, true) - 1 or 0
+
+        result[#result + 1] = string.char(((c1 << 2) | (c2 >> 4)))
+        if data:sub(i + 2, i + 2) ~= "=" then
+            result[#result + 1] = string.char(((c2 & 15) << 4) | (c3 >> 2))
+        end
+        if data:sub(i + 3, i + 3) ~= "=" then
+            result[#result + 1] = string.char(((c3 & 3) << 6) | c4)
+        end
+
+        i = i + 4
+    end
+
+    return table.concat(result)
+end
+
+--- 简单哈希（简化实现）
+function XiYuanKeyManager:_simple_hash(data)
+    local hash = 0
+    for i = 1, #data do
+        hash = ((hash * 31) + string.byte(data, i)) % 2147483647
+    end
+    return string.format("%08x", hash)
+end
+
+--- 序列化（简化实现）
+function XiYuanKeyManager:_serialize(data)
+    local function serialize_value(v, indent)
+        indent = indent or 0
+        local prefix = string.rep("  ", indent)
+
+        if type(v) == "nil" then
+            return "nil"
+        elseif type(v) == "boolean" then
+            return v and "true" or "false"
+        elseif type(v) == "number" then
+            return tostring(v)
+        elseif type(v) == "string" then
+            return string.format("%q", v)
+        elseif type(v) == "table" then
+            local parts = { "{" }
+            for k2, v2 in pairs(v) do
+                local key_str
+                if type(k2) == "number" then
+                    key_str = "[" .. k2 .. "]"
+                else
+                    key_str = "[" .. string.format("%q", k2) .. "]"
+                end
+                table.insert(parts, prefix .. "  " .. key_str .. " = " .. serialize_value(v2, indent + 1))
+            end
+            table.insert(parts, prefix .. "}")
+            return table.concat(parts, "\n")
+        else
+            return "nil"
+        end
+    end
+
+    return "return " .. serialize_value(data)
+end
+
+--- 反序列化（简化实现）
+function XiYuanKeyManager:_deserialize(str)
+    local fn, err = load("return " .. str)
+    if not fn then
+        return nil
+    end
+    local ok, result = pcall(fn)
+    if ok then
+        return result
+    end
+    return nil
+end
+
+--- PEM 格式转换
+function XiYuanKeyManager:_to_pem(data)
+    local key_str = self:_serialize(data)
+    local encoded = self:_base64_encode(key_str)
+    local lines = {}
+    for i = 1, #encoded, 64 do
+        lines[#lines + 1] = encoded:sub(i, i + 63)
+    end
+    return "-----BEGIN KEY-----\n" .. table.concat(lines, "\n") .. "\n-----END KEY-----"
+end
+
+function XiYuanKeyManager:_from_pem(pem)
+    local content = pem:gsub("-----BEGIN KEY-----", ""):gsub("-----END KEY-----", ""):gsub("%s", "")
+    local decoded = self:_base64_decode(content)
+    return self:_deserialize(decoded)
+end
+
+--- 检查表是否包含值
+function XiYuanKeyManager:_table_contains(t, value)
+    for _, v in ipairs(t) do
+        if v == value then
+            return true
+        end
+    end
+    return false
+end
+
+------------------------------------------------------------------------------
+-- 模块导出
+------------------------------------------------------------------------------
+
+return XiYuanKeyManager

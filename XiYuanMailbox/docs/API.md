@@ -19,6 +19,7 @@
 10. [性能优化](#10-性能优化)
 11. [测试框架](#11-测试框架)
 12. [插件系统](#12-插件系统)
+13. [通知系统](#13-通知系统)
 
 ---
 
@@ -933,6 +934,203 @@ local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
 ---@field password string 密码
 ---@field encrypted boolean 是否加密存储
 ```
+
+---
+
+## 13. 通知系统
+
+### XiYuanNotification
+
+通知定义模块。
+
+**路径**: `src/xiyan/service/XiYuanNotification.lua`
+
+**常量**:
+
+```lua
+-- 通知类型
+XiYuanNotification.TYPE = {
+    NEW_MAIL = "new_mail",           -- 新邮件
+    REPLY = "reply",                 -- 回复
+    FORWARD = "forward",             -- 转发
+    MENTION = "mention",             -- @提及
+    IMPORTANT = "important",         -- 重要邮件
+    SCHEDULED = "scheduled",         -- 定时提醒
+    SYNC_COMPLETE = "sync_complete", -- 同步完成
+    SYNC_ERROR = "sync_error",       -- 同步错误
+    SEND_COMPLETE = "send_complete", -- 发送完成
+    SEND_FAILED = "send_failed",     -- 发送失败
+    QUOTA_WARNING = "quota_warning", -- 配额警告
+    SECURITY_ALERT = "security_alert" -- 安全警告
+}
+
+-- 通知优先级
+XiYuanNotification.PRIORITY = {
+    LOW = 0,
+    NORMAL = 1,
+    HIGH = 2,
+    URGENT = 3
+}
+
+-- 通知渠道
+XiYuanNotification.CHANNEL = {
+    DESKTOP = "desktop",      -- 桌面通知
+    SOUND = "sound",          -- 声音提醒
+    BADGE = "badge",          -- 应用角标
+    EMAIL = "email",          -- 邮件通知
+    SMS = "sms"               -- 短信通知
+}
+```
+
+**创建通知**:
+
+```lua
+local notification = XiYuanNotification.new({
+    type = XiYuanNotification.TYPE.NEW_MAIL,
+    title = "新邮件",
+    body = "来自 sender 的邮件: 主题",
+    sender = "sender@example.com",
+    priority = XiYuanNotification.PRIORITY.NORMAL
+})
+```
+
+**从模板创建**:
+
+```lua
+local notification = XiYuanNotification.from_template(
+    XiYuanNotification.TYPE.NEW_MAIL,
+    {sender = "test@example.com", subject = "测试主题"}
+)
+```
+
+**方法**:
+
+| 方法 | 说明 |
+|------|------|
+| `notification:mark_shown()` | 标记为已展示 |
+| `notification:mark_actioned()` | 标记为已操作 |
+| `notification:mark_dismissed()` | 标记为已忽略 |
+| `notification:get_summary()` | 获取摘要信息 |
+| `notification:serialize()` | 序列化为表 |
+| `XiYuanNotification.deserialize(data)` | 从表反序列化 |
+
+---
+
+### XiYuanNotifier
+
+通知管理器模块。
+
+**路径**: `src/xiyan/service/XiYuanNotifier.lua`
+
+**创建实例**:
+
+```lua
+local notifier = XiYuanNotifier.new({
+    enabled = true,
+    dnd = {
+        preset = XiYuanNotification.DND_PRESET.OFF
+    },
+    aggregation = {
+        enabled = true,
+        strategy = XiYuanNotification.AGGREGATION.SENDER,
+        time_window = 300
+    }
+})
+```
+
+**方法**:
+
+| 方法 | 说明 |
+|------|------|
+| `notifier:start()` | 启动通知管理器 |
+| `notifier:stop()` | 停止通知管理器 |
+| `notifier:notify(notification)` | 发送通知 |
+| `notifier:process_queue()` | 处理待处理队列 |
+| `notifier:get_notifications(options)` | 获取通知列表 |
+| `notifier:mark_actioned(id)` | 标记通知已操作 |
+| `notifier:mark_all_read()` | 标记所有已读 |
+| `notifier:clear_history()` | 清除历史 |
+| `notifier:set_dnd(preset, start, end)` | 设置免打扰 |
+| `notifier:set_enabled(bool)` | 启用/禁用通知 |
+| `notifier:set_channel_enabled(channel, bool)` | 启用/禁用渠道 |
+| `notifier:get_stats()` | 获取统计信息 |
+| `notifier:get_config()` | 获取配置 |
+| `notifier:update_config(config)` | 更新配置 |
+| `notifier:register_handler(channel, handler)` | 注册处理器 |
+| `notifier:on(event, callback)` | 注册回调 |
+
+**示例**:
+
+```lua
+-- 创建通知管理器
+local notifier = XiYuanNotifier.new()
+notifier:start()
+
+-- 注册桌面通知处理器
+local desktop = XiYuanDesktopNotify.new()
+notifier:register_handler(XiYuanNotification.CHANNEL.DESKTOP, desktop)
+
+-- 注册回调
+notifier:on("on_notification", function(n)
+    print("收到通知:", n.title)
+end)
+
+-- 设置免打扰 (22:00 - 8:00)
+notifier:set_dnd(XiYuanNotification.DND_PRESET.SLEEP)
+
+-- 发送通知
+local notification = XiYuanNotification.new_mail({
+    id = "mail_123",
+    from = "test@example.com",
+    subject = "测试邮件"
+})
+notifier:notify(notification)
+
+-- 处理队列
+notifier:process_queue()
+```
+
+---
+
+### XiYuanDesktopNotify
+
+桌面通知模块。
+
+**路径**: `src/xiyan/service/XiYuanDesktopNotify.lua`
+
+**创建实例**:
+
+```lua
+local desktop = XiYuanDesktopNotify.new({
+    sound_enabled = true,
+    timeout = 5000
+})
+```
+
+**方法**:
+
+| 方法 | 说明 |
+|------|------|
+| `desktop:show(notification)` | 显示桌面通知 |
+| `desktop:play_sound(sound_name)` | 播放声音 |
+| `desktop:set_sound_enabled(bool)` | 设置声音启用状态 |
+| `desktop:set_timeout(ms)` | 设置默认超时 |
+| `desktop:get_backend()` | 获取当前后端 |
+| `desktop:get_capabilities()` | 获取支持的特性 |
+| `desktop:is_available()` | 检查是否可用 |
+| `desktop:show_with_image(n, path)` | 显示带图像的通知 |
+| `desktop:show_progress(title, body, pct)` | 显示进度通知 (dunstify) |
+| `desktop:set_badge(count)` | 设置角标 (macOS) |
+
+**支持的桌面后端**:
+
+- `libnotify` - Linux (notify-send)
+- `dunst` - Linux (dunstify)
+- `kde_notify` - Linux KDE (kdialog)
+- `gnome_notify` - Linux GNOME (notify-send)
+- `macos` - macOS (osascript)
+- `windows` - Windows (PowerShell)
+- `terminal` - 终端提示
 
 ---
 

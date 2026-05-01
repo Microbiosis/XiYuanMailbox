@@ -302,9 +302,7 @@ return {
 
 ## 当前开发状态
 
-### v3.1.0 "Ocean" 版本开发进度
-
-**Phase 1-9 全部完成** ✅
+### v3.1.0 "Ocean" 版本 ✅ 已发布
 
 | Phase | 模块 | 状态 |
 |-------|------|------|
@@ -316,10 +314,36 @@ return {
 | Phase 6 | 测试与文档 | ✅ |
 | Phase 7 | 插件市场 (XiYuanPluginMarket/XiYuanPluginStore/XiYuanPluginRegistry) | ✅ |
 | Phase 8 | v3.1.0 正式发布 | ✅ |
-| Phase 9 | 跨平台支持 (XiYuanPlatform/XiYuanPlatformLinux/XiYuanPlatformWindows/XiYuanPlatformMacOS) | ✅ |
+| Phase 9 | 跨平台支持 (XiYuanPlatform/*) | ✅ |
 | Phase 10 | API 接口与协议 (XiYuanIMAP/XiYuanSMTP/XiYuanPOP3/XiYuanOAuth) | ✅ |
 | Phase 11 | 高级安全功能 (XiYuanE2EE/XiYuanPGP/XiYuanKeyManager) | ✅ |
 | Phase 12 | 国际化与本地化 (XiYuanI18n/XiYuanLocale) | ✅ |
+
+---
+
+### v3.2.0 "Stellar" 版本开发进度
+
+**主题**: 探索无限可能，连接万千世界
+**重点**: 协作与组织能力增强
+
+| Phase | 模块 | 状态 |
+|-------|------|------|
+| Phase 1 | 智能文件夹与标签系统 (XiYuanSmartFolder/XiYuanTag) | 🔄 待开发 |
+| Phase 2 | 共享邮箱与委托访问 (XiYuanSharedMailbox/XiYuanACL) | 🔄 待开发 |
+| Phase 3 | 邮件规则引擎 (XiYuanRule/XiYuanRuleEngine) | 🔄 待开发 |
+| Phase 4 | 定时发送与批量管理 (XiYuanScheduler/XiYuanQueue) | 🔄 待开发 |
+| Phase 5 | 邮件合并与群组管理 (XiYuanMailMerge/XiYuanGroup) | 🔄 待开发 |
+| Phase 6 | 离线模式支持 (XiYuanOfflineCache/XiYuanSyncManager) | 🔄 待开发 |
+| Phase 7 | 数据导入导出 (XiYuanImporter/XiYuanExporter) | 🔄 待开发 |
+| Phase 8 | 邮箱清理向导 (XiYuanCleanupWizard/XiYuanAnalyzer) | 🔄 待开发 |
+| Phase 9 | 通知系统 (XiYuanNotifier/XiYuanDesktopNotify) | 🔄 待开发 |
+| Phase 10 | 性能优化 (XiYuanCache/XiYuanLazyLoad) | 🔄 待开发 |
+| Phase 11 | 测试与文档 | 🔄 待开发 |
+| Phase 12 | v3.2.0 正式发布 | 🔄 待开发 |
+
+**规划文档**: `docs/V3.2.0_PLAN.md`
+
+---
 
 **测试状态**: ✅ Phase 6/7/10/11/12 完成
 - 核心模块测试: 126/126 通过

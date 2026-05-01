@@ -328,7 +328,7 @@ return {
 
 | Phase | 模块 | 状态 |
 |-------|------|------|
-| Phase 1 | 智能文件夹与标签系统 (XiYuanSmartFolder/XiYuanTag) | 🔄 待开发 |
+| Phase 1 | 智能文件夹与标签系统 (XiYuanSmartFolder/XiYuanTag) | ✅ 完成 |
 | Phase 2 | 共享邮箱与委托访问 (XiYuanSharedMailbox/XiYuanACL) | 🔄 待开发 |
 | Phase 3 | 邮件规则引擎 (XiYuanRule/XiYuanRuleEngine) | 🔄 待开发 |
 | Phase 4 | 定时发送与批量管理 (XiYuanScheduler/XiYuanQueue) | 🔄 待开发 |
@@ -345,9 +345,10 @@ return {
 
 ---
 
-**测试状态**: ✅ Phase 6/7/10/11/12 完成
+**测试状态**: ✅ Phase 1/6/7/10/11/12 完成
 - 核心模块测试: 126/126 通过
 - 扩展模块测试: 352/352 通过
+- org 模块测试: 96/96 通过 (Phase 1)
 - 插件市场测试: 33/33 通过
 - 国际化测试: 57/57 通过
 - 跨平台测试: 30+ 通过

@@ -152,3 +152,23 @@ CREATE TABLE IF NOT EXISTS custom_dictionary (
 
 *XiYuan Mailbox Team*  
 *2026年5月*
+
+
+## Phase 12: 国际化与本地化
+
+全面的国际化支持：
+
+- **XiYuanI18n** - 国际化核心模块
+  - 多语言支持 (zh_CN, en_US, ja_JP 等)
+  - 翻译管理和回退机制
+  - 复数形式处理
+  - 参数替换
+
+- **XiYuanLocale** - 本地化工具
+  - 地区感知格式化
+  - 数字、货币、日期、时间格式化
+  - 电话号码格式化
+  - 字节大小格式化
+
+**支持地区**: CN, TW, HK, US, GB, JP, KR, DE, FR, ES, RU, BR
+

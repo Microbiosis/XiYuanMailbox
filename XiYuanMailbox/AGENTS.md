@@ -319,11 +319,13 @@ return {
 | Phase 9 | 跨平台支持 (XiYuanPlatform/XiYuanPlatformLinux/XiYuanPlatformWindows/XiYuanPlatformMacOS) | ✅ |
 | Phase 10 | API 接口与协议 (XiYuanIMAP/XiYuanSMTP/XiYuanPOP3/XiYuanOAuth) | ✅ |
 | Phase 11 | 高级安全功能 (XiYuanE2EE/XiYuanPGP/XiYuanKeyManager) | ✅ |
+| Phase 12 | 国际化与本地化 (XiYuanI18n/XiYuanLocale) | ✅ |
 
-**测试状态**: ✅ Phase 6/7/10/11 完成
+**测试状态**: ✅ Phase 6/7/10/11/12 完成
 - 核心模块测试: 126/126 通过
-- 扩展模块测试: 295/295 通过
+- 扩展模块测试: 352/352 通过
 - 插件市场测试: 33/33 通过
+- 国际化测试: 57/57 通过
 - 跨平台测试: 30+ 通过
 - 协议测试: 30+ 通过
 - 安全测试: 30+ 通过

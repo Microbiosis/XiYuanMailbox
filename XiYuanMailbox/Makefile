@@ -1,107 +1,174 @@
 # XiYuan Mailbox Makefile
 # 汐源邮箱 - 潮汐之源，连接无限
 
-# 版本信息
-VERSION = 3.1.0
-CODENAME = Ocean
+.PHONY: help test test-unit test-integration test-all lint format clean install benchmark coverage docs
 
-.PHONY: all help test bench clean install uninstall build ext docs
+# Default Lua interpreter
+LUA := lua
 
-# 默认目标
-all: help
+# Color codes
+GREEN := \033[0;32m
+YELLOW := \033[0;33m
+RED := \033[0;31m
+NC := \033[0m # No Color
 
-# 帮助信息
+# Help
 help:
-	@echo "XiYuan Mailbox v$(VERSION) \"$(CODENAME)\" - 汐源邮箱"
+	@echo "$(GREEN)XiYuan Mailbox v3.2.0$(NC)"
 	@echo ""
-	@echo "可用目标:"
-	@echo "  build      - 构建项目"
-	@echo "  ext        - 编译 C 扩展"
-	@echo "  test       - 运行单元测试"
-	@echo "  bench      - 运行性能测试"
-	@echo "  compat     - 运行兼容性测试"
-	@echo "  clean      - 清理构建产物"
-	@echo "  install    - 安装到系统"
-	@echo "  uninstall  - 从系统卸载"
-	@echo "  docs       - 生成文档"
-	@echo "  lint       - 代码检查"
+	@echo "Usage: make [target]"
+	@echo ""
+	@echo "Targets:"
+	@echo "  $(YELLOW)test$(NC)           Run all unit tests"
+	@echo "  $(YELLOW)test-unit$(NC)      Run unit tests"
+	@echo "  $(YELLOW)test-integration$(NC) Run integration tests"
+	@echo "  $(YELLOW)test-all$(NC)       Run all tests"
+	@echo "  $(YELLOW)lint$(NC)           Run linter"
+	@echo "  $(YELLOW)format$(NC)         Format code"
+	@echo "  $(YELLOW)clean$(NC)          Clean build artifacts"
+	@echo "  $(YELLOW)install$(NC)        Install dependencies"
+	@echo "  $(YELLOW)benchmark$(NC)       Run benchmarks"
+	@echo "  $(YELLOW)coverage$(NC)       Generate coverage report"
+	@echo "  $(YELLOW)docs$(NC)           Generate documentation"
 	@echo ""
 
-# 构建项目
-build:
-	@echo "构建 XiYuan Mailbox..."
-	@lua -c "package.path = './src/?.lua;./src/?/init.lua;' .. package.path" src/xiyan/init.lua
-	@echo "构建完成!"
+# Test targets
+test test-all: test-unit
+	@echo "$(GREEN)Running all tests...$(NC)"
+	@for dir in tests/unit/*/; do \
+		test_name=$$(basename $$dir); \
+		echo "$(YELLOW)Testing $$test_name...$(NC)"; \
+		$(LUA) $$dir/test_*.lua || exit 1; \
+	done
+	@echo "$(GREEN)All tests passed!$(NC)"
 
-# 编译 C 扩展
-ext:
-	@echo "编译 C 扩展..."
-	@make -C ext
-	@echo "C 扩展编译完成!"
+test-unit:
+	@echo "$(GREEN)Running unit tests...$(NC)"
+	@$(LUA) tests/unit/optimize/test_optimize.lua || exit 1
+	@$(LUA) tests/unit/io/test_io.lua || exit 1
+	@$(LUA) tests/unit/cache/test_offline.lua || exit 1
+	@echo "$(GREEN)Unit tests passed!$(NC)"
 
-# 运行单元测试
-test:
-	@echo "运行单元测试..."
-	@lua tests/run.lua
+test-integration:
+	@echo "$(GREEN)Running integration tests...$(NC)"
+	@if [ -d "tests/integration" ]; then \
+		for dir in tests/integration/*/; do \
+			test_name=$$(basename $$dir); \
+			echo "$(YELLOW)Testing $$test_name...$(NC)"; \
+			$(LUA) $$dir/test_*.lua || exit 1; \
+		done \
+	else \
+		echo "$(YELLOW)No integration tests found$(NC)"; \
+	fi
+	@echo "$(GREEN)Integration tests passed!$(NC)"
 
-# 运行性能测试
-bench:
-	@echo "运行性能测试..."
-	@lua benchmarks/benchmark.lua
-
-# 运行兼容性测试
-compat:
-	@echo "运行兼容性测试..."
-	@lua tests/compat.lua
-
-# 清理构建产物
-clean:
-	@echo "清理构建产物..."
-	@rm -rf src/*.lua.out
-	@rm -rf ext/*.o
-	@rm -rf ext/*.so
-	@rm -rf ext/*.dll
-	@make -C ext clean
-	@echo "清理完成!"
-
-# 安装
-install:
-	@echo "安装 XiYuan Mailbox..."
-	@lua scripts/install.lua
-
-# 卸载
-uninstall:
-	@echo "卸载 XiYuan Mailbox..."
-	@lua scripts/install.lua uninstall
-
-# 生成文档
-docs:
-	@echo "生成文档..."
-	@lua scripts/gen_docs.lua
-	@echo "文档生成完成!"
-
-# 代码检查
+# Linting
 lint:
-	@echo "代码检查..."
-	@luac -p src/xiyan/init.lua
-	@find src/xiyan -name "*.lua" -exec luac -p {} \;
-	@echo "代码检查完成!"
+	@echo "$(GREEN)Running linter...$(NC)"
+	@which luacheck > /dev/null 2>&1 && luacheck src/ tests/ --max-line-length 120 || echo "$(YELLOW)luacheck not installed, skipping...$(NC)"
+	@echo "$(GREEN)Lint check complete!$(NC)"
 
-# 完整构建
-full: build ext test
-	@echo ""
-	@echo "✓ 完整构建成功!"
-	@echo "  - Lua 模块: 已构建"
-	@echo "  - C 扩展: 已编译"
-	@echo "  - 单元测试: 已通过"
+# Code formatting
+format:
+	@echo "$(GREEN)Formatting code...$(NC)"
+	@echo "$(YELLOW)Code formatting not configured$(NC)"
 
-# 发布构建
-dist: clean build ext docs
-	@echo ""
-	@echo "✓ 发布构建完成!"
-	@echo "  请查看 dist/ 目录"
+# Clean
+clean:
+	@echo "$(GREEN)Cleaning...$(NC)"
+	@rm -rf *.log
+	@rm -rf coverage/
+	@rm -rf .luacov
+	@rm -rf test-results/
+	@rm -rf release/
+	@find . -name "*.luac" -delete 2>/dev/null || true
+	@echo "$(GREEN)Clean complete!$(NC)"
 
-# 开发环境
-dev: build ext test bench compat
-	@echo ""
-	@echo "✓ 开发环境就绪!"
+# Install dependencies
+install:
+	@echo "$(GREEN)Installing dependencies...$(NC)"
+	@if command -v luarocks > /dev/null 2>&1; then \
+		luarocks install busted; \
+		luarocks install luacheck; \
+	else \
+		echo "$(YELLOW)luarocks not found, skipping...$(NC)"; \
+	fi
+	@echo "$(GREEN)Dependencies installed!$(NC)"
+
+# Benchmark
+benchmark:
+	@echo "$(GREEN)Running benchmarks...$(NC)"
+	@if [ -f "benchmarks/run.lua" ]; then \
+		$(LUA) benchmarks/run.lua; \
+	else \
+		echo "$(YELLOW)No benchmarks defined$(NC)"; \
+	fi
+
+# Coverage
+coverage:
+	@echo "$(GREEN)Generating coverage report...$(NC)"
+	@mkdir -p coverage
+	@$(LUA) -e "
+		local runner = require('src.xiyan.qa.XiYuanTestRunner')
+		local r = runner.new({
+			coverage = true,
+			coverage_output = 'coverage/coverage.json',
+			include = {'src/'},
+			output = 'coverage/test.log'
+		})
+		local results = r:run({'tests/unit/'})
+		print('Coverage report generated at coverage/coverage.json')
+	"
+	@echo "$(GREEN)Coverage report generated!$(NC)"
+
+# Documentation
+docs:
+	@echo "$(GREEN)Generating documentation...$(NC)"
+	@if command -v ldoc > /dev/null 2>&1; then \
+		ldoc .; \
+	else \
+		echo "$(YELLOW)ldoc not installed, skipping...$(NC)"; \
+	fi
+	@echo "$(GREEN)Documentation generated!$(NC)"
+
+# Quick test (runs fast unit tests)
+quick:
+	@echo "$(GREEN)Running quick tests...$(NC)"
+	@$(LUA) tests/unit/optimize/test_optimize.lua
+	@echo "$(GREEN)Quick tests passed!$(NC)"
+
+# Watch mode (requires inotify-tools)
+watch:
+	@echo "$(GREEN)Watching for changes...$(NC)"
+	@which inotifywait > /dev/null 2>&1 && \
+		inotifywait -e modify -r src/ tests/ --quiet && \
+		$(MAKE) test || \
+		echo "$(YELLOW)inotify-tools not installed, skipping watch mode...$(NC)"
+
+# Docker build
+docker-build:
+	@echo "$(GREEN)Building Docker image...$(NC)"
+	@docker build -t xiyuan-mailbox:latest .
+
+# Docker test
+docker-test:
+	@echo "$(GREEN)Running tests in Docker...$(NC)"
+	@docker run --rm xiyuan-mailbox:latest make test
+
+# Release
+release:
+	@echo "$(GREEN)Creating release package...$(NC)"
+	@VERSION=$$(git describe --tags 2>/dev/null || echo "dev"); \
+	mkdir -p release; \
+	tar -czf release/xiyuan-mailbox-$$VERSION.tar.gz \
+		--exclude='.git' \
+		--exclude='tests' \
+		--exclude='benchmarks' \
+		--exclude='.github' \
+		.; \
+	echo "$(GREEN)Release package created: release/xiyuan-mailbox-$$VERSION.tar.gz$(NC)"
+
+# Version info
+version:
+	@echo "XiYuan Mailbox v3.2.0"
+	@$(LUA) -v

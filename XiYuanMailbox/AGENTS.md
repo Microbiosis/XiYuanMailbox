@@ -220,4 +220,113 @@ return Test
 
 ---
 
-**最后更新**: 2026-05-01
+### 2026-05-01: 待调查测试问题
+
+**调查完成时间**: 2026-05-02
+
+#### 问题汇总
+
+| 模块 | 测试数 | 通过 | 失败 | 根本原因 |
+|------|--------|------|------|----------|
+| platform | 37 | 33 | 4 | **测试代码问题** - 断言期望与实际不符 |
+| protocol | 39 | 15 | 24 | **测试代码问题** - `new()` 调用缺少 options 参数 |
+| security | 26 | 17 | 9 | **源码缺失** - 方法和常量未实现 |
+| market | 33 | 4 | 29 | **测试代码问题** - 变量未初始化、断言方法错误 |
+| ui | - | - | - | **交互问题** - 非交互模式下超时 |
+
+---
+
+#### 问题 1: platform 测试 (4 失败)
+
+**失败原因**: 测试断言与实际实现不匹配
+
+| 测试 | 问题 |
+|------|------|
+| `get_identifier returns formatted string` | 测试期望 `-` 分隔符，实际返回 `_` 分隔符 |
+| `join_path joins multiple parts` | 路径连接逻辑与测试期望不同 |
+| `join_path handles empty parts` | 空部分处理与测试期望不同 |
+| `system paths contain home dir prefix` | 系统路径不包含 HOME 前缀 |
+
+**修复方案**: 修改测试断言以匹配实际实现
+
+---
+
+#### 问题 2: protocol 测试 (24 失败)
+
+**失败原因**: 测试代码未正确初始化协议对象
+
+```lua
+-- 错误: 缺少 options 参数
+local imap = XiYuanIMAP.new()  -- options = nil
+
+-- 正确:
+local imap = XiYuanIMAP.new({ host = "imap.example.com", port = 993 })
+```
+
+**失败列表**:
+- IMAP: `is_connected`, `is_authenticated`, `is_selected`, `get_state`
+- SMTP: `is_connected`, `get_state`, `build_message`
+- POP3: `is_connected`, `is_authenticated`, `get_state`, `parse_response_line`
+- OAuth: `is_token_valid`, `needs_refresh`, `url_encode`, `url_decode`
+
+**修复方案**: 为所有协议测试添加必要的 options 参数
+
+---
+
+#### 问题 3: security 测试 (9 失败)
+
+**失败原因**: 源码实现不完整
+
+| 问题类型 | 具体问题 |
+|----------|----------|
+| **常量缺失** | `pgp_inline` 常量未定义 |
+| **方法缺失** | `has_key()`, `list_recipients()`, `check_encryption_status()` |
+| **方法缺失** | `has_backend()` 属性未定义 |
+| **功能失败** | `encrypt_decrypt`, `sign_verify`, `export_public_key` |
+
+**修复方案**: 完善 XiYuanPGP 和 XiYuanE2EE 模块实现
+
+---
+
+#### 问题 4: market 测试 (29 失败)
+
+**失败原因**: 测试代码使用错误
+
+```lua
+-- 错误: 测试使用了错误的方法名
+env.assert_equal(expected, actual)  -- 应该是 assert_eq
+
+-- 错误: test_registry 变量未初始化
+local registry = XiYuanRegistry.new()  -- 变量名为 test_registry
+```
+
+**修复方案**: 修正测试代码中的方法调用和变量名
+
+---
+
+#### 问题 5: test_ui.lua (超时)
+
+**失败原因**: 非交互模式下交互测试阻塞
+
+**受影响测试**:
+- `input prompt` - `io.read()` 在非交互模式下阻塞
+- `password prompt` - `io.read()` 在非交互模式下阻塞
+- `select prompt` - 可能涉及交互输入
+
+**修复方案**: 为交互测试添加 mock 或超时控制
+
+---
+
+### 修复优先级
+
+| 优先级 | 问题 | 影响 | 修复方式 |
+|--------|------|------|----------|
+| P1 | protocol 测试 | 24 测试 | 修改测试代码 |
+| P1 | market 测试 | 29 测试 | 修改测试代码 |
+| P2 | platform 测试 | 4 测试 | 修改测试断言 |
+| P2 | security 源码 | 9 测试 | 完善源码实现 |
+| P3 | ui 交互测试 | 超时 | 添加 mock/超时 |
+
+---
+
+**最后更新**: 2026-05-02

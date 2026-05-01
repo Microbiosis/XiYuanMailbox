@@ -939,33 +939,41 @@ local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
 
 ## 13. 通知系统
 
-### XiYuanNotification
+### XiYuanNotify
 
-通知定义模块。
+统一通知系统模块，整合了通知定义、管理器、桌面通知功能。
 
-**路径**: `src/xiyan/service/XiYuanNotification.lua`
+**路径**: `src/xiyan/ui/XiYuanNotify.lua`
 
 **常量**:
 
 ```lua
 -- 通知类型
-XiYuanNotification.TYPE = {
-    NEW_MAIL = "new_mail",           -- 新邮件
-    REPLY = "reply",                 -- 回复
-    FORWARD = "forward",             -- 转发
-    MENTION = "mention",             -- @提及
-    IMPORTANT = "important",         -- 重要邮件
-    SCHEDULED = "scheduled",         -- 定时提醒
-    SYNC_COMPLETE = "sync_complete", -- 同步完成
-    SYNC_ERROR = "sync_error",       -- 同步错误
-    SEND_COMPLETE = "send_complete", -- 发送完成
-    SEND_FAILED = "send_failed",     -- 发送失败
-    QUOTA_WARNING = "quota_warning", -- 配额警告
-    SECURITY_ALERT = "security_alert" -- 安全警告
+XiYuanNotify.TYPE = {
+    -- 通用类型
+    INFO = "info",
+    SUCCESS = "success",
+    WARNING = "warning",
+    ERROR = "error",
+    SYSTEM = "system",
+
+    -- 邮件相关类型
+    NEW_MAIL = "new_mail",
+    REPLY = "reply",
+    FORWARD = "forward",
+    MENTION = "mention",
+    IMPORTANT = "important",
+    SCHEDULED = "scheduled",
+    SYNC_COMPLETE = "sync_complete",
+    SYNC_ERROR = "sync_error",
+    SEND_COMPLETE = "send_complete",
+    SEND_FAILED = "send_failed",
+    QUOTA_WARNING = "quota_warning",
+    SECURITY_ALERT = "security_alert",
 }
 
 -- 通知优先级
-XiYuanNotification.PRIORITY = {
+XiYuanNotify.PRIORITY = {
     LOW = 0,
     NORMAL = 1,
     HIGH = 2,
@@ -973,164 +981,178 @@ XiYuanNotification.PRIORITY = {
 }
 
 -- 通知渠道
-XiYuanNotification.CHANNEL = {
-    DESKTOP = "desktop",      -- 桌面通知
-    SOUND = "sound",          -- 声音提醒
-    BADGE = "badge",          -- 应用角标
-    EMAIL = "email",          -- 邮件通知
-    SMS = "sms"               -- 短信通知
+XiYuanNotify.CHANNEL = {
+    TOAST = "toast",
+    BANNER = "banner",
+    BADGE = "badge",
+    DOCK = "dock",
+    SOUND = "sound",
+    EMAIL = "email",
+    DESKTOP = "desktop",
+}
+
+-- 免打扰预设
+XiYuanNotify.DND_PRESET = {
+    OFF = "off",
+    SLEEP = "sleep",      -- 22:00 - 8:00
+    MEETING = "meeting",
+    FOCUS = "focus",
+    CUSTOM = "custom",
+}
+
+-- 聚合策略
+XiYuanNotify.AGGREGATION = {
+    NONE = "none",
+    SENDER = "sender",
+    THREAD = "thread",
+    TIME = "time",
+}
+
+-- 桌面后端
+XiYuanNotify.BACKEND = {
+    LIBNOTIFY = "libnotify",    -- Linux
+    DUNST = "dunst",            -- Linux
+    KDE_NOTIFY = "kde_notify",  -- KDE
+    GNOME_NOTIFY = "gnome_notify", -- GNOME
+    MACOS = "macos",
+    WINDOWS = "windows",
+    TERMINAL = "terminal",
 }
 ```
-
-**创建通知**:
-
-```lua
-local notification = XiYuanNotification.new({
-    type = XiYuanNotification.TYPE.NEW_MAIL,
-    title = "新邮件",
-    body = "来自 sender 的邮件: 主题",
-    sender = "sender@example.com",
-    priority = XiYuanNotification.PRIORITY.NORMAL
-})
-```
-
-**从模板创建**:
-
-```lua
-local notification = XiYuanNotification.from_template(
-    XiYuanNotification.TYPE.NEW_MAIL,
-    {sender = "test@example.com", subject = "测试主题"}
-)
-```
-
-**方法**:
-
-| 方法 | 说明 |
-|------|------|
-| `notification:mark_shown()` | 标记为已展示 |
-| `notification:mark_actioned()` | 标记为已操作 |
-| `notification:mark_dismissed()` | 标记为已忽略 |
-| `notification:get_summary()` | 获取摘要信息 |
-| `notification:serialize()` | 序列化为表 |
-| `XiYuanNotification.deserialize(data)` | 从表反序列化 |
-
----
-
-### XiYuanNotifier
-
-通知管理器模块。
-
-**路径**: `src/xiyan/service/XiYuanNotifier.lua`
 
 **创建实例**:
 
 ```lua
-local notifier = XiYuanNotifier.new({
+local M = require("XiYuanNotify")
+local notify = M.new({
     enabled = true,
-    dnd = {
-        preset = XiYuanNotification.DND_PRESET.OFF
-    },
+    sound_enabled = true,
+    quiet_hours_enabled = false,
+    quiet_hours_start = 22,
+    quiet_hours_end = 8,
     aggregation = {
         enabled = true,
-        strategy = XiYuanNotification.AGGREGATION.SENDER,
-        time_window = 300
+        strategy = M.AGGREGATION.SENDER,
+        time_window = 300,
+    },
+})
+```
+
+**常用方法**:
+
+| 方法 | 说明 |
+|------|------|
+| `notify:notify(data)` | 发送通知 |
+| `notify:notify_new_mail(mail)` | 发送新邮件通知 |
+| `notify:notify_success(title, body)` | 发送成功通知 |
+| `notify:notify_error(title, body)` | 发送错误通知 |
+| `notify:notify_sync_complete(count)` | 发送同步完成通知 |
+| `notify:notify_quota_warning(percent)` | 发送配额警告 |
+| `notify:get(id)` | 获取通知 |
+| `notify:list(options)` | 列出通知 |
+| `notify:mark_read(id)` | 标记已读 |
+| `notify:mark_all_read()` | 标记全部已读 |
+| `notify:dismiss(id)` | 忽略通知 |
+| `notify:clear()` | 清空通知 |
+| `notify:get_unread_count()` | 获取未读数 |
+| `notify:set_dnd(preset, start, end)` | 设置免打扰 |
+| `notify:set_contacts(contacts)` | 设置联系人 |
+| `notify:enable_channel(channel)` | 启用渠道 |
+| `notify:disable_channel(channel)` | 禁用渠道 |
+| `notify:get_stats()` | 获取统计 |
+| `notify:on(event, callback)` | 注册事件回调 |
+| `notify:start()` | 启动 |
+| `notify:stop()` | 停止 |
+
+**邮件通知快捷方法**:
+
+```lua
+-- 新邮件通知
+notify:notify_new_mail({
+    from = "sender@example.com",
+    from_name = "发件人",
+    subject = "邮件主题",
+    uid = "123",
+    thread_id = "456",
+    flags = {urgent = true},  -- 可选，标记紧急
+})
+
+-- 从模板创建
+local data = M.from_template(M.TYPE.NEW_MAIL, {
+    sender = "test@example.com",
+    subject = "测试主题",
+})
+notify:notify(data)
+```
+
+**免打扰设置**:
+
+```lua
+-- 睡眠模式 (22:00 - 8:00)
+notify:set_dnd(M.DND_PRESET.SLEEP)
+
+-- 自定义时段
+notify:set_dnd(M.DND_PRESET.CUSTOM, 14, 18)
+
+-- 关闭免打扰
+notify:set_dnd(M.DND_PRESET.OFF)
+```
+
+**聚合配置**:
+
+```lua
+notify:update_config({
+    aggregation = {
+        enabled = true,
+        strategy = M.AGGREGATION.SENDER,  -- 按发件人聚合
+        time_window = 300,  -- 5分钟内聚合
     }
 })
 ```
 
-**方法**:
-
-| 方法 | 说明 |
-|------|------|
-| `notifier:start()` | 启动通知管理器 |
-| `notifier:stop()` | 停止通知管理器 |
-| `notifier:notify(notification)` | 发送通知 |
-| `notifier:process_queue()` | 处理待处理队列 |
-| `notifier:get_notifications(options)` | 获取通知列表 |
-| `notifier:mark_actioned(id)` | 标记通知已操作 |
-| `notifier:mark_all_read()` | 标记所有已读 |
-| `notifier:clear_history()` | 清除历史 |
-| `notifier:set_dnd(preset, start, end)` | 设置免打扰 |
-| `notifier:set_enabled(bool)` | 启用/禁用通知 |
-| `notifier:set_channel_enabled(channel, bool)` | 启用/禁用渠道 |
-| `notifier:get_stats()` | 获取统计信息 |
-| `notifier:get_config()` | 获取配置 |
-| `notifier:update_config(config)` | 更新配置 |
-| `notifier:register_handler(channel, handler)` | 注册处理器 |
-| `notifier:on(event, callback)` | 注册回调 |
-
-**示例**:
+**完整示例**:
 
 ```lua
--- 创建通知管理器
-local notifier = XiYuanNotifier.new()
-notifier:start()
+local M = require("XiYuanNotify")
+local notify = M.new()
 
--- 注册桌面通知处理器
-local desktop = XiYuanDesktopNotify.new()
-notifier:register_handler(XiYuanNotification.CHANNEL.DESKTOP, desktop)
+-- 启用桌面通知
+notify:enable_channel(M.CHANNEL.DESKTOP)
+notify:enable_channel(M.CHANNEL.SOUND)
 
--- 注册回调
-notifier:on("on_notification", function(n)
-    print("收到通知:", n.title)
+-- 设置联系人
+notify:set_contacts({
+    {email = "friend@example.com", name = "好友"},
+})
+
+-- 注册事件
+notify:on("notification", function(n)
+    print("收到通知:", n.title, n.body)
 end)
 
--- 设置免打扰 (22:00 - 8:00)
-notifier:set_dnd(XiYuanNotification.DND_PRESET.SLEEP)
-
--- 发送通知
-local notification = XiYuanNotification.new_mail({
-    id = "mail_123",
+-- 发送新邮件通知
+notify:notify_new_mail({
     from = "test@example.com",
-    subject = "测试邮件"
+    from_name = "测试用户",
+    subject = "这是一封测试邮件",
+    uid = "123",
 })
-notifier:notify(notification)
 
--- 处理队列
-notifier:process_queue()
+-- 发送错误通知
+notify:notify_error("同步失败", "连接超时")
+
+-- 获取未读数
+print("未读:", notify:get_unread_count())
+
+-- 标记全部已读
+notify:mark_all_read()
 ```
 
----
-
-### XiYuanDesktopNotify
-
-桌面通知模块。
-
-**路径**: `src/xiyan/service/XiYuanDesktopNotify.lua`
-
-**创建实例**:
-
-```lua
-local desktop = XiYuanDesktopNotify.new({
-    sound_enabled = true,
-    timeout = 5000
-})
-```
-
-**方法**:
-
-| 方法 | 说明 |
-|------|------|
-| `desktop:show(notification)` | 显示桌面通知 |
-| `desktop:play_sound(sound_name)` | 播放声音 |
-| `desktop:set_sound_enabled(bool)` | 设置声音启用状态 |
-| `desktop:set_timeout(ms)` | 设置默认超时 |
-| `desktop:get_backend()` | 获取当前后端 |
-| `desktop:get_capabilities()` | 获取支持的特性 |
-| `desktop:is_available()` | 检查是否可用 |
-| `desktop:show_with_image(n, path)` | 显示带图像的通知 |
-| `desktop:show_progress(title, body, pct)` | 显示进度通知 (dunstify) |
-| `desktop:set_badge(count)` | 设置角标 (macOS) |
-
-**支持的桌面后端**:
-
-- `libnotify` - Linux (notify-send)
-- `dunst` - Linux (dunstify)
-- `kde_notify` - Linux KDE (kdialog)
-- `gnome_notify` - Linux GNOME (notify-send)
-- `macos` - macOS (osascript)
-- `windows` - Windows (PowerShell)
-- `terminal` - 终端提示
+**桌面后端**:
+- Linux: libnotify (notify-send), dunstify, KDE kdialog, GNOME notify-send
+- macOS: osascript
+- Windows: PowerShell ToastNotification
+- 终端: 回退为打印输出
 
 ---
 

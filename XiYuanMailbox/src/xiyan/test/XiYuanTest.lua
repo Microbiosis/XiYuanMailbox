@@ -479,6 +479,13 @@ function XiYuanTest:_get_assertions()
             end
         end,
 
+        assert_number = function(a, msg)
+            msg = msg or string.format("expected number, got %s", type(a))
+            if type(a) ~= "number" then
+                error(msg)
+            end
+        end,
+
         -- 字符串
         assert_match = function(pattern, str, msg)
             msg = msg or string.format("expected '%s' to match '%s'", tostring(str), tostring(pattern))

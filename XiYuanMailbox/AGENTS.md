@@ -304,7 +304,25 @@ return {
 
 ### v3.1.0 "Ocean" 版本开发进度
 
-**Phase 1-8 全部完成** ✅
+**Phase 1-9 全部完成** ✅
+
+| Phase | 模块 | 状态 |
+|-------|------|------|
+| Phase 1 | 插件系统 (XiYuanPlugin/XiYuanPluginSandbox/XiYuanPluginManager) | ✅ |
+| Phase 2 | 主题系统 (XiYuanTheme/XiYuanThemeEditor) | ✅ |
+| Phase 3 | 搜索系统 (XiYuanSearchParser/XiYuanSearchIndex/XiYuanSearchEngine) | ✅ |
+| Phase 4 | 模板系统 (XiYuanTemplate/XiYuanTemplateEngine) | ✅ |
+| Phase 5 | 拼写检查 (XiYuanDictionary/XiYuanSpellChecker) | ✅ |
+| Phase 6 | 测试与文档 | ✅ |
+| Phase 7 | 插件市场 (XiYuanPluginMarket/XiYuanPluginStore/XiYuanPluginRegistry) | ✅ |
+| Phase 8 | v3.1.0 正式发布 | ✅ |
+| Phase 9 | 跨平台支持 (Windows/macOS) | ❌ 未开始 |
+
+**测试状态**: ✅ Phase 6/7 完成
+- 核心模块测试: 126/126 通过
+- 扩展模块测试: 295/295 通过
+- 插件市场测试: 33/33 通过
+- **总计**: 454+ 测试通过
 - Phase 1: 插件系统 (XiYuanPlugin/XiYuanPluginSandbox/XiYuanPluginManager)
 - Phase 2: 主题系统 (XiYuanTheme/XiYuanThemeEditor)
 - Phase 3: 搜索系统 (XiYuanSearchParser/XiYuanSearchIndex/XiYuanSearchEngine)

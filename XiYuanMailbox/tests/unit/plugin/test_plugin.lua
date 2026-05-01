@@ -6,6 +6,8 @@ test_plugin.lua - XiYuan Plugin Tests
 测试插件系统核心功能。
 ]]
 
+package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
+
 local XiYuanTest = require("xiyan.test.XiYuanTest")
 local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
 

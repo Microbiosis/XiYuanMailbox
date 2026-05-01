@@ -617,8 +617,10 @@ end
 --- 生成会话 ID
 function XiYuanE2EE:_generate_session_id()
     local time = string.format("%08x", os.time())
-    local rand = self:_random_hex(16)
-    return "e2ee_" .. time .. "_" .. rand
+    local counter = (self._session_counter or 0) + 1
+    self._session_counter = counter
+    local rand = self:_random_hex(8)
+    return "e2ee_" .. time .. "_" .. string.format("%04x", counter) .. "_" .. rand
 end
 
 --- 生成会话密钥

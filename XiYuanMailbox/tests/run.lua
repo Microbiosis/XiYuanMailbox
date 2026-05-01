@@ -34,6 +34,7 @@ local function load_tests()
         "tests/unit/ui/test_ui.lua",
         "tests/unit/platform/test_platform.lua",
         "tests/unit/protocol/test_protocol.lua",
+        "tests/unit/security/test_security.lua",
     }
 
     -- 跟踪已合并的测试实例

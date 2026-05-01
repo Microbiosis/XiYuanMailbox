@@ -2,7 +2,7 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
-## [v3.2.0] "Stellar" 星辰 - 2025-02-13
+## [v3.2.0] "Stellar" 星辰 - 2026-05-01
 
 ### 新增功能
 

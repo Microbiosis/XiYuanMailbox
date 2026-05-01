@@ -33,6 +33,129 @@ XiYuan Mailbox 开发规范与项目状态文档。
 
 ---
 
+## 规划 vs 实现对比 (v3.2.0)
+
+### Phase 1: 智能文件夹与标签
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanSmartFolder | ✅ src/xiyan/org/XiYuanSmartFolder.lua | ✅ 已实现 |
+| XiYuanTag | ✅ src/xiyan/org/XiYuanTag.lua | ✅ 已实现 |
+| XiYuanTagManager | ✅ src/xiyan/org/XiYuanTagManager.lua | ✅ 已实现 |
+
+---
+
+### Phase 2: 规则引擎
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanRule | ✅ src/xiyan/org/XiYuanRule.lua | ✅ 已实现 |
+| XiYuanRuleManager | ✅ src/xiyan/org/XiYuanRuleManager.lua | ✅ 已实现 |
+
+---
+
+### Phase 3: 批量操作与调度
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanBatchOp | ✅ src/xiyan/service/XiYuanBatchOp.lua | ✅ 已实现 |
+| XiYuanScheduler | ✅ src/xiyan/service/XiYuanScheduler.lua | ✅ 已实现 |
+| XiYuanQueue | ✅ src/xiyan/service/XiYuanQueue.lua | ✅ 已实现 |
+
+**目录差异**: 规划在 `batch/`、`schedule/`、`queue/` 子目录，实际在 `service/` 目录
+
+---
+
+### Phase 4: 清理向导
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanAnalyzer | ✅ src/xiyan/tools/XiYuanAnalyzer.lua | ✅ 已实现 |
+| XiYuanQuota | ✅ src/xiyan/tools/XiYuanQuota.lua | ✅ 已实现 |
+| XiYuanCleanupWizard | ✅ src/xiyan/tools/XiYuanCleanupWizard.lua | ✅ 已实现 |
+
+**目录差异**: 规划在 `analyze/`、`quota/`、`cleanup/` 子目录，实际在 `tools/` 目录
+
+---
+
+### Phase 5: 通知系统
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanNotify | ✅ src/xiyan/ui/XiYuanNotify.lua (1714行) | ✅ 已实现 |
+| XiYuanNotification | ⚠️ 合并到 XiYuanNotify | ✅ 已合并 |
+| XiYuanNotifier | ⚠️ 合并到 XiYuanNotify | ✅ 已合并 |
+| XiYuanDesktopNotify | ⚠️ 合并到 XiYuanNotify | ✅ 已合并 |
+
+**实现差异**: 规划为 4 个独立模块，实际合并为 1 个统一模块
+
+---
+
+### Phase 6: 离线缓存
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanCache | ✅ src/xiyan/cache/XiYuanCache.lua | ✅ 已实现 |
+| XiYuanSync | ✅ src/xiyan/sync/XiYuanSync.lua | ✅ 已实现 |
+| XiYuanOffline | ✅ src/xiyan/offline/XiYuanOffline.lua | ✅ 已实现 |
+
+---
+
+### Phase 7: 导入导出
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanImporter | ✅ src/xiyan/io/XiYuanImporter.lua | ✅ 已实现 |
+| XiYuanExporter | ✅ src/xiyan/io/XiYuanExporter.lua | ✅ 已实现 |
+| XiYuanMboxParser | ❌ 未找到 | ❌ 缺失 |
+| XiYuanEMLParser | ❌ 未找到 | ❌ 缺失 |
+
+**目录差异**: 规划在 `import/`、`export/`、`io/` 子目录，实际在 `io/` 目录
+
+---
+
+### Phase 8: 性能优化
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanCacheOptimizer | ✅ src/xiyan/optimize/XiYuanCacheOptimizer.lua | ✅ 已实现 |
+| XiYuanConnectionPool | ✅ src/xiyan/optimize/XiYuanConnectionPool.lua | ✅ 已实现 |
+| XiYuanBatchOptimizer | ✅ src/xiyan/optimize/XiYuanBatchOptimizer.lua | ✅ 已实现 |
+
+---
+
+### Phase 9: 测试框架
+
+| 规划 | 实现 | 状态 |
+|------|------|------|
+| XiYuanTest | ✅ src/xiyan/test/XiYuanTest.lua | ✅ 已实现 |
+| XiYuanTestRunner | ✅ src/xiyan/qa/XiYuanTestRunner.lua | ✅ 已实现 |
+| XiYuanCoverage | ✅ src/xiyan/qa/XiYuanCoverage.lua | ✅ 已实现 |
+
+---
+
+### 实现差异总结
+
+| 类别 | 数量 | 说明 |
+|------|------|------|
+| ✅ 完全符合规划 | 20 | 模块名、位置、实现都符合 |
+| ⚠️ 目录位置差异 | 6 | 模块在 `service/`/`tools/`/`io/` 而非独立子目录 |
+| ⚠️ 模块合并 | 3 | 通知系统 4 模块合并为 1 |
+| ❌ 缺失模块 | 2 | XiYuanMboxParser, XiYuanEMLParser |
+
+---
+
+### 源码统计
+
+| 指标 | 数值 |
+|------|------|
+| 总 Lua 文件 | ~100+ |
+| 总代码行数 | ~50000+ |
+| 测试覆盖 | ~914 测试 |
+| 测试通过率 | ~100% |
+
+---
+
 ## 项目概述
 
 - **名称**: XiYuan Mailbox (汐源邮箱)

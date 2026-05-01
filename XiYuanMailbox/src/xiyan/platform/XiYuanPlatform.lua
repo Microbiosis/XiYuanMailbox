@@ -341,7 +341,7 @@ function XiYuanPlatform:join_path(...)
     local result = ""
     for i, part in ipairs(parts) do
         if part and part ~= "" then
-            -- 规范化当前部分
+            -- 规范化当前部分（替换反斜杠为正斜杠）
             part = part:gsub("[\\/]+", "/")
 
             -- 添加分隔符（如果需要）
@@ -349,12 +349,15 @@ function XiYuanPlatform:join_path(...)
                 result = result .. sep
             end
 
-            -- 移除开头分隔符（如果需要）
-            if i < #parts then
+            -- 移除开头分隔符（除了第一个绝对路径部分）
+            if i == 1 and part:match("^/") then
+                -- 保留第一个绝对路径的 /
+                result = part
+            else
+                -- 移除其他部分的开头 /
                 part = part:gsub("^/", "")
+                result = result .. part
             end
-
-            result = result .. part
         end
     end
 

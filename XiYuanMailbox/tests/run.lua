@@ -33,6 +33,7 @@ local function load_tests()
         "tests/unit/spell/test_spell.lua",
         "tests/unit/ui/test_ui.lua",
         "tests/unit/platform/test_platform.lua",
+        "tests/unit/protocol/test_protocol.lua",
     }
 
     -- 跟踪已合并的测试实例

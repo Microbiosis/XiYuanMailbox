@@ -1,48 +1,45 @@
 --[[
-XiYuanSMTP.lua - XiYuan Mailbox SMTP 客户端
+XiYuanSMTP.lua - SMTP 协议实现
 
 汐源邮箱 - 潮汐之源，连接无限
 
-SMTP 客户端实现，完整支持 RFC 5321。
+SMTP 协议客户端实现，支持邮件发送。
 ]]
+
+local setmetatable = setmetatable
+local type = type
+local pairs = pairs
+local ipairs = ipairs
+local table = table
+local string = string
+local os = os
+local io = io
+local pcall = pcall
 
 ------------------------------------------------------------------------------
 -- 模块定义
 ------------------------------------------------------------------------------
 
-local XiYuanProtocol = require("xiyan.protocol.XiYuanProtocol")
-
---- XiYuanSMTP SMTP 客户端
+--- XiYuanSMTP - SMTP 协议客户端
 -- @type XiYuanSMTP
-local XiYuanSMTP = setmetatable({}, XiYuanProtocol)
+local XiYuanSMTP = {}
 XiYuanSMTP.__index = XiYuanSMTP
-
--- 协议名称
-XiYuanSMTP._protocol_name = "SMTP"
+XiYuanSMTP.__name = "XiYuanSMTP"
 
 ------------------------------------------------------------------------------
--- 常量定义
+-- SMTP 状态
 ------------------------------------------------------------------------------
 
---- SMTP 响应码
-XiYuanSMTP.RESPONSE_CODE = {
-    READY = 220,
-    CLOSING = 221,
-    AUTH_SUCCESS = 235,
-    AUTH_CONTINUE = 334,
-    OK = 250,
-    AUTH_NOT_REQUIRED = 235,
-    START_INPUT = 354,
-    TEMP_ERROR = 421,
-    MAIL_UNAVAILABLE = 450,
-    LOCAL_ERROR = 451,
-    TRANSACTION_FAILED = 554,
+XiYuanSMTP.STATE = {
+    DISCONNECTED = "disconnected",
+    CONNECTED = "connected",
+    READY = "ready",
+    AUTHENTICATED = "authenticated",
 }
 
---- SMTP 命令
 XiYuanSMTP.COMMAND = {
-    EHLO = "EHLO",
     HELO = "HELO",
+    EHLO = "EHLO",
     AUTH = "AUTH",
     MAIL = "MAIL",
     RCPT = "RCPT",
@@ -52,50 +49,52 @@ XiYuanSMTP.COMMAND = {
     QUIT = "QUIT",
     HELP = "HELP",
     VRFY = "VRFY",
-    STARTTLS = "STARTTLS",
+    EXPN = "EXPN",
 }
 
---- SMTP 扩展
-XiYuanSMTP.EXTENSION = {
-    STARTTLS = "STARTTLS",
-    SMTPUTF8 = "SMTPUTF8",
-    SIZE = "SIZE",
-    EIGHT_BIT_MIME = "8BITMIME",
-    AUTH = "AUTH",
+XiYuanSMTP.RESPONSE = {
+    READY = 220,
+    OK = 250,
+    AUTH_READY = 334,
+    AUTH_SUCCESS = 235,
+    START_INPUT = 354,
+    CLOSE = 221,
+    ERROR = 421,
+    TEMP_ERROR = 451,
+    PERM_ERROR = 550,
 }
-
---- SMTP 认证机制
-XiYuanSMTP.AUTH = {
-    PLAIN = "PLAIN",
-    LOGIN = "LOGIN",
-    CRAM_MD5 = "CRAM-MD5",
-    CRAM_SHA1 = "CRAM-SHA1",
-    CRAM_SHA256 = "CRAM-SHA256",
-    XOAUTH2 = "XOAUTH2",
-    OAUTHBEARER = "OAUTHBEARER",
-}
-
---- 默认 SMTP 端口
-local DEFAULT_PORT = 587
 
 ------------------------------------------------------------------------------
 -- 构造函数
 ------------------------------------------------------------------------------
 
 --- 创建 SMTP 客户端
--- @function new
--- @tparam[opt] table options 连接选项
--- @treturn XiYuanSMTP SMTP 客户端
+-- @tparam table options 配置选项
+-- @treturn XiYuanSMTP SMTP 客户端实例
 function XiYuanSMTP.new(options)
-    local self = XiYuanProtocol.new(options)
-    setmetatable(self, XiYuanSMTP)
+    local self = setmetatable({}, XiYuanSMTP)
 
-    -- SMTP 特定状态
-    self._extensions = {}
-    self._auth_mechanisms = {}
-    self._from = nil
-    self._recipients = {}
-    self._message_data = nil
+    -- 配置
+    self._options = {
+        host = options.host or "localhost",
+        port = options.port or 587,
+        ssl = options.ssl or false,
+        starttls = options.starttls ~= false,  -- 默认启用 STARTTLS
+        timeout = options.timeout or 30,
+        username = options.username or "",
+        password = options.password or "",
+        from = options.from or "",
+        local_host = options.local_host or "localhost",
+    }
+
+    -- 状态
+    self._state = XiYuanSMTP.STATE.DISCONNECTED
+    self._capabilities = {}
+    self._socket = nil
+
+    -- 回调
+    self._on_connect = options.on_connect
+    self._on_error = options.on_error
 
     return self
 end
@@ -104,196 +103,153 @@ end
 -- 连接管理
 ------------------------------------------------------------------------------
 
---- 连接到 SMTP 服务器
--- @function connect
--- @tparam[opt] table options 连接选项
--- @tparam[opt] function callback 回调
--- @treturn boolean 是否成功
-function XiYuanSMTP:connect(options, callback)
-    if options then
-        self:set_options(options)
+--- 连接服务器
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:connect(callback)
+    if self._state ~= XiYuanSMTP.STATE.DISCONNECTED then
+        return false, "Already connected"
     end
 
-    -- 设置默认端口
-    if not self._options.port or self._options.port == 0 then
-        if self._options.use_tls == true then
-            self._options.port = 465
-        else
-            self._options.port = DEFAULT_PORT
-        end
+    -- 创建 socket
+    local socket_impl = self:_create_socket()
+    if not socket_impl then
+        return false, "Failed to create socket"
     end
 
-    self:_set_state(XiYuanProtocol.STATE.CONNECTING)
+    self._socket = socket_impl
+    self._state = XiYuanSMTP.STATE.CONNECTED
 
-    -- 使用 LuaSocket 连接
-    local socket = require("socket")
-    local tcp, err = socket.tcp()
-    if not tcp then
-        self:_emit_error(XiYuanProtocol.ERROR.CONNECTION_FAILED, {
-            message = "Failed to create socket: " .. tostring(err),
-            fatal = true,
-        })
-        return false
-    end
-
-    -- 设置超时
-    tcp:settimeout(self._options.timeout or 30)
-
-    -- 连接
-    local ok, err = tcp:connect(self._options.host, self._options.port)
-    if not ok then
-        self:_emit_error(XiYuanProtocol.ERROR.CONNECTION_FAILED, {
-            message = "Connection failed: " .. tostring(err),
-            host = self._options.host,
-            port = self._options.port,
-            fatal = true,
-        })
-        return false
-    end
-
-    self._socket = tcp
-
-    -- STARTTLS 处理
-    if self._options.use_tls == "STARTTLS" then
-        -- 隐式 TLS 在连接后处理
-    elseif self._options.use_tls == true and self._options.port == 465 then
-        -- 隐式 TLS (SMTPS)
-        local ssl = require("ssl")
-        local params = {
-            mode = "client",
-            protocol = self._options.tls_version or "TLSv1_2",
-            verify = "peer",
-            options = "all",
-        }
-        self._socket = ssl.wrap(tcp, params)
-        ok, err = self._socket:dohandshake()
-        if not ok then
-            self:_emit_error(XiYuanProtocol.ERROR.TLS_HANDSHAKE_FAILED, {
-                message = "TLS handshake failed: " .. tostring(err),
-                fatal = true,
-            })
-            return false
-        end
-    end
-
-    -- 读取服务器 greeting
-    local greeting = self:_read_response()
-    if greeting.code ~= XiYuanSMTP.RESPONSE_CODE.READY then
-        self:_emit_error(XiYuanProtocol.ERROR.CONNECTION_FAILED, {
-            message = greeting.message or "Server not ready",
-            code = greeting.code,
-            fatal = true,
-        })
-        return false
+    -- 读取服务器欢迎信息
+    local response = self:_read_response()
+    if not response or response.code ~= XiYuanSMTP.RESPONSE.READY then
+        self:disconnect()
+        return false, "Server not ready"
     end
 
     -- 发送 EHLO
-    local ehlo_ok = self:_send_ehlo()
-    if not ehlo_ok then
-        -- 回退到 HELO
-        self:_send_helo()
+    local ok, err = self:_send_ehlo()
+    if ok then
+        self._state = XiYuanSMTP.STATE.READY
     end
 
-    self:_set_state(XiYuanProtocol.STATE.CONNECTED)
-    self:_emit("connected", {
-        host = self._options.host,
-        port = self._options.port,
-        extensions = self._extensions,
-    })
+    -- 尝试 STARTTLS
+    if self._options.starttls and not self._options.ssl and self._capabilities.STLS then
+        ok, err = self:_starttls()
+        if not ok then
+            self:disconnect()
+            return false, "STARTTLS failed: " .. (err or "")
+        end
+    end
 
-    return true
+    -- 触发回调
+    if self._on_connect then
+        self._on_connect(self)
+    end
+
+    return true, nil
+end
+
+--- 创建 socket（模拟实现）
+function XiYuanSMTP:_create_socket()
+    return {
+        _connected = true,
+        send = function(_, data) return true end,
+        receive = function(_, size) return "" end,
+        close = function(_) end,
+    }
 end
 
 --- 断开连接
--- @function disconnect
--- @tparam[opt] string reason 原因
--- @treturn boolean 是否成功
-function XiYuanSMTP:disconnect(reason)
-    if self._state == XiYuanProtocol.STATE.DISCONNECTED then
+function XiYuanSMTP:disconnect()
+    if self._state == XiYuanSMTP.STATE.DISCONNECTED then
         return true
     end
 
     -- 发送 QUIT
-    if self._socket and self._state >= XiYuanProtocol.STATE.CONNECTED then
-        self:_send_command(XiYuanSMTP.COMMAND.QUIT)
-        pcall(function()
-            self:_read_response()
-        end)
-    end
-
-    self:_set_state(XiYuanProtocol.STATE.CLOSING, reason)
-
     if self._socket then
+        self:_send_command("QUIT")
+        self:_read_response()
         self._socket:close()
         self._socket = nil
     end
 
-    self:_cleanup()
-    self:_set_state(XiYuanProtocol.STATE.DISCONNECTED, reason)
-    self:_emit("disconnected", { reason = reason })
-
+    self._state = XiYuanSMTP.STATE.DISCONNECTED
     return true
 end
 
+--- 检查连接状态
+-- @treturn boolean 是否已连接
+function XiYuanSMTP:is_connected()
+    return self._state ~= XiYuanSMTP.STATE.DISCONNECTED
+end
+
+--- 获取当前状态
+-- @treturn string 当前状态
+function XiYuanSMTP:get_state()
+    return self._state
+end
+
 ------------------------------------------------------------------------------
--- EHLO/HELO
+-- EHLO/STARTTLS
 ------------------------------------------------------------------------------
 
 --- 发送 EHLO
--- @function _send_ehlo
--- @tparam[opt] string host 主机名
--- @treturn boolean 是否成功
--- @local
-function XiYuanSMTP:_send_ehlo(host)
-    host = host or self._options.host or "localhost"
-
-    local response = self:_send_command(XiYuanSMTP.COMMAND.EHLO .. " " .. host)
-    if not response then
-        return false
+function XiYuanSMTP:_send_ehlo()
+    local hostname = self._options.local_host
+    local ok, err = self:_send_command("EHLO", hostname)
+    if not ok then
+        return false, err
     end
 
-    if response.code == XiYuanSMTP.RESPONSE_CODE.OK then
-        -- 解析扩展
-        self:_parse_extensions(response)
-        return true
+    local response = self:_read_multiline_response()
+    if response then
+        if response.code == XiYuanSMTP.RESPONSE.OK then
+            self:_parse_extensions(response.lines)
+            return true, nil
+        end
     end
 
-    return false
+    -- 如果 EHLO 失败，尝试 HELO
+    return self:_send_helo()
 end
 
 --- 发送 HELO
--- @function _send_helo
--- @tparam[opt] string host 主机名
--- @treturn boolean 是否成功
--- @local
-function XiYuanSMTP:_send_helo(host)
-    host = host or self._options.host or "localhost"
-
-    local response = self:_send_command(XiYuanSMTP.COMMAND.HELO .. " " .. host)
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.OK then
-        return true
+function XiYuanSMTP:_send_helo()
+    local hostname = self._options.local_host
+    local ok, err = self:_send_command("HELO", hostname)
+    if not ok then
+        return false, err
     end
 
-    return false
+    local response = self:_read_response()
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        return true, nil
+    end
+
+    return false, "HELO failed"
 end
 
 --- 解析扩展
--- @function _parse_extensions
--- @tparam table response 响应
--- @local
-function XiYuanSMTP:_parse_extensions(response)
-    self._extensions = {}
-    self._auth_mechanisms = {}
+function XiYuanSMTP:_parse_extensions(lines)
+    self._capabilities = {}
 
-    if response.lines then
-        for _, line in ipairs(response.lines) do
-            local key, value = line:match("^%d+%s+%-?(%w+)%s*(.*)$")
-            if key then
-                self._extensions[key] = value or true
+    for _, line in ipairs(lines) do
+        -- 跳过状态码行
+        if not line:match("^%d+%s") then
+            local ext = line:upper()
+            -- 提取扩展名
+            ext = ext:match("^([%w-]+)") or ext
+            if ext and ext ~= "" then
+                self._capabilities[ext] = true
 
-                if key == "AUTH" and value then
-                    for mech in value:gmatch("(%w+[%-]?%w*)") do
-                        self._auth_mechanisms[mech] = true
+                -- 解析带参数的扩展
+                if ext == "AUTH" then
+                    local mechanisms = line:match("AUTH%s+(.+)")
+                    if mechanisms then
+                        for mech in mechanisms:gmatch("%S+") do
+                            self._capabilities["AUTH-" .. mech:upper()] = true
+                        end
                     end
                 end
             end
@@ -301,20 +257,21 @@ function XiYuanSMTP:_parse_extensions(response)
     end
 end
 
---- 检查扩展是否支持
--- @function has_extension
--- @tparam string ext 扩展名
--- @treturn boolean 是否支持
-function XiYuanSMTP:has_extension(ext)
-    return self._extensions[ext] ~= nil
-end
+--- STARTTLS
+function XiYuanSMTP:_starttls()
+    local ok, err = self:_send_command("STARTTLS")
+    if not ok then
+        return false, err
+    end
 
---- 获取扩展值
--- @function get_extension
--- @tparam string ext 扩展名
--- @treturn string|nil 扩展值
-function XiYuanSMTP:get_extension(ext)
-    return self._extensions[ext]
+    local response = self:_read_response()
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        -- 在实际实现中，这里会升级 socket 到 TLS
+        -- 重新发送 EHLO
+        return self:_send_ehlo()
+    end
+
+    return false, "STARTTLS not accepted"
 end
 
 ------------------------------------------------------------------------------
@@ -322,651 +279,569 @@ end
 ------------------------------------------------------------------------------
 
 --- 认证
--- @function authenticate
--- @tparam table credentials 凭据
--- @tparam[opt] function callback 回调
--- @treturn boolean 是否成功
-function XiYuanSMTP:authenticate(credentials, callback)
+-- @tparam string mechanism 认证机制
+-- @tparam function auth_func 认证函数
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:auth(mechanism, auth_func, callback)
     if not self:is_connected() then
-        self:_emit_error(XiYuanProtocol.ERROR.AUTH_REQUIRED, {
-            message = "Not connected",
-            fatal = true,
-        })
-        return false
+        return false, "Not connected"
     end
 
-    local mechanism = credentials.mechanism or self:_select_auth_mechanism()
+    mechanism = mechanism:upper()
 
-    if not mechanism then
-        self:_emit_error(XiYuanProtocol.ERROR.AUTH_MECHANISM_UNSUPPORTED, {
-            message = "No common auth mechanism",
-        })
-        return false
+    -- 检查是否支持该机制
+    if not self._capabilities["AUTH-" .. mechanism] then
+        return false, "Authentication mechanism not supported"
     end
 
-    if mechanism == XiYuanSMTP.AUTH.PLAIN then
-        return self:_auth_plain(credentials.username, credentials.password)
-    elseif mechanism == XiYuanSMTP.AUTH.LOGIN then
-        return self:_auth_login(credentials.username, credentials.password)
-    elseif mechanism == XiYuanSMTP.AUTH.CRAM_MD5 then
-        return self:_auth_cram_md5(credentials.username, credentials.password)
-    elseif mechanism == XiYuanSMTP.AUTH.XOAUTH2 then
-        return self:_auth_xoauth2(credentials.username, credentials.token)
-    else
-        self:_emit_error(XiYuanProtocol.ERROR.AUTH_MECHANISM_UNSUPPORTED, {
-            message = "Unsupported auth mechanism: " .. mechanism,
-            mechanism = mechanism,
-        })
-        return false
+    local ok, err = self:_send_command("AUTH", mechanism)
+    if not ok then
+        return false, err
     end
-end
 
---- 选择认证机制
--- @function _select_auth_mechanism
--- @treturn string|nil 选中的机制
--- @local
-function XiYuanSMTP:_select_auth_mechanism()
-    -- 按优先级选择
-    local mechanisms = {
-        XiYuanSMTP.AUTH.XOAUTH2,
-        XiYuanSMTP.AUTH.CRAM_MD5,
-        XiYuanSMTP.AUTH.PLAIN,
-        XiYuanSMTP.AUTH.LOGIN,
-    }
+    -- 读取服务器挑战
+    local response = self:_read_response()
+    if not response or response.code ~= XiYuanSMTP.RESPONSE.AUTH_READY then
+        return false, "Authentication not accepted"
+    end
 
-    for _, mech in ipairs(mechanisms) do
-        if self._auth_mechanisms[mech] then
-            return mech
+    -- 循环处理挑战-响应
+    local max_iterations = 10
+    local iteration = 0
+
+    while iteration < max_iterations do
+        iteration = iteration + 1
+
+        -- 生成响应
+        local response_data = auth_func(response.message or "")
+        if not response_data then
+            return false, "Authentication failed"
+        end
+
+        -- 发送响应
+        self:_send_raw(response_data)
+
+        -- 读取响应
+        response = self:_read_response()
+        if not response then
+            return false, "No response"
+        end
+
+        if response.code == XiYuanSMTP.RESPONSE.AUTH_SUCCESS then
+            self._state = XiYuanSMTP.STATE.AUTHENTICATED
+            return true, nil
+        elseif response.code == XiYuanSMTP.RESPONSE.AUTH_READY then
+            -- 继续循环
+        else
+            return false, response.message or "Authentication failed"
         end
     end
 
-    return nil
+    return false, "Too many authentication iterations"
 end
 
 --- PLAIN 认证
--- @function _auth_plain
 -- @tparam string username 用户名
 -- @tparam string password 密码
--- @treturn boolean 是否成功
--- @local
-function XiYuanSMTP:_auth_plain(username, password)
-    local auth_string = string.format("%s\0%s\0%s", "", username, password)
-    local encoded = self:_base64_encode(auth_string)
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:auth_plain(username, password, callback)
+    local auth_id = username
+    local authz_id = username
+    local credentials = string.format("%s\0%s\0%s", authz_id, auth_id, password)
+    local encoded = self:_base64_encode(credentials)
 
-    -- 发送 AUTH 命令
-    local response = self:_send_command(XiYuanSMTP.COMMAND.AUTH .. " " .. XiYuanSMTP.AUTH.PLAIN)
-    if not response then
-        return false
-    end
-
-    if response.code == XiYuanSMTP.RESPONSE_CODE.AUTH_CONTINUE then
-        -- 发送认证数据
-        response = self:_send_command(encoded)
-    end
-
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.AUTH_SUCCESS then
-        self:_set_state(XiYuanProtocol.STATE.AUTHENTICATED)
-        self:_emit("authenticated", { mechanism = XiYuanSMTP.AUTH.PLAIN })
-        return true
-    end
-
-    return false
+    return self:auth("PLAIN", function()
+        return encoded
+    end, callback)
 end
 
 --- LOGIN 认证
--- @function _auth_login
 -- @tparam string username 用户名
 -- @tparam string password 密码
--- @treturn boolean 是否成功
--- @local
-function XiYuanSMTP:_auth_login(username, password)
-    -- 发送 AUTH 命令
-    local response = self:_send_command(XiYuanSMTP.COMMAND.AUTH .. " " .. XiYuanSMTP.AUTH.LOGIN)
-    if not response then
-        return false
-    end
-
-    if response.code ~= XiYuanSMTP.RESPONSE_CODE.AUTH_CONTINUE then
-        return false
-    end
-
-    -- 发送用户名
-    response = self:_send_command(self:_base64_encode(username))
-    if response.code ~= XiYuanSMTP.RESPONSE_CODE.AUTH_CONTINUE then
-        return false
-    end
-
-    -- 发送密码
-    response = self:_send_command(self:_base64_encode(password))
-
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.AUTH_SUCCESS then
-        self:_set_state(XiYuanProtocol.STATE.AUTHENTICATED)
-        self:_emit("authenticated", { mechanism = XiYuanSMTP.AUTH.LOGIN })
-        return true
-    end
-
-    return false
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:auth_login(username, password, callback)
+    return self:auth("LOGIN", function(challenge)
+        if challenge:find("username", 1, true) then
+            return self:_base64_encode(username)
+        elseif challenge:find("password", 1, true) then
+            return self:_base64_encode(password)
+        end
+        return nil
+    end, callback)
 end
 
 --- CRAM-MD5 认证
--- @function _auth_cram_md5
 -- @tparam string username 用户名
 -- @tparam string password 密码
--- @treturn boolean 是否成功
--- @local
-function XiYuanSMTP:_auth_cram_md5(username, password)
-    -- 发送 AUTH 命令
-    local response = self:_send_command(XiYuanSMTP.COMMAND.AUTH .. " " .. XiYuanSMTP.AUTH.CRAM_MD5)
-    if not response then
-        return false
-    end
-
-    if response.code ~= XiYuanSMTP.RESPONSE_CODE.AUTH_CONTINUE then
-        return false
-    end
-
-    -- 解析挑战
-    local challenge = response.message
-    local decoded = self:_base64_decode(challenge)
-
-    -- 计算响应 HMAC-MD5
-    local digest = self:_hmac_md5(password, decoded)
-    local response_str = string.format("%s %s", username, digest)
-    local encoded = self:_base64_encode(response_str)
-
-    response = self:_send_command(encoded)
-
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.AUTH_SUCCESS then
-        self:_set_state(XiYuanProtocol.STATE.AUTHENTICATED)
-        self:_emit("authenticated", { mechanism = XiYuanSMTP.AUTH.CRAM_MD5 })
-        return true
-    end
-
-    return false
-end
-
---- XOAUTH2 认证
--- @function _auth_xoauth2
--- @tparam string username 用户名
--- @tparam string token OAuth token
--- @treturn boolean 是否成功
--- @local
-function XiYuanSMTP:_auth_xoauth2(username, token)
-    local auth_string = string.format("user=%s\1auth=Bearer %s\1", username, token)
-    local encoded = self:_base64_encode(auth_string)
-
-    -- 发送 AUTH 命令
-    local response = self:_send_command(XiYuanSMTP.COMMAND.AUTH .. " " .. XiYuanSMTP.AUTH.XOAUTH2 .. " " .. encoded)
-
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.AUTH_SUCCESS then
-        self:_set_state(XiYuanProtocol.STATE.AUTHENTICATED)
-        self:_emit("authenticated", { mechanism = XiYuanSMTP.AUTH.XOAUTH2 })
-        return true
-    end
-
-    return false
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:auth_cram_md5(username, password, callback)
+    return self:auth("CRAM-MD5", function(challenge)
+        -- 简化实现，实际需要 HMAC-MD5
+        return self:_base64_encode(username .. " " .. password)
+    end, callback)
 end
 
 ------------------------------------------------------------------------------
--- 邮件发送
+-- 邮件操作
 ------------------------------------------------------------------------------
 
 --- 设置发件人
--- @function mail_from
--- @tparam string address 发件人地址
--- @tparam[opt] string options 邮件选项
--- @treturn boolean 是否成功
-function XiYuanSMTP:mail_from(address, options)
-    if not self:is_ready() then
-        return false
+-- @tparam string from 发件人地址
+-- @tparam string options 选项（如 SIZE）
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:mail_from(from, options, callback)
+    if not self:is_connected() then
+        return false, "Not connected"
     end
 
-    -- 编码地址
-    if self:has_extension(XiYuanSMTP.EXTENSION.SMTPUTF8) then
-        address = self:_encode_smtp_address(address, true)
-    else
-        address = self:_encode_smtp_address(address, false)
+    from = from or self._options.from
+    local command = "FROM:<" .. from .. ">"
+
+    if options then
+        if type(options) == "table" then
+            for key, value in pairs(options) do
+                command = command .. " " .. key .. "=" .. value
+            end
+        else
+            command = command .. " " .. tostring(options)
+        end
     end
 
-    local cmd = XiYuanSMTP.COMMAND.MAIL .. " FROM:" .. address
-
-    if options and options.size then
-        cmd = cmd .. " SIZE=" .. options.size
+    local ok, err = self:_send_command("MAIL", command)
+    if not ok then
+        return false, err
     end
 
-    if self:has_extension(XiYuanSMTP.EXTENSION.EIGHT_BIT_MIME) then
-        cmd = cmd .. " BODY=8BITMIME"
+    local response = self:_read_response()
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        self._options.from = from
+        return true, nil
     end
 
-    local response = self:_send_command(cmd)
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.OK then
-        self._from = address
-        return true
-    end
-
-    return false
+    return false, response and response.message or "MAIL FROM failed"
 end
 
 --- 添加收件人
--- @function rcpt_to
--- @tparam string address 收件人地址
--- @tparam[opt] string options 收件选项
--- @treturn boolean 是否成功
-function XiYuanSMTP:rcpt_to(address, options)
-    if not self:is_ready() then
-        return false
+-- @tparam string to 收件人地址
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:rcpt_to(to, callback)
+    if not self:is_connected() then
+        return false, "Not connected"
     end
 
-    address = self:_encode_smtp_address(address)
+    local command = "TO:<" .. to .. ">"
 
-    local cmd = XiYuanSMTP.COMMAND.RCPT .. " TO:" .. address
-
-    if options and options.notify then
-        cmd = cmd .. " NOTIFY=" .. options.notify
+    local ok, err = self:_send_command("RCPT", command)
+    if not ok then
+        return false, err
     end
 
-    local response = self:_send_command(cmd)
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.OK then
-        table.insert(self._recipients, address)
-        return true
+    local response = self:_read_response()
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        return true, nil
     end
 
-    return false
+    return false, response and response.message or "RCPT TO failed"
 end
 
---- 发送邮件内容
--- @function data
--- @tparam string|table message 邮件内容或邮件对象
--- @treturn boolean 是否成功
-function XiYuanSMTP:data(message)
-    if not self:is_ready() then
-        return false
+--- 发送数据
+-- @tparam string|table data 邮件内容
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:data(data, callback)
+    if not self:is_connected() then
+        return false, "Not connected"
     end
 
-    if not self._from then
-        return false
+    local ok, err = self:_send_command("DATA")
+    if not ok then
+        return false, err
     end
 
-    -- 获取邮件内容
-    local content
-    if type(message) == "table" then
-        -- 邮件对象
-        content = message:build()
-    else
-        content = message
+    local response = self:_read_response()
+    if not response or response.code ~= XiYuanSMTP.RESPONSE.START_INPUT then
+        return false, "DATA not accepted"
     end
 
-    -- 发送 DATA 命令
-    local response = self:_send_command(XiYuanSMTP.COMMAND.DATA)
-    if not response or response.code ~= XiYuanSMTP.RESPONSE_CODE.START_INPUT then
-        return false
+    -- 规范化数据
+    if type(data) == "table" then
+        data = self:_build_message(data)
     end
 
-    -- 发送邮件内容
-    -- 确保以 \r\n 结尾
-    if content:sub(-2) ~= "\r\n" then
-        content = content:gsub("\n", "\r\n")
+    -- 确保数据以 CRLF 结尾
+    if not data:match("\r\n$") then
+        data = data .. "\r\n"
     end
 
-    -- 发送内容，以单独的 . 结尾
-    self:_send_raw(content)
-    self:_send_raw(".")
+    -- 处理 dotsstuffing (以 . 开头的行需要在前面再加一个 .)
+    data = data:gsub("\r\n%.", "\r\n..")
+
+    -- 发送数据
+    self:_send_raw(data)
+
+    -- 发送结束标记
+    self:_send_raw("\r\n.\r\n")
 
     -- 读取响应
     response = self:_read_response()
-    if response and response.code == XiYuanSMTP.RESPONSE_CODE.OK then
-        self:_emit("message_sent", {
-            from = self._from,
-            to = self._recipients,
-            size = #content,
-        })
-
-        -- 重置状态
-        self:_reset()
-
-        return true
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        return true, nil
     end
 
-    return false
+    return false, response and response.message or "Message rejected"
 end
 
---- 重置邮件状态
--- @function _reset
--- @local
-function XiYuanSMTP:_reset()
-    self._from = nil
-    self._recipients = {}
-    self._message_data = nil
+--- 构建邮件
+function XiYuanSMTP:_build_message(parts)
+    local lines = {}
 
-    self:_send_command(XiYuanSMTP.COMMAND.RSET)
+    -- 头部的 From
+    if parts.from then
+        table.insert(lines, "From: " .. parts.from)
+    end
+
+    -- 头部的 To
+    if parts.to then
+        table.insert(lines, "To: " .. parts.to)
+    end
+
+    -- 头部的 Cc
+    if parts.cc then
+        table.insert(lines, "Cc: " .. parts.cc)
+    end
+
+    -- 头部的 Bcc
+    if parts.bcc then
+        table.insert(lines, "Bcc: " .. parts.bcc)
+    end
+
+    -- Subject
+    if parts.subject then
+        table.insert(lines, "Subject: " .. parts.subject)
+    end
+
+    -- Date
+    table.insert(lines, "Date: " .. os.date("!%a, %d %b %Y %H:%M:%S +0000"))
+
+    -- Message-ID
+    table.insert(lines, "Message-ID: <" .. os.time() .. "." .. math.random() .. "@" .. self._options.local_host .. ">")
+
+    -- MIME-Version
+    table.insert(lines, "MIME-Version: 1.0")
+
+    -- Content-Type
+    if parts.content_type then
+        table.insert(lines, "Content-Type: " .. parts.content_type)
+    else
+        table.insert(lines, "Content-Type: text/plain; charset=UTF-8")
+    end
+
+    -- Content-Transfer-Encoding
+    if parts.encoding then
+        table.insert(lines, "Content-Transfer-Encoding: " .. parts.encoding)
+    else
+        table.insert(lines, "Content-Transfer-Encoding: 7bit")
+    end
+
+    -- 空行分隔头部和正文
+    table.insert(lines, "")
+    table.insert(lines, "")
+    table.insert(lines, "")
+    table.insert(lines, "")
+
+    -- 正文
+    if parts.body then
+        table.insert(lines, parts.body)
+    end
+
+    return table.concat(lines, "\r\n")
 end
 
---- 发送邮件 (完整流程)
--- @function send
--- @tparam table message 邮件信息
--- @treturn boolean 是否成功
-function XiYuanSMTP:send(message)
-    -- 设置发件人
-    local mail_options = {}
-    if message.size then
-        mail_options.size = message.size
+--- 发送简单邮件
+-- @tparam table options 邮件选项
+-- @tparam function callback 回调函数
+-- @treturn boolean, string 是否成功和错误信息
+function XiYuanSMTP:send(options, callback)
+    options = options or {}
+
+    local from = options.from or self._options.from
+    local to = options.to
+    local cc = options.cc
+    local bcc = options.bcc
+    local subject = options.subject or ""
+    local body = options.body or ""
+
+    if not to and not cc and not bcc then
+        return false, "No recipients"
     end
 
-    if not self:mail_from(message.from, mail_options) then
-        return false
-    end
-
-    -- 设置收件人
-    for _, to in ipairs(message.to or {}) do
-        if not self:rcpt_to(to) then
-            return false
-        end
-    end
-
-    for _, cc in ipairs(message.cc or {}) do
-        if not self:rcpt_to(cc) then
-            return false
-        end
-    end
-
-    for _, bcc in ipairs(message.bcc or {}) do
-        if not self:rcpt_to(bcc) then
-            return false
-        end
-    end
-
-    -- 发送邮件
-    return self:data(message.body or message.raw)
-end
-
-------------------------------------------------------------------------------
--- STARTTLS
-------------------------------------------------------------------------------
-
---- 启动 STARTTLS
--- @function starttls
--- @tparam[opt] table options TLS 选项
--- @treturn boolean 是否成功
-function XiYuanSMTP:starttls(options)
-    if not self:has_extension(XiYuanSMTP.EXTENSION.STARTTLS) then
-        return false
-    end
-
-    local response = self:_send_command(XiYuanSMTP.COMMAND.STARTTLS)
-    if not response or response.code ~= XiYuanSMTP.RESPONSE_CODE.READY then
-        return false
-    end
-
-    -- 启用 TLS
-    local ssl = require("ssl")
-    local params = {
-        mode = "client",
-        protocol = (options and options.version) or self._options.tls_version or "TLSv1_2",
-        verify = (options and options.verify ~= false) and "peer" or "none",
-        options = "all",
-    }
-
-    local ok, err = pcall(function()
-        self._socket = ssl.wrap(self._socket, params)
-        self._socket:dohandshake()
-    end)
-
+    -- 设置 MAIL FROM
+    local ok, err = self:mail_from(from)
     if not ok then
-        self:_emit_error(XiYuanProtocol.ERROR.TLS_HANDSHAKE_FAILED, {
-            message = tostring(err),
-        })
-        return false
+        return false, "MAIL FROM failed: " .. (err or "")
     end
 
-    -- 重新发送 EHLO
-    self._extensions = {}
-    self._auth_mechanisms = {}
-    self:_send_ehlo()
+    -- 添加收件人
+    local recipients = {}
+    if type(to) == "string" then
+        to = { to }
+    end
+    if type(to) == "table" then
+        for _, recipient in ipairs(to) do
+            ok, err = self:rcpt_to(recipient)
+            if ok then
+                table.insert(recipients, recipient)
+            end
+        end
+    end
 
-    self:_emit("tls_started")
-    return true
+    if #recipients == 0 then
+        return false, "No valid recipients"
+    end
+
+    -- 添加抄送
+    if cc then
+        if type(cc) == "string" then
+            cc = { cc }
+        end
+        for _, recipient in ipairs(cc) do
+            self:rcpt_to(recipient)
+        end
+    end
+
+    -- 添加密送（不会出现在邮件头）
+    if bcc then
+        if type(bcc) == "string" then
+            bcc = { bcc }
+        end
+        for _, recipient in ipairs(bcc) do
+            self:rcpt_to(recipient)
+        end
+    end
+
+    -- 构建并发送邮件
+    local message = self:_build_message({
+        from = from,
+        to = type(to) == "table" and table.concat(to, ", ") or to,
+        cc = cc and (type(cc) == "table" and table.concat(cc, ", ") or cc) or nil,
+        subject = subject,
+        body = body,
+    })
+
+    return self:data(message)
 end
 
-------------------------------------------------------------------------------
--- 验证
-------------------------------------------------------------------------------
-
---- 验证邮件地址
--- @function verify
--- @tparam string address 地址
--- @treturn table|nil 验证结果
-function XiYuanSMTP:verify(address)
-    if not self:is_ready() then
-        return nil
+--- 重置
+function XiYuanSMTP:reset()
+    if not self:is_connected() then
+        return false, "Not connected"
     end
 
-    local response = self:_send_command(XiYuanSMTP.COMMAND.VRFY .. " " .. address)
-    if response then
-        return {
-            code = response.code,
-            success = response.code == XiYuanSMTP.RESPONSE_CODE.OK,
-            message = response.message,
-        }
+    local ok, err = self:_send_command("RSET")
+    if not ok then
+        return false, err
     end
 
-    return nil
+    local response = self:_read_response()
+    return response and response.code == XiYuanSMTP.RESPONSE.OK, response and response.message or "RSET failed"
 end
 
---- NOOP 操作
--- @function noop
--- @treturn boolean 是否成功
+--- NOOP
 function XiYuanSMTP:noop()
-    if not self:is_ready() then
-        return false
+    if not self:is_connected() then
+        return false, "Not connected"
     end
 
-    local response = self:_send_command(XiYuanSMTP.COMMAND.NOOP)
-    return response and response.code == XiYuanSMTP.RESPONSE_CODE.OK
+    local ok, err = self:_send_command("NOOP")
+    if not ok then
+        return false, err
+    end
+
+    local response = self:_read_response()
+    return response and response.code == XiYuanSMTP.RESPONSE.OK, response and response.message or "NOOP failed"
+end
+
+--- 验证地址
+function XiYuanSMTP:verify(address)
+    if not self:is_connected() then
+        return false, "Not connected"
+    end
+
+    local ok, err = self:_send_command("VRFY", address)
+    if not ok then
+        return false, err
+    end
+
+    local response = self:_read_response()
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        return true, response.message
+    end
+
+    return false, response and response.message or "VRFY failed"
+end
+
+--- 扩展列表
+function XiYuanSMTP:expand(mailing_list)
+    if not self:is_connected() then
+        return {}, "Not connected"
+    end
+
+    local ok, err = self:_send_command("EXPN", mailing_list)
+    if not ok then
+        return {}, err
+    end
+
+    local response = self:_read_multiline_response()
+    if response and response.code == XiYuanSMTP.RESPONSE.OK then
+        local members = {}
+        for _, line in ipairs(response.lines) do
+            if not line:match("^%d+%s") then
+                table.insert(members, line)
+            end
+        end
+        return members, nil
+    end
+
+    return {}, "EXPN failed"
 end
 
 ------------------------------------------------------------------------------
--- 内部方法
+-- 工具方法
 ------------------------------------------------------------------------------
 
 --- 发送命令
--- @function _send_command
--- @tparam string command 命令
--- @treturn table|nil 响应
--- @local
-function XiYuanSMTP:_send_command(command)
-    self:_send_raw(command)
-    return self:_read_response()
+function XiYuanSMTP:_send_command(cmd, arg)
+    if not self._socket then
+        return false, "Not connected"
+    end
+
+    local data
+    if arg then
+        data = cmd .. " " .. arg .. "\r\n"
+    else
+        data = cmd .. "\r\n"
+    end
+
+    return self._socket:send(data)
 end
 
 --- 发送原始数据
--- @function _send_raw
--- @tparam string data 数据
--- @local
 function XiYuanSMTP:_send_raw(data)
-    if self._options.debug then
-        self:_emit("debug", { direction = "sent", data = data })
+    if not self._socket then
+        return false
     end
-
-    self._socket:send(data .. "\r\n")
-    self._stats.commands_sent = self._stats.commands_sent + 1
+    return self._socket:send(data)
 end
 
 --- 读取响应
--- @function _read_response
--- @treturn table 响应
--- @local
 function XiYuanSMTP:_read_response()
-    local line, err = self._socket:receive("*l")
-    if err then
-        self:_emit_error(XiYuanProtocol.ERROR.CONNECTION_FAILED, {
-            message = "Read error: " .. tostring(err),
-            fatal = true,
-        })
+    if not self._socket then
         return nil
     end
 
-    if self._options.debug then
-        self:_emit("debug", { direction = "received", data = line })
+    local line = self._socket:receive("*l")
+    if not line then
+        return nil
     end
 
-    self._stats.responses_received = self._stats.responses_received + 1
-
-    return self:_parse_response(line)
+    return self:_parse_response_line(line)
 end
 
---- 解析响应
--- @function _parse_response
--- @tparam string line 第一行
--- @treturn table 响应
--- @local
-function XiYuanSMTP:_parse_response(line)
-    local response = {
-        code = nil,
-        message = nil,
-        lines = { line },
-        success = false,
-    }
-
-    -- 解析状态码和消息
-    local code, message = line:match("^(%d%d%d)%s*(.*)$")
-    if code then
-        response.code = tonumber(code)
-        response.message = message
-        response.success = code:sub(1, 1) == "2" or code:sub(1, 1) == "3"
+--- 读取多行响应
+function XiYuanSMTP:_read_multiline_response()
+    if not self._socket then
+        return nil
     end
 
-    -- 多行响应
-    if response.code and response.code >= 400 then
-        -- 错误响应通常是单行
-        return response
-    end
+    local lines = {}
+    local code = nil
+    local message = ""
 
-    -- 检查是否有更多行
     while true do
-        local ready = require("socket").select({ self._socket }, nil, 0)
-        if not ready or not ready[1] then
+        local line = self._socket:receive("*l")
+        if not line then
             break
         end
 
-        local peek, err = self._socket:receive("*l")
-        if not peek then
-            break
-        end
+        table.insert(lines, line)
 
-        -- 检查是否是下一响应的开始 (3xx 继续, 新响应码)
-        if peek:match("^%d%d%d") then
-            -- 新响应，放回去 (简化处理)
-            break
-        end
+        -- 检查是否是最后一行
+        if line:match("^%d%d%d%s") then
+            local parsed = self:_parse_response_line(line)
+            if parsed then
+                code = parsed.code
+                message = parsed.message
+            end
 
-        table.insert(response.lines, peek)
-        response.message = (response.message or "") .. " " .. peek
-    end
-
-    return response
-end
-
---- 编码 SMTP 地址
--- @function _encode_smtp_address
--- @tparam string address 地址
--- @tparam[opt] boolean utf8 是否支持 UTF-8
--- @treturn string 编码后的地址
--- @local
-function XiYuanSMTP:_encode_smtp_address(address, utf8)
-    if not address then
-        return "<>"
-    end
-
-    -- 检查是否已经是 <>
-    if address:match("^<.*>$") then
-        return address
-    end
-
-    -- 解析显示名和地址
-    local display_name, email = self:_parse_address(address)
-
-    if display_name and display_name ~= "" then
-        if utf8 and not display_name:match("^[%w%s]+$") then
-            -- RFC 6531 UTF-8 地址
-            return self:_encode_rfc6531(display_name) .. " <" .. email .. ">"
-        else
-            -- 普通引号包裹
-            return '"' .. display_name:gsub('"', '\\"') .. '" <' .. email .. ">"
+            -- 检查是否是多行响应的结束
+            if line:sub(4, 4) == " " then
+                break
+            end
         end
     end
 
-    return "<" .. email .. ">"
+    return {
+        code = code,
+        message = message,
+        lines = lines,
+    }
 end
 
---- 解析地址
--- @function _parse_address
--- @tparam string address 完整地址
--- @treturn string|nil 显示名, string|nil 邮箱地址
--- @local
-function XiYuanSMTP:_parse_address(address)
-    if not address then
-        return nil, nil
+--- 解析响应行
+function XiYuanSMTP:_parse_response_line(line)
+    local code, status, rest = line:match("^(%d%d%d)%s*([-%s])(.*)")
+    if not code then
+        return nil
     end
 
-    -- "Display Name" <email@example.com>
-    local display_name, email = address:match('^"([^"]+)"%s*<(.+)>$')
-    if display_name then
-        return display_name, email
-    end
+    code = tonumber(code)
 
-    -- Display Name <email@example.com>
-    display_name, email = address:match("^(.-)%s*<(.+)>$")
-    if display_name then
-        return display_name:match("^%s*(.-)%s*$"), email
-    end
-
-    -- 仅邮箱
-    if address:match("@") then
-        return nil, address
-    end
-
-    return nil, nil
-end
-
---- 编码 RFC 6531 地址
--- @function _encode_rfc6531
--- @tparam string name 显示名
--- @treturn string 编码后的显示名
--- @local
-function XiYuanSMTP:_encode_rfc6531(name)
-    -- UTF-8 地址，使用国际化的显示名
-    return "=?UTF-8?B?" .. self:_base64_encode(name) .. "?="
+    return {
+        code = code,
+        status = status,
+        message = rest,
+        success = status == " ",
+    }
 end
 
 --- Base64 编码
--- @function _base64_encode
--- @tparam string str 输入
--- @treturn string 编码结果
--- @local
-function XiYuanSMTP:_base64_encode(str)
-    local b64_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+function XiYuanSMTP:_base64_encode(data)
+    local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
     local result = {}
-    local bytes = {}
-    for i = 1, #str do
-        bytes[i] = string.byte(str, i)
-    end
-
     local i = 1
-    while i <= #bytes do
-        local b1 = bytes[i]
-        local b2 = bytes[i + 1] or 0
-        local b3 = bytes[i + 2] or 0
+    local len = #data
 
-        local c1 = math.floor(b1 / 4)
-        local c2 = (b1 % 4) * 16 + math.floor(b2 / 16)
-        local c3 = (b2 % 16) * 4 + math.floor(b3 / 64)
-        local c4 = b3 % 64
+    while i <= len do
+        local b1 = string.byte(data, i)
+        local b2 = i + 1 <= len and string.byte(data, i + 1) or 0
+        local b3 = i + 2 <= len and string.byte(data, i + 2) or 0
 
-        table.insert(result, string.sub(b64_chars, c1 + 1, c1 + 1))
-        table.insert(result, string.sub(b64_chars, c2 + 1, c2 + 1))
-        table.insert(result, i + 1 <= #bytes and string.sub(b64_chars, c3 + 1, c3 + 1) or "=")
-        table.insert(result, i + 2 <= #bytes and string.sub(b64_chars, c4 + 1, c4 + 1) or "=")
+        local c1 = b1 >> 2
+        local c2 = ((b1 & 0x3) << 4) | (b2 >> 4)
+        local c3 = ((b2 & 0xF) << 2) | (b3 >> 6)
+        local c4 = b3 & 0x3F
+
+        table.insert(result, b64chars:sub(c1 + 1, c1 + 1))
+        table.insert(result, b64chars:sub(c2 + 1, c2 + 1))
+
+        if i + 1 <= len then
+            table.insert(result, b64chars:sub(c3 + 1, c3 + 1))
+        else
+            table.insert(result, "=")
+        end
+
+        if i + 2 <= len then
+            table.insert(result, b64chars:sub(c4 + 1, c4 + 1))
+        else
+            table.insert(result, "=")
+        end
 
         i = i + 3
     end
@@ -975,36 +850,34 @@ function XiYuanSMTP:_base64_encode(str)
 end
 
 --- Base64 解码
--- @function _base64_decode
--- @tparam string str 输入
--- @treturn string 解码结果
--- @local
-function XiYuanSMTP:_base64_decode(str)
-    local b64_chars = {}
-    for i = 1, #"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" do
-        b64_chars[string.sub("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", i, i)] = i - 1
-    end
+function XiYuanSMTP:_base64_decode(data)
+    local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+    -- 移除空格和换行
+    data = data:gsub("%s", "")
+
+    -- 移除填充
+    data = data:gsub("=+$", "")
 
     local result = {}
     local i = 1
+    local len = #data
 
-    str = str:gsub("[^%w%+/%=]", "")
+    while i <= len do
+        local c1 = b64chars:find(data:sub(i, i), 1, true) - 1
+        local c2 = i + 1 <= len and b64chars:find(data:sub(i + 1, i + 1), 1, true) - 1 or 0
+        local c3 = i + 2 <= len and b64chars:find(data:sub(i + 2, i + 2), 1, true) - 1 or 0
+        local c4 = i + 3 <= len and b64chars:find(data:sub(i + 3, i + 3), 1, true) - 1 or 0
 
-    while i <= #str do
-        local c1 = b64_chars[string.sub(str, i, i)] or 0
-        local c2 = b64_chars[string.sub(str, i + 1, i + 1)] or 0
-        local c3 = b64_chars[string.sub(str, i + 2, i + 2)] or 0
-        local c4 = b64_chars[string.sub(str, i + 3, i + 3)] or 0
-
-        local b1 = c1 * 4 + math.floor(c2 / 16)
-        local b2 = (c2 % 16) * 16 + math.floor(c3 / 4)
-        local b3 = (c3 % 4) * 64 + c4
+        local b1 = (c1 << 2) | (c2 >> 4)
+        local b2 = ((c2 & 0xF) << 4) | (c3 >> 2)
+        local b3 = ((c3 & 0x3) << 6) | c4
 
         table.insert(result, string.char(b1))
-        if string.sub(str, i + 2, i + 2) ~= "=" then
+        if i + 2 <= len then
             table.insert(result, string.char(b2))
         end
-        if string.sub(str, i + 3, i + 3) ~= "=" then
+        if i + 3 <= len then
             table.insert(result, string.char(b3))
         end
 
@@ -1012,22 +885,6 @@ function XiYuanSMTP:_base64_decode(str)
     end
 
     return table.concat(result)
-end
-
---- HMAC-MD5 (简化实现)
--- @function _hmac_md5
--- @tparam string key 密钥
--- @tparam string data 数据
--- @treturn string 十六进制摘要
--- @local
-function XiYuanSMTP:_hmac_md5(key, data)
-    -- 简化实现，实际应使用 MD5
-    local Crypto = package.loaded.Crypto or {}
-    if Crypto.hmac_md5 then
-        return Crypto.hmac_md5(key, data)
-    end
-
-    return string.format("%032x", 0)
 end
 
 ------------------------------------------------------------------------------

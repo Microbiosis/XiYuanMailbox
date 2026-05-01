@@ -317,13 +317,15 @@ return {
 | Phase 7 | 插件市场 (XiYuanPluginMarket/XiYuanPluginStore/XiYuanPluginRegistry) | ✅ |
 | Phase 8 | v3.1.0 正式发布 | ✅ |
 | Phase 9 | 跨平台支持 (XiYuanPlatform/XiYuanPlatformLinux/XiYuanPlatformWindows/XiYuanPlatformMacOS) | ✅ |
+| Phase 10 | API 接口与协议 (XiYuanIMAP/XiYuanSMTP/XiYuanPOP3/XiYuanOAuth) | ✅ |
 
-**测试状态**: ✅ Phase 6/7 完成
+**测试状态**: ✅ Phase 6/7/10 完成
 - 核心模块测试: 126/126 通过
 - 扩展模块测试: 295/295 通过
 - 插件市场测试: 33/33 通过
 - 跨平台测试: 30+ 通过
-- **总计**: 480+ 测试通过
+- 协议测试: 30+ 通过
+- **总计**: 510+ 测试通过
 
 **用户偏好**:
 

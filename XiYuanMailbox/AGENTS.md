@@ -45,7 +45,6 @@ XiYuanMailbox/
 │   ├── service/        # 服务模块
 │   ├── spell/         # 拼写检查
 │   ├── storage/        # 存储模块
-│   ├── sync/           # 同步模块
 │   ├── template/       # 模板模块
 │   ├── test/          # 测试框架
 │   ├── theme/         # 主题模块

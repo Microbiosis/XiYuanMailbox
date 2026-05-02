@@ -28,6 +28,7 @@ end
 ------------------------------------------------------------------------------
 
 --- URL 编码
+--- URL 编码 @en URL encode
 function XiYuanStringsUtils.url_encode(str, component)
     if str == nil then
         return ""
@@ -50,6 +51,7 @@ function XiYuanStringsUtils.url_encode(str, component)
 end
 
 --- URL 解码
+--- URL 解码 @en URL decode
 function XiYuanStringsUtils.url_decode(str, component)
     if str == nil then
         return ""
@@ -71,6 +73,7 @@ end
 ------------------------------------------------------------------------------
 
 --- Base64 编码
+--- Base64 编码 @en Base64 encode
 function XiYuanStringsUtils.base64_encode(str)
     if str == nil then
         return ""
@@ -109,6 +112,7 @@ function XiYuanStringsUtils.base64_encode(str)
 end
 
 --- Base64 解码
+--- Base64 解码 @en Base64 decode
 function XiYuanStringsUtils.base64_decode(str)
     if str == nil or str == "" then
         return ""

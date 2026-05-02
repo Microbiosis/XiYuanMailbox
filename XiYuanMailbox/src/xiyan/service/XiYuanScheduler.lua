@@ -90,6 +90,7 @@ XiYuanScheduler.DEFAULTS = {
 --- 创建调度器 @en Create new instance
 -- @tparam[opt] table options 配置 @en Create new instance
 -- @treturn XiYuanScheduler 调度器实例 @en Create new instance
+--- 初始化调度器 @en Initialize scheduler
 function XiYuanScheduler.new(options)
     local self = setmetatable({}, XiYuanScheduler)
 
@@ -136,6 +137,7 @@ end
 --- 创建定时任务
 -- @tparam table options 任务配置
 -- @treturn string|nil 任务 ID
+--- 创建任务 @en Create task
 function XiYuanScheduler:create_task(options)
     local task = {
         id = options.id or self:_generate_id(),
@@ -174,6 +176,7 @@ end
 --- 创建单次任务（定时发送邮件）
 -- @tparam table options 任务配置
 -- @treturn string|nil 任务 ID
+--- 计划发送 @en Schedule send
 function XiYuanScheduler:schedule_send(options)
     return self:create_task({
         name = options.name or "定时发送",
@@ -197,6 +200,7 @@ end
 --- 创建定时提醒
 -- @tparam table options 提醒配置
 -- @treturn string|nil 任务 ID
+--- 计划提醒 @en Schedule reminder
 function XiYuanScheduler:schedule_reminder(options)
     return self:create_task({
         name = options.name or "提醒",
@@ -217,6 +221,7 @@ end
 --- 创建定期清理任务
 -- @tparam table options 清理配置
 -- @treturn string|nil 任务 ID
+--- 计划清理 @en Schedule cleanup
 function XiYuanScheduler:schedule_cleanup(options)
     return self:create_task({
         name = options.name or "定期清理",
@@ -241,6 +246,7 @@ end
 --- 创建间隔任务
 -- @tparam table options 任务配置
 -- @treturn string|nil 任务 ID
+--- 创建间隔任务 @en Create interval task
 function XiYuanScheduler:create_interval_task(options)
     return self:create_task({
         name = options.name or "间隔任务",
@@ -257,6 +263,7 @@ end
 --- 获取任务
 -- @tparam string task_id 任务 ID
 -- @treturn ScheduledTask|nil 任务
+--- 获取任务 @en Get task
 function XiYuanScheduler:get_task(task_id)
     return self._tasks[task_id]
 end
@@ -264,6 +271,7 @@ end
 --- 获取所有任务
 -- @tparam[opt] table filter 过滤条件
 -- @treturn ScheduledTask[] 任务列表
+--- 获取任务列表 @en Get tasks
 function XiYuanScheduler:get_tasks(filter)
     filter = filter or {}
 
@@ -282,6 +290,7 @@ function XiYuanScheduler:get_tasks(filter)
     return tasks
 end
 
+--- 检查过滤器匹配 @en Check filter match
 function XiYuanScheduler:_task_matches_filter(task, filter)
     if filter.status and task.status ~= filter.status then
         return false
@@ -308,6 +317,7 @@ end
 -- @tparam string task_id 任务 ID
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
+--- 更新任务 @en Update task
 function XiYuanScheduler:update_task(task_id, updates)
     local task = self._tasks[task_id]
 
@@ -337,6 +347,7 @@ end
 --- 删除任务
 -- @tparam string task_id 任务 ID
 -- @treturn boolean 是否成功
+--- 删除任务 @en Delete task
 function XiYuanScheduler:delete_task(task_id)
     if self._tasks[task_id] then
         self._tasks[task_id] = nil
@@ -348,6 +359,7 @@ end
 --- 取消任务
 -- @tparam string task_id 任务 ID
 -- @treturn boolean 是否成功
+--- 取消任务 @en Cancel task
 function XiYuanScheduler:cancel_task(task_id)
     local task = self._tasks[task_id]
 
@@ -365,6 +377,7 @@ end
 --- 暂停任务
 -- @tparam string task_id 任务 ID
 -- @treturn boolean 是否成功
+--- 暂停任务 @en Pause task
 function XiYuanScheduler:pause_task(task_id)
     local task = self._tasks[task_id]
 
@@ -381,6 +394,7 @@ end
 --- 恢复任务
 -- @tparam string task_id 任务 ID
 -- @treturn boolean 是否成功
+--- 恢复任务 @en Resume task
 function XiYuanScheduler:resume_task(task_id)
     local task = self._tasks[task_id]
 
@@ -398,6 +412,7 @@ end
 --- 立即执行任务
 -- @tparam string task_id 任务 ID
 -- @treturn TaskResult 执行结果
+--- 立即运行任务 @en Run task now
 function XiYuanScheduler:run_task_now(task_id)
     local task = self._tasks[task_id]
 

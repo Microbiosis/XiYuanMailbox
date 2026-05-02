@@ -66,6 +66,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanSync 同步实例 @en Create new instance
+--- 初始化同步 @en Initialize sync
 function XiYuanSync.new(options)
     local self = setmetatable({}, XiYuanSync)
 
@@ -106,6 +107,7 @@ end
 -- @function set_account
 -- @tparam XiYuanAccount account 账户
 -- @treturn XiYuanSync 自身
+--- 设置账户 @en Set account
 function XiYuanSync:set_account(account)
     self._account = account
     return self
@@ -115,6 +117,7 @@ end
 -- @function set_storage
 -- @tparam table storage 存储实例
 -- @treturn XiYuanSync 自身
+--- 设置存储 @en Set storage
 function XiYuanSync:set_storage(storage)
     self._storage = storage
     return self
@@ -123,6 +126,7 @@ end
 --- 获取配置
 -- @function get_options
 -- @treturn table 配置
+--- 获取选项 @en Get options
 function XiYuanSync:get_options()
     return self._options
 end
@@ -131,6 +135,7 @@ end
 -- @function set_options
 -- @tparam table options 配置更新
 -- @treturn XiYuanSync 自身
+--- 设置选项 @en Set options
 function XiYuanSync:set_options(options)
     for k, v in pairs(options) do
         self._options[k] = v
@@ -146,6 +151,7 @@ end
 -- @function on @en Register listener
 -- @tparam string event 事件名 @en Register listener
 -- @tparam function handler 处理函数 @en Register listener
+--- 注册事件 @en Register event
 function XiYuanSync:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}
@@ -157,6 +163,7 @@ end
 -- @function off @en Remove listener
 -- @tparam string event 事件名 @en Remove listener
 -- @tparam[opt] function handler 处理函数 @en Remove listener
+--- 取消注册事件 @en Unregister event
 function XiYuanSync:off(event, handler)
     if not self._handlers[event] then
         return
@@ -178,6 +185,7 @@ end
 -- @local
 -- @tparam string event 事件名
 -- @param ... 参数
+--- 触发事件 @en Emit event
 function XiYuanSync:_emit(event, ...)
     if self._handlers[event] then
         for _, handler in ipairs(self._handlers[event]) do
@@ -194,6 +202,7 @@ end
 -- @function sync @en Sync
 -- @tparam[opt] table options 同步选项
 -- @tparam[opt] function callback 回调函数
+--- 同步 @en Sync data
 function XiYuanSync:sync(options, callback)
     options = options or {}
 
@@ -214,6 +223,7 @@ end
 -- @tparam table options 同步选项
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 执行同步 @en Execute sync
 function XiYuanSync:_do_sync(options)
     if not self._account then
         return false, "account not set"
@@ -265,6 +275,7 @@ end
 -- @tparam table options 同步选项
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 同步文件夹 @en Sync folder
 function XiYuanSync:_sync_folder(folder, options)
     -- 获取服务器状态
     local status, err = self._account:folder_status(folder)
@@ -319,6 +330,7 @@ end
 -- @tparam table local_status 本地状态
 -- @tparam table options 同步选项
 -- @treturn table 变化列表
+--- 检测变更 @en Detect changes
 function XiYuanSync:_detect_changes(folder, server_status, local_status, options)
     local result = {
         download = {},
@@ -378,6 +390,7 @@ end
 -- @local
 -- @tparam string folder 文件夹名
 -- @treturn table 变化列表
+--- 增量同步 @en Delta sync
 function XiYuanSync:_delta_sync(folder)
     local result = {
         download = {},
@@ -417,6 +430,7 @@ end
 -- @tparam number uid 邮件 UID
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 下载邮件 @en Download message
 function XiYuanSync:_download_message(folder, uid)
     -- 获取邮件
     local data, err = self._account:get_message(folder, uid)
@@ -443,6 +457,7 @@ end
 -- @tparam number uid 本地 UID
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 上传邮件 @en Upload message
 function XiYuanSync:_upload_message(folder, uid)
     -- 获取本地邮件
     local data

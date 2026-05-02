@@ -10,7 +10,7 @@ XiYuanKey - XiYuan Mailbox 密钥管理
 -- 模块定义
 ------------------------------------------------------------------------------
 
-local XiYuanCryptoUtils = require("xiyan.crypto.XiYuanCryptoUtils")
+local XiYuanCryptoUtils = require("xiyan.tools.XiYuanCryptoUtils")
 
 local XiYuanKey = {}
 XiYuanKey.__index = XiYuanKey

@@ -1,5 +1,10 @@
 --[[
-    XiYuanStringsUtils - 扩展字符串工具
+    XiYuanStringsUtils.lua - 扩展字符串工具
+    -- @module XiYuanStringsUtils
+    -- @release v3.3.0
+
+    汐源邮箱 - 潮汐之源，连接无限
+
     包含：网络、HTML/XML、邮件、杂项功能
 ]]
 

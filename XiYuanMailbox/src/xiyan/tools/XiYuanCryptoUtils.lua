@@ -1,5 +1,10 @@
 --[[
-    XiYuanCryptoUtils - 加密工具模块
+    XiYuanCryptoUtils.lua - 加密工具模块
+    -- @module XiYuanCryptoUtils
+    -- @release v3.3.0
+
+    汐源邮箱 - 潮汐之源，连接无限
+
     提供 Base64、JWK、哈希等加密辅助功能
 ]]
 

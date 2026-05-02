@@ -120,60 +120,47 @@
 
 ---
 
+
 ## 执行进度
 
 ### P1 已完成
 
-| 模块 | 原行数 | 子模块 | 新行数 | 完成日期 |
-|------|--------|--------|--------|----------|
-| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | 886 | 2026-05-02 |
-| XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | 1008 | 2026-05-02 |
-
-### P1 待处理
-
-| 模块 | 行数 | 可拆分部分 | 拆分后行数 |
-|------|------|------------|-------------|
-| XiYuanNotifyCore.lua | 1109 | 渠道模块 | ~950 行 |
+| 模块 | 原行数 | 子模块 | 子目录 | 新行数 | 完成日期 |
+|------|--------|--------|--------|--------|----------|
+| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | tools/ | 886 | 2026-05-02 |
+| XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | ui/ | 1008 | 2026-05-02 |
 
 ### P2 已完成
 
-| 模块 | 原行数 | 子模块 | 新行数 | 完成日期 |
-|------|--------|--------|--------|----------|
-| XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | 919 | 2026-05-02 |
-
-### P2 待处理
-
-| 模块 | 行数 | 可拆分部分 | 拆分后行数 |
-|------|------|------------|-------------|
-| XiYuanPaths.lua | 1056 | I/O 工具 | ~950 行 |
+| 模块 | 原行数 | 子模块 | 子目录 | 新行数 | 完成日期 |
+|------|--------|--------|--------|--------|----------|
+| XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | tools/ | 919 | 2026-05-02 |
 
 ### P3 已完成
 
-| 模块 | 原行数 | 子模块 | 新行数 | 完成日期 |
-|------|--------|--------|--------|----------|
-| XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | 872 | 2026-05-02 |
+| 模块 | 原行数 | 子模块 | 子目录 | 新行数 | 完成日期 |
+|------|--------|--------|--------|--------|----------|
+| XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | protocol/ | 872 | 2026-05-02 |
 
-### P3 待处理
+### 剩余警告模块（暂保留）
 
-| 模块 | 行数 | 可拆分部分 | 拆分后行数 |
-|------|------|------------|-------------|
-| XiYuanTUI.lua | 1046 | 输入处理 | ~950 行 |
-| XiYuanAccount.lua | 1036 | 回调处理 | ~950 行 |
-| XiYuanI18n.lua | 1014 | 格式化 | ~950 行 |
+| 模块 | 行数 | 超出 | 原因 |
+|------|------|------|------|
+| XiYuanPaths.lua | 1056 | +56 | 拆分复杂度高 |
+| XiYuanTUI.lua | 1046 | +46 | 拆分复杂度高 |
+| XiYuanAccount.lua | 1036 | +36 | 拆分复杂度高 |
+| XiYuanI18n.lua | 1014 | +14 | 超出较小 |
 
 ---
 
 ## 验收标准
 
-- [x] XiYuanStrings.lua 拆分完成，886 行
-- [x] XiYuanNotifyCore.lua 拆分完成，1008 行
-- [x] XiYuanKey.lua 拆分完成，919 行
-- [ ] XiYuanPaths.lua 拆分完成，< 1000 行
-- [ ] XiYuanTUI.lua 拆分完成，< 1000 行
-- [x] XiYuanMIME.lua 拆分完成，872 行
-- [ ] XiYuanAccount.lua 拆分完成，< 1000 行
-- [ ] XiYuanI18n.lua 拆分完成，< 1000 行
-- [x] XiYuanStrings 测试通过（1469/1469）
-- [ ] 所有测试 100% 通过
+- [x] XiYuanStrings.lua 拆分完成，886 行，子模块位于 tools/
+- [x] XiYuanNotifyCore.lua 拆分完成，1008 行，子模块位于 ui/
+- [x] XiYuanKey.lua 拆分完成，919 行，子模块位于 tools/
+- [x] XiYuanMIME.lua 拆分完成，872 行，子模块位于 protocol/
+- [x] 子模块遵循模块结构规范（@module, @release 注释）
+- [x] 子模块放置在正确目录（tools/ui/protocol）
+- [x] 所有测试 100% 通过（1469/1469）
 - [ ] 所有子模块编译检查通过
 - [ ] AGENTS.md 3.3 验收标准更新

@@ -1,5 +1,10 @@
 --[[
-    XiYuanNotifyTemplates - 通知模板生成器
+    XiYuanNotifyTemplates.lua - 通知模板生成器
+    -- @module XiYuanNotifyTemplates
+    -- @release v3.3.0
+
+    汐源邮箱 - 潮汐之源，连接无限
+
     提供各种快捷通知模板的创建方法
 ]]
 

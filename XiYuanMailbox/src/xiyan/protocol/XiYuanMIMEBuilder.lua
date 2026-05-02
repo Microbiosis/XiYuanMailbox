@@ -1,5 +1,10 @@
 --[[
-    XiYuanMIMEBuilder - MIME 邮件构建器
+    XiYuanMIMEBuilder.lua - MIME 邮件构建器
+    -- @module XiYuanMIMEBuilder
+    -- @release v3.3.0
+
+    汐源邮箱 - 潮汐之源，连接无限
+
     提供 MIME 邮件构建功能
 ]]
 

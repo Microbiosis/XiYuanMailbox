@@ -24,7 +24,7 @@ XiYuanStrings.lua - XiYuan Mailbox 字符串处理模块
     - XiYuanStringsUtils: 扩展功能（网络、HTML/XML、邮件、杂项）
 ]]
 
-local XiYuanStringsUtils = require("xiyan.core.XiYuanStringsUtils")
+local XiYuanStringsUtils = require("xiyan.tools.XiYuanStringsUtils")
 
 local XiYuanStrings = {}
 XiYuanStrings.__index = XiYuanStrings

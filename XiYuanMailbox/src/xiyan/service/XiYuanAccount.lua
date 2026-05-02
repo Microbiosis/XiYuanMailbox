@@ -150,6 +150,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam table config 账户配置 @en Create new instance
 -- @treturn XiYuanAccount 账户实例 @en Create new instance
+--- 初始化账户 @en Initialize account
 function XiYuanAccount.new(config)
     local self = setmetatable({}, XiYuanAccount)
 
@@ -184,6 +185,7 @@ end
 --- 获取配置
 -- @function get_config
 -- @treturn table 配置
+--- 获取配置 @en Get config
 function XiYuanAccount:get_config()
     return self._config
 end
@@ -192,6 +194,7 @@ end
 -- @function set_config
 -- @tparam table updates 配置更新
 -- @treturn boolean 是否成功
+--- 设置配置 @en Set config
 function XiYuanAccount:set_config(updates)
     for k, v in pairs(updates) do
         self._config[k] = v
@@ -203,6 +206,7 @@ end
 --- 获取账户名称
 -- @function get_name
 -- @treturn string 名称
+--- 获取账户名称 @en Get account name
 function XiYuanAccount:get_name()
     return self._config.name or self._config.email or self.id
 end
@@ -210,6 +214,7 @@ end
 --- 获取邮箱地址
 -- @function get_email
 -- @treturn string|nil 邮箱
+--- 获取邮箱 @en Get email
 function XiYuanAccount:get_email()
     return self._config.email
 end
@@ -217,6 +222,7 @@ end
 --- 获取状态
 -- @function get_state
 -- @treturn string 状态
+--- 获取状态 @en Get state
 function XiYuanAccount:get_state()
     return self.state
 end
@@ -225,6 +231,7 @@ end
 -- @function set_state
 -- @tparam string state 状态
 -- @tparam[opt] string error 错误信息
+--- 设置状态 @en Set state
 function XiYuanAccount:set_state(state, error)
     local old_state = self.state
     self.state = state
@@ -242,6 +249,7 @@ end
 -- @function on @en Register listener
 -- @tparam string event 事件名 @en Register listener
 -- @tparam function handler 处理函数 @en Register listener
+--- 注册事件 @en Register event
 function XiYuanAccount:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}
@@ -253,6 +261,7 @@ end
 -- @function off @en Remove listener
 -- @tparam string event 事件名 @en Remove listener
 -- @tparam[opt] function handler 处理函数 @en Remove listener
+--- 取消注册事件 @en Unregister event
 function XiYuanAccount:off(event, handler)
     if not self._handlers[event] then
         return
@@ -274,6 +283,7 @@ end
 -- @local
 -- @tparam string event 事件名
 -- @param ... 参数
+--- 触发事件 @en Emit event
 function XiYuanAccount:_emit(event, ...)
     if self._handlers[event] then
         for _, handler in ipairs(self._handlers[event]) do
@@ -294,6 +304,7 @@ end
 -- @tparam[opt] function callback 回调函数 @en Connect
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 连接 @en Connect account
 function XiYuanAccount:connect(callback)
     if callback then
         -- 异步执行
@@ -314,6 +325,7 @@ end
 -- @local
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 执行连接 @en Execute connection
 function XiYuanAccount:_do_connect()
     self:set_state(ACCOUNT_STATE.CONNECTING)
 
@@ -359,6 +371,7 @@ end
 --- 断开连接 @en Disconnect
 -- @function disconnect
 -- @treturn boolean 是否成功
+--- 断开连接 @en Disconnect
 function XiYuanAccount:disconnect()
     if self._imap then
         self._imap:disconnect()
@@ -377,6 +390,7 @@ end
 --- 检查连接状态
 -- @function is_connected
 -- @treturn boolean 是否连接
+--- 检查是否已连接 @en Check if connected
 function XiYuanAccount:is_connected()
     return self._imap and self._imap:is_connected() or false
 end
@@ -390,6 +404,7 @@ end
 -- @local
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- IMAP 认证 @en Authenticate IMAP
 function XiYuanAccount:_do_auth_imap()
     local auth = self._config.imap_auth
     local username = self._config.imap_username or self._config.email

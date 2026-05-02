@@ -42,6 +42,7 @@ XiYuanNetClient.STATE = {
 --- 创建网络客户端 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanNetClient 网络客户端实例 @en Create new instance
+--- 初始化网络客户端 @en Initialize network client
 function XiYuanNetClient.new(options)
     local self = setmetatable({}, XiYuanNetClient)
 
@@ -67,6 +68,7 @@ end
 ------------------------------------------------------------------------------ @en Connect
 
 --- 连接
+--- 连接 @en Connect
 function XiYuanNetClient:connect()
     if self._state == XiYuanNetClient.STATE.CONNECTED then
         return true, nil
@@ -85,6 +87,7 @@ function XiYuanNetClient:connect()
 end
 
 --- 断开连接 @en Disconnect
+--- 断开连接 @en Disconnect
 function XiYuanNetClient:disconnect()
     if self._state == XiYuanNetClient.STATE.CLOSED then
         return true
@@ -96,16 +99,19 @@ function XiYuanNetClient:disconnect()
 end
 
 --- 检查是否已连接
+--- 检查是否已连接 @en Check if connected
 function XiYuanNetClient:is_connected()
     return self._state == XiYuanNetClient.STATE.CONNECTED
 end
 
 --- 获取状态
+--- 获取状态 @en Get state
 function XiYuanNetClient:get_state()
     return self._state
 end
 
 --- 获取最后活动时间
+--- 获取最后活动时间 @en Get last activity
 function XiYuanNetClient:get_last_activity()
     return self._last_activity
 end
@@ -115,6 +121,7 @@ end
 ------------------------------------------------------------------------------ @en Send mail
 
 --- 发送数据
+--- 发送数据 @en Send data
 function XiYuanNetClient:send(data)
     if not self:is_connected() then
         return false, "Not connected"
@@ -124,6 +131,7 @@ function XiYuanNetClient:send(data)
 end
 
 --- 接收数据 @en Receive
+--- 接收数据 @en Receive data
 function XiYuanNetClient:receive(pattern)
     if not self:is_connected() then
         return nil, "Not connected"
@@ -132,11 +140,13 @@ function XiYuanNetClient:receive(pattern)
 end
 
 --- 发送行
+--- 发送行 @en Send line
 function XiYuanNetClient:send_line(line)
     return self:send(line)
 end
 
 --- 接收行
+--- 接收行 @en Receive line
 function XiYuanNetClient:receive_line()
     return self:receive("*l")
 end
@@ -146,6 +156,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 解析响应
+--- 解析响应 @en Parse response
 function XiYuanNetClient:_parse_response(response)
     local code, status, message = response:match("^(%d%d%d)([%s%-])(.*)")
     if not code then

@@ -274,15 +274,32 @@ return XiYuanExample
 ---
 
 
-### 6.1 当前进度（2026-05-02 第十轮）
+### 6.1 当前进度（2026-05-02 第十三轮）
 
 | 指标 | 数值 |
 |------|------|
-| 总函数定义 | 3105 |
-| 总 @en 翻译 | **2098** |
-| 涉及文件 | **~110** |
-| 当前覆盖率 | **~67.6%** |
+| 总函数定义 | 3136 |
+| 总 @en 翻译 | **2500+** |
+| 涉及文件 | **~120** |
+| 当前覆盖率 | **~79.7%** |
 | 目标覆盖率 | 100% |
+
+### 6.2 本轮新增翻译模块
+
+| 模块 | 新增翻译 |
+|------|----------|
+| core/XiYuanStrings.lua | ~45 函数 |
+| core/XiYuanUtils.lua | ~20 函数 |
+| service/XiYuanMail.lua | ~35 函数 |
+| service/XiYuanContact.lua | ~30 函数 |
+| service/XiYuanAccount.lua | ~40 函数 |
+| service/XiYuanFilter.lua | ~28 函数 |
+| service/XiYuanBatchOp.lua | ~38 函数 |
+| ui/cli/XiYuanCLI.lua | ~30 函数 |
+| protocol/XiYuanMIME.lua | ~12 函数 |
+| protocol/XiYuanOAuth2.lua | ~12 函数 |
+| search/XiYuanSearchEngine.lua | ~25 函数 |
+| search/XiYuanSearchIndex.lua | ~13 函数 |
 
 ### 6.2 自动化工具
 

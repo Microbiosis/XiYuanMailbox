@@ -35,6 +35,9 @@ XiYuanSearchIndex.TOKENIZERS = {
 -- @tparam table options 配置选项 @en Create new instance
 -- @tparam string options.db_path 数据库路径 @en Create new instance
 -- @treturn XiYuanSearchIndex 索引实例 @en Create new instance
+--- 创建搜索索引实例 @en Create search index instance
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanSearchIndex 索引实例 @en Index instance
 function XiYuanSearchIndex.new(options)
     local self = setmetatable({}, XiYuanSearchIndex)
 
@@ -70,6 +73,7 @@ end
 
 --- 初始化索引 @en Initialize
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Initialize
+--- 初始化索引 @en Initialize index
 function XiYuanSearchIndex:init()
     self._status = XiYuanSearchIndex.STATUS.IDLE
 
@@ -82,6 +86,7 @@ end
 
 --- 重建索引 @en Rebuild
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 重建索引 @en Rebuild index
 function XiYuanSearchIndex:rebuild()
     self._status = XiYuanSearchIndex.STATUS.INDEXING
 
@@ -99,6 +104,9 @@ end
 -- @tparam string doc_id 文档 ID @en Add document
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 添加文档到索引 @en Add document to index
+-- @tparam string doc_id 文档 ID @en Document ID
+-- @tparam table document 文档数据 @en Document data
 function XiYuanSearchIndex:add_document(doc_id, document)
     -- 提取可搜索文本
     local text = self:_extract_text(document)
@@ -136,6 +144,8 @@ end
 --- 从索引中移除文档
 -- @tparam string doc_id 文档 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 从索引移除文档 @en Remove document from index
+-- @tparam string doc_id 文档 ID @en Document ID
 function XiYuanSearchIndex:remove_document(doc_id)
     local doc = self._documents[doc_id]
     if not doc then
@@ -170,6 +180,9 @@ end
 -- @tparam string doc_id 文档 ID @en Update document
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 更新索引中的文档 @en Update indexed document
+-- @tparam string doc_id 文档 ID @en Document ID
+-- @tparam table document 文档数据 @en Document data
 function XiYuanSearchIndex:update_document(doc_id, document)
     self:remove_document(doc_id)
     return self:add_document(doc_id, document)
@@ -186,6 +199,10 @@ end
 -- @tparam number options.offset 结果偏移 @en Search
 -- @tparam boolean options.fuzzy 是否模糊搜索
 -- @treturn table 搜索结果
+--- 搜索索引 @en Search index
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam[opt] table options 搜索选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanSearchIndex:search(query, options)
     options = options or {}
     local limit = options.limit or 50
@@ -305,6 +322,9 @@ end
 -- @local
 -- @tparam string text 文本
 -- @treturn table 词列表
+--- 分词 @en Tokenize text
+-- @tparam string text 文本 @en Text
+-- @treturn table 分词列表 @en Tokens
 function XiYuanSearchIndex:_tokenize(text)
     if not text then
         return {}
@@ -377,6 +397,8 @@ end
 
 --- 获取索引统计
 -- @treturn table 统计信息
+--- 获取统计信息 @en Get index statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanSearchIndex:get_stats()
     local unique_terms = 0
     for _ in pairs(self._index) do
@@ -413,12 +435,16 @@ end
 
 --- 获取索引状态
 -- @treturn string 状态
+--- 获取状态 @en Get index status
+-- @treturn string 状态 @en Status
 function XiYuanSearchIndex:get_status()
     return self._status
 end
 
 --- 获取文档数量
 -- @treturn number 文档数量
+--- 获取文档数量 @en Get document count
+-- @treturn number 文档数量 @en Document count
 function XiYuanSearchIndex:get_document_count()
     return self._document_count
 end
@@ -494,6 +520,7 @@ end
 
 --- 保存索引到磁盘 @en Save
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Save
+--- 保存索引 @en Save index to storage
 function XiYuanSearchIndex:save()
     -- 简化实现：序列化为 Lua 表
     local data = {
@@ -518,6 +545,7 @@ end
 
 --- 加载索引 @en Load
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Load
+--- 加载索引 @en Load index from storage
 function XiYuanSearchIndex:load()
     local path = self._index_path .. ".lua"
 

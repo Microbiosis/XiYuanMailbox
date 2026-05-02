@@ -186,6 +186,8 @@ end
 -- @function get_config
 -- @treturn table 配置
 --- 获取配置 @en Get config
+--- 获取配置 @en Get account configuration
+-- @treturn table 配置信息 @en Configuration
 function XiYuanAccount:get_config()
     return self._config
 end
@@ -195,6 +197,8 @@ end
 -- @tparam table updates 配置更新
 -- @treturn boolean 是否成功
 --- 设置配置 @en Set config
+--- 设置配置 @en Update configuration
+-- @tparam table updates 更新内容 @en Update data
 function XiYuanAccount:set_config(updates)
     for k, v in pairs(updates) do
         self._config[k] = v
@@ -207,6 +211,8 @@ end
 -- @function get_name
 -- @treturn string 名称
 --- 获取账户名称 @en Get account name
+--- 获取账户名 @en Get account name
+-- @treturn string 账户名 @en Account name
 function XiYuanAccount:get_name()
     return self._config.name or self._config.email or self.id
 end
@@ -215,6 +221,8 @@ end
 -- @function get_email
 -- @treturn string|nil 邮箱
 --- 获取邮箱 @en Get email
+--- 获取邮箱地址 @en Get email address
+-- @treturn string 邮箱 @en Email address
 function XiYuanAccount:get_email()
     return self._config.email
 end
@@ -223,6 +231,8 @@ end
 -- @function get_state
 -- @treturn string 状态
 --- 获取状态 @en Get state
+--- 获取状态 @en Get account state
+-- @treturn string 状态 @en Account state
 function XiYuanAccount:get_state()
     return self.state
 end
@@ -232,6 +242,9 @@ end
 -- @tparam string state 状态
 -- @tparam[opt] string error 错误信息
 --- 设置状态 @en Set state
+--- 设置状态 @en Set account state
+-- @tparam string state 状态 @en Account state
+-- @tparam[opt] string error 错误信息 @en Error message
 function XiYuanAccount:set_state(state, error)
     local old_state = self.state
     self.state = state
@@ -250,6 +263,9 @@ end
 -- @tparam string event 事件名 @en Register listener
 -- @tparam function handler 处理函数 @en Register listener
 --- 注册事件 @en Register event
+--- 监听事件 @en Register event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler function
 function XiYuanAccount:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}
@@ -262,6 +278,9 @@ end
 -- @tparam string event 事件名 @en Remove listener
 -- @tparam[opt] function handler 处理函数 @en Remove listener
 --- 取消注册事件 @en Unregister event
+--- 取消监听 @en Remove event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler function
 function XiYuanAccount:off(event, handler)
     if not self._handlers[event] then
         return
@@ -284,6 +303,9 @@ end
 -- @tparam string event 事件名
 -- @param ... 参数
 --- 触发事件 @en Emit event
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名 @en Event name
+-- @param ... 事件参数 @en Event arguments
 function XiYuanAccount:_emit(event, ...)
     if self._handlers[event] then
         for _, handler in ipairs(self._handlers[event]) do
@@ -305,6 +327,8 @@ end
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 --- 连接 @en Connect account
+--- 连接服务器 @en Connect to server
+-- @tparam[opt] function callback 回调函数 @en Callback
 function XiYuanAccount:connect(callback)
     if callback then
         -- 异步执行
@@ -326,6 +350,8 @@ end
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 --- 执行连接 @en Execute connection
+--- 执行连接 @en Perform connection
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:_do_connect()
     self:set_state(ACCOUNT_STATE.CONNECTING)
 
@@ -372,6 +398,7 @@ end
 -- @function disconnect
 -- @treturn boolean 是否成功
 --- 断开连接 @en Disconnect
+--- 断开连接 @en Disconnect from server
 function XiYuanAccount:disconnect()
     if self._imap then
         self._imap:disconnect()
@@ -391,6 +418,8 @@ end
 -- @function is_connected
 -- @treturn boolean 是否连接
 --- 检查是否已连接 @en Check if connected
+--- 检查连接状态 @en Check if connected
+-- @treturn boolean 是否已连接 @en Is connected
 function XiYuanAccount:is_connected()
     return self._imap and self._imap:is_connected() or false
 end
@@ -405,6 +434,8 @@ end
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 --- IMAP 认证 @en Authenticate IMAP
+--- IMAP 认证 @en Authenticate with IMAP
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:_do_auth_imap()
     local auth = self._config.imap_auth
     local username = self._config.imap_username or self._config.email
@@ -429,6 +460,9 @@ end
 -- @tparam string protocol 协议 ("imap" 或 "smtp")
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- OAuth2 认证 @en OAuth2 authentication
+-- @tparam string protocol 协议 @en Protocol
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:_do_auth_oauth2(protocol)
     local token = self._config[protocol .. "_oauth2_token"]
     if not token then
@@ -456,6 +490,9 @@ end
 -- @tparam string refresh_token 刷新令牌
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 刷新 OAuth2 令牌 @en Refresh OAuth2 token
+-- @tparam string refresh_token 刷新令牌 @en Refresh token
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:refresh_oauth2(refresh_token)
     if not self._oauth2 then
         local OAuth2 = require("xiyan.protocol.XiYuanOAuth2")
@@ -481,6 +518,9 @@ end
 -- @tparam[opt] string pattern 匹配模式
 -- @treturn table|nil 文件夹列表
 -- @treturn string|nil 错误信息
+--- 列出文件夹 @en List folders
+-- @tparam[opt] string pattern 匹配模式 @en Pattern
+-- @treturn table 文件夹列表 @en Folder list
 function XiYuanAccount:list_folders(pattern)
     if not self._imap then
         return nil, "not connected"
@@ -494,6 +534,9 @@ end
 -- @tparam string folder 文件夹名
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 选择文件夹 @en Select folder
+-- @tparam string folder 文件夹名 @en Folder name
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:select_folder(folder)
     if not self._imap then
         return false, "not connected"
@@ -507,6 +550,10 @@ end
 -- @tparam string folder 文件夹名
 -- @tparam[opt] table items 查询项
 -- @treturn table|nil 状态
+--- 获取文件夹状态 @en Get folder status
+-- @tparam string folder 文件夹名 @en Folder name
+-- @tparam[opt] table items 查询项 @en Items to query
+-- @treturn table 状态信息 @en Status info
 function XiYuanAccount:folder_status(folder, items)
     if not self._imap then
         return nil, "not connected"
@@ -522,6 +569,10 @@ end
 -- @tparam string folder 文件夹名
 -- @tparam[opt] boolean subscribe 是否订阅
 -- @treturn boolean 是否成功
+--- 创建文件夹 @en Create folder
+-- @tparam string folder 文件夹名 @en Folder name
+-- @tparam[opt] boolean subscribe 是否订阅 @en Subscribe
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:create_folder(folder, subscribe)
     if not self._imap then
         return false, "not connected"
@@ -534,6 +585,9 @@ end
 -- @function delete_folder
 -- @tparam string folder 文件夹名
 -- @treturn boolean 是否成功
+--- 删除文件夹 @en Delete folder
+-- @tparam string folder 文件夹名 @en Folder name
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:delete_folder(folder)
     if not self._imap then
         return false, "not connected"
@@ -547,6 +601,10 @@ end
 -- @tparam string old_name 旧名称
 -- @tparam string new_name 新名称
 -- @treturn boolean 是否成功
+--- 重命名文件夹 @en Rename folder
+-- @tparam string old_name 原名称 @en Old name
+-- @tparam string new_name 新名称 @en New name
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:rename_folder(old_name, new_name)
     if not self._imap then
         return false, "not connected"
@@ -565,6 +623,11 @@ end
 -- @tparam[opt] string criteria 搜索条件
 -- @tparam[opt] table options 选项
 -- @treturn table|nil 邮件列表
+--- 列出邮件 @en List messages
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam[opt] string criteria 搜索条件 @en Search criteria
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 邮件列表 @en Message list
 function XiYuanAccount:list_messages(folder, criteria, options)
     if not self._imap then
         return nil, "not connected"
@@ -587,6 +650,11 @@ end
 -- @tparam number uid 邮件 UID
 -- @tparam[opt] string sections 需要获取的部分
 -- @treturn table|nil 邮件数据
+--- 获取邮件 @en Get message
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam[opt] table sections 部分 @en Sections
+-- @treturn table 邮件内容 @en Message content
 function XiYuanAccount:get_message(folder, uid, sections)
     if not self._imap then
         return nil, "not connected"
@@ -607,6 +675,10 @@ end
 -- @tparam string folder 文件夹名
 -- @tparam number uid 邮件 UID
 -- @treturn table|nil 头部信息
+--- 获取头部 @en Get message headers
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @treturn table 头部信息 @en Headers
 function XiYuanAccount:get_headers(folder, uid)
     return self:get_message(folder, uid, "HEADER")
 end
@@ -618,6 +690,11 @@ end
 -- @tparam[opt] string subtype 正文类型 ("text" 或 "html")
 -- @treturn string|nil 正文内容
 -- @treturn string|nil 内容类型
+--- 获取正文 @en Get message body
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam[opt] string subtype 子类型 @en Subtype
+-- @treturn string 正文内容 @en Body content
 function XiYuanAccount:get_body(folder, uid, subtype)
     subtype = subtype or "text"
 
@@ -642,6 +719,12 @@ end
 -- @tparam string flags 标志
 -- @tparam[opt] boolean silent 是否静默
 -- @treturn boolean 是否成功
+--- 设置标志 @en Set message flags
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam table flags 标志 @en Flags
+-- @tparam[opt] boolean silent 静默 @en Silent
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:set_flags(folder, uid, flags, silent)
     if not self._imap then
         return false, "not connected"
@@ -661,6 +744,11 @@ end
 -- @tparam number uid 邮件 UID
 -- @tparam string flags 标志
 -- @treturn boolean 是否成功
+--- 添加标志 @en Add flags to message
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam table flags 标志 @en Flags
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:add_flags(folder, uid, flags)
     if not self._imap then
         return false, "not connected"
@@ -680,6 +768,11 @@ end
 -- @tparam number uid 邮件 UID
 -- @tparam string flags 标志
 -- @treturn boolean 是否成功
+--- 移除标志 @en Remove flags from message
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam table flags 标志 @en Flags
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:remove_flags(folder, uid, flags)
     if not self._imap then
         return false, "not connected"
@@ -699,6 +792,11 @@ end
 -- @tparam number uid 邮件 UID
 -- @tparam string dest_folder 目标文件夹
 -- @treturn boolean 是否成功
+--- 移动邮件 @en Move message
+-- @tparam string src_folder 源文件夹 @en Source folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam string dest_folder 目标文件夹 @en Destination folder
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:move_message(src_folder, uid, dest_folder)
     if not self._imap then
         return false, "not connected"
@@ -713,6 +811,11 @@ end
 -- @tparam number uid 邮件 UID
 -- @tparam string dest_folder 目标文件夹
 -- @treturn boolean 是否成功
+--- 复制邮件 @en Copy message
+-- @tparam string src_folder 源文件夹 @en Source folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @tparam string dest_folder 目标文件夹 @en Destination folder
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:copy_message(src_folder, uid, dest_folder)
     if not self._imap then
         return false, "not connected"
@@ -726,6 +829,10 @@ end
 -- @tparam string folder 文件夹名
 -- @tparam number uid 邮件 UID
 -- @treturn boolean 是否成功
+--- 删除邮件 @en Delete message
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam number uid 邮件 UID @en Message UID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:delete_message(folder, uid)
     -- 添加已删除标志
     local ok, err = self:add_flags(folder, uid, "\\Deleted")
@@ -741,6 +848,9 @@ end
 -- @function expunge_messages
 -- @tparam[opt] string folder 文件夹名
 -- @treturn boolean 是否成功
+--- 彻底删除 @en Expunge deleted messages
+-- @tparam string folder 文件夹 @en Folder
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:expunge_messages(folder)
     if not self._imap then
         return false, "not connected"
@@ -761,6 +871,9 @@ end
 -- @tparam table message 邮件数据
 -- @treturn number|nil 保存的 UID
 -- @treturn string|nil 错误信息
+--- 保存草稿 @en Save draft
+-- @tparam table message 邮件内容 @en Message content
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:save_draft(message)
     if not self._imap then
         return nil, "not connected"
@@ -785,6 +898,9 @@ end
 -- @tparam[opt] function callback 回调
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 发送邮件 @en Send message
+-- @tparam table message 邮件内容 @en Message content
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanAccount:send_message(message, callback)
     -- 获取或创建 SMTP 客户端
     if not self._smtp then
@@ -870,6 +986,9 @@ end
 -- @function _save_sent_message
 -- @local
 -- @tparam string raw 原始邮件
+--- 保存已发送 @en Save sent message
+-- @tparam string raw 原始邮件 @en Raw message
+-- @treturn boolean 是否成功 @en Success
 function XiYuanAccount:_save_sent_message(raw)
     if self._imap and self._config.folders.sent then
         local ok, err = self._imap:select(self._config.folders.sent)
@@ -887,6 +1006,8 @@ end
 -- @function idle_start
 -- @tparam function callback 回调函数
 -- @treturn boolean 是否成功
+--- 开始 IDLE @en Start IDLE mode
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanAccount:idle_start(callback)
     if not self._imap then
         return false, "not connected"
@@ -898,6 +1019,7 @@ end
 --- 停止 IDLE
 -- @function idle_stop
 -- @treturn boolean 是否成功
+--- 停止 IDLE @en Stop IDLE mode
 function XiYuanAccount:idle_stop()
     if not self._imap then
         return false, "not connected"
@@ -913,6 +1035,8 @@ end
 --- 获取最后同步时间
 -- @function get_last_sync
 -- @treturn number 时间戳
+--- 获取上次同步时间 @en Get last sync time
+-- @treturn number 时间戳 @en Timestamp
 function XiYuanAccount:get_last_sync()
     return self._last_sync
 end
@@ -920,6 +1044,8 @@ end
 --- 获取同步错误
 -- @function get_sync_error
 -- @treturn string|nil 错误信息
+--- 获取同步错误 @en Get sync error
+-- @treturn string|nil 错误信息 @en Error message
 function XiYuanAccount:get_sync_error()
     return self._sync_error
 end
@@ -929,6 +1055,8 @@ end
 ------------------------------------------------------------------------------
 
 --- 生成账户 ID
+--- 生成 ID @en Generate unique ID
+-- @treturn string ID @en Unique ID
 function XiYuanAccount:_generate_id()
     local time = string.format("%08x", os.time())
     local rand = string.format("%04x", math.random(0, 65535))
@@ -939,6 +1067,9 @@ end
 -- @function apply_template
 -- @tparam string template 模板名
 -- @treturn XiYuanAccount 自身
+--- 应用模板 @en Apply template
+-- @tparam table template 模板数据 @en Template data
+-- @treturn table 应用后的数据 @en Applied data
 function XiYuanAccount:apply_template(template)
     local tpl = SERVER_TEMPLATES[template]
     if tpl then
@@ -954,6 +1085,8 @@ end
 --- 验证配置 @en Validate
 -- @function validate @en Validate
 -- @treturn boolean,string 是否有效和错误信息 @en Validate
+--- 验证配置 @en Validate configuration
+-- @treturn boolean 是否有效 @en Is valid
 function XiYuanAccount:validate()
     if not self._config.email then
         return false, "email is required"
@@ -986,6 +1119,9 @@ end
 -- @function serialize @en Serialize
 -- @tparam[opt] boolean include_secrets 是否包含敏感信息 @en Serialize
 -- @treturn table 序列化数据 @en Serialize
+--- 序列化为 JSON @en Serialize to JSON
+-- @tparam[opt] boolean include_secrets 包含敏感信息 @en Include secrets
+-- @treturn string JSON 字符串 @en JSON string
 function XiYuanAccount:serialize(include_secrets)
     local data = {
         id = self.id,

@@ -60,6 +60,9 @@ XiYuanMIME.DEFAULT_MIME_TYPE = XiYuanMIME.CONTENT_TYPE.TEXT_PLAIN
 -- @function new @en Create new instance
 -- @tparam[opt] table options 选项 @en Create new instance
 -- @treturn XiYuanMIME 实例 @en Create new instance
+--- 创建 MIME 实例 @en Create MIME instance
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanMIME MIME 实例 @en MIME instance
 function XiYuanMIME.new(options)
     local self = setmetatable({}, XiYuanMIME)
 
@@ -78,6 +81,9 @@ end
 -- @function parse @en Parse MIME
 -- @tparam string raw 原始邮件内容 @en Parse
 -- @treturn table 解析后的邮件对象 @en Parse
+--- 解析 MIME 邮件 @en Parse MIME message
+-- @tparam string raw 原始邮件 @en Raw message
+-- @treturn table 解析结果 @en Parsed result
 function XiYuanMIME:parse(raw)
     if not raw or raw == "" then
         return self:_create_empty_message()
@@ -465,6 +471,8 @@ end
 --- 邮件构建器
 -- @function builder
 -- @treturn XiYuanMIMEBuilder 构建器
+--- 获取 MIME 构建器 @en Get MIME builder
+-- @treturn XiYuanMIMEBuilder 构建器 @en Builder
 function XiYuanMIME:builder()
     return XiYuanMIMEBuilder.new(self)
 end
@@ -473,6 +481,9 @@ end
 -- @function build_simple
 -- @tparam table message 邮件信息
 -- @treturn string 原始邮件
+--- 构建简单邮件 @en Build simple MIME message
+-- @tparam table message 邮件数据 @en Message data
+-- @treturn string MIME 消息 @en MIME message
 function XiYuanMIME:build_simple(message)
     local builder = self:builder()
 
@@ -517,6 +528,10 @@ end
 -- @tparam string str 输入
 -- @tparam[opt] number line_length 行长度
 -- @treturn string 编码结果
+--- Base64 编码 @en Base64 encode
+-- @tparam string str 字符串 @en String
+-- @tparam[opt] number line_length 行长度 @en Line length
+-- @treturn string Base64 编码结果 @en Base64 encoded string
 function XiYuanMIME:base64_encode(str, line_length)
     line_length = line_length or self._line_length
 
@@ -566,6 +581,9 @@ end
 -- @function base64_decode
 -- @tparam string str 输入
 -- @treturn string 解码结果
+--- Base64 解码 @en Base64 decode
+-- @tparam string str Base64 字符串 @en Base64 string
+-- @treturn string 解码结果 @en Decoded string
 function XiYuanMIME:base64_decode(str)
     return self:_base64_decode_str(str)
 end
@@ -616,6 +634,10 @@ end
 -- @tparam string str 输入
 -- @tparam[opt] number line_length 行长度
 -- @treturn string 编码结果
+--- Quoted-Printable 编码 @en Quoted-Printable encode
+-- @tparam string str 字符串 @en String
+-- @tparam[opt] number line_length 行长度 @en Line length
+-- @treturn string QP 编码结果 @en QP encoded string
 function XiYuanMIME:quoted_printable_encode(str, line_length)
     line_length = line_length or self._line_length
 
@@ -669,6 +691,9 @@ end
 -- @function quoted_printable_decode
 -- @tparam string str 输入
 -- @treturn string 解码结果
+--- Quoted-Printable 解码 @en Quoted-Printable decode
+-- @tparam string str QP 字符串 @en QP string
+-- @treturn string 解码结果 @en Decoded string
 function XiYuanMIME:quoted_printable_decode(str)
     return self:_qp_decode(str)
 end
@@ -705,6 +730,9 @@ end
 -- @function parse_content_type
 -- @tparam string content_type 内容类型字符串
 -- @treturn table 解析后的内容类型
+--- 解析 Content-Type @en Parse Content-Type header
+-- @tparam string content_type Content-Type 值 @en Content-Type value
+-- @treturn table 类型和参数 @en Type and parameters
 function XiYuanMIME:parse_content_type(content_type)
     local ct = {
         raw = content_type,
@@ -752,6 +780,9 @@ end
 -- @function format_content_type
 -- @tparam table content_type 解析后的内容类型
 -- @treturn string 格式化的字符串
+--- 格式化 Content-Type @en Format Content-Type header
+-- @tparam table content_type 类型数据 @en Type data
+-- @treturn string 格式化的 Content-Type @en Formatted Content-Type
 function XiYuanMIME:format_content_type(content_type)
     local result = content_type.type .. "/" .. content_type.subtype
 
@@ -819,6 +850,10 @@ end
 -- @tparam string filename 文件名
 -- @tparam[opt] string charset 字符集
 -- @treturn string 编码后的文件名
+--- 编码文件名 @en Encode filename
+-- @tparam string filename 文件名 @en Filename
+-- @tparam[opt] string charset 字符集 @en Charset
+-- @treturn string 编码后的文件名 @en Encoded filename
 function XiYuanMIME:encode_filename(filename, charset)
     charset = charset or "UTF-8"
 
@@ -836,6 +871,9 @@ end
 -- @function decode_filename
 -- @tparam string filename 文件名
 -- @treturn string 解码后的文件名
+--- 解码文件名 @en Decode filename
+-- @tparam string filename 编码的文件名 @en Encoded filename
+-- @treturn string 解码后的文件名 @en Decoded filename
 function XiYuanMIME:decode_filename(filename)
     -- RFC 2231 编码
     local charset, lang, encoded = filename:match("^([^']*)'([^']*)'(.+)$")

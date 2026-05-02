@@ -101,6 +101,9 @@ XiYuanOAuth2.ERROR = {
 -- @tparam[opt] table config 配置 @en Create new instance
 -- @treturn XiYuanOAuth2 OAuth2 客户端 @en Create new instance
 --- 初始化 OAuth2 @en Initialize OAuth2
+--- 创建 OAuth2 实例 @en Create OAuth2 instance
+-- @tparam table config 配置 @en Configuration
+-- @treturn XiYuanOAuth2 OAuth2 实例 @en OAuth2 instance
 function XiYuanOAuth2.new(config)
     local self = setmetatable({}, XiYuanOAuth2)
 
@@ -133,6 +136,8 @@ end
 -- @tparam table config 配置
 -- @treturn XiYuanOAuth2 self
 --- 配置 OAuth2 @en Configure OAuth2
+--- 配置 OAuth2 @en Configure OAuth2
+-- @tparam table config 配置信息 @en Configuration
 function XiYuanOAuth2:configure(config)
     for key, value in pairs(config) do
         self._config[key] = value
@@ -239,6 +244,9 @@ end
 -- @tparam[opt] function callback 回调
 -- @treturn string 授权 URL
 --- 获取授权 URL @en Get authorization URL
+--- 获取授权 URL @en Get authorization URL
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string 授权 URL @en Authorization URL
 function XiYuanOAuth2:get_authorization_url(options)
     options = options or {}
 
@@ -274,6 +282,10 @@ end
 -- @tparam[opt] function callback 回调
 -- @treturn table|nil 令牌信息
 --- 交换授权码 @en Exchange authorization code
+--- 交换授权码 @en Exchange code for tokens
+-- @tparam string code 授权码 @en Authorization code
+-- @tparam[opt] function callback 回调 @en Callback
+-- @treturn table 令牌信息 @en Token info
 function XiYuanOAuth2:exchange_code(code, callback)
     if not code then
         return self:_error("missing_code", "Authorization code is required")
@@ -297,6 +309,10 @@ end
 -- @tparam[opt] function callback 回调
 -- @treturn table|nil 新的令牌信息
 --- 刷新令牌 @en Refresh token
+--- 刷新令牌 @en Refresh access token
+-- @tparam string refresh_token 刷新令牌 @en Refresh token
+-- @tparam[opt] function callback 回调 @en Callback
+-- @treturn table 新令牌信息 @en New token info
 function XiYuanOAuth2:refresh_token(refresh_token, callback)
     if not refresh_token then
         return self:_error("missing_refresh_token", "Refresh token is required")
@@ -318,6 +334,9 @@ end
 -- @tparam[opt] function callback 回调
 -- @treturn boolean 是否成功
 --- 撤销令牌 @en Revoke token
+--- 撤销令牌 @en Revoke token
+-- @tparam string token 令牌 @en Token
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanOAuth2:revoke_token(token, callback)
     if not token then
         return false
@@ -342,6 +361,8 @@ end
 -- @function set_token
 -- @tparam table token 令牌
 --- 设置令牌 @en Set token
+--- 设置令牌 @en Set access token
+-- @tparam table token 令牌信息 @en Token info
 function XiYuanOAuth2:set_token(token)
     self._token = token
     self._token.received_at = os.time()
@@ -351,12 +372,15 @@ end
 -- @function get_token
 -- @treturn table|nil 令牌
 --- 获取令牌 @en Get token
+--- 获取令牌 @en Get access token
+-- @treturn table 令牌信息 @en Token info
 function XiYuanOAuth2:get_token()
     return self._token
 end
 
 --- 清除令牌
 -- @function clear_token
+--- 清除令牌 @en Clear token
 --- 清除令牌 @en Clear token
 function XiYuanOAuth2:clear_token()
     self._token = nil
@@ -366,6 +390,8 @@ end
 -- @function is_token_expired
 -- @treturn boolean 是否过期
 --- 检查令牌是否过期 @en Check if token expired
+--- 检查令牌是否过期 @en Check if token is expired
+-- @treturn boolean 是否过期 @en Is expired
 function XiYuanOAuth2:is_token_expired()
     if not self._token then
         return true
@@ -381,6 +407,9 @@ end
 -- @function get_access_token
 -- @tparam[opt] function callback 回调
 -- @treturn string|nil 访问令牌
+--- 获取访问令牌 @en Get access token (auto-refresh if needed)
+-- @tparam[opt] function callback 回调 @en Callback
+-- @treturn string 访问令牌 @en Access token
 function XiYuanOAuth2:get_access_token(callback)
     if self:is_token_expired() and self._token and self._token.refresh_token then
         -- 尝试刷新
@@ -401,6 +430,9 @@ end
 -- @function get_auth_header
 -- @tparam[opt] string token 令牌
 -- @treturn string|nil 认证头
+--- 获取认证头 @en Get authorization header
+-- @tparam string token 令牌 @en Token
+-- @treturn string 认证头值 @en Authorization header value
 function XiYuanOAuth2:get_auth_header(token)
     token = token or self:get_access_token()
     if token then

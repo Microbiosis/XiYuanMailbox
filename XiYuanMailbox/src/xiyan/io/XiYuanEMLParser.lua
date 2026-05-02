@@ -552,16 +552,39 @@ function XiYuanEMLParser:_parse_address(address_str)
 
     local addresses = {}
 
-    -- 分割多个地址
-    for addr in address_str:gmatch("[^,%s]+") do
-        local display_name = addr:match('^"([^"]+)"')
-        local email = addr:match("<(.+)>") or addr:match("([%w%._%-]+@[%w%._%-]+)")
+    -- 按逗号分割地址，保持 < > 内的内容完整
+    for raw_addr in address_str:gmatch('([^,]+)') do
+        local addr = raw_addr:gsub('^%s+', ''):gsub('%s+$', '') -- 去除首尾空白
+        if #addr == 0 then
+            -- 跳过空字符串
+        else
+            local display_name = nil
+            local email = nil
 
-        if email then
-            table.insert(addresses, {
-                display_name = display_name,
-                email = email,
-            })
+            -- 尝试匹配带引号的显示名: "Display Name" <email@example.com>
+            display_name = addr:match('^"([^"]+)"')
+            if display_name then
+                email = addr:match("<(.+)>")
+            else
+                -- 尝试匹配无引号的显示名: Display Name <email@example.com>
+                local name_part, email_part = addr:match("^([^\"<]+)%s*<(.+)>")
+                if name_part then
+                    display_name = name_part:match("^%s*(.-)%s*$") -- 去除首尾空白
+                    email = email_part
+                end
+            end
+
+            -- 如果没有匹配到带 < > 的格式，尝试直接匹配邮箱
+            if not email then
+                email = addr:match("([%w%._%-]+@[%w%._%-]+)")
+            end
+
+            if email then
+                table.insert(addresses, {
+                    display_name = display_name,
+                    email = email,
+                })
+            end
         end
     end
 

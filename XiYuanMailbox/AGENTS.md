@@ -5,6 +5,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 **项目环境快照**: [docs/ENVIRONMENT_SNAPSHOT.md](./docs/ENVIRONMENT_SNAPSHOT.md)
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
+**v3.3.0 开发规划**: [docs/V3.3.0_PLAN.md](./docs/V3.3.0_PLAN.md)
 
 ---
 

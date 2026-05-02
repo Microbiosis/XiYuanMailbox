@@ -17,7 +17,7 @@
 | 定位 | 跨平台原生桌面邮件系统 |
 | 技术栈 | Lua 5.5 + C/C++ (全新实现) |
 | 架构 | 分层模块化 |
-| 状态 | ✅ XiYuan Mailbox v3.0.0 "Moonlight" 正式发布 |
+| 状态 | ✅ XiYuan Mailbox v3.0.0 "Ocean" 正式发布 |
 
 ### 核心原则
 

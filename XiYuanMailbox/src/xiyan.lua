@@ -1,123 +1,146 @@
---[[
-init.lua - XiYuan Mailbox 主入口
+#!/usr/bin/env lua
+--- XiYuan Mailbox - Main Entry Point
+-- v3.3.0 "Tide"
+-- The source of tide, connecting infinitely
 
-汐源邮箱 - 潮汐之源，连接无限
+local APP_NAME = "XiYuan Mailbox"
+local APP_VERSION = "3.3.0"
+local APP_CODE_NAME = "Tide"
+local APP_DESCRIPTION = "The source of tide, connecting infinitely"
 
-这是项目的主入口文件，提供统一的模块加载接口。
-]]
+------------------------------------------------------------------------------
+-- Local Path Setup
+------------------------------------------------------------------------------
 
-package.path = package.path .. ";" .. (arg and arg[0]:match("^(.*/)") or "./") .. "../src/?.lua;" .. (arg and arg[0]:match("^(.*/)") or "./") .. "../src/?/init.lua"
-
-local M = {}
-
---- XiYuanMailbox 主版本
-M.VERSION = "3.1.0"
-
---- XiYuanMailbox 代号
-M.CODE_NAME = "Moonlight"
-
---- XiYuanMailbox 版本字符串
-M.VERSION_STRING = string.format("XiYuan Mailbox v%s (%s)", M.VERSION, M.CODE_NAME)
-
---- 应用程序名称
-M.APP_NAME = "XiYuan Mailbox"
-
---- 应用程序描述
-M.APP_DESC = "汐源邮箱 - 潮汐之源，连接无限"
-
---- 模块导出
--- @section exports
-
---- 加载核心模块
--- @string name 模块名 (如 "Config", "Log", "Paths")
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_core(name)
-    local ok, result = pcall(require, "xiyan.core." .. name)
-    if ok then
-        return result
+-- Get script directory (works on Unix and Windows)
+local function get_script_path()
+    local path = arg[0] or "./"
+    -- Windows: convert backslash to forward slash
+    path = path:gsub("\\", "/")
+    -- Remove trailing filename
+    path = path:match("^(.*/)") or "./"
+    -- Handle relative paths
+    if path:sub(1, 1) ~= "/" and path:sub(1, 2) ~= "./" then
+        path = "./" .. path
     end
-    return nil, result
+    return path
 end
 
---- 加载协议模块
--- @string name 模块名
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_protocol(name)
-    local ok, result = pcall(require, "xiyan.protocol." .. name)
-    if ok then
-        return result
-    end
-    return nil, result
+local SCRIPT_PATH = get_script_path()
+
+-- Add source path to package.path
+local SOURCE_PATH = SCRIPT_PATH .. "xiyan/?.lua"
+if package.path:find(SOURCE_PATH, 1, true) == nil then
+    package.path = SOURCE_PATH .. ";" .. package.path
 end
 
---- 加载存储模块
--- @string name 模块名
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_storage(name)
-    local ok, result = pcall(require, "xiyan.storage." .. name)
-    if ok then
-        return result
-    end
-    return nil, result
+-- Add xiyan/init.lua
+local INIT_PATH = SCRIPT_PATH .. "xiyan/?/init.lua"
+if package.path:find(INIT_PATH, 1, true) == nil then
+    package.path = INIT_PATH .. ";" .. package.path
 end
 
---- 加载加密模块
--- @string name 模块名
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_crypto(name)
-    local ok, result = pcall(require, "xiyan.crypto." .. name)
-    if ok then
-        return result
-    end
-    return nil, result
-end
+------------------------------------------------------------------------------
+-- Main Entry Point
+------------------------------------------------------------------------------
 
---- 加载服务模块
--- @string name 模块名
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_service(name)
-    local ok, result = pcall(require, "xiyan.service." .. name)
-    if ok then
-        return result
+local function main(args)
+    -- Parse command line arguments
+    local mode = "tui"
+    local debug_mode = false
+    local verbose_mode = false
+    local show_help = false
+    local config_file = nil
+    
+    for i, v in ipairs(args) do
+        if v == "--help" or v == "-h" then
+            show_help = true
+        elseif v == "--gui" then
+            mode = "gui"
+        elseif v == "--tui" then
+            mode = "tui"
+        elseif v == "--cli" then
+            mode = "cli"
+        elseif v == "--debug" then
+            debug_mode = true
+        elseif v == "--verbose" then
+            verbose_mode = true
+        elseif v == "--version" or v == "-v" then
+            print(APP_NAME .. " v" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
+            print(APP_DESCRIPTION)
+            return 0
+        elseif v:match("^%-%-config=") then
+            config_file = v:match("^%-%-config=(.+)")
+        end
     end
-    return nil, result
-end
-
---- 加载 UI 模块
--- @string name 模块名
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_ui(name)
-    local ok, result = pcall(require, "xiyan.ui." .. name)
-    if ok then
-        return result
+    
+    -- Show help
+    if show_help then
+        print(APP_NAME .. " v" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
+        print("Usage: " .. arg[0] .. " [OPTIONS]")
+        print()
+        print("Options:")
+        print("  --gui           Start in GUI mode")
+        print("  --tui           Start in TUI mode (default)")
+        print("  --cli           Start in CLI mode")
+        print("  --debug         Enable debug mode")
+        print("  --verbose       Enable verbose output")
+        print("  --config=<file> Specify config file")
+        print("  --help, -h      Show this help")
+        print("  --version, -v   Show version")
+        return 0
     end
-    return nil, result
-end
-
---- 加载测试模块
--- @string name 模块名
--- @treturn table|nil 模块实例
--- @treturn[2] nil, string 错误信息
-function M.load_test(name)
-    local ok, result = pcall(require, "xiyan.test." .. name)
-    if ok then
-        return result
+    
+    -- Print startup banner
+    print("========================================")
+    print("  " .. APP_NAME)
+    print("  v" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
+    print("========================================")
+    print()
+    
+    -- Debug info
+    if verbose_mode then
+        print("[VERBOSE] Lua version: " .. _VERSION)
+        print("[VERBOSE] Script path: " .. SCRIPT_PATH)
+        print("[VERBOSE] Mode: " .. mode)
+        print()
     end
-    return nil, result
-end
-
---- 创建 XiYuanApp 实例
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanApp 应用实例
-function M.new(options)
+    
+    -- Load and initialize the application
     local XiYuanApp = require("xiyan.init")
-    return XiYuanApp.new(options)
+    local app = XiYuanApp.new()
+    
+    -- Configure
+    app:set_mode(mode)
+    if config_file then
+        app:set_config(config_file)
+    end
+    if debug_mode then
+        app:set_debug(true)
+    end
+    
+    -- Run
+    local ok, err = pcall(function()
+        app:init()
+        app:run()
+    end)
+    
+    if not ok then
+        print()
+        print("[ERROR] Failed to start: " .. tostring(err))
+        if debug_mode then
+            print(debug.traceback())
+        end
+        return 1
+    end
+    
+    return 0
 end
 
-return M
+------------------------------------------------------------------------------
+-- Entry Point
+------------------------------------------------------------------------------
+
+-- Run main function with command line arguments
+local args = {...}
+os.exit(main(args))

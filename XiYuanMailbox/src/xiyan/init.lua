@@ -1,10 +1,11 @@
 --[[
-XiYuanInit.lua - XiYuan Mailbox 主入口
+XiYuanInit.lua - XiYuan Mailbox Main Entry
 
-汐源邮箱 - 潮汐之源，连接无限
+v3.3.0 "Tide"
+The source of tide, connecting infinitely
 
 @author XiYuan Team
-@version 3.1.0
+@version 3.3.0
 ]]
 
 --
@@ -15,10 +16,10 @@ XiYuanInit.lua - XiYuan Mailbox 主入口
 -- Copyright (c) 2024-2026 XiYuan Mailbox Project
 --
 
---- XiYuan Mailbox 主入口模块
+--- XiYuan Mailbox Main Entry Module
 -- @module xiyan.init
--- @release 3.1.0
--- @description 汐源邮箱主入口，负责初始化和管理应用生命周期
+-- @release 3.3.0 "Tide"
+-- @description XiYuan Mailbox main entry, manages application lifecycle
 
 local setmetatable = setmetatable
 local pairs = pairs
@@ -37,10 +38,10 @@ local ipairs = ipairs
 -- 常量定义
 ------------------------------------------------------------------------------
 
---- 应用元数据
+--- App metadata
 local APP_NAME = "XiYuan Mailbox"
-local APP_VERSION = "3.1.0"
-local APP_CODE = "Ocean"
+local APP_VERSION = "3.3.0"
+local APP_CODE = "Tide"
 
 --- 运行模式
 local MODE = {

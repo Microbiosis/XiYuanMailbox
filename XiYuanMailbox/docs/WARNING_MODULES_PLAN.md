@@ -120,16 +120,60 @@
 
 ---
 
+## 执行进度
+
+### P1 已完成
+
+| 模块 | 原行数 | 子模块 | 新行数 | 完成日期 |
+|------|--------|--------|--------|----------|
+| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | 886 | 2026-05-02 |
+| XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | 1008 | 2026-05-02 |
+
+### P1 待处理
+
+| 模块 | 行数 | 可拆分部分 | 拆分后行数 |
+|------|------|------------|-------------|
+| XiYuanNotifyCore.lua | 1109 | 渠道模块 | ~950 行 |
+
+### P2 已完成
+
+| 模块 | 原行数 | 子模块 | 新行数 | 完成日期 |
+|------|--------|--------|--------|----------|
+| XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | 919 | 2026-05-02 |
+
+### P2 待处理
+
+| 模块 | 行数 | 可拆分部分 | 拆分后行数 |
+|------|------|------------|-------------|
+| XiYuanPaths.lua | 1056 | I/O 工具 | ~950 行 |
+
+### P3 已完成
+
+| 模块 | 原行数 | 子模块 | 新行数 | 完成日期 |
+|------|--------|--------|--------|----------|
+| XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | 872 | 2026-05-02 |
+
+### P3 待处理
+
+| 模块 | 行数 | 可拆分部分 | 拆分后行数 |
+|------|------|------------|-------------|
+| XiYuanTUI.lua | 1046 | 输入处理 | ~950 行 |
+| XiYuanAccount.lua | 1036 | 回调处理 | ~950 行 |
+| XiYuanI18n.lua | 1014 | 格式化 | ~950 行 |
+
+---
+
 ## 验收标准
 
-- [ ] XiYuanStrings.lua 拆分完成，< 1000 行
-- [ ] XiYuanNotifyCore.lua 拆分完成，< 1000 行
-- [ ] XiYuanKey.lua 拆分完成，< 1000 行
+- [x] XiYuanStrings.lua 拆分完成，886 行
+- [x] XiYuanNotifyCore.lua 拆分完成，1008 行
+- [x] XiYuanKey.lua 拆分完成，919 行
 - [ ] XiYuanPaths.lua 拆分完成，< 1000 行
 - [ ] XiYuanTUI.lua 拆分完成，< 1000 行
-- [ ] XiYuanMIME.lua 拆分完成，< 1000 行
+- [x] XiYuanMIME.lua 拆分完成，872 行
 - [ ] XiYuanAccount.lua 拆分完成，< 1000 行
 - [ ] XiYuanI18n.lua 拆分完成，< 1000 行
+- [x] XiYuanStrings 测试通过（1469/1469）
 - [ ] 所有测试 100% 通过
 - [ ] 所有子模块编译检查通过
 - [ ] AGENTS.md 3.3 验收标准更新

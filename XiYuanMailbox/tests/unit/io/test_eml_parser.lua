@@ -190,4 +190,5 @@ Test:suite("XiYuanEMLParser", function()
 
 end)
 
+Test:run()
 return Test

@@ -164,4 +164,5 @@ Test:suite("XiYuanMboxParser", function()
 
 end)
 
+Test:run()
 return Test

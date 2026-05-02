@@ -5,95 +5,64 @@
 
 ---
 
-## 常用命令速查
+## 快速启动
 
-### 启动命令
+### 使用启动脚本
 
-| 命令 | 说明 |
+```batch
+# 进入项目目录
+cd XiYuanMailbox
+
+# 双击或命令行运行
+run.bat
+```
+
+### 模式选择
+
+```batch
+run.bat --tui    # 终端界面（默认）
+run.bat --cli    # 命令行模式
+run.bat --gui    # 图形界面
+```
+
+---
+
+## 手动启动
+
+```batch
+# 设置路径
+set LUA_PATH=src\?.lua;src\?\init.lua;
+
+# 启动
+lua src\xiyan.lua --tui
+```
+
+---
+
+## 测试
+
+```batch
+test.bat
+```
+
+---
+
+## 常见错误
+
+| 错误 | 解决 |
 |------|------|
-| `lua src\init.lua --ui=tui` | 启动 TUI 界面 |
-| `lua src\init.lua --ui=cli` | 启动 CLI 界面 |
-| `lua src\init.lua --ui=gui` | 启动 GUI 界面 |
-| `lua src\init.lua --ui=tui --debug` | 调试模式启动 |
-
-### 批处理脚本
-
-创建 `run.bat`：
-
-```batch
-@echo off
-cd /d "%~dp0"
-set LUA_PATH=src\?.lua;src\?\init.lua;;
-lua src\xiyan\init.lua %*
-pause
-```
-
-创建 `test.bat`：
-
-```batch
-@echo off
-cd /d "%~dp0"
-set LUA_PATH=src\?.lua;src\?\init.lua;;
-lua tests\run.lua
-pause
-```
+| `lua: not found` | 安装 Lua 5.5 |
+| `module not found` | 设置 LUA_PATH |
+| 中文乱码 | `chcp 65001` |
 
 ---
 
-## 快捷操作
+## 入口文件
 
-### PowerShell 快速启动
-
-```powershell
-# TUI
-lua .\src\xiyan\init.lua --ui=tui
-
-# 带编码
-chcp 65001; lua .\src\xiyan\init.lua --ui=tui
-```
-
-### 一键配置 LUA_PATH
-
-```powershell
-# 临时
-$env:LUA_PATH = ".\src\?.lua;.\src\?\init.lua;;"
-
-# 永久
-[Environment]::SetEnvironmentVariable("LUA_PATH", ".\src\?.lua;.\src\?\init.lua;;", "User")
-```
+- **主入口**: `src\xiyan.lua`
+- **模块**: `src\xiyan\init.lua`
+- **测试**: `tests\run.lua`
 
 ---
 
-## 常见错误与解决
-
-| 错误 | 原因 | 解决 |
-|------|------|------|
-| `lua: not found` | Lua 未安装 | 安装 Lua 5.5 |
-| `module not found` | LUA_PATH 未设置 | 设置环境变量 |
-| `中文乱码` | 编码问题 | `chcp 65001` |
-| `权限不足` | 需要管理员 | 以管理员运行 |
-| `网络超时` | 防火墙拦截 | 放行 Lua |
-
----
-
-## 目录速查
-
-| 用途 | Windows 路径 |
-|------|--------------|
-| 配置 | `%APPDATA%\XiYuanMailbox` |
-| 缓存 | `%LOCALAPPDATA%\XiYuanMailbox\cache` |
-| 日志 | `%APPDATA%\XiYuanMailbox\logs` |
-| 临时 | `%TEMP%` |
-
----
-
-## 版本信息
-
-- 项目版本：v3.3.0 "Tide"
-- Lua 版本：5.5.0
-- 代码行数：69,734
-- 源码文件：127
-
----
-
-*简化版参考，更多信息见 [WINDOWS.md](WINDOWS.md)*
+*详见 [WINDOWS.md](WINDOWS.md)*

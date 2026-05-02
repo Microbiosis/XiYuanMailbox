@@ -100,6 +100,7 @@ XiYuanOAuth2.ERROR = {
 -- @function new @en Create new instance
 -- @tparam[opt] table config 配置 @en Create new instance
 -- @treturn XiYuanOAuth2 OAuth2 客户端 @en Create new instance
+--- 初始化 OAuth2 @en Initialize OAuth2
 function XiYuanOAuth2.new(config)
     local self = setmetatable({}, XiYuanOAuth2)
 
@@ -131,6 +132,7 @@ end
 -- @function configure @en Configure
 -- @tparam table config 配置
 -- @treturn XiYuanOAuth2 self
+--- 配置 OAuth2 @en Configure OAuth2
 function XiYuanOAuth2:configure(config)
     for key, value in pairs(config) do
         self._config[key] = value
@@ -159,6 +161,7 @@ end
 --- 获取配置
 -- @function get_config
 -- @treturn table 配置
+--- 获取配置 @en Get configuration
 function XiYuanOAuth2:get_config()
     return {
         provider = self._provider,
@@ -170,6 +173,7 @@ end
 --- 获取提供商配置
 -- @function get_provider_config
 -- @treturn table 提供商配置
+--- 获取提供者配置 @en Get provider config
 function XiYuanOAuth2:get_provider_config()
     return self._provider_config
 end
@@ -183,6 +187,7 @@ end
 -- @tparam string verifier 验证码
 -- @treturn string 代码挑战
 -- @local
+--- 生成代码挑战 @en Generate code challenge
 function XiYuanOAuth2:_generate_code_challenge(verifier)
     -- SHA256 hash + Base64URL encoding
     -- 简化实现
@@ -194,6 +199,7 @@ end
 -- @tparam number length 长度
 -- @treturn string 代码验证器
 -- @local
+--- 生成代码验证器 @en Generate code verifier
 function XiYuanOAuth2:_generate_code_verifier(length)
     length = length or 64
     local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
@@ -213,6 +219,7 @@ end
 -- @function _generate_state
 -- @treturn string 状态
 -- @local
+--- 生成状态值 @en Generate state
 function XiYuanOAuth2:_generate_state()
     math.randomseed(os.time())
     local bytes = {}
@@ -231,6 +238,7 @@ end
 -- @tparam table options 选项
 -- @tparam[opt] function callback 回调
 -- @treturn string 授权 URL
+--- 获取授权 URL @en Get authorization URL
 function XiYuanOAuth2:get_authorization_url(options)
     options = options or {}
 
@@ -265,6 +273,7 @@ end
 -- @tparam string code 授权码
 -- @tparam[opt] function callback 回调
 -- @treturn table|nil 令牌信息
+--- 交换授权码 @en Exchange authorization code
 function XiYuanOAuth2:exchange_code(code, callback)
     if not code then
         return self:_error("missing_code", "Authorization code is required")
@@ -287,6 +296,7 @@ end
 -- @tparam string refresh_token 刷新令牌
 -- @tparam[opt] function callback 回调
 -- @treturn table|nil 新的令牌信息
+--- 刷新令牌 @en Refresh token
 function XiYuanOAuth2:refresh_token(refresh_token, callback)
     if not refresh_token then
         return self:_error("missing_refresh_token", "Refresh token is required")
@@ -307,6 +317,7 @@ end
 -- @tparam string token 令牌
 -- @tparam[opt] function callback 回调
 -- @treturn boolean 是否成功
+--- 撤销令牌 @en Revoke token
 function XiYuanOAuth2:revoke_token(token, callback)
     if not token then
         return false
@@ -330,6 +341,7 @@ end
 --- 设置令牌
 -- @function set_token
 -- @tparam table token 令牌
+--- 设置令牌 @en Set token
 function XiYuanOAuth2:set_token(token)
     self._token = token
     self._token.received_at = os.time()
@@ -338,12 +350,14 @@ end
 --- 获取令牌
 -- @function get_token
 -- @treturn table|nil 令牌
+--- 获取令牌 @en Get token
 function XiYuanOAuth2:get_token()
     return self._token
 end
 
 --- 清除令牌
 -- @function clear_token
+--- 清除令牌 @en Clear token
 function XiYuanOAuth2:clear_token()
     self._token = nil
 end
@@ -351,6 +365,7 @@ end
 --- 检查令牌是否过期
 -- @function is_token_expired
 -- @treturn boolean 是否过期
+--- 检查令牌是否过期 @en Check if token expired
 function XiYuanOAuth2:is_token_expired()
     if not self._token then
         return true

@@ -137,6 +137,7 @@ XiYuanIMAP.SYSTEM_FLAG = {
 --- 创建 IMAP 客户端 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanIMAP IMAP 客户端实例 @en Create new instance
+--- 初始化 IMAP 客户端 @en Initialize IMAP client
 function XiYuanIMAP.new(options)
     local self = setmetatable({}, XiYuanIMAP)
 
@@ -180,12 +181,14 @@ end
 
 --- 检查连接状态
 -- @treturn boolean 是否已连接
+--- 检查是否已连接 @en Check if connected
 function XiYuanIMAP:is_connected()
     return self._state ~= XiYuanIMAP.STATE.DISCONNECTED
 end
 
 --- 检查是否已认证
 -- @treturn boolean 是否已认证
+--- 检查是否已认证 @en Check if authenticated
 function XiYuanIMAP:is_authenticated()
     return self._state == XiYuanIMAP.STATE.AUTHENTICATED or
            self._state == XiYuanIMAP.STATE.SELECTED
@@ -193,24 +196,28 @@ end
 
 --- 检查是否已选择邮箱
 -- @treturn boolean 是否已选择邮箱
+--- 检查是否已选择邮箱 @en Check if mailbox selected
 function XiYuanIMAP:is_selected()
     return self._state == XiYuanIMAP.STATE.SELECTED
 end
 
 --- 获取当前状态
 -- @treturn string 当前状态
+--- 获取连接状态 @en Get connection state
 function XiYuanIMAP:get_state()
     return self._state
 end
 
 --- 获取当前邮箱
 -- @treturn string 当前邮箱
+--- 获取当前邮箱 @en Get selected mailbox
 function XiYuanIMAP:get_selected_mailbox()
     return self._selected_mailbox
 end
 
 --- 获取能力列表
 -- @treturn table 能力列表
+--- 获取服务器能力 @en Get server capabilities
 function XiYuanIMAP:get_capabilities()
     return self._capabilities
 end
@@ -222,10 +229,12 @@ end
 --- 连接服务器 @en Establish connection
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 连接到服务器 @en Connect to server
 function XiYuanIMAP:connect(callback)
     return self._command:connect(callback)
 end
 
+--- 断开连接 @en Disconnect
 --- 断开连接 @en Disconnect
 function XiYuanIMAP:disconnect()
     return self._command:disconnect()
@@ -236,11 +245,13 @@ end
 ------------------------------------------------------------------------------ @en Login
 
 --- 登录
+--- 登录认证 @en Login authentication
 function XiYuanIMAP:login(username, password, callback)
     return self._command:login(username, password, callback)
 end
 
 --- 认证（使用 AUTHENTICATE） @en Authenticate
+--- 认证登录 @en Authenticate login
 function XiYuanIMAP:authenticate(mechanism, auth_func, callback)
     return self._command:authenticate(mechanism, auth_func, callback)
 end
@@ -250,21 +261,25 @@ end
 ------------------------------------------------------------------------------ @en List mailboxes
 
 --- 列出邮箱
+--- 列出邮箱 @en List mailboxes
 function XiYuanIMAP:list_mailboxes(reference, mailbox, callback)
     return self._command:list_mailboxes(reference, mailbox, callback)
 end
 
 --- 选择邮箱
+--- 选择邮箱 @en Select mailbox
 function XiYuanIMAP:select_mailbox(mailbox, callback)
     return self._command:select_mailbox(mailbox, callback)
 end
 
+--- 获取邮箱状态 @en Get mailbox status
 --- 获取邮箱状态 @en Get mailbox status
 function XiYuanIMAP:status(mailbox, items, callback)
     return self._command:status(mailbox, items, callback)
 end
 
 --- 创建邮箱
+--- 创建邮箱 @en Create mailbox
 function XiYuanIMAP:create_mailbox(mailbox, callback)
     return self._command:create_mailbox(mailbox, callback)
 end
@@ -280,6 +295,7 @@ function XiYuanIMAP:rename_mailbox(old_name, new_name, callback)
 end
 
 --- 关闭邮箱 @en Close
+--- 关闭邮箱 @en Close mailbox
 function XiYuanIMAP:close()
     return self._command:close()
 end
@@ -323,31 +339,37 @@ end
 ------------------------------------------------------------------------------
 
 --- 生成下一个标签
+--- 生成下一个标签 @en Generate next tag
 function XiYuanIMAP:_next_tag()
     return self._utils:_next_tag()
 end
 
 --- 发送命令
+--- 发送命令 @en Send command
 function XiYuanIMAP:_send_command(command)
     return self._utils:_send_command(command)
 end
 
 --- 发送原始数据
+--- 发送原始数据 @en Send raw data
 function XiYuanIMAP:_send_raw(data)
     return self._utils:_send_raw(data)
 end
 
 --- 读取一行
+--- 读取一行 @en Read line
 function XiYuanIMAP:_read_line()
     return self._utils:_read_line()
 end
 
 --- 读取响应
+--- 读取响应 @en Read response
 function XiYuanIMAP:_read_response()
     return self._response:_read_response()
 end
 
 --- 解析一行
+--- 解析行 @en Parse line
 function XiYuanIMAP:_parse_line(line)
     return self._response:_parse_line(line)
 end

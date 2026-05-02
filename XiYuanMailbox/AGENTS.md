@@ -168,6 +168,63 @@ return {
 | 平台模块 | 平台相关实现、后端适配 |
 | 测试模块 | 单元测试、集成测试 |
 
+### 3.5 代码注释规范
+
+> **规范文档**: [docs/CODE_COMMENT_SPEC.md](./docs/CODE_COMMENT_SPEC.md)
+
+#### 3.5.1 注释覆盖率目标
+
+| 指标 | 目标 | 说明 |
+|------|------|------|
+| 模块头部注释 | 100% | 所有 .lua 文件必须有完整头部 |
+| 公开函数注释 | 100% | 所有公开 API 必须 LDoc 注释 |
+| 私有函数注释 | 100% | 所有内部函数必须有注释 |
+| 双语注释 | 关键位置 | 模块/函数/参数中英双语 |
+
+#### 3.5.2 注释格式要求
+
+```lua
+--[[
+    ModuleName.lua - 模块描述 @en Module description
+    @module ModuleName
+    @release v3.3.0
+]]
+
+--- 函数描述 @en Function description
+--- @param param type 描述 @en description
+--- @return type 描述 @en description
+function ModuleName.func(param)
+    -- 实现注释 @en implementation comment
+end
+```
+
+#### 3.5.3 LDoc 标签标准
+
+| 标签 | 用途 | 示例 |
+|------|------|------|
+| `@module` | 模块定义 | `@module XiYuanStrings` |
+| `@release` | 发布版本 | `@release v3.3.0` |
+| `@function` | 函数定义 | `@function Module.method` |
+| `@param` | 参数说明 | `@param name type desc @en desc` |
+| `@return` | 返回值 | `@return boolean desc @en desc` |
+| `@raise` | 异常 | `@raise error when invalid` |
+| `@field` | 字段说明 | `@field name type desc` |
+| `@type` | 类型定义 | `@type MyClass` |
+| `@see` | 引用 | `@see OtherModule.func` |
+| `@usage` | 使用示例 | `@usage Module.func()` |
+| `@local` | 私有标记 | `@local` |
+
+#### 3.5.4 注释覆盖率验收
+
+| 验收项 | 目标 | 当前 |
+|--------|------|------|
+| 模块头部注释 | 100% | 100% |
+| 函数 LDoc 注释 | 100% | ~95% |
+| 双语注释（@en） | 100% | ~30% |
+| 批次完成 | P0: core/ | 进行中 |
+
+> 详见：[docs/CODE_COMMENT_SPEC.md](./docs/CODE_COMMENT_SPEC.md)
+
 ---
 
 ## 第四章：测试规范

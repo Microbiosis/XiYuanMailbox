@@ -10,6 +10,8 @@ XiYuanKey - XiYuan Mailbox 密钥管理
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local XiYuanCryptoUtils = require("xiyan.crypto.XiYuanCryptoUtils")
+
 local XiYuanKey = {}
 XiYuanKey.__index = XiYuanKey
 
@@ -634,265 +636,91 @@ function XiYuanKey:_get_key_size(algorithm)
 end
 
 --- 生成随机字节
+
+------------------------------------------------------------------------------
+-- 加密工具 (代理到 XiYuanCryptoUtils)
+------------------------------------------------------------------------------
+
+--- 生成随机字节
 function XiYuanKey:_random_bytes(size)
-    -- 使用 Lua 的 math.random 生成伪随机数
-    -- 实际实现需要调用系统的随机数生成器
-    local result = {}
-    math.randomseed(os.time() + size)
-    for i = 1, size do
-        table.insert(result, string.char(math.random(0, 255)))
-    end
-    return table.concat(result)
+    return XiYuanCryptoUtils.random_bytes(size)
 end
 
 --- SHA-256 哈希
 function XiYuanKey:_sha256(data)
-    -- 简化实现
-    -- 实际需要调用 crypto 库
-    local hash = self:_simple_hash(data)
-    return hash
+    return XiYuanCryptoUtils.sha256(data)
 end
 
 --- 简单哈希
 function XiYuanKey:_simple_hash(data)
-    local hash = 0
-    for i = 1, #data do
-        hash = (hash * 31 + string.byte(data, i)) % 2147483647
-    end
-    local result = string.format("%08x", hash)
-    return result
+    return XiYuanCryptoUtils.simple_hash(data)
 end
 
 --- 生成非对称密钥
 function XiYuanKey:_generate_asymmetric_keys(algorithm)
-    -- 这是占位实现
-    -- 实际需要调用 crypto 库
-    local public_key = self:_random_bytes(256)
-    local private_key = self:_random_bytes(1024)
+    local public_key = XiYuanCryptoUtils.random_bytes(256)
+    local private_key = XiYuanCryptoUtils.random_bytes(1024)
     return public_key, private_key, nil
 end
 
 --- 提取公钥
 function XiYuanKey:_extract_public_key(private_key_obj)
-    -- 简化实现
-    return private_key_obj.public_key or self:_random_bytes(256)
+    return private_key_obj.public_key or XiYuanCryptoUtils.random_bytes(256)
 end
 
 --- PBKDF2
 function XiYuanKey:_pbkdf2(password, salt, iterations, key_length)
-    -- 简化实现
-    -- 实际需要 HMAC 实现
-    local key = {}
-    for i = 1, key_length do
-        table.insert(key, string.char(math.random(0, 255)))
-    end
-    return table.concat(key)
+    return XiYuanCryptoUtils.pbkdf2(password, salt, iterations, key_length)
 end
 
 --- 解析 PEM
 function XiYuanKey:_parse_pem(data, options)
-    -- 提取 base64 内容
-    local label = data:match("-----BEGIN (%w+)-----")
-    local content = data:match("-----BEGIN %w+-----%s*([%w%+/%s=]+)%s*-----END")
-
-    if not content then
-        return nil
+    local decoded, err, key_type = XiYuanCryptoUtils.parse_pem(data)
+    if decoded then
+        return decoded, nil, key_type
     end
-
-    -- 移除空白
-    content = content:gsub("%s", "")
-
-    -- 解码
-    local decoded = self:_base64_decode(content)
-    if not decoded then
-        return nil
-    end
-
-    local key_type = KEY_TYPE.SYMMETRIC
-    if label:match("PUBLIC") then
-        key_type = KEY_TYPE.PUBLIC
-    elseif label:match("PRIVATE") then
-        key_type = KEY_TYPE.PRIVATE
-    end
-
-    return decoded, key_type, options.algorithm or self._options.default_algo
-end
-
---- 转 PEM
-function XiYuanKey:_to_pem(key, password)
-    local label = "KEY"
-    if key.type == KEY_TYPE.PUBLIC then
-        label = "PUBLIC KEY"
-    elseif key.type == KEY_TYPE.PRIVATE then
-        label = "PRIVATE KEY"
-    end
-
-    local content = self:_base64_encode(key.key)
-    if not content then
-        return nil, "base64 encoding failed"
-    end
-
-    -- 格式化
-    content = content:gsub(".{%s}", function(s) return s .. "\n" end)
-    if #content > 64 then
-        local formatted = {}
-        for i = 1, #content, 64 do
-            table.insert(formatted, content:sub(i, i + 63))
-        end
-        content = table.concat(formatted, "\n")
-    end
-
-    return string.format("-----BEGIN %s-----\n%s\n-----END %s-----\n", label, content, label)
-end
-
---- 公钥转 PEM
-function XiYuanKey:_public_key_to_pem(public_key, algorithm)
-    return self:_to_pem({
-        type = KEY_TYPE.PUBLIC,
-        key = public_key,
-    })
-end
-
---- 解析 JWK
-function XiYuanKey:_parse_jwk(data)
-    -- JSON Web Key 解析
-    local ok, jwk = pcall(require, "cjson").decode, data
-    if not ok or not jwk then
-        return nil
-    end
-
-    local key_type = jwk.kty
-    local key_data = self:_base64_url_decode(jwk.k or jwk.n)
-
-    return key_data, KEY_TYPE.SYMMETRIC, ALGORITHM.AES_256_GCM
+    return nil, err
 end
 
 --- 转 JWK
 function XiYuanKey:_to_jwk(key)
-    -- JSON Web Key 序列化
-    local jwk = {
-        kty = "oct",
-        k = self:_base64_url_encode(key.key),
-        kid = key.id,
-        alg = key.algorithm,
-    }
-
+    local jwk = XiYuanCryptoUtils.to_jwk(key.key, key.id, key.algorithm)
     if key.fingerprint then
         jwk.kid = key.fingerprint
     end
-
     return require("cjson").encode(jwk)
 end
 
 --- Base64 URL 解码
 function XiYuanKey:_base64_url_decode(data)
-    data = data:gsub("-", "+"):gsub("_", "/")
-    while #data % 4 ~= 0 do
-        data = data .. "="
-    end
-    return self:_base64_decode(data)
+    return XiYuanCryptoUtils.base64_url_decode(data)
 end
 
 --- Base64 URL 编码
 function XiYuanKey:_base64_url_encode(data)
-    local encoded = self:_base64_encode(data)
-    encoded = encoded:gsub("+", "-"):gsub("/", "_"):gsub("=", "")
-    return encoded
+    return XiYuanCryptoUtils.base64_url_encode(data)
 end
 
 --- Base64 编码
 function XiYuanKey:_base64_encode(data)
-    if not data then return nil end
-
-    local B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-
-    local result = {}
-    local len = #data
-    local i = 1
-
-    while i <= len do
-        local b1 = string.byte(data, i)
-        local b2 = i + 1 <= len and string.byte(data, i + 1) or 0
-        local b3 = i + 2 <= len and string.byte(data, i + 2) or 0
-
-        table.insert(result, string.sub(B64_CHARS, (b1 >> 2) + 1, (b1 >> 2) + 1))
-        table.insert(result, string.sub(B64_CHARS, ((b1 & 3) << 4) | (b2 >> 4) + 1, ((b1 & 3) << 4) | (b2 >> 4) + 1))
-        table.insert(result, i + 1 <= len and string.sub(B64_CHARS, ((b2 & 15) << 2) | (b3 >> 6) + 1, ((b2 & 15) << 2) | (b3 >> 6) + 1) or "=")
-        table.insert(result, i + 2 <= len and string.sub(B64_CHARS, (b3 & 63) + 1, (b3 & 63) + 1) or "=")
-
-        i = i + 3
-    end
-
-    return table.concat(result)
+    return XiYuanCryptoUtils.base64_encode(data)
 end
 
 --- Base64 解码
 function XiYuanKey:_base64_decode(data)
-    if not data then return nil end
-
-    data = data:gsub("%s", ""):gsub("=", "")
-    local result = {}
-    local len = #data
-
-    local i = 1
-    while i <= len do
-        local e1, e2, e3, e4
-
-        local b1 = string.byte(data, i)
-        if b1 >= 65 and b1 <= 90 then e1 = b1 - 65
-        elseif b1 >= 97 and b1 <= 122 then e1 = b1 - 71
-        elseif b1 >= 48 and b1 <= 57 then e1 = b1 + 4
-        elseif b1 == 43 then e1 = 62
-        elseif b1 == 47 then e1 = 63
-        else return nil
-        end
-        i = i + 1
-
-        local b2 = string.byte(data, i)
-        if b2 >= 65 and b2 <= 90 then e2 = b2 - 65
-        elseif b2 >= 97 and b2 <= 122 then e2 = b2 - 71
-        elseif b2 >= 48 and b2 <= 57 then e2 = b2 + 4
-        elseif b2 == 43 then e2 = 62
-        elseif b2 == 47 then e2 = 63
-        else return nil
-        end
-        i = i + 1
-
-        local b3 = string.byte(data, i)
-        if b3 == 61 then
-            e3 = 0
-        elseif b3 >= 65 and b3 <= 90 then e3 = b3 - 65
-        elseif b3 >= 97 and b3 <= 122 then e3 = b3 - 71
-        elseif b3 >= 48 and b3 <= 57 then e3 = b3 + 4
-        elseif b3 == 43 then e3 = 62
-        elseif b3 == 47 then e3 = 63
-        else return nil
-        end
-        i = i + 1
-
-        local b4 = string.byte(data, i)
-        if b4 == 61 then
-            e4 = 0
-        elseif b4 >= 65 and b4 <= 90 then e4 = b4 - 65
-        elseif b4 >= 97 and b4 <= 122 then e4 = b4 - 71
-        elseif b4 >= 48 and b4 <= 57 then e4 = b4 + 4
-        elseif b4 == 43 then e4 = 62
-        elseif b4 == 47 then e4 = 63
-        else return nil
-        end
-        i = i + 1
-
-        table.insert(result, string.char((e1 << 2) | (e2 >> 4)))
-        if i <= len or e3 ~= 0 then
-            table.insert(result, string.char(((e2 & 15) << 4) | (e3 >> 2)))
-        end
-        if i < len or e4 ~= 0 then
-            table.insert(result, string.char(((e3 & 3) << 6) | e4))
-        end
-    end
-
-    return table.concat(result)
+    return XiYuanCryptoUtils.base64_decode(data)
 end
+
+--- 十六进制转字节
+function XiYuanKey:_hex_to_bytes(hex)
+    return XiYuanCryptoUtils.hex_to_bytes(hex)
+end
+
+--- 字节转十六进制
+function XiYuanKey:_bytes_to_hex(data)
+    return XiYuanCryptoUtils.bytes_to_hex(data)
+end
+
 
 --- 转十六进制
 function XiYuanKey:_to_hex(data)

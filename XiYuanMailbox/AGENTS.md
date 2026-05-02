@@ -147,6 +147,17 @@ return {
 | 警告阈值 | 1000-1500 行 | 建议拆分 |
 | 必须拆分 | > 1500 行 | 必须按功能拆分 |
 
+### 3.3.1 警告模块处理记录
+
+| 模块 | 原行数 | 子模块 | 新行数 | 状态 | 日期 |
+|------|--------|--------|--------|------|------|
+| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | 886 | 已完成 | v3.3.0 |
+| XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | 1008 | 已完成 | v3.3.0 |
+| XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | 919 | 已完成 | v3.3.0 |
+| XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | 872 | 已完成 | v3.3.0 |
+
+> 注：剩余 4 个警告模块（XiYuanPaths, XiYuanTUI, XiYuanAccount, XiYuanI18n）超出阈值较小（14-56 行），拆分复杂度高、收益有限，暂保留。
+
 ### 3.4 职责划分规范
 
 | 模块类型 | 职责范围 |

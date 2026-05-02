@@ -6,6 +6,7 @@
 -- 加载子模块
 local XiYuanNotifyTypes = require("xiyan.ui.XiYuanNotifyTypes")
 local XiYuanNotifyDesktop = require("xiyan.ui.XiYuanNotifyDesktop")
+local XiYuanNotifyTemplates = require("xiyan.ui.XiYuanNotifyTemplates")
 
 -- 类定义
 local XiYuanNotifyCore = {}
@@ -207,175 +208,73 @@ function XiYuanNotifyCore:_send_notification(notification)
     return notification.id
 end
 
+
 ------------------------------------------------------------------------------
--- 快捷通知方法
+-- 快捷通知方法 (代理到 XiYuanNotifyTemplates)
 ------------------------------------------------------------------------------
 
 --- 新邮件通知
----@param email table
 function XiYuanNotifyCore:notify_new_mail(email)
-    local notif = {
-        title = "新邮件",
-        body = string.format("来自: %s\n主题: %s",
-            email.from_name or email.from or "未知发件人",
-            email.subject or "(无主题)"
-        ),
-        type = XiYuanNotifyTypes.TYPE.NEW_MAIL,
-        level = XiYuanNotifyTypes.PRIORITY.NORMAL,
-        metadata = {
-            sender_name = email.from_name,
-            sender_email = email.from,
-            subject = email.subject,
-            message_id = email.message_id,
-        },
-    }
-
-    -- 分类
+    local notif = XiYuanNotifyTemplates.new_mail(email)
     notif.category = self:_categorize(notif)
-
     return self:notify(notif)
 end
 
 --- 成功通知
----@param message string
 function XiYuanNotifyCore:notify_success(message)
-    return self:notify({
-        title = "成功",
-        body = message,
-        type = XiYuanNotifyTypes.TYPE.INFO,
-        level = XiYuanNotifyTypes.PRIORITY.LOW,
-        icon = XiYuanNotifyTypes.ICON.SUCCESS,
-    })
+    return self:notify(XiYuanNotifyTemplates.success(message))
 end
 
 --- 错误通知
----@param message string
 function XiYuanNotifyCore:notify_error(message)
-    return self:notify({
-        title = "错误",
-        body = message,
-        type = XiYuanNotifyTypes.TYPE.ERROR,
-        level = XiYuanNotifyTypes.PRIORITY.URGENT,
-        icon = XiYuanNotifyTypes.ICON.ERROR,
-    })
+    return self:notify(XiYuanNotifyTemplates.error(message))
 end
 
 --- 警告通知
----@param message string
 function XiYuanNotifyCore:notify_warning(message)
-    return self:notify({
-        title = "警告",
-        body = message,
-        type = XiYuanNotifyTypes.TYPE.WARNING,
-        level = XiYuanNotifyTypes.PRIORITY.HIGH,
-        icon = XiYuanNotifyTypes.ICON.WARNING,
-    })
+    return self:notify(XiYuanNotifyTemplates.warning(message))
 end
 
 --- 信息通知
----@param message string
 function XiYuanNotifyCore:notify_info(message)
-    return self:notify({
-        title = "提示",
-        body = message,
-        type = XiYuanNotifyTypes.TYPE.INFO,
-        level = XiYuanNotifyTypes.PRIORITY.NORMAL,
-        icon = XiYuanNotifyTypes.ICON.INFO,
-    })
+    return self:notify(XiYuanNotifyTemplates.info(message))
 end
 
 --- 进度通知
----@param task_id string
----@param progress number 0-100
----@param message string
 function XiYuanNotifyCore:notify_progress(task_id, progress, message)
-    local notif = {
-        id = task_id,
-        title = "进度",
-        body = message or string.format("%d%%", progress),
-        type = XiYuanNotifyTypes.TYPE.INFO,
-        level = XiYuanNotifyTypes.PRIORITY.LOW,
-        metadata = {
-            progress = progress,
-        },
-    }
-
-    return self:notify(notif)
+    return self:notify(XiYuanNotifyTemplates.progress(task_id, progress, message))
 end
 
 --- 同步完成通知
----@param count number
 function XiYuanNotifyCore:notify_sync_complete(count)
-    return self:notify({
-        title = "同步完成",
-        body = string.format("已同步 %d 封新邮件", count),
-        type = XiYuanNotifyTypes.TYPE.SYNC_COMPLETE,
-        level = XiYuanNotifyTypes.PRIORITY.NORMAL,
-        icon = XiYuanNotifyTypes.ICON.SYNC,
-    })
+    return self:notify(XiYuanNotifyTemplates.sync_complete(count))
 end
 
 --- 同步错误通知
----@param error_msg string
 function XiYuanNotifyCore:notify_sync_error(error_msg)
-    return self:notify({
-        title = "同步失败",
-        body = error_msg,
-        type = XiYuanNotifyTypes.TYPE.SYNC_ERROR,
-        level = XiYuanNotifyTypes.PRIORITY.HIGH,
-        icon = XiYuanNotifyTypes.ICON.ERROR,
-    })
+    return self:notify(XiYuanNotifyTemplates.sync_error(error_msg))
 end
 
 --- 发送完成通知
----@param recipient string
 function XiYuanNotifyCore:notify_send_complete(recipient)
-    return self:notify({
-        title = "发送成功",
-        body = string.format("邮件已发送给 %s", recipient),
-        type = XiYuanNotifyTypes.TYPE.SEND_COMPLETE,
-        level = XiYuanNotifyTypes.PRIORITY.LOW,
-        icon = XiYuanNotifyTypes.ICON.SEND,
-    })
+    return self:notify(XiYuanNotifyTemplates.send_complete(recipient))
 end
 
 --- 发送失败通知
----@param error_msg string
 function XiYuanNotifyCore:notify_send_failed(error_msg)
-    return self:notify({
-        title = "发送失败",
-        body = error_msg,
-        type = XiYuanNotifyTypes.TYPE.SEND_FAILED,
-        level = XiYuanNotifyTypes.PRIORITY.HIGH,
-        icon = XiYuanNotifyTypes.ICON.ERROR,
-    })
+    return self:notify(XiYuanNotifyTemplates.send_failed(error_msg))
 end
 
 --- 配额警告
----@param usage number 当前使用量 (字节)
----@param quota number 配额 (字节)
 function XiYuanNotifyCore:notify_quota_warning(usage, quota)
-    local percent = math.floor((usage / quota) * 100)
-    return self:notify({
-        title = "存储空间警告",
-        body = string.format("邮箱已使用 %d%%，请及时清理", percent),
-        type = XiYuanNotifyTypes.TYPE.QUOTA_WARNING,
-        level = percent >= 90 and XiYuanNotifyTypes.PRIORITY.URGENT or XiYuanNotifyTypes.PRIORITY.HIGH,
-        icon = XiYuanNotifyTypes.ICON.WARNING,
-    })
+    return self:notify(XiYuanNotifyTemplates.quota_warning(usage, quota))
 end
 
 --- 安全警告
----@param message string
 function XiYuanNotifyCore:notify_security_alert(message)
-    return self:notify({
-        title = "安全警告",
-        body = message,
-        type = XiYuanNotifyTypes.TYPE.SECURITY_ALERT,
-        level = XiYuanNotifyTypes.PRIORITY.URGENT,
-        icon = XiYuanNotifyTypes.ICON.SECURITY,
-    })
+    return self:notify(XiYuanNotifyTemplates.security_alert(message))
 end
+
 
 ------------------------------------------------------------------------------
 -- 过滤逻辑

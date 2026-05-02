@@ -36,6 +36,7 @@
 | [API.md](./API.md) | API 接口文档 |
 | [ENVIRONMENT_SNAPSHOT.md](./ENVIRONMENT_SNAPSHOT.md) | 项目环境快照 |
 | [BUILD_ENVIRONMENT.md](./BUILD_ENVIRONMENT.md) | 编译环境记录 |
+| [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) | 项目进度检测报告 |
 | [XiYuanNotify_REFACTORING.md](./XiYuanNotify_REFACTORING.md) | 通知系统重构记录 |
 | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | 发布说明 |
 | [CHANGELOG.md](../CHANGELOG.md) | 变更日志 |

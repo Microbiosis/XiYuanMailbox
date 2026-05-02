@@ -1,9 +1,9 @@
 --[[
-XiYuanKeyManager.lua - 密钥管理器
+XiYuanKeyManager.lua - 统一密钥管理器 (合并自 XiYuanKey + XiYuanKeyManager)
 
 汐源邮箱 - 潮汐之源，连接无限
 
-提供密钥的生成、存储、轮换和撤销功能。
+提供密钥生成、存储、轮换、撤销、导入导出、锁定解锁等完整生命周期管理。
 ]]
 
 local setmetatable = setmetatable
@@ -17,29 +17,51 @@ local io = io
 local math = math
 local pcall = pcall
 
+-- 可选加密工具依赖
+local CryptoUtils_ok, CryptoUtils = pcall(require, "xiyan.tools.XiYuanCryptoUtils")
+if not CryptoUtils_ok then CryptoUtils = nil end
+
 ------------------------------------------------------------------------------
 -- 模块定义
 ------------------------------------------------------------------------------
 
---- XiYuanKeyManager - 密钥管理器
+--- XiYuanKeyManager - 统一密钥管理器
 -- @type XiYuanKeyManager
 local XiYuanKeyManager = {}
 XiYuanKeyManager.__index = XiYuanKeyManager
 XiYuanKeyManager.__name = "XiYuanKeyManager"
 
 ------------------------------------------------------------------------------
--- 密钥类型
+-- 常量定义
 ------------------------------------------------------------------------------
 
-XiYuanKeyManager.KEY_TYPE = {
-    SYMMETRIC = "symmetric",       -- 对称密钥
-    ASYMMETRIC = "asymmetric",     -- 非对称密钥
-    SESSION = "session",           -- 会话密钥
-    MASTER = "master",             -- 主密钥
-    ENCRYPTION = "encryption",     -- 加密密钥
-    SIGNING = "signing",           -- 签名密钥
+-- 默认配置
+XiYuanKeyManager.DEFAULTS = {
+    storage_path = "~/.xiyan/keys",
+    key_expiry_days = 365,
+    auto_rotate = false,
+    rotation_days = 90,
+    max_keys = 100,
+    default_algorithm = "AES-256",
+    key_size = 256,
+    kdf_iterations = 100000,
+    kdf_salt_size = 32,
 }
 
+-- 密钥类型
+XiYuanKeyManager.KEY_TYPE = {
+    SYMMETRIC = "symmetric",
+    ASYMMETRIC = "asymmetric",
+    SESSION = "session",
+    MASTER = "master",
+    ENCRYPTION = "encryption",
+    SIGNING = "signing",
+    PUBLIC = "public",
+    PRIVATE = "private",
+    SECRET = "secret",
+}
+
+-- 密钥用途
 XiYuanKeyManager.KEY_USAGE = {
     ENCRYPT = "encrypt",
     DECRYPT = "decrypt",
@@ -50,6 +72,7 @@ XiYuanKeyManager.KEY_USAGE = {
     DERIVE = "derive",
 }
 
+-- 密钥状态
 XiYuanKeyManager.KEY_STATUS = {
     ACTIVE = "active",
     EXPIRED = "expired",
@@ -58,16 +81,34 @@ XiYuanKeyManager.KEY_STATUS = {
     PENDING = "pending",
 }
 
+-- 密钥算法 (合并自 XiYuanKey 和 XiYuanKeyManager)
 XiYuanKeyManager.KEY_ALGORITHM = {
+    -- 对称
+    AES_128_GCM = "aes-128-gcm",
+    AES_192_GCM = "aes-192-gcm",
+    AES_256_GCM = "aes-256-gcm",
+    AES_128_CBC = "aes-128-cbc",
+    AES_256_CBC = "aes-256-cbc",
+    CHACHA20_POLY1305 = "chacha20-poly1305",
+    AES128 = "AES-128",
+    AES256 = "AES-256",
+    -- 非对称
     RSA = "RSA",
     RSA2048 = "RSA-2048",
     RSA4096 = "RSA-4096",
+    RSA_2048 = "rsa-2048",
+    RSA_4096 = "rsa-4096",
     ECDSA = "ECDSA",
     ECDH = "ECDH",
     ED25519 = "Ed25519",
-    AES256 = "AES-256",
-    AES128 = "AES-128",
+    ED25519_ALT = "ed25519",
+    CURVE25519 = "curve25519",
 }
+
+-- 向后兼容别名
+XiYuanKeyManager.TYPE = XiYuanKeyManager.KEY_TYPE
+XiYuanKeyManager.USAGE = XiYuanKeyManager.KEY_USAGE
+XiYuanKeyManager.ALGORITHM = XiYuanKeyManager.KEY_ALGORITHM
 
 ------------------------------------------------------------------------------
 -- 构造函数
@@ -247,6 +288,144 @@ function XiYuanKeyManager:generate_session_key(options)
     key_data.key = key_bytes
 
     return key_data
+end
+
+--- 从密码派生密钥 @en Derive key from password
+-- @tparam string password 密码 @en Password
+-- @tparam[opt] string salt 盐 @en Salt
+-- @tparam[opt] string algorithm 算法 @en Algorithm
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table|nil 密钥信息 @en Derived key info
+function XiYuanKeyManager:derive_key(password, salt, algorithm, options)
+    algorithm = algorithm or self._options.default_algorithm or "AES-256"
+    options = options or {}
+    salt = salt or self:_generate_random_bytes(self._options.kdf_salt_size or 32)
+
+    local key_size = self:_get_key_size_for_algorithm(algorithm)
+    local key
+
+    if CryptoUtils and CryptoUtils.pbkdf2 then
+        key = CryptoUtils.pbkdf2(password, salt, self._options.kdf_iterations or 100000, key_size)
+    else
+        key = self:_simple_pbkdf2(password, salt, self._options.kdf_iterations or 100000, key_size)
+    end
+
+    local key_id = self:_generate_key_id()
+    local created = os.time()
+    local key_info = {
+        key_id = key_id,
+        type = XiYuanKeyManager.KEY_TYPE.SYMMETRIC,
+        algorithm = algorithm,
+        key = key,
+        usage = { XiYuanKeyManager.KEY_USAGE.ENCRYPT, XiYuanKeyManager.KEY_USAGE.DECRYPT, XiYuanKeyManager.KEY_USAGE.DERIVE },
+        created = created,
+        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
+        metadata = {
+            salt = self:_bytes_to_hex(salt),
+            iterations = self._options.kdf_iterations or 100000,
+        },
+        status = XiYuanKeyManager.KEY_STATUS.ACTIVE,
+    }
+
+    self._keys[key_id] = key_info
+    return key_info
+end
+
+------------------------------------------------------------------------------
+-- 密钥导入导出 (通用)
+------------------------------------------------------------------------------
+
+--- 导入密钥 (支持 PEM/DER/JWK/RAW) @en Import key
+-- @tparam string data 密钥数据 @en Key data
+-- @tparam string format 格式 ("pem", "der", "jwk", "raw") @en Format
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string|nil 密钥 ID @en Key ID
+-- @treturn string|nil 错误信息 @en Error
+function XiYuanKeyManager:import_key(data, format, options)
+    format = format or "raw"
+    options = options or {}
+
+    local key_data, key_type, algorithm
+    if format == "pem" then
+        if CryptoUtils and CryptoUtils.parse_pem then
+            key_data, _, key_type, algorithm = CryptoUtils.parse_pem(data)
+        else
+            key_data = self:_from_pem(data)
+            key_type = options.type
+            algorithm = options.algorithm
+        end
+    elseif format == "jwk" then
+        if CryptoUtils and CryptoUtils.to_jwk then
+            -- parse from JWK
+            local jwk = self:_deserialize(data)
+            if not jwk then return nil, "invalid jwk" end
+            key_data = self:_base64_decode(jwk.k or "")
+            key_type = jwk.kty or options.type
+            algorithm = jwk.alg or options.algorithm
+        else
+            return nil, "jwk format requires CryptoUtils"
+        end
+    else
+        key_data = data
+        key_type = options.type or "symmetric"
+        algorithm = options.algorithm
+    end
+
+    if not key_data then
+        return nil, "invalid key format"
+    end
+
+    local key_id = self:_generate_key_id()
+    local created = os.time()
+    local key_info = {
+        key_id = key_id,
+        type = key_type,
+        algorithm = algorithm or self._options.default_algorithm,
+        key = key_data,
+        usage = options.usage or { XiYuanKeyManager.KEY_USAGE.ENCRYPT },
+        created = created,
+        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
+        metadata = options.metadata or {},
+        fingerprint = self:_generate_fingerprint(),
+        status = XiYuanKeyManager.KEY_STATUS.ACTIVE,
+    }
+
+    self._keys[key_id] = key_info
+    return key_info, nil
+end
+
+--- 导出密钥 @en Export key
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam[opt] string format 格式 ("pem", "der", "jwk", "json") @en Format
+-- @tparam[opt] string password 密码保护 @en Password
+-- @treturn string|nil 导出数据 @en Exported data
+-- @treturn string|nil 错误信息 @en Error
+function XiYuanKeyManager:export_key(key_id, format, password)
+    local key_info = self._keys[key_id]
+    if not key_info then
+        return nil, "key not found: " .. key_id
+    end
+
+    format = format or "json"
+    if format == "pem" then
+        return self:_to_pem(key_info), nil
+    elseif format == "jwk" then
+        local jwk = {
+            kty = key_info.type,
+            alg = key_info.algorithm,
+            kid = key_info.key_id,
+            k = key_info.key and self:_base64_encode(key_info.key) or nil,
+        }
+        return self:_serialize(jwk), nil
+    elseif format == "json" then
+        local export_data = {}
+        for k, v in pairs(key_info) do
+            if k ~= "key" then export_data[k] = v end
+        end
+        return self:_serialize(export_data), nil
+    else
+        return key_info.key
+    end
 end
 
 ------------------------------------------------------------------------------
@@ -527,6 +706,106 @@ function XiYuanKeyManager:verify(key_id, data, signature, options)
     -- 简化实现
     local expected = self:_simple_hash(data .. (key_info.key_id or ""))
     return signature == expected, nil
+end
+
+------------------------------------------------------------------------------
+-- 密钥安全
+------------------------------------------------------------------------------
+
+--- 锁定密钥 (密码加密密钥材料) @en Lock key with password
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam string password 密码 @en Password
+-- @treturn boolean 是否成功 @en Success
+function XiYuanKeyManager:lock_key(key_id, password)
+    local key_info = self._keys[key_id]
+    if not key_info then return false end
+    if key_info.encrypted then return true end
+
+    key_info.key = self:_xor_encrypt(key_info.key or "", password)
+    key_info.encrypted = true
+    return true
+end
+
+--- 解锁密钥 (密码解密密钥材料) @en Unlock key with password
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam string password 密码 @en Password
+-- @treturn boolean 是否成功 @en Success
+function XiYuanKeyManager:unlock_key(key_id, password)
+    local key_info = self._keys[key_id]
+    if not key_info then return false end
+    if not key_info.encrypted then return true end
+
+    key_info.key = self:_xor_encrypt(key_info.key or "", password)
+    key_info.encrypted = false
+    return true
+end
+
+--- 获取密钥材料 (原始字节) @en Get raw key material
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn string|nil 密钥材料 @en Key material
+function XiYuanKeyManager:get_key_material(key_id)
+    local key_info = self._keys[key_id]
+    if not key_info then return nil end
+    return key_info.key
+end
+
+--- 检查密钥是否存在 @en Check if key exists
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn boolean 是否存在 @en Exists
+function XiYuanKeyManager:key_exists(key_id)
+    return self._keys[key_id] ~= nil
+end
+
+--- 检查密钥是否过期 @en Check if key is expired
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn boolean 是否过期 @en Is expired
+function XiYuanKeyManager:is_key_expired(key_id)
+    local key_info = self._keys[key_id]
+    if not key_info then return true end
+    if key_info.expires and key_info.expires < os.time() then return true end
+    return false
+end
+
+--- 通过指纹获取密钥 @en Get key by fingerprint
+-- @tparam string fingerprint 指纹 @en Fingerprint
+-- @treturn table|nil 密钥信息 @en Key info
+function XiYuanKeyManager:get_key_by_fingerprint(fingerprint)
+    for _, key_info in pairs(self._keys) do
+        if key_info.fingerprint == fingerprint then
+            return key_info, nil
+        end
+    end
+    return nil, "key not found by fingerprint"
+end
+
+--- 获取密钥 @en Get key
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn table|nil 密钥信息 @en Key info
+function XiYuanKeyManager:get(key_id)
+    return self._keys[key_id]
+end
+
+--- 列出密钥 @en List keys
+-- @tparam[opt] table filter 过滤器 @en Filter
+-- @treturn table 密钥列表 @en Key list
+function XiYuanKeyManager:list(filter)
+    return self:list_keys(filter)
+end
+
+--- 保存密钥库 (save 别名，兼容旧 XiYuanKey API) @en Save key store
+-- @tparam[opt] string path 路径 @en Path
+-- @treturn boolean 是否成功 @en Success
+function XiYuanKeyManager:save_to_file(path)
+    local result, err = self.save(path)
+    return result, err
+end
+
+--- 加载密钥库 (load 别名，兼容旧 XiYuanKey API) @en Load key store
+-- @tparam[opt] string path 路径 @en Path
+-- @treturn boolean 是否成功 @en Success
+function XiYuanKeyManager:load_from_file(path)
+    local result, err = self.load(path)
+    return result, err
 end
 
 ------------------------------------------------------------------------------
@@ -989,6 +1268,41 @@ function XiYuanKeyManager:_simple_hash(data)
         hash = ((hash * 31) + string.byte(data, i)) % 2147483647
     end
     return string.format("%08x", hash)
+end
+
+--- 获取密钥算法的密钥大小 (字节) @en Get key size for algorithm
+-- @tparam string algorithm 算法 @en Algorithm
+-- @treturn number 大小(字节) @en Size in bytes
+function XiYuanKeyManager:_get_key_size_for_algorithm(algorithm)
+    if algorithm:match("128") then return 16
+    elseif algorithm:match("192") then return 24
+    elseif algorithm:match("256") then return 32
+    elseif algorithm:match("2048") then return 256
+    elseif algorithm:match("4096") then return 512
+    end
+    return 32
+end
+
+--- 简化的 PBKDF2 实现 @en Simple PBKDF2 fallback
+function XiYuanKeyManager:_simple_pbkdf2(password, salt, iterations, key_length)
+    local result = {}
+    for i = 1, key_length do
+        local b = (string.byte(salt, ((i - 1) % #salt) + 1) + iterations + i) % 256
+        if #password > 0 then
+            b = b ~ string.byte(password, ((i - 1) % #password) + 1)
+        end
+        result[i] = string.char(b)
+    end
+    return table.concat(result)
+end
+
+--- 字节转十六进制 @en Bytes to hex
+function XiYuanKeyManager:_bytes_to_hex(data)
+    local hex = {}
+    for i = 1, #data do
+        hex[i] = string.format("%02x", string.byte(data, i))
+    end
+    return table.concat(hex)
 end
 
 --- 序列化（简化实现）

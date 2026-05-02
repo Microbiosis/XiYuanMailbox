@@ -14,13 +14,13 @@ core/index.lua - XiYuan Mailbox 核心模块索引
 -- @table xiyan.core
 local M = {
     -- 基础模块
-    Config = nil,   -- XiYuanConfig (延迟加载)
-    Log = nil,      -- XiYuanLog (延迟加载)
-    Event = nil,    -- XiYuanEvent (延迟加载)
-    Error = nil,    -- XiYuanError (延迟加载)
-    Utils = nil,    -- XiYuanUtils (延迟加载)
-    Strings = nil,  -- XiYuanStrings (延迟加载)
-    Paths = nil,    -- XiYuanPaths (延迟加载)
+    Config = nil,        -- XiYuanConfig (延迟加载)
+    Log = nil,           -- XiYuanLog (延迟加载)
+    Event = nil,         -- XiYuanEventBus (延迟加载)
+    Error = nil,         -- XiYuanError (延迟加载)
+    Utils = nil,         -- XiYuanUtils (延迟加载)
+    Strings = nil,       -- XiYuanStrings (延迟加载)
+    Paths = nil,         -- XiYuanPaths (延迟加载)
 }
 
 --- 加载模块
@@ -61,7 +61,7 @@ end
 -- @treturn XiYuanEvent 事件模块
 function M.get_event()
     if not M.Event then
-        M.Event = load_module("XiYuanEvent")
+        M.Event = load_module("XiYuanEventBus")
     end
     return M.Event
 end
@@ -120,7 +120,7 @@ setmetatable(M, {
             self.Log = load_module("XiYuanLog")
             return self.Log
         elseif key == "Event" then
-            self.Event = load_module("XiYuanEvent")
+            self.Event = load_module("XiYuanEventBus")
             return self.Event
         elseif key == "Error" then
             self.Error = load_module("XiYuanError")

@@ -9,7 +9,7 @@ XiYuanPluginManager.lua - XiYuan Mailbox 插件管理器
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
 local XiYuanPluginSandbox = require("xiyan.plugin.XiYuanPluginSandbox")
-local XiYuanConfig = require("xiyan.utils.XiYuanConfig")
+local XiYuanConfig = require("xiyan.core.XiYuanConfig")
 
 local XiYuanPluginManager = {}
 XiYuanPluginManager.__index = XiYuanPluginManager

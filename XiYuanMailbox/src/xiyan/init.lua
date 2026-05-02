@@ -198,7 +198,7 @@ function XiYuanApp:init(options)
     self._log:info("配置系统已初始化")
 
     -- 初始化事件总线
-    local event_module, err = load_core_module("XiYuanEvent")
+    local event_module, err = load_core_module("XiYuanEventBus")
     if not event_module then
         self._log:fatal("加载事件模块失败: " .. tostring(err))
         return false, "加载事件模块失败: " .. tostring(err)

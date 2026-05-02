@@ -415,13 +415,37 @@ docs/
 | 测试跳过 | ✅ 无跳过 |
 | 测试通过 | ✅ 1469/1469 |
 
-### 7.4 P3: 架构问题（待重构）
+### 7.4 架构分层（7层设计）
 
-| 模块 | 问题 | 状态 |
-|------|------|------|
-| XiYuanKey vs XiYuanKeyManager | 两个密钥管理器职责重叠，需合并 | ⏳ 待重构 |
+按照 XiYuanPlan_v3.0.md 定义的7层架构：
 
-**说明**: XiYuanKey 和 XiYuanKeyManager 均为密钥管理器但未被项目引用，需在未来版本重构时合并。
+| 层级 | 名称 | 目录 | 职责 |
+|------|------|------|------|
+| L1 | Presentation Layer | ui/, plugin/ | 用户界面和插件系统 |
+| L2 | Business Layer | service/ | 账户、邮件、联系人、同步等业务逻辑 |
+| L3 | Protocol Layer | protocol/ | IMAP、SMTP、POP3、MIME 等邮件协议 |
+| L4 | Storage Layer | storage/, cache/ | 数据持久化和缓存 |
+| L5 | Crypto Layer | crypto/ | 加密、签名、认证等安全功能 |
+| L6 | Foundation Layer | core/, io/, tools/ | 工具、配置、日志、事件等基础设施 |
+| L7 | Extension Layer | (预留) | C/C++ 扩展，用于性能关键操作 |
+
+详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
+### 7.5 架构缺陷修复记录 (v3.3.0 修复批次)
+
+| 编号 | 缺陷 | 修复方式 | 状态 | 日期 |
+|------|------|----------|------|------|
+| P0-1 | XiYuanEventBus 改名未更新 core/index.lua 与 init.lua | 更新 require 路径 | ✅ 已修复 | 2026-05-03 |
+| P0-2 | XiYuanPluginManager 引用不存在的 xiyan.utils 路径 | 修正为 xiyan.core.XiYuanConfig | ✅ 已修复 | 2026-05-03 |
+| P1-3 | theme/ 死目录 | 删除目录 | ✅ 已清理 | 2026-05-03 |
+| P1-4 | XiYuanKey / XiYuanKeyManager 重复 | 合并至 XiYuanKeyManager，删除 XiYuanKey.lua | ✅ 已合并 | 2026-05-03 |
+| P1-5 | Notify 系统碎片化 (5文件) | XiYuanNotifyCore 合并至 XiYuanNotify | ✅ 已合并 | 2026-05-03 |
+
+**合并后状态**:
+- 模块数: 126 → 123 (-3)
+- 代码行数: 69,720 → 68,990
+- XiYuanKeyManager 新增 derive_key, lock/unlock, import/export, fingerprint 查询等功能
+- XiYuanNotify 现为完整实现，保留子模块(Types/Desktop/Templates)的结构清晰
 
 ---
 

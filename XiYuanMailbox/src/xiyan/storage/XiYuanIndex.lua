@@ -114,6 +114,9 @@ end
 -- @tparam[opt] table db 数据库实例 @en Initialize
 -- @tparam[opt] table config 配置 @en Initialize
 -- @treturn boolean 是否成功 @en Initialize
+--- 初始化索引 @en Initialize index
+-- @tparam XiYuanDB db 数据库实例 @en Database instance
+-- @tparam[opt] table config 配置 @en Configuration
 function XiYuanIndex:init(db, config)
     if config then
         for key, value in pairs(config) do
@@ -149,6 +152,7 @@ end
 --- 创建元数据表
 -- @function _create_metadata_table
 -- @local
+--- 创建元数据表 @en Create metadata table
 function XiYuanIndex:_create_metadata_table()
     local sql = [[
         CREATE TABLE IF NOT EXISTS mail_index_meta (
@@ -162,12 +166,15 @@ end
 --- 检查是否已初始化
 -- @function is_initialized
 -- @treturn boolean 是否已初始化
+--- 检查是否已初始化 @en Check if initialized
+-- @treturn boolean 是否初始化 @en Is initialized
 function XiYuanIndex:is_initialized()
     return self._initialized
 end
 
 --- 关闭索引 @en Close
 -- @function close @en Close
+--- 关闭索引 @en Close index
 function XiYuanIndex:close()
     if self._db then
         self._db:disconnect()
@@ -185,6 +192,10 @@ end
 -- @tparam table mail 邮件数据 @en Index
 -- @tparam[opt] string raw_content 原始内容
 -- @treturn boolean 是否成功
+--- 索引邮件 @en Index mail message
+-- @tparam table mail 邮件数据 @en Mail data
+-- @tparam[opt] string raw_content 原始内容 @en Raw content
+-- @treturn boolean 是否成功 @en Success
 function XiYuanIndex:index(mail, raw_content)
     if not self._initialized then
         return false
@@ -224,6 +235,10 @@ end
 -- @tparam table mails 邮件列表
 -- @tparam[opt] function progress 进度回调
 -- @treturn table 索引结果
+--- 批量索引 @en Batch index messages
+-- @tparam table mails 邮件列表 @en Mail list
+-- @tparam[opt] function progress 进度回调 @en Progress callback
+-- @treturn number 索引数量 @en Indexed count
 function XiYuanIndex:index_batch(mails, progress)
     if not self._initialized then
         return { success = 0, failed = 0, errors = {} }
@@ -263,6 +278,9 @@ end
 -- @function remove @en Remove
 -- @tparam string message_id 消息 ID @en Remove
 -- @treturn boolean 是否成功 @en Remove
+--- 移除索引 @en Remove from index
+-- @tparam string message_id 消息 ID @en Message ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanIndex:remove(message_id)
     if not self._initialized then
         return false
@@ -276,6 +294,7 @@ end
 --- 清空索引
 -- @function clear
 -- @treturn boolean 是否成功
+--- 清空索引 @en Clear index
 function XiYuanIndex:clear()
     if not self._initialized then
         return false
@@ -299,6 +318,10 @@ end
 -- @tparam string query 查询字符串
 -- @tparam[opt] table options 搜索选项
 -- @treturn table 搜索结果
+--- 搜索 @en Search index
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam[opt] table options 搜索选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanIndex:search(query, options)
     if not self._initialized then
         return {}
@@ -343,6 +366,10 @@ end
 -- @tparam table options 选项
 -- @treturn string FTS5 查询
 -- @local
+--- 构建 FTS 查询 @en Build FTS query
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam table options 选项 @en Options
+-- @treturn string FTS 查询 @en FTS query
 function XiYuanIndex:_build_fts_query(query, options)
     if not query or query == "" then
         return nil
@@ -365,6 +392,10 @@ end
 -- @tparam table options 选项
 -- @treturn string 处理后的查询
 -- @local
+--- 处理操作符 @en Process operators
+-- @tparam string query 查询 @en Query
+-- @tparam table options 选项 @en Options
+-- @treturn string 处理后的查询 @en Processed query
 function XiYuanIndex:_process_operators(query, options)
     -- 简化实现
     return query
@@ -375,6 +406,9 @@ end
 -- @tparam string query 查询
 -- @treturn string 带通配符的查询
 -- @local
+--- 添加通配符 @en Add wildcards to query
+-- @tparam string query 查询 @en Query
+-- @treturn string 添加通配符后的查询 @en Query with wildcards
 function XiYuanIndex:_add_wildcards(query)
     -- 在单词末尾添加 * 通配符
     return (query:gsub("%w+", function(word)
@@ -390,6 +424,10 @@ end
 -- @tparam table criteria 搜索条件
 -- @tparam[opt] table options 选项
 -- @treturn table 搜索结果
+--- 高级搜索 @en Advanced structured search
+-- @tparam table criteria 搜索条件 @en Search criteria
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanIndex:search_advanced(criteria, options)
     if not self._initialized then
         return {}
@@ -483,6 +521,10 @@ end
 -- @tparam string prefix 前缀
 -- @tparam[opt] number limit 限制
 -- @treturn table 建议列表
+--- 搜索建议 @en Get search suggestions
+-- @tparam string prefix 前缀 @en Prefix
+-- @tparam[opt] number limit 限制 @en Limit
+-- @treturn table 建议列表 @en Suggestions
 function XiYuanIndex:suggest(prefix, limit)
     if not self._initialized or not prefix or prefix == "" then
         return {}
@@ -519,6 +561,9 @@ end
 -- @tparam mixed from 来源
 -- @treturn string 地址文本
 -- @local
+--- 提取地址 @en Extract addresses from field
+-- @tparam string from 字段值 @en Field value
+-- @treturn table 地址列表 @en Address list
 function XiYuanIndex:_extract_addresses(from)
     if not from then
         return ""
@@ -548,6 +593,9 @@ end
 -- @tparam mixed attachments 附件
 -- @treturn string 附件文本
 -- @local
+--- 提取附件信息 @en Extract attachment info
+-- @tparam table attachments 附件列表 @en Attachments
+-- @treturn table 附件信息 @en Attachment info
 function XiYuanIndex:_extract_attachments(attachments)
     if not attachments then
         return ""
@@ -576,6 +624,9 @@ end
 -- @function clean_text
 -- @tparam string text 文本
 -- @treturn string 清理后的文本
+--- 清理文本 @en Clean text for indexing
+-- @tparam string text 原始文本 @en Raw text
+-- @treturn string 清理后的文本 @en Cleaned text
 function XiYuanIndex:clean_text(text)
     if not text then
         return ""
@@ -600,6 +651,8 @@ end
 --- 获取统计信息
 -- @function get_stats
 -- @treturn table 统计信息
+--- 获取统计信息 @en Get index statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanIndex:get_stats()
     return {
         indexed_count = self._stats.indexed_count,
@@ -612,6 +665,8 @@ end
 --- 获取索引大小
 -- @function get_size
 -- @treturn number 索引大小 (字节)
+--- 获取索引大小 @en Get index size
+-- @treturn number 大小（字节） @en Size in bytes
 function XiYuanIndex:get_size()
     if not self._db then
         return 0
@@ -628,6 +683,7 @@ end
 --- 优化索引
 -- @function optimize
 -- @treturn boolean 是否成功
+--- 优化索引 @en Optimize index
 function XiYuanIndex:optimize()
     if not self._initialized then
         return false
@@ -641,6 +697,8 @@ end
 --- 检查索引完整性 @en Check integrity
 -- @function check_integrity
 -- @treturn boolean, table 是否完整, 错误列表
+--- 检查完整性 @en Check index integrity
+-- @treturn boolean 是否完整 @en Is valid
 function XiYuanIndex:check_integrity()
     if not self._initialized then
         return false, {}
@@ -665,6 +723,8 @@ end
 -- 元方法
 ------------------------------------------------------------------------------
 
+--- 转为字符串 @en Convert to string
+-- @treturn string 字符串表示 @en String representation
 function XiYuanIndex:__tostring()
     return string.format("XiYuanIndex<initialized=%s, indexed=%d>",
         tostring(self._initialized),
@@ -672,6 +732,7 @@ function XiYuanIndex:__tostring()
     )
 end
 
+--- 垃圾回收 @en Garbage collection
 function XiYuanIndex:__gc()
     self:close()
 end

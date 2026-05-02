@@ -35,6 +35,7 @@ XiYuanTemplateEngine.SYNTAX = {
 --- 创建模板引擎实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanTemplateEngine 引擎实例 @en Create new instance
+--- function XiYuanTemplateEngine.new @en Function XiYuanTemplateEngine.new
 function XiYuanTemplateEngine.new(options)
     local self = setmetatable({}, XiYuanTemplateEngine)
 

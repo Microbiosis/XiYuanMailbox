@@ -40,6 +40,9 @@ XiYuanMboxParser.ERROR = {
 ---@param options table|nil 配置选项 @en Create new instance
 ---@return table @en Create new instance
 --- 初始化 MBOX 解析器 @en Initialize MBOX parser
+--- 创建 Mbox 解析器 @en Create Mbox parser
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanMboxParser Mbox 解析器 @en Mbox parser
 function XiYuanMboxParser.new(options)
     local self = setmetatable({}, XiYuanMboxParser)
 
@@ -73,6 +76,9 @@ end
 --- 打开 MBOX 文件 @en Open
 ---@param filepath string 文件路径 @en Open
 ---@return boolean, string|nil @en Open
+--- 打开文件 @en Open mbox file
+-- @tparam string filepath 文件路径 @en File path
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMboxParser:open(filepath)
     local file, err = io.open(filepath, "rb")
     if not file then
@@ -97,6 +103,7 @@ function XiYuanMboxParser:open(filepath)
 end
 
 --- 关闭文件 @en Close
+--- 关闭文件 @en Close mbox file
 function XiYuanMboxParser:close()
     if self._file then
         self._file:close()
@@ -106,6 +113,8 @@ end
 
 --- 检查是否到达文件末尾
 ---@return boolean
+--- 检查是否结束 @en Check if EOF
+-- @treturn boolean 是否结束 @en Is EOF
 function XiYuanMboxParser:is_eof()
     if not self._file then
         return true
@@ -120,6 +129,9 @@ end
 --- 从字符串解析 MBOX 内容
 ---@param content string MBOX 内容
 ---@return boolean, string|nil
+--- 解析字符串 @en Parse mbox string
+-- @tparam string content Mbox 内容 @en Mbox content
+-- @treturn table 解析结果 @en Parse result
 function XiYuanMboxParser:parse_string(content)
     if not content then
         self:_set_error("invalid_content", "内容为空")
@@ -140,6 +152,8 @@ end
 --- 解析单封邮件
 ---@return table|nil, string|nil
 --- 解析下一封邮件 @en Parse next mail
+--- 解析下一封 @en Parse next message
+-- @treturn table|nil 邮件 @en Mail
 function XiYuanMboxParser:parse_next()
     if self._state == self.STATE.FINISHED then
         return nil
@@ -162,6 +176,8 @@ end
 --- 解析所有邮件
 ---@return table[], string[]|nil
 --- 解析所有邮件 @en Parse all mails
+--- 解析所有 @en Parse all messages
+-- @treturn table 邮件列表 @en Mail list
 function XiYuanMboxParser:parse_all()
     local mails = {}
     local errors = {}
@@ -190,6 +206,8 @@ end
 --- 增量解析（生成器风格）
 ---@return function
 --- 创建迭代器 @en Create iterator
+--- 获取迭代器 @en Get mail iterator
+-- @treturn function 迭代器 @en Iterator
 function XiYuanMboxParser:iter()
     return function()
         return self:parse_next()
@@ -504,6 +522,8 @@ end
 --- 获取最后错误
 ---@return table|nil
 --- 获取最后错误 @en Get last error
+--- 获取错误 @en Get last error
+-- @treturn table 错误信息 @en Error
 function XiYuanMboxParser:get_last_error()
     return self._last_error
 end
@@ -515,6 +535,8 @@ end
 --- 获取统计信息
 ---@return table
 --- 获取统计 @en Get statistics
+--- 获取统计 @en Get parser statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanMboxParser:get_stats()
     return {
         total_size = self._stats.total_size,
@@ -535,6 +557,9 @@ end
 ---@param filepath string 文件路径
 ---@return boolean
 --- 检查是否为 MBOX 文件 @en Check if MBOX file
+--- 检查是否为 Mbox @en Check if file is mbox
+-- @tparam string filepath 文件路径 @en File path
+-- @treturn boolean 是否为 Mbox @en Is mbox
 function XiYuanMboxParser.is_mbox(filepath)
     local file = io.open(filepath, "rb")
     if not file then
@@ -555,6 +580,9 @@ end
 ---@param from_line string From 行
 ---@return string|nil
 --- 从 From 行提取地址 @en Extract address from From line
+--- 提取地址 @en Extract from address
+-- @tparam string from_line From 行 @en From line
+-- @treturn string 地址 @en Address
 function XiYuanMboxParser.extract_address(from_line)
     local addr = from_line:match("<([%w%._%-]+@[%w%._%-]+)>")
     if addr then
@@ -567,6 +595,9 @@ end
 ---@param body string
 ---@return string
 --- 清理正文 @en Clean body
+--- 清理正文 @en Clean mail body
+-- @tparam string body 正文 @en Body
+-- @treturn string 清理后的正文 @en Cleaned body
 function XiYuanMboxParser.clean_body(body)
     return body:gsub("^>From ", "From ")
 end

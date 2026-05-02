@@ -10,6 +10,7 @@ local XiYuanTemplateHelpers = {}
 
 --- 注册默认助手函数到引擎
 -- @tparam XiYuanTemplateEngine engine 引擎实例
+--- function XiYuanTemplateHelpers.register default helpers @en Function XiYuanTemplateHelpers.register default helpers
 function XiYuanTemplateHelpers.register_default_helpers(engine)
     -- 格式化日期
     engine:register_helper("date", function(format, timestamp)

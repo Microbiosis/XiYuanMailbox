@@ -381,6 +381,7 @@ end
 -- @tparam string word 单词 @en Get suggestions
 -- @tparam table options 选项
 -- @treturn table 建议列表
+--- get suggestions @en Get suggestions
 function XiYuanSpellChecker:get_suggestions(word, options)
     options = options or {}
     local limit = options.limit or self._max_suggestions

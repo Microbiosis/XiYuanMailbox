@@ -121,6 +121,7 @@ XiYuanCleanupWizard.DEFAULTS = {
 -- 构造函数 @en Create new instance
 ------------------------------------------------------------------------------ @en Create new instance
 
+--- function XiYuanCleanupWizard.new @en Function XiYuanCleanupWizard.new
 function XiYuanCleanupWizard.new(options)
     local self = setmetatable({}, XiYuanCleanupWizard)
 

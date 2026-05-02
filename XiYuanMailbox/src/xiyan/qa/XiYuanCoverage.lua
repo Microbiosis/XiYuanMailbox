@@ -39,6 +39,9 @@ XiYuanCoverage.FORMAT = {
 ---@param config table 配置 @en Create new instance
 ---@return XiYuanCoverage @en Create new instance
 --- 初始化覆盖率 @en Initialize coverage
+--- 创建覆盖率工具 @en Create coverage tool
+-- @tparam[opt] table config 配置 @en Configuration
+-- @treturn XiYuanCoverage 覆盖率工具 @en Coverage tool
 function XiYuanCoverage.new(config)
     local self = setmetatable({}, XiYuanCoverage)
 
@@ -83,6 +86,7 @@ end
 
 --- 开始跟踪 @en Start
 --- 开始覆盖 @en Start coverage
+--- 启动覆盖率追踪 @en Start coverage tracking
 function XiYuanCoverage:start()
     -- 安装调试钩子
     self._old_hook = debug.gethook()
@@ -92,6 +96,7 @@ end
 
 --- 停止跟踪 @en Stop
 --- 停止覆盖 @en Stop coverage
+--- 停止覆盖率追踪 @en Stop coverage tracking
 function XiYuanCoverage:stop()
     debug.sethook()
     if self._old_hook then
@@ -101,6 +106,7 @@ end
 
 --- 创建钩子函数
 --- 创建钩子 @en Create hook
+--- 创建调试钩子 @en Create debug hook
 function XiYuanCoverage:_create_hook()
     local self_ref = self
     return function(event, line)
@@ -116,6 +122,9 @@ end
 
 --- 检查是否应该跟踪
 --- 检查是否跟踪 @en Check if should track
+--- 检查是否应追踪 @en Check if should track file
+-- @tparam string file 文件路径 @en File path
+-- @treturn boolean 是否追踪 @en Should track
 function XiYuanCoverage:_should_track(file)
     -- 检查排除列表
     for _, pattern in ipairs(self._config.exclude) do
@@ -139,6 +148,9 @@ end
 
 --- 记录执行
 --- 记录执行 @en Record execution
+--- 记录执行 @en Record line execution
+-- @tparam string file 文件路径 @en File path
+-- @tparam number line 行号 @en Line number
 function XiYuanCoverage:_record_execution(file, line)
     if not self._data.executed_lines[file] then
         self._data.executed_lines[file] = {}
@@ -156,6 +168,9 @@ end
 ---@param file string 文件路径
 ---@return table 分析结果
 --- 分析文件 @en Analyze file
+--- 分析文件 @en Analyze file coverage
+-- @tparam string file 文件路径 @en File path
+-- @treturn table 分析结果 @en Analysis result
 function XiYuanCoverage:analyze_file(file)
     local content = self:_read_file(file)
     if not content then
@@ -204,6 +219,9 @@ end
 
 --- 读取文件
 --- 读取文件 @en Read file
+--- 读取文件 @en Read file content
+-- @tparam string file 文件路径 @en File path
+-- @treturn table 文件内容 @en File content
 function XiYuanCoverage:_read_file(file)
     if self._source_cache[file] then
         return self._source_cache[file]
@@ -223,6 +241,7 @@ end
 
 --- 分析所有跟踪的文件
 --- 分析全部 @en Analyze all files
+--- 分析所有文件 @en Analyze all files
 function XiYuanCoverage:analyze_all()
     for file, _ in pairs(self._data.executed_lines) do
         if not self._data.files[file] then
@@ -238,6 +257,8 @@ end
 --- 计算覆盖率
 ---@return table 覆盖率统计
 --- 计算覆盖率 @en Calculate coverage
+--- 计算覆盖率 @en Calculate coverage statistics
+-- @treturn table 覆盖率统计 @en Coverage statistics
 function XiYuanCoverage:calculate()
     self:analyze_all()
 
@@ -309,6 +330,8 @@ end
 
 --- 检查覆盖率是否满足阈值
 ---@return boolean 是否满足
+--- 检查覆盖率阈值 @en Check coverage threshold
+-- @treturn boolean 是否满足阈值 @en Meets threshold
 function XiYuanCoverage:check_threshold()
     if not self._stats then
         self:calculate()
@@ -330,6 +353,9 @@ end
 --- 生成报告
 ---@param format string 报告格式
 ---@return string 报告内容
+--- 生成报告 @en Generate coverage report
+-- @tparam[opt] string format 报告格式 @en Report format
+-- @treturn string 报告内容 @en Report content
 function XiYuanCoverage:report(format)
     format = format or self._config.format
 
@@ -353,6 +379,8 @@ function XiYuanCoverage:report(format)
 end
 
 --- 生成文本报告
+--- 生成文本报告 @en Generate text report
+-- @treturn string 文本报告 @en Text report
 function XiYuanCoverage:_report_text()
     local lines = {
         "======================================",
@@ -412,6 +440,8 @@ function XiYuanCoverage:_report_text()
 end
 
 --- 生成 HTML 报告
+--- 生成 HTML 报告 @en Generate HTML report
+-- @treturn string HTML 报告 @en HTML report
 function XiYuanCoverage:_report_html()
     local html = {
         [[<!DOCTYPE html>]],
@@ -481,6 +511,8 @@ function XiYuanCoverage:_report_html()
 end
 
 --- 生成 JSON 报告
+--- 生成 JSON 报告 @en Generate JSON report
+-- @treturn string JSON 报告 @en JSON report
 function XiYuanCoverage:_report_json()
     local data = {
         timestamp = os.time(),
@@ -515,6 +547,9 @@ function XiYuanCoverage:_report_json()
 end
 
 --- JSON 编码
+--- JSON 编码 @en JSON encode value
+-- @tparam mixed value 值 @en Value
+-- @treturn string JSON 字符串 @en JSON string
 function XiYuanCoverage:_json_encode(value)
     if type(value) == "nil" then
         return "null"
@@ -547,6 +582,8 @@ function XiYuanCoverage:_json_encode(value)
 end
 
 --- 生成 LCOV 报告
+--- 生成 LCOV 报告 @en Generate LCOV report
+-- @treturn string LCOV 报告 @en LCOV report
 function XiYuanCoverage:_report_lcov()
     local lines = {"TN:", string.format("SF:%s", "total")}
 
@@ -566,6 +603,8 @@ function XiYuanCoverage:_report_lcov()
 end
 
 --- 生成 Cobertura XML 报告
+--- 生成 Cobertura 报告 @en Generate Cobertura report
+-- @treturn string Cobertura 报告 @en Cobertura report
 function XiYuanCoverage:_report_cobertura()
     local lines = {
         [[<?xml version="1.0" encoding="UTF-8"?>]],
@@ -620,6 +659,9 @@ end
 --- 保存报告到文件 @en Save
 ---@param file string 文件路径 @en Save
 ---@param format string 报告格式 @en Save
+--- 保存报告 @en Save report to file
+-- @tparam string file 文件路径 @en File path
+-- @tparam[opt] string format 报告格式 @en Report format
 function XiYuanCoverage:save(file, format)
     local content = self:report(format)
 
@@ -638,6 +680,7 @@ end
 ------------------------------------------------------------------------------ @en Reset
 
 --- 重置覆盖率数据 @en Reset
+--- 重置覆盖率数据 @en Reset coverage data
 function XiYuanCoverage:reset()
     self._data = {
         files = {},
@@ -655,6 +698,8 @@ end
 
 --- 获取统计数据
 ---@return table 统计信息
+--- 获取统计信息 @en Get coverage statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanCoverage:get_stats()
     if not self._stats then
         self:calculate()
@@ -665,6 +710,9 @@ end
 --- 获取未覆盖的行
 ---@param file string 文件路径
 ---@return number[] 未覆盖行号列表
+--- 获取未覆盖行 @en Get uncovered lines
+-- @tparam string file 文件路径 @en File path
+-- @treturn table 未覆盖行列表 @en Uncovered lines
 function XiYuanCoverage:get_uncovered_lines(file)
     local file_data = self._data.files[file]
     if not file_data then

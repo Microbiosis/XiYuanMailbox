@@ -177,6 +177,7 @@ XiYuanSmartFolder.LOGIC = {
 --- 创建智能文件夹实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanSmartFolder 智能文件夹实例 @en Create new instance
+--- function XiYuanSmartFolder.new @en Function XiYuanSmartFolder.new
 function XiYuanSmartFolder.new(options)
     local self = setmetatable({}, XiYuanSmartFolder)
 

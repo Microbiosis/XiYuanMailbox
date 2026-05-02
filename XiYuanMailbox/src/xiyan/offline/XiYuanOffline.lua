@@ -469,6 +469,7 @@ function XiYuanOffline:_handle_update_rule(operation)
     return {success = true}
 end
 
+---  handle update settings @en  handle update settings
 function XiYuanOffline:_handle_update_settings(operation)
     return {success = true}
 end

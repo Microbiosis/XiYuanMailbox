@@ -231,6 +231,7 @@ end
 
 --- 是否默认模板
 -- @treturn boolean 是否默认
+--- is default @en Is default
 function XiYuanTemplate:is_default()
     return self._is_default
 end

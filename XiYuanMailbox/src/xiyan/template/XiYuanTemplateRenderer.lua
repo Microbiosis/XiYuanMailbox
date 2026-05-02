@@ -15,6 +15,7 @@ XiYuanTemplateRenderer.__index = XiYuanTemplateRenderer
 --- 创建渲染器实例 @en Create new instance
 -- @tparam XiYuanTemplateEngine engine 引擎实例 @en Create new instance
 -- @treturn XiYuanTemplateRenderer 渲染器实例 @en Create new instance
+--- function XiYuanTemplateRenderer.new @en Function XiYuanTemplateRenderer.new
 function XiYuanTemplateRenderer.new(engine)
     local self = setmetatable({}, XiYuanTemplateRenderer)
     self._engine = engine

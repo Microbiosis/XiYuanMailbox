@@ -29,6 +29,7 @@ XiYuanPlatformMacOS.__name = "XiYuanPlatformMacOS"
 --- 创建 macOS 平台实例 @en Create new instance
 -- @tparam XiYuanPlatform platform 平台抽象实例 @en Create new instance
 -- @treturn XiYuanPlatformMacOS macOS 平台实例 @en Create new instance
+--- function XiYuanPlatformMacOS.new @en Function XiYuanPlatformMacOS.new
 function XiYuanPlatformMacOS.new(platform)
     local self = setmetatable({}, XiYuanPlatformMacOS)
     self._platform = platform

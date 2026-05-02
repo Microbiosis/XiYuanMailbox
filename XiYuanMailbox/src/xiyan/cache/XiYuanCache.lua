@@ -80,6 +80,9 @@ XiYuanCache.DEFAULTS = {
 ------------------------------------------------------------------------------ @en Create new instance
 
 --- 初始化缓存 @en Initialize cache
+--- 创建缓存实例 @en Create cache instance
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanCache 缓存实例 @en Cache instance
 function XiYuanCache.new(options)
     local self = setmetatable({}, XiYuanCache)
 
@@ -118,6 +121,11 @@ end
 ------------------------------------------------------------------------------ @en Set
 
 --- 设置缓存值 @en Set cache value
+--- 设置缓存值 @en Set cache value
+-- @tparam string key 键 @en Key
+-- @tparam mixed value 值 @en Value
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCache:set(key, value, options)
     options = options or {}
 
@@ -166,6 +174,9 @@ function XiYuanCache:set(key, value, options)
 end
 
 --- 获取缓存值 @en Get cache value
+--- 获取缓存值 @en Get cache value
+-- @tparam string key 键 @en Key
+-- @treturn mixed 值 @en Value
 function XiYuanCache:get(key)
     local entry = self._store[key]
 
@@ -193,6 +204,9 @@ function XiYuanCache:get(key)
 end
 
 --- 检查键是否存在 @en Check if key exists
+--- 检查键是否存在 @en Check if key exists
+-- @tparam string key 键 @en Key
+-- @treturn boolean 是否存在 @en Exists
 function XiYuanCache:has(key)
     local entry = self._store[key]
 
@@ -210,6 +224,9 @@ function XiYuanCache:has(key)
 end
 
 --- 删除缓存项 @en Delete cache entry
+--- 删除缓存项 @en Delete cache item
+-- @tparam string key 键 @en Key
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCache:delete(key)
     local entry = self._store[key]
 
@@ -234,6 +251,7 @@ function XiYuanCache:delete(key)
 end
 
 --- 清空所有缓存 @en Clear all cache
+--- 清空缓存 @en Clear all cache
 function XiYuanCache:clear()
     local count = self._stats.current_size
 
@@ -251,6 +269,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 批量设置 @en Set many entries
+--- 批量设置 @en Set multiple values
+-- @tparam table items 键值对 @en Key-value pairs
+-- @tparam[opt] table options 选项 @en Options
 function XiYuanCache:set_many(items, options)
     local count = 0
     for key, value in pairs(items) do
@@ -262,6 +283,9 @@ function XiYuanCache:set_many(items, options)
 end
 
 --- 批量获取 @en Get many entries
+--- 批量获取 @en Get multiple values
+-- @tparam table keys 键列表 @en Key list
+-- @treturn table 值列表 @en Value list
 function XiYuanCache:get_many(keys)
     local results = {}
     for _, key in ipairs(keys) do
@@ -274,6 +298,8 @@ function XiYuanCache:get_many(keys)
 end
 
 --- 批量删除 @en Delete many entries
+--- 批量删除 @en Delete multiple keys
+-- @tparam table keys 键列表 @en Key list
 function XiYuanCache:delete_many(keys)
     local count = 0
     for _, key in ipairs(keys) do
@@ -289,6 +315,10 @@ end
 ------------------------------------------------------------------------------
 
 --- 设置过期时间 @en Set expiration time
+--- 设置过期时间 @en Set key expiration
+-- @tparam string key 键 @en Key
+-- @tparam number ttl 过期时间（秒） @en TTL in seconds
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCache:expire(key, ttl)
     local entry = self._store[key]
 
@@ -302,6 +332,9 @@ function XiYuanCache:expire(key, ttl)
 end
 
 --- 获取剩余 TTL @en Get remaining TTL
+--- 获取剩余 TTL @en Get key TTL
+-- @tparam string key 键 @en Key
+-- @treturn number TTL（秒） @en TTL in seconds
 function XiYuanCache:ttl(key)
     local entry = self._store[key]
 
@@ -314,6 +347,9 @@ function XiYuanCache:ttl(key)
 end
 
 --- 持久化键 @en Persist key
+--- 移除过期 @en Make key persistent
+-- @tparam string key 键 @en Key
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCache:persist(key)
     -- 确保条目被持久化
     self._dirty = true
@@ -325,6 +361,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 按标签获取 @en Get by tag
+--- 按标签获取 @en Get items by tag
+-- @tparam string tag 标签 @en Tag
+-- @treturn table 匹配的项 @en Matching items
 function XiYuanCache:get_by_tag(tag)
     local results = {}
 
@@ -344,6 +383,9 @@ function XiYuanCache:get_by_tag(tag)
 end
 
 --- 按标签删除 @en Delete by tag
+--- 按标签删除 @en Delete items by tag
+-- @tparam string tag 标签 @en Tag
+-- @treturn number 删除数量 @en Deleted count
 function XiYuanCache:delete_by_tag(tag)
     local keys_to_delete = {}
 
@@ -360,6 +402,10 @@ function XiYuanCache:delete_by_tag(tag)
 end
 
 --- 添加标签 @en Add tag to key
+--- 添加标签 @en Add tag to key
+-- @tparam string key 键 @en Key
+-- @tparam string tag 标签 @en Tag
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCache:add_tag(key, tag)
     local entry = self._store[key]
 
@@ -382,6 +428,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 驱逐一个缓存项 @en Evict one entry
+--- 驱逐一个 @en Evict one item
 function XiYuanCache:_evict_one()
     if self._stats.current_size == 0 then
         return false
@@ -443,6 +490,8 @@ function XiYuanCache:_evict_one()
 end
 
 --- 更新访问顺序 @en Update access order
+--- 更新访问顺序 @en Update access order
+-- @tparam string key 键 @en Key
 function XiYuanCache:_update_access_order(key)
     -- 从当前位置移除
     for i, k in ipairs(self._access_order) do
@@ -461,6 +510,7 @@ end
 ------------------------------------------------------------------------------ @en Cleanup
 
 --- 清理过期项 @en Cleanup expired entries
+--- 清理过期项 @en Cleanup expired items
 function XiYuanCache:cleanup()
     local now = os.time()
     local removed = 0
@@ -476,6 +526,8 @@ function XiYuanCache:cleanup()
 end
 
 --- 修剪缓存 @en Prune cache
+--- 清理超过阈值的项 @en Prune items over threshold
+-- @tparam number threshold 阈值（字节） @en Threshold in bytes
 function XiYuanCache:prune(threshold)
     -- 清理访问次数低于阈值的条目
     threshold = threshold or 1
@@ -497,6 +549,8 @@ function XiYuanCache:prune(threshold)
 end
 
 --- 检查是否应清理 @en Check if should cleanup
+--- 检查是否应清理 @en Check if should cleanup
+-- @treturn boolean 是否应清理 @en Should cleanup
 function XiYuanCache:should_cleanup()
     if not self._options.auto_cleanup then
         return false
@@ -515,6 +569,7 @@ end
 -- 持久化 @en Save
 ------------------------------------------------------------------------------ @en Save
 
+--- 保存缓存 @en Save cache to disk
 function XiYuanCache:save()
     if not self._options.persist_path then
         return false, "no persist path configured"
@@ -544,6 +599,8 @@ function XiYuanCache:save()
     return ok, err
 end
 
+--- 保存到磁盘 @en Save to disk
+-- @tparam table data 数据 @en Data
 function XiYuanCache:_save_to_disk(data)
     -- 简单序列化（实际应用中应使用更安全的序列化方法）
     local content = string.format("return %s", self:_serialize(data))
@@ -559,6 +616,7 @@ function XiYuanCache:_save_to_disk(data)
     return true
 end
 
+--- 从磁盘加载 @en Load from disk
 function XiYuanCache:_load_from_disk()
     local file, err = io.open(self._options.persist_path, "r")
     if not file then
@@ -585,6 +643,9 @@ function XiYuanCache:_load_from_disk()
     return true
 end
 
+--- 序列化数据 @en Serialize data
+-- @tparam mixed data 数据 @en Data
+-- @treturn string 序列化字符串 @en Serialized string
 function XiYuanCache:_serialize(data)
     -- 简化的序列化（实际应用中应使用更安全的方法）
     local parts = {"{"}
@@ -614,6 +675,8 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取统计信息 @en Get statistics
+--- 获取统计信息 @en Get cache statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanCache:get_stats()
     local total = self._stats.hits + self._stats.misses
     local hit_rate = total > 0 and (self._stats.hits / total) or 0
@@ -630,6 +693,8 @@ function XiYuanCache:get_stats()
 end
 
 --- 获取缓存信息 @en Get cache info
+--- 获取缓存信息 @en Get cache info
+-- @treturn table 缓存信息 @en Cache info
 function XiYuanCache:get_info()
     return {
         level = self._options.level,
@@ -643,6 +708,7 @@ function XiYuanCache:get_info()
 end
 
 --- 重置统计 @en Reset statistics
+--- 重置统计 @en Reset statistics
 function XiYuanCache:reset_stats()
     self._stats.hits = 0
     self._stats.misses = 0
@@ -654,6 +720,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 估算大小 @en Estimate size
+--- 估算大小 @en Estimate value size
+-- @tparam mixed value 值 @en Value
+-- @treturn number 大小（字节） @en Size in bytes
 function XiYuanCache:_estimate_size(value)
     if type(value) == "string" then
         return #value
@@ -673,11 +742,15 @@ function XiYuanCache:_estimate_size(value)
 end
 
 --- 获取缓存项数量 @en Count entries
+--- 获取缓存项数量 @en Get cache count
+-- @treturn number 数量 @en Count
 function XiYuanCache:count()
     return self._stats.current_size
 end
 
 --- 获取所有键 @en Get all keys
+--- 获取所有键 @en Get all keys
+-- @treturn table 键列表 @en Key list
 function XiYuanCache:keys()
     local keys = {}
     for key, _ in pairs(self._store) do
@@ -691,11 +764,17 @@ end
 ------------------------------------------------------------------------------
 
 --- 设置选项 @en Set option
+--- 设置选项 @en Set cache option
+-- @tparam string key 键 @en Key
+-- @tparam mixed value 值 @en Value
 function XiYuanCache:set_option(key, value)
     self._options[key] = value
 end
 
 --- 获取选项 @en Get option
+--- 获取选项 @en Get cache option
+-- @tparam string key 键 @en Key
+-- @treturn mixed 值 @en Value
 function XiYuanCache:get_option(key)
     return self._options[key]
 end
@@ -705,6 +784,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 创建内存缓存 @en Create memory cache
+--- 创建内存缓存 @en Create memory cache
+-- @tparam[opt] number max_size 最大大小 @en Max size
+-- @treturn XiYuanCache 缓存实例 @en Cache instance
 function XiYuanCache.new_memory(max_size)
     return XiYuanCache.new({
         level = XiYuanCache.LEVEL.MEMORY,
@@ -713,6 +795,10 @@ function XiYuanCache.new_memory(max_size)
 end
 
 --- 创建持久化缓存 @en Create persistent cache
+--- 创建持久化缓存 @en Create persistent cache
+-- @tparam string path 路径 @en Path
+-- @tparam[opt] number max_size 最大大小 @en Max size
+-- @treturn XiYuanCache 缓存实例 @en Cache instance
 function XiYuanCache.new_persistent(path, max_size)
     return XiYuanCache.new({
         level = XiYuanCache.LEVEL.PERSISTENT,

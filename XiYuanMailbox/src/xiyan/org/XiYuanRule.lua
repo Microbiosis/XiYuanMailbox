@@ -231,6 +231,7 @@ end
 -- @tparam string template 模板名称
 -- @tparam[opt] table params 参数
 -- @treturn XiYuanRule 规则实例
+--- function XiYuanRule.from template @en Function XiYuanRule.from template
 function XiYuanRule.from_template(template, params)
     local templates = XiYuanRule.TEMPLATES
     local t = templates[template]
@@ -302,18 +303,29 @@ end
 -- 属性访问
 ------------------------------------------------------------------------------
 
+--- get name @en Get name
 function XiYuanRule:get_id() return self._id end
+--- get description @en Get description
 function XiYuanRule:get_name() return self._name end
+--- get status @en Get status
 function XiYuanRule:get_name_en() return self._name_en end
+--- get logic @en Get logic
 function XiYuanRule:get_description() return self._description end
+--- get actions @en Get actions
 function XiYuanRule:get_type() return self._type end
+--- get tags @en Get tags
 function XiYuanRule:get_status() return self._status end
+--- get updated at @en Get updated at
 function XiYuanRule:get_priority() return self._priority end
+--- get run count @en Get run count
 function XiYuanRule:get_logic() return self._logic end
 function XiYuanRule:get_conditions() return self._conditions end
+--- is enabled @en Is enabled
 function XiYuanRule:get_actions() return self._actions end
+--- is stop on match @en Is stop on match
 function XiYuanRule:get_folders() return self._folders end
 function XiYuanRule:get_tags() return self._tags end
+--- get match rate @en Get match rate
 function XiYuanRule:get_created_at() return self._created_at end
 function XiYuanRule:get_updated_at() return self._updated_at end
 function XiYuanRule:get_last_run_at() return self._last_run_at end
@@ -345,6 +357,7 @@ function XiYuanRule:set_name(name)
     return true
 end
 
+--- set type @en Set type
 function XiYuanRule:set_name_en(name_en)
     self._name_en = name_en or ""
     self._updated_at = os.time()
@@ -366,6 +379,7 @@ function XiYuanRule:set_type(rule_type)
     return true
 end
 
+--- disable @en Disable
 function XiYuanRule:set_status(status)
     if not XiYuanRule.STATUS[status:upper()] then
         return false, "Invalid status"
@@ -541,6 +555,7 @@ end
 
 --- 设置动作
 -- @tparam RuleAction[] actions 动作列表
+--- validate action @en Validate action
 function XiYuanRule:set_actions(actions)
     for i, action in ipairs(actions) do
         if not XiYuanRule:validate_action(action) then
@@ -621,6 +636,7 @@ function XiYuanRule:remove_tag(tag_id)
     return false
 end
 
+--- record match @en Record match
 function XiYuanRule:set_tags(tags)
     self._tags = tags or {}
     self._updated_at = os.time()

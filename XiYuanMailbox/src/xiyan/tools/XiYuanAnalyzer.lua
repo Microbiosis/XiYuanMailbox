@@ -83,6 +83,7 @@ XiYuanAnalyzer.DEFAULTS = {
 -- 构造函数 @en Create new instance
 ------------------------------------------------------------------------------ @en Create new instance
 
+--- function XiYuanAnalyzer.new @en Function XiYuanAnalyzer.new
 function XiYuanAnalyzer.new(options)
     local self = setmetatable({}, XiYuanAnalyzer)
 

@@ -68,6 +68,9 @@ local SQL_TYPE_MAP = {
 -- @tparam[opt] table config 配置 @en Create new instance
 -- @treturn XiYuanDB 数据库实例 @en Create new instance
 --- 初始化数据库 @en Initialize database
+--- 创建数据库实例 @en Create database instance
+-- @tparam[opt] table config 配置 @en Configuration
+-- @treturn XiYuanDB 数据库实例 @en Database instance
 function XiYuanDB.new(config)
     local self = setmetatable({}, XiYuanDB)
 
@@ -95,6 +98,9 @@ end
 -- @tparam[opt] table config 配置
 -- @treturn boolean 是否成功
 --- 连接到数据库 @en Connect to database
+--- 连接数据库 @en Connect to database
+-- @tparam[opt] table config 连接配置 @en Connection config
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:connect(config)
     if config then
         for key, value in pairs(config) do
@@ -118,6 +124,8 @@ end
 -- @treturn boolean 是否成功
 -- @local
 --- 连接 SQLite @en Connect SQLite
+--- 连接 SQLite @en Connect to SQLite
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:_connect_sqlite()
     -- 检查是否已有 sqlite3 模块
     local sqlite3 = package.loaded.sqlite3 or require("sqlite3")
@@ -157,6 +165,7 @@ end
 --- 断开连接 @en Disconnect
 -- @function disconnect
 --- 断开连接 @en Disconnect
+--- 断开连接 @en Disconnect from database
 function XiYuanDB:disconnect()
     if self._connection then
         self._connection:close()
@@ -170,6 +179,8 @@ end
 -- @function is_connected
 -- @treturn boolean 是否已连接
 --- 检查连接状态 @en Check if connected
+--- 检查连接状态 @en Check if connected
+-- @treturn boolean 是否已连接 @en Is connected
 function XiYuanDB:is_connected()
     return self._connected
 end
@@ -184,6 +195,10 @@ end
 -- @tparam[opt] mixed ... 参数 @en Execute
 -- @treturn boolean, table 是否成功, 结果 @en Execute
 --- 执行 SQL @en Execute SQL
+--- 执行 SQL @en Execute SQL statement
+-- @tparam string sql SQL 语句 @en SQL statement
+-- @param ... 查询参数 @en Query parameters
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:execute(sql, ...)
     if not self._connected then
         self:connect()
@@ -258,6 +273,10 @@ end
 -- @tparam[opt] mixed ... 参数
 -- @treturn table 结果集
 --- 查询数据 @en Query data
+--- 查询数据 @en Query data
+-- @tparam string sql SQL 语句 @en SQL statement
+-- @param ... 查询参数 @en Query parameters
+-- @treturn table 查询结果 @en Query results
 function XiYuanDB:query(sql, ...)
     local ok, result = self:execute(sql, ...)
     if not ok then
@@ -272,6 +291,10 @@ end
 -- @tparam table data 数据
 -- @treturn number 新记录 ID
 --- 插入数据 @en Insert data
+--- 插入数据 @en Insert data
+-- @tparam string table_name 表名 @en Table name
+-- @tparam table data 数据 @en Data
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:insert(table_name, data)
     local columns = {}
     local placeholders = {}
@@ -305,6 +328,11 @@ end
 -- @tparam[opt] table where 条件 @en Update
 -- @treturn number 影响的行数 @en Update
 --- 更新数据 @en Update data
+--- 更新数据 @en Update data
+-- @tparam string table_name 表名 @en Table name
+-- @tparam table data 数据 @en Data
+-- @tparam[opt] table where 条件 @en Where clause
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:update(table_name, data, where)
     local set_parts = {}
     local values = {}
@@ -342,6 +370,10 @@ end
 -- @tparam[opt] table where 条件 @en Delete
 -- @treturn number 影响的行数 @en Delete
 --- 删除数据 @en Delete data
+--- 删除数据 @en Delete data
+-- @tparam string table_name 表名 @en Table name
+-- @tparam[opt] table where 条件 @en Where clause
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:delete(table_name, where)
     local sql = "DELETE FROM " .. self:quote_identifier(table_name)
     local values = {}
@@ -367,6 +399,8 @@ end
 --- 创建查询构建器
 -- @function builder
 -- @treturn XiYuanQueryBuilder 查询构建器
+--- 获取查询构建器 @en Get query builder
+-- @treturn XiYuanQueryBuilder 查询构建器 @en Query builder
 function XiYuanDB:builder()
     return XiYuanQueryBuilder.new(self)
 end
@@ -375,6 +409,9 @@ end
 XiYuanQueryBuilder = {}
 XiYuanQueryBuilder.__index = XiYuanQueryBuilder
 
+--- 创建查询构建器 @en Create query builder
+-- @tparam XiYuanDB db 数据库实例 @en Database instance
+-- @treturn XiYuanQueryBuilder 查询构建器 @en Query builder
 function XiYuanQueryBuilder.new(db)
     local self = setmetatable({}, XiYuanQueryBuilder)
     self._db = db
@@ -392,37 +429,61 @@ function XiYuanQueryBuilder.new(db)
     return self
 end
 
+--- 选择字段 @en Select columns
+-- @tparam ... 字段列表 @en Column names
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:select(...)
     self._type = XiYuanDB.QUERY_TYPE.SELECT
     self._columns = {...}
     return self
 end
 
+--- 指定表 @en Set FROM table
+-- @tparam string table_name 表名 @en Table name
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:from(table_name)
     self._table = table_name
     return self
 end
 
+--- 添加 WHERE 条件 @en Add WHERE condition
+-- @tparam table conditions 条件 @en Conditions
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:where(conditions)
     self._where = conditions
     return self
 end
 
+--- 排序 @en Add ORDER BY clause
+-- @tparam string column 列名 @en Column name
+-- @tparam[opt] string direction 方向 @en Direction
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:order_by(column, direction)
     self._order_by = { column = column, direction = direction or "ASC" }
     return self
 end
 
+--- 限制数量 @en Add LIMIT clause
+-- @tparam number count 数量 @en Count
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:limit(count)
     self._limit = count
     return self
 end
 
+--- 偏移 @en Add OFFSET clause
+-- @tparam number count 数量 @en Count
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:offset(count)
     self._offset = count
     return self
 end
 
+--- 连接表 @en Add JOIN clause
+-- @tparam string table_name 表名 @en Table name
+-- @tparam string condition 条件 @en Condition
+-- @tparam[opt] string join_type 连接类型 @en Join type
+-- @treturn self 查询构建器 @en Query builder
 function XiYuanQueryBuilder:join(table_name, condition, join_type)
     self._join = self._join or {}
     table.insert(self._join, {
@@ -433,6 +494,8 @@ function XiYuanQueryBuilder:join(table_name, condition, join_type)
     return self
 end
 
+--- 执行查询 @en Execute query
+-- @treturn table 查询结果 @en Query results
 function XiYuanQueryBuilder:execute()
     local sql, values = self:_build_sql()
 
@@ -451,6 +514,8 @@ function XiYuanQueryBuilder:execute()
     end
 end
 
+--- 构建 SQL @en Build SQL string
+-- @treturn string SQL 语句 @en SQL statement
 function XiYuanQueryBuilder:_build_sql()
     local sql_parts = {}
     local values = {}
@@ -511,6 +576,9 @@ end
 -- @function begin @en Begin
 -- @tparam[opt] string type 事务类型: deferred|immediate|exclusive
 -- @treturn boolean 是否成功
+--- 开始事务 @en Begin transaction
+-- @tparam[opt] string type 事务类型 @en Transaction type
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:begin(type)
     if not self._connected then
         self:connect()
@@ -536,6 +604,8 @@ end
 --- 提交事务 @en Commit
 -- @function commit
 -- @treturn boolean 是否成功
+--- 提交事务 @en Commit transaction
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:commit()
     if self._transaction_depth > 1 then
         self._transaction_depth = self._transaction_depth - 1
@@ -554,6 +624,8 @@ end
 --- 回滚事务 @en Rollback
 -- @function rollback
 -- @treturn boolean 是否成功
+--- 回滚事务 @en Rollback transaction
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:rollback()
     if self._transaction_depth > 1 then
         self._transaction_depth = self._transaction_depth - 1
@@ -574,6 +646,10 @@ end
 -- @function transaction
 -- @tparam function fn 事务函数
 -- @treturn boolean, ... 是否成功, 结果
+--- 执行事务 @en Execute function in transaction
+-- @tparam function fn 执行函数 @en Function
+-- @treturn boolean 是否成功 @en Success
+-- @treturn string|nil 错误信息 @en Error message
 function XiYuanDB:transaction(fn)
     local ok, err = self:begin()
     if not ok then
@@ -604,6 +680,11 @@ end
 -- @tparam string name 名称
 -- @tparam function up 上移函数
 -- @tparam[opt] function down 下移函数
+--- 注册迁移 @en Register migration
+-- @tparam number version 版本号 @en Version
+-- @tparam string name 名称 @en Name
+-- @tparam function up 升级函数 @en Up function
+-- @tparam[opt] function down 降级函数 @en Down function
 function XiYuanDB:register_migration(version, name, up, down)
     self._migrations[version] = {
         version = version,
@@ -616,6 +697,7 @@ end
 --- 确保迁移表存在
 -- @function _ensure_migration_table
 -- @local
+--- 确保迁移表存在 @en Ensure migration table exists
 function XiYuanDB:_ensure_migration_table()
     local sql = string.format([[
         CREATE TABLE IF NOT EXISTS %s (
@@ -632,6 +714,9 @@ end
 -- @function migrate @en Migrate
 -- @tparam[opt] number target_version 目标版本
 -- @treturn table 迁移结果
+--- 执行迁移 @en Run migrations
+-- @tparam[opt] number target_version 目标版本 @en Target version
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:migrate(target_version)
     if not self._connected then
         self:connect()
@@ -686,6 +771,8 @@ end
 --- 获取当前版本
 -- @function get_current_version
 -- @treturn number 当前版本
+--- 获取当前版本 @en Get current version
+-- @treturn number 版本号 @en Version
 function XiYuanDB:get_current_version()
     local rows = self:query("SELECT MAX(version) as version FROM " .. self._migration_table)
     return rows and rows[1] and rows[1].version or 0
@@ -695,6 +782,9 @@ end
 -- @function rollback @en Rollback
 -- @tparam number steps 回滚步数
 -- @treturn table 回滚结果
+--- 回滚迁移 @en Rollback migrations
+-- @tparam[opt] number steps 回滚步数 @en Steps
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:rollback(steps)
     steps = steps or 1
 
@@ -750,6 +840,9 @@ end
 -- @function quote_identifier
 -- @tparam string identifier 标识符
 -- @treturn string 转义后的标识符
+--- 转义标识符 @en Quote identifier
+-- @tparam string identifier 标识符 @en Identifier
+-- @treturn string 转义后的标识符 @en Quoted identifier
 function XiYuanDB:quote_identifier(identifier)
     if self._config.type == XiYuanDB.TYPE.SQLITE then
         return '"' .. identifier:gsub('"', '""') .. '"'
@@ -761,6 +854,9 @@ end
 -- @function quote
 -- @tparam mixed value 值
 -- @treturn string 转义后的值
+--- 转义值 @en Quote value
+-- @tparam mixed value 值 @en Value
+-- @treturn string 转义后的值 @en Quoted value
 function XiYuanDB:quote(value)
     if value == nil then
         return "NULL"
@@ -777,6 +873,9 @@ end
 -- @function get_sql_type
 -- @tparam mixed value 值
 -- @treturn string SQL 类型
+--- 获取 SQL 类型 @en Get SQL type
+-- @tparam mixed value 值 @en Value
+-- @treturn string SQL 类型 @en SQL type
 function XiYuanDB:get_sql_type(value)
     local lua_type = type(value)
     return SQL_TYPE_MAP[lua_type] or "TEXT"
@@ -787,6 +886,9 @@ end
 -- @tparam table conditions 条件
 -- @treturn string, table SQL, 参数
 -- @local
+--- 构建 WHERE 条件 @en Build WHERE clause
+-- @tparam table conditions 条件 @en Conditions
+-- @treturn string WHERE 子句 @en WHERE clause
 function XiYuanDB:_build_where(conditions)
     local parts = {}
     local values = {}
@@ -838,6 +940,11 @@ end
 -- @tparam string name 表名
 -- @tparam table columns 列定义
 -- @tparam[opt] table options 选项
+--- 创建表 @en Create table
+-- @tparam string name 表名 @en Table name
+-- @tparam table columns 列定义 @en Column definitions
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:create_table(name, columns, options)
     options = options or {}
 
@@ -877,6 +984,10 @@ end
 -- @function drop_table
 -- @tparam string name 表名
 -- @tparam[opt] boolean if_exists IF EXISTS
+--- 删除表 @en Drop table
+-- @tparam string name 表名 @en Table name
+-- @tparam[opt] boolean if_exists 是否存在才删除 @en IF EXISTS
+-- @treturn boolean 是否成功 @en Success
 function XiYuanDB:drop_table(name, if_exists)
     local sql = "DROP TABLE"
     if if_exists then
@@ -890,6 +1001,9 @@ end
 -- @function table_exists
 -- @tparam string name 表名
 -- @treturn boolean 是否存在
+--- 检查表是否存在 @en Check if table exists
+-- @tparam string name 表名 @en Table name
+-- @treturn boolean 是否存在 @en Exists
 function XiYuanDB:table_exists(name)
     local rows = self:query(
         "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
@@ -902,6 +1016,9 @@ end
 -- @function get_table_info
 -- @tparam string name 表名
 -- @treturn table 表信息
+--- 获取表信息 @en Get table info
+-- @tparam string name 表名 @en Table name
+-- @treturn table 表信息 @en Table info
 function XiYuanDB:get_table_info(name)
     return self:query("PRAGMA table_info(" .. self:quote_identifier(name) .. ")")
 end
@@ -912,6 +1029,7 @@ end
 
 --- 清除语句缓存
 -- @function clear_cache
+--- 清空缓存 @en Clear statement cache
 function XiYuanDB:clear_cache()
     self._statement_cache = {}
 end
@@ -920,6 +1038,9 @@ end
 -- @function get_cached_statement
 -- @tparam string sql SQL
 -- @treturn userdata|nil 语句
+--- 获取缓存的语句 @en Get cached statement
+-- @tparam string sql SQL 语句 @en SQL statement
+-- @treturn userdata|nil 预处理语句 @en Prepared statement
 function XiYuanDB:get_cached_statement(sql)
     return self._statement_cache[sql]
 end
@@ -928,6 +1049,9 @@ end
 -- @function cache_statement
 -- @tparam string sql SQL
 -- @tparam userdata stmt 语句
+--- 缓存语句 @en Cache statement
+-- @tparam string sql SQL 语句 @en SQL statement
+-- @tparam userdata stmt 预处理语句 @en Prepared statement
 function XiYuanDB:cache_statement(sql, stmt)
     self._statement_cache[sql] = stmt
 end
@@ -936,6 +1060,8 @@ end
 -- 元方法
 ------------------------------------------------------------------------------
 
+--- 转为字符串 @en Convert to string
+-- @treturn string 字符串表示 @en String representation
 function XiYuanDB:__tostring()
     return string.format("XiYuanDB<%s, connected=%s>",
         self._config.type,
@@ -943,6 +1069,7 @@ function XiYuanDB:__tostring()
     )
 end
 
+--- 垃圾回收 @en Garbage collection
 function XiYuanDB:__gc()
     self:disconnect()
 end

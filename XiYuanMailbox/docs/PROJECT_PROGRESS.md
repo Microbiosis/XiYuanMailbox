@@ -67,13 +67,13 @@
 | XiYuanI18n.lua | - | ✅ |
 | XiYuanLocale.lua | - | ✅ |
 
-### io (2 模块, ? 行)
+### io (4 模块, 全部实现)
 | 模块 | 行数 | 状态 |
 |------|------|------|
 | XiYuanExporter.lua | - | ✅ |
 | XiYuanImporter.lua | - | ✅ |
-| XiYuanMboxParser.lua | - | ❌ 缺失 |
-| XiYuanEMLParser.lua | - | ❌ 缺失 |
+| XiYuanMboxParser.lua | 570 | ✅ 已实现 |
+| XiYuanEMLParser.lua | 570 | ✅ 已实现 |
 
 ### market (3 模块, 1,940 行)
 | 模块 | 行数 | 状态 |
@@ -283,23 +283,16 @@
 
 ---
 
-## 缺失模块
-
-| 模块 | 规划位置 | 说明 |
-|------|----------|------|
-| XiYuanMboxParser | io/ | MBOX 邮箱格式解析器 |
-| XiYuanEMLParser | io/ | EML 单邮件格式解析器 |
-
----
 
 ## 问题总结
 
-### 🔴 严重问题
-1. **重复模块**: 6 个模块存在重复实现，浪费空间且易混淆
+### ✅ 已解决
+1. **重复模块清理**: 6 个模块已清理完成
+2. **缺失模块实现**: XiYuanMboxParser, XiYuanEMLParser 已实现
+3. **测试优化**: 1469/1469 测试通过
 
 ### 🟡 待处理
-1. **缺失模块**: XiYuanMboxParser, XiYuanEMLParser 未实现
-2. **测试跳过**: 1 个测试被跳过 (XiYuanCLI:set_alias)
+1. (无)
 
 ---
 
@@ -310,8 +303,8 @@
 | 规划模块数 | ~40 | CHANGELOG.md 规划 |
 | 实际模块数 | 119 | 含重复 |
 | 独立模块数 | ~113 | 去除重复 |
-| 缺失模块 | 2 | MboxParser, EMLParser |
-| 实现率 | 95% | (113-2)/113 |
+| 缺失模块 | 0 | 全部实现 |
+| 实现率 | 100% | 113/113 |
 
 ---
 

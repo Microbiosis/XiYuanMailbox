@@ -275,7 +275,7 @@ end
 
 --- 连接服务器
 -- @function connect
--- @tparam table options 连接选项
+-- @tparam table options 连接选项 @en Connect
 -- @tparam[opt] function callback 回调 (异步模式)
 -- @treturn boolean|thread 是否成功或协程
 function XiYuanProtocol:connect(options, callback)
@@ -291,7 +291,7 @@ end
 
 --- 断开连接
 -- @function disconnect
--- @tparam[opt] string reason 断开原因
+-- @tparam[opt] string reason 断开原因 @en Disconnect
 -- @tparam[opt] function callback 回调
 -- @treturn boolean 是否成功
 function XiYuanProtocol:disconnect(reason, callback)
@@ -484,7 +484,7 @@ end
 -- 工具方法
 ------------------------------------------------------------------------------
 
---- 等待指定时间
+--- 等待指定时间 @en Sleep
 -- @function sleep
 -- @tparam number seconds 秒数
 function XiYuanProtocol.sleep(seconds)

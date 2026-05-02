@@ -90,7 +90,7 @@ end
 -- @function connect
 -- @tparam string host 主机
 -- @tparam number port 端口
--- @tparam[opt] string protocol 协议类型
+-- @tparam[opt] string protocol 协议类型 @en Connect
 -- @treturn XiYuanTLS|nil TLS 连接
 -- @treturn string|nil 错误信息
 function XiYuanTLS.connect(host, port, protocol)
@@ -158,7 +158,7 @@ end
 
 --- 发送数据
 -- @function send
--- @tparam string data 数据
+-- @tparam string data 数据 @en Send
 -- @treturn number,nil 发送字节数
 -- @treturn string|nil 错误信息
 function XiYuanTLS:send(data)
@@ -172,7 +172,7 @@ end
 --- 接收数据
 -- @function receive
 -- @tparam[opt] number size 接收大小
--- @tparam[opt] string pattern 接收模式 ("*a", "*l", number)
+-- @tparam[opt] string pattern 接收模式 ("*a", "*l", number) @en Receive
 -- @treturn string|nil 接收数据
 -- @treturn string|nil 错误信息
 function XiYuanTLS:receive(size, pattern)
@@ -219,7 +219,7 @@ function XiYuanTLS:readline(delim)
     end
 end
 
---- 关闭连接
+--- 关闭连接 @en Close
 -- @function close
 -- @treturn boolean 是否成功
 function XiYuanTLS:close()
@@ -259,7 +259,7 @@ function XiYuanTLS:get_peer_cert()
     return self:_get_peer_certificate()
 end
 
---- 验证证书
+--- 验证证书 @en Verify
 -- @function verify
 -- @treturn boolean,string 验证结果和错误信息
 function XiYuanTLS:verify()

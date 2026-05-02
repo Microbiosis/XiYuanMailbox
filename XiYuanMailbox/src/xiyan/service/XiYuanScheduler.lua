@@ -738,7 +738,7 @@ function XiYuanScheduler:get_option(key)
 end
 
 ------------------------------------------------------------------------------
--- 重置
+-- 重置 @en Reset
 ------------------------------------------------------------------------------
 
 function XiYuanScheduler:reset()
@@ -752,7 +752,7 @@ function XiYuanScheduler:reset()
 end
 
 ------------------------------------------------------------------------------
--- 序列化
+-- 序列化 @en Serialize
 ------------------------------------------------------------------------------
 
 function XiYuanScheduler:serialize()
@@ -787,7 +787,7 @@ function XiYuanScheduler.remind(mail_id, message, remind_at)
 end
 
 --- 创建定时发送的便捷方法
--- @tparam table mail 邮件内容
+-- @tparam table mail 邮件内容 @en Schedule task
 -- @tparam number send_at 发送时间
 -- @treturn string|nil 任务 ID
 function XiYuanScheduler.schedule(mail, send_at)

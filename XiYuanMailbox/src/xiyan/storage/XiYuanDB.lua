@@ -90,7 +90,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 连接到数据库
--- @function connect
+-- @function connect @en Connect
 -- @tparam[opt] table config 配置
 -- @treturn boolean 是否成功
 function XiYuanDB:connect(config)
@@ -151,7 +151,7 @@ function XiYuanDB:_connect_sqlite()
     return true
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 -- @function disconnect
 function XiYuanDB:disconnect()
     if self._connection then
@@ -175,7 +175,7 @@ end
 
 --- 执行 SQL
 -- @function execute
--- @tparam string sql SQL 语句
+-- @tparam string sql SQL 语句 @en Execute
 -- @tparam[opt] mixed ... 参数
 -- @treturn boolean, table 是否成功, 结果
 function XiYuanDB:execute(sql, ...)
@@ -248,7 +248,7 @@ end
 
 --- 执行查询
 -- @function query
--- @tparam string sql SQL 语句
+-- @tparam string sql SQL 语句 @en Query
 -- @tparam[opt] mixed ... 参数
 -- @treturn table 结果集
 function XiYuanDB:query(sql, ...)
@@ -293,7 +293,7 @@ end
 --- 执行更新
 -- @function update
 -- @tparam string table 表名
--- @tparam table data 数据
+-- @tparam table data 数据 @en Update
 -- @tparam[opt] table where 条件
 -- @treturn number 影响的行数
 function XiYuanDB:update(table_name, data, where)
@@ -329,7 +329,7 @@ end
 
 --- 执行删除
 -- @function delete
--- @tparam string table 表名
+-- @tparam string table 表名 @en Delete
 -- @tparam[opt] table where 条件
 -- @treturn number 影响的行数
 function XiYuanDB:delete(table_name, where)
@@ -498,7 +498,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 开始事务
--- @function begin
+-- @function begin @en Begin
 -- @tparam[opt] string type 事务类型: deferred|immediate|exclusive
 -- @treturn boolean 是否成功
 function XiYuanDB:begin(type)
@@ -523,7 +523,7 @@ function XiYuanDB:begin(type)
     return false, err
 end
 
---- 提交事务
+--- 提交事务 @en Commit
 -- @function commit
 -- @treturn boolean 是否成功
 function XiYuanDB:commit()
@@ -541,7 +541,7 @@ function XiYuanDB:commit()
     return false, err
 end
 
---- 回滚事务
+--- 回滚事务 @en Rollback
 -- @function rollback
 -- @treturn boolean 是否成功
 function XiYuanDB:rollback()
@@ -682,7 +682,7 @@ function XiYuanDB:get_current_version()
 end
 
 --- 回滚迁移
--- @function rollback
+-- @function rollback @en Rollback
 -- @tparam number steps 回滚步数
 -- @treturn table 回滚结果
 function XiYuanDB:rollback(steps)

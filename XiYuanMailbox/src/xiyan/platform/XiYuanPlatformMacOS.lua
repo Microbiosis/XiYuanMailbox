@@ -553,7 +553,7 @@ end
 
 --- 发送 macOS 通知
 -- @tparam string title 标题
--- @tparam string message 消息
+-- @tparam string message 消息 @en Notify
 -- @tparam string sound 声音
 -- @treturn boolean 是否成功
 function XiYuanPlatformMacOS:notify(title, message, sound)

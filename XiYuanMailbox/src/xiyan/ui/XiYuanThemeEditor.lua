@@ -563,7 +563,7 @@ end
 -- 主题验证
 ------------------------------------------------------------------------------
 
---- 验证编辑中的主题
+--- 验证编辑中的主题 @en Validate
 -- @treturn boolean, string 验证结果和错误信息
 function XiYuanThemeEditor:validate()
     if not self._editing_theme then

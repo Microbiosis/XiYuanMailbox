@@ -43,7 +43,7 @@ function XiYuanNotifyTemplates.success(message)
     }
 end
 
---- 错误通知模板
+--- 错误通知模板 @en Log error
 function XiYuanNotifyTemplates.error(message)
     return {
         title = "错误",
@@ -65,7 +65,7 @@ function XiYuanNotifyTemplates.warning(message)
     }
 end
 
---- 信息通知模板
+--- 信息通知模板 @en Log info
 function XiYuanNotifyTemplates.info(message)
     return {
         title = "提示",

@@ -399,7 +399,7 @@ end
 -- @function encrypt
 -- @tparam string plaintext 明文
 -- @tparam table recipients 收件人指纹列表
--- @tparam[opt] table options 选项
+-- @tparam[opt] table options 选项 @en Encrypt
 -- @treturn string|nil 密文
 -- @treturn string|nil 错误信息
 function XiYuanPGP:encrypt(plaintext, recipients, options)
@@ -443,7 +443,7 @@ end
 -- @tparam string ciphertext 密文
 -- @tparam[opt] string passphrase 密码短语
 -- @tparam[opt] table options 选项
--- @treturn string|nil 明文
+-- @treturn string|nil 明文 @en Decrypt
 -- @treturn table|nil 验证信息
 -- @treturn string|nil 错误信息
 function XiYuanPGP:decrypt(ciphertext, passphrase, options)
@@ -496,7 +496,7 @@ end
 -- @tparam string signer_fingerprint 签名者指纹
 -- @tparam string passphrase 密码短语
 -- @tparam[opt] string sig_type 签名类型
--- @tparam[opt] table options 选项
+-- @tparam[opt] table options 选项 @en Sign
 -- @treturn string|nil 签名数据
 -- @treturn string|nil 错误信息
 function XiYuanPGP:sign(plaintext, signer_fingerprint, passphrase, sig_type, options)
@@ -544,7 +544,7 @@ end
 -- @function verify
 -- @tparam string signed_data 签名数据
 -- @tparam[opt] string detached_signature 分离签名
--- @tparam[opt] table options 选项
+-- @tparam[opt] table options 选项 @en Verify
 -- @treturn table|nil 验证结果
 -- @treturn string|nil 错误信息
 function XiYuanPGP:verify(signed_data, detached_signature, options)

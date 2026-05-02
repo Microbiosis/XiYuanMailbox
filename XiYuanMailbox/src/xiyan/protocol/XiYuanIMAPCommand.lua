@@ -26,7 +26,7 @@ end
 -- 连接管理
 ------------------------------------------------------------------------------
 
---- 连接服务器
+--- 连接服务器 @en Connect
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanIMAPCommand:connect(callback)
@@ -83,7 +83,7 @@ function XiYuanIMAPCommand:_parse_capabilities()
     end
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 function XiYuanIMAPCommand:disconnect()
     local imap = self._imap
     if imap._state == XiYuanIMAP.STATE.DISCONNECTED then
@@ -104,7 +104,7 @@ end
 
 ------------------------------------------------------------------------------
 -- 认证
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Login
 
 --- 登录
 function XiYuanIMAPCommand:login(username, password, callback)
@@ -144,7 +144,7 @@ function XiYuanIMAPCommand:login(username, password, callback)
     return false, "No response"
 end
 
---- 认证（使用 AUTHENTICATE）
+--- 认证（使用 AUTHENTICATE） @en Authenticate
 function XiYuanIMAPCommand:authenticate(mechanism, auth_func, callback)
     local imap = self._imap
     if not imap:is_connected() then
@@ -409,7 +409,7 @@ function XiYuanIMAPCommand:rename_mailbox(old_name, new_name, callback)
     return false, "No response"
 end
 
---- 关闭邮箱
+--- 关闭邮箱 @en Close
 function XiYuanIMAPCommand:close()
     local imap = self._imap
     if not imap:is_selected() then
@@ -479,7 +479,7 @@ function XiYuanIMAPCommand:search(criteria, charset, callback)
     return ids, nil
 end
 
---- 获取邮件
+--- 获取邮件 @en Fetch
 function XiYuanIMAPCommand:fetch(ids, attributes, use_uid, callback)
     local imap = self._imap
     if not imap:is_selected() then
@@ -521,7 +521,7 @@ function XiYuanIMAPCommand:fetch(ids, attributes, use_uid, callback)
     return messages, nil
 end
 
---- 存储邮件标志
+--- 存储邮件标志 @en Store
 function XiYuanIMAPCommand:store(ids, flags, action, use_uid, callback)
     local imap = self._imap
     if not imap:is_selected() then

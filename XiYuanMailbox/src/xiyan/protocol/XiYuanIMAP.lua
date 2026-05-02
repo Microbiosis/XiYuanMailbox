@@ -219,35 +219,35 @@ end
 -- 连接管理（代理到子模块）
 ------------------------------------------------------------------------------
 
---- 连接服务器
+--- 连接服务器 @en Establish connection
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanIMAP:connect(callback)
     return self._command:connect(callback)
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 function XiYuanIMAP:disconnect()
     return self._command:disconnect()
 end
 
 ------------------------------------------------------------------------------
 -- 认证（代理到子模块）
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Login
 
 --- 登录
 function XiYuanIMAP:login(username, password, callback)
     return self._command:login(username, password, callback)
 end
 
---- 认证（使用 AUTHENTICATE）
+--- 认证（使用 AUTHENTICATE） @en Authenticate
 function XiYuanIMAP:authenticate(mechanism, auth_func, callback)
     return self._command:authenticate(mechanism, auth_func, callback)
 end
 
 ------------------------------------------------------------------------------
 -- 邮箱操作（代理到子模块）
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en List mailboxes
 
 --- 列出邮箱
 function XiYuanIMAP:list_mailboxes(reference, mailbox, callback)
@@ -259,7 +259,7 @@ function XiYuanIMAP:select_mailbox(mailbox, callback)
     return self._command:select_mailbox(mailbox, callback)
 end
 
---- 获取邮箱状态
+--- 获取邮箱状态 @en Get mailbox status
 function XiYuanIMAP:status(mailbox, items, callback)
     return self._command:status(mailbox, items, callback)
 end
@@ -279,31 +279,31 @@ function XiYuanIMAP:rename_mailbox(old_name, new_name, callback)
     return self._command:rename_mailbox(old_name, new_name, callback)
 end
 
---- 关闭邮箱
+--- 关闭邮箱 @en Close
 function XiYuanIMAP:close()
     return self._command:close()
 end
 
 ------------------------------------------------------------------------------
 -- 邮件操作（代理到子模块）
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Search messages
 
 --- 搜索邮件
 function XiYuanIMAP:search(criteria, charset, callback)
     return self._command:search(criteria, charset, callback)
 end
 
---- 获取邮件
+--- 获取邮件 @en Fetch messages
 function XiYuanIMAP:fetch(ids, attributes, use_uid, callback)
     return self._command:fetch(ids, attributes, use_uid, callback)
 end
 
---- 存储邮件标志
+--- 存储邮件标志 @en Store message flags
 function XiYuanIMAP:store(ids, flags, action, use_uid, callback)
     return self._command:store(ids, flags, action, use_uid, callback)
 end
 
---- 复制邮件
+--- 复制邮件 @en Copy messages
 function XiYuanIMAP:copy(ids, mailbox, use_uid, callback)
     return self._command:copy(ids, mailbox, use_uid, callback)
 end
@@ -313,7 +313,7 @@ function XiYuanIMAP:delete_messages(ids, use_uid, callback)
     return self._command:delete_messages(ids, use_uid, callback)
 end
 
---- 彻底删除标记的邮件
+--- 彻底删除标记的邮件 @en Expunge deleted messages
 function XiYuanIMAP:expunge(callback)
     return self._command:expunge(callback)
 end

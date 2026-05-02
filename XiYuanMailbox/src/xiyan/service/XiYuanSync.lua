@@ -191,7 +191,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 开始同步
--- @function sync
+-- @function sync @en Sync
 -- @tparam[opt] table options 同步选项
 -- @tparam[opt] function callback 回调函数
 function XiYuanSync:sync(options, callback)
@@ -585,7 +585,7 @@ end
 -- 同步控制
 ------------------------------------------------------------------------------
 
---- 暂停同步
+--- 暂停同步 @en Pause
 -- @function pause
 function XiYuanSync:pause()
     if self._state == SYNC_STATE.SYNCING then
@@ -594,7 +594,7 @@ function XiYuanSync:pause()
     end
 end
 
---- 恢复同步
+--- 恢复同步 @en Resume
 -- @function resume
 function XiYuanSync:resume()
     if self._state == SYNC_STATE.PAUSED then
@@ -603,14 +603,14 @@ function XiYuanSync:resume()
     end
 end
 
---- 取消同步
+--- 取消同步 @en Cancel scheduled task
 -- @function cancel
 function XiYuanSync:cancel()
     self._state = SYNC_STATE.IDLE
     self:_emit("sync_cancelled", self)
 end
 
---- 重置同步状态
+--- 重置同步状态 @en Reset
 -- @function reset
 -- @tparam[opt] string folder 文件夹名 (为空则重置所有)
 function XiYuanSync:reset(folder)

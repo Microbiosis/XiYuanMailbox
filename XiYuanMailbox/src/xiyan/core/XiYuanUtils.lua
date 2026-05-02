@@ -519,7 +519,7 @@ end
 
 --- 防抖函数
 -- @function debounce
--- @tparam function fn 函数
+-- @tparam function fn 函数 @en Debounce function
 -- @tparam number delay 延迟 (毫秒)
 -- @treturn function 防抖后的函数
 function XiYuanUtils.debounce(fn, delay)
@@ -539,7 +539,7 @@ end
 
 --- 节流函数
 -- @function throttle
--- @tparam function fn 函数
+-- @tparam function fn 函数 @en Throttle function
 -- @tparam number interval 间隔 (毫秒)
 -- @treturn function 节流后的函数
 function XiYuanUtils.throttle(fn, interval)
@@ -556,7 +556,7 @@ function XiYuanUtils.throttle(fn, interval)
     end
 end
 
---- UUID 生成 (简化版)
+--- UUID 生成 (简化版) @en Generate UUID
 -- @function uuid
 -- @treturn string UUID
 function XiYuanUtils.uuid()
@@ -569,7 +569,7 @@ end
 
 --- 随机字符串
 -- @function random_string
--- @tparam number length 长度
+-- @tparam number length 长度 @en Generate random string
 -- @tparam[opt] string charset 字符集
 -- @treturn string 随机字符串
 function XiYuanUtils.random_string(length, charset)

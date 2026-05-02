@@ -146,7 +146,7 @@ end
 -- @function search
 -- @tparam table query 搜索查询
 -- @tparam[opt] table options 搜索选项
--- @tparam[opt] function callback 回调函数
+-- @tparam[opt] function callback 回调函数 @en Search
 -- @treturn table|nil 搜索结果
 -- @treturn string|nil 错误信息
 function XiYuanSearch:search(query, options, callback)

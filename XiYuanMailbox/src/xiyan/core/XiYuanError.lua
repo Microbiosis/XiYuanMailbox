@@ -89,7 +89,7 @@ XiYuanError.CODE = {
 --- 创建错误实例
 -- @function new
 -- @tparam string|number err_type_or_code 错误类型或错误码
--- @tparam[opt] string message 错误消息
+-- @tparam[opt] string message 错误消息 @en Create error
 -- @tparam[opt] table context 错误上下文
 -- @treturn XiYuanError 错误实例
 function XiYuanError.new(err_type_or_code, message, context)
@@ -196,7 +196,7 @@ function XiYuanError:get_type()
     return self._type
 end
 
---- 获取错误消息
+--- 获取错误消息 @en Get error message
 -- @function get_message
 -- @treturn string 错误消息
 function XiYuanError:get_message()
@@ -224,7 +224,7 @@ function XiYuanError:get_cause()
     return self._cause
 end
 
---- 获取调用栈
+--- 获取调用栈 @en Get error trace
 -- @function get_trace
 -- @treturn table 调用栈
 function XiYuanError:get_trace()
@@ -321,7 +321,7 @@ end
 --- 抛出错误
 -- @function raise
 -- @tparam string|number err_type_or_code 错误类型或错误码
--- @tparam[opt] string message 错误消息
+-- @tparam[opt] string message 错误消息 @en Raise error
 -- @tparam[opt] table context 错误上下文
 -- @raises XiYuanError
 function XiYuanError.raise(err_type_or_code, message, context)

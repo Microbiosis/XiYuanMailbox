@@ -46,7 +46,7 @@ function XiYuanGUIApp:init()
     return true
 end
 
---- 运行 GUI 应用
+--- 运行 GUI 应用 @en Run
 -- @function run
 -- @treturn boolean 成功返回 true
 function XiYuanGUIApp:run()
@@ -55,7 +55,7 @@ function XiYuanGUIApp:run()
     return true
 end
 
---- 停止 GUI 应用
+--- 停止 GUI 应用 @en Stop
 -- @function stop
 function XiYuanGUIApp:stop()
     self._running = false

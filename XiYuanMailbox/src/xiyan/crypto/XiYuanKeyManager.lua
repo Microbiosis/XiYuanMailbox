@@ -397,7 +397,7 @@ end
 
 --- 加密数据
 -- @tparam string key_id 密钥 ID
--- @tparam string data 数据
+-- @tparam string data 数据 @en Encrypt
 -- @tparam table options 选项
 -- @treturn string, string 加密结果和错误信息
 function XiYuanKeyManager:encrypt(key_id, data, options)
@@ -417,7 +417,7 @@ end
 
 --- 解密数据
 -- @tparam string key_id 密钥 ID
--- @tparam string encrypted_data 加密数据
+-- @tparam string encrypted_data 加密数据 @en Decrypt
 -- @tparam table options 选项
 -- @treturn string, string 解密结果和错误信息
 function XiYuanKeyManager:decrypt(key_id, encrypted_data, options)
@@ -437,7 +437,7 @@ end
 
 --- 签名
 -- @tparam string key_id 密钥 ID
--- @tparam string data 数据
+-- @tparam string data 数据 @en Sign
 -- @tparam table options 选项
 -- @treturn string, string 签名和错误信息
 function XiYuanKeyManager:sign(key_id, data, options)
@@ -458,7 +458,7 @@ end
 --- 验证签名
 -- @tparam string key_id 密钥 ID
 -- @tparam string data 数据
--- @tparam string signature 签名
+-- @tparam string signature 签名 @en Verify signature
 -- @tparam table options 选项
 -- @treturn boolean, string 是否有效和错误信息
 function XiYuanKeyManager:verify(key_id, data, signature, options)
@@ -651,7 +651,7 @@ end
 -- 持久化
 ------------------------------------------------------------------------------
 
---- 保存到文件
+--- 保存到文件 @en Save
 -- @tparam string path 路径
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:save(path)
@@ -678,7 +678,7 @@ function XiYuanKeyManager:save(path)
     return true, nil
 end
 
---- 从文件加载
+--- 从文件加载 @en Load
 -- @tparam string path 路径
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:load(path)

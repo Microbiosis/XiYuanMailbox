@@ -321,7 +321,7 @@ end
 -- @function join
 -- @tparam table arr 字符串数组
 -- @tparam[opt] string sep 分隔符
--- @tparam[opt] number start_idx 起始索引
+-- @tparam[opt] number start_idx 起始索引 @en Join thread
 -- @tparam[opt] number end_idx 结束索引
 -- @treturn string 连接后的字符串
 function XiYuanStrings.join(arr, sep, start_idx, end_idx)
@@ -652,7 +652,7 @@ end
 
 --- 字符串格式化
 -- @function format
--- @tparam string fmt 格式字符串
+-- @tparam string fmt 格式字符串 @en Format
 -- @tparam mixed ... 参数
 -- @treturn string 格式化后的字符串
 function XiYuanStrings.format(fmt, ...)

@@ -85,7 +85,7 @@ end
 --- 解析邮件
 -- @function parse
 -- @tparam string raw 原始邮件
--- @tparam[opt] table options 解析选项
+-- @tparam[opt] table options 解析选项 @en Parse
 -- @treturn table|nil 解析后的邮件对象
 -- @treturn string|nil 错误信息
 function XiYuanMail:parse(raw, options)
@@ -583,7 +583,7 @@ function XiYuanMail:_calculate_checksum(content)
 end
 
 --- 验证邮件
--- @function validate
+-- @function validate @en Validate
 -- @tparam table message 邮件对象
 -- @treturn boolean,string|nil 是否有效和错误信息
 function XiYuanMail:validate(message)
@@ -614,7 +614,7 @@ function XiYuanMail:generate_message_id(domain)
 end
 
 --- 复制邮件
--- @function copy
+-- @function copy @en Copy mail
 -- @tparam table message 邮件对象
 -- @treturn table 邮件副本
 function XiYuanMail:copy(message)
@@ -631,7 +631,7 @@ end
 
 --- 回复邮件
 -- @function reply
--- @tparam table message 原始邮件
+-- @tparam table message 原始邮件 @en Reply
 -- @tparam table params 回复参数
 -- @treturn table 回复邮件对象
 function XiYuanMail:reply(message, params)
@@ -678,7 +678,7 @@ end
 
 --- 转发邮件
 -- @function forward
--- @tparam table message 原始邮件
+-- @tparam table message 原始邮件 @en Forward
 -- @tparam table params 转发参数
 -- @treturn table 转发邮件对象
 function XiYuanMail:forward(message, params)

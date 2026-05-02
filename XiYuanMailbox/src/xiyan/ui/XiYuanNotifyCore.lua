@@ -115,7 +115,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 发送通知
----@param notification table|string 通知对象或消息字符串
+---@param notification table|string 通知对象或消息字符串 @en Send notification
 ---@param options table|nil 选项
 ---@return string|nil 通知ID
 function XiYuanNotifyCore:notify(notification, options)
@@ -211,7 +211,7 @@ end
 
 ------------------------------------------------------------------------------
 -- 快捷通知方法 (代理到 XiYuanNotifyTemplates)
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en New mail notification
 
 --- 新邮件通知
 function XiYuanNotifyCore:notify_new_mail(email)
@@ -220,57 +220,57 @@ function XiYuanNotifyCore:notify_new_mail(email)
     return self:notify(notif)
 end
 
---- 成功通知
+--- 成功通知 @en Success notification
 function XiYuanNotifyCore:notify_success(message)
     return self:notify(XiYuanNotifyTemplates.success(message))
 end
 
---- 错误通知
+--- 错误通知 @en Error notification
 function XiYuanNotifyCore:notify_error(message)
     return self:notify(XiYuanNotifyTemplates.error(message))
 end
 
---- 警告通知
+--- 警告通知 @en Warning notification
 function XiYuanNotifyCore:notify_warning(message)
     return self:notify(XiYuanNotifyTemplates.warning(message))
 end
 
---- 信息通知
+--- 信息通知 @en Info notification
 function XiYuanNotifyCore:notify_info(message)
     return self:notify(XiYuanNotifyTemplates.info(message))
 end
 
---- 进度通知
+--- 进度通知 @en Progress notification
 function XiYuanNotifyCore:notify_progress(task_id, progress, message)
     return self:notify(XiYuanNotifyTemplates.progress(task_id, progress, message))
 end
 
---- 同步完成通知
+--- 同步完成通知 @en Sync complete notification
 function XiYuanNotifyCore:notify_sync_complete(count)
     return self:notify(XiYuanNotifyTemplates.sync_complete(count))
 end
 
---- 同步错误通知
+--- 同步错误通知 @en Sync error notification
 function XiYuanNotifyCore:notify_sync_error(error_msg)
     return self:notify(XiYuanNotifyTemplates.sync_error(error_msg))
 end
 
---- 发送完成通知
+--- 发送完成通知 @en Send complete notification
 function XiYuanNotifyCore:notify_send_complete(recipient)
     return self:notify(XiYuanNotifyTemplates.send_complete(recipient))
 end
 
---- 发送失败通知
+--- 发送失败通知 @en Send failed notification
 function XiYuanNotifyCore:notify_send_failed(error_msg)
     return self:notify(XiYuanNotifyTemplates.send_failed(error_msg))
 end
 
---- 配额警告
+--- 配额警告 @en Quota warning notification
 function XiYuanNotifyCore:notify_quota_warning(usage, quota)
     return self:notify(XiYuanNotifyTemplates.quota_warning(usage, quota))
 end
 
---- 安全警告
+--- 安全警告 @en Security alert notification
 function XiYuanNotifyCore:notify_security_alert(message)
     return self:notify(XiYuanNotifyTemplates.security_alert(message))
 end
@@ -558,7 +558,7 @@ function XiYuanNotifyCore:get_notification(id)
     return self._notifications[id]
 end
 
---- 标记已读
+--- 标记已读 @en Mark as read
 ---@param id string
 function XiYuanNotifyCore:mark_read(id)
     local notif = self._notifications[id]
@@ -581,7 +581,7 @@ function XiYuanNotifyCore:mark_all_read()
     self:_emit("all_read")
 end
 
---- 关闭通知
+--- 关闭通知 @en Dismiss
 ---@param id string
 function XiYuanNotifyCore:dismiss(id)
     local notif = self._notifications[id]
@@ -595,7 +595,7 @@ function XiYuanNotifyCore:dismiss(id)
     end
 end
 
---- 清除所有
+--- 清除所有 @en Clear all
 function XiYuanNotifyCore:clear_all()
     for id, _ in pairs(self._notifications) do
         self._notifications[id] = nil
@@ -604,7 +604,7 @@ function XiYuanNotifyCore:clear_all()
     self:_emit("all_cleared")
 end
 
---- 删除通知
+--- 删除通知 @en Delete
 ---@param id string
 function XiYuanNotifyCore:delete(id)
     local notif = self._notifications[id]
@@ -844,7 +844,7 @@ function XiYuanNotifyCore:_update_stats(action, notification)
     end
 end
 
---- 获取统计
+--- 获取统计 @en Get statistics
 ---@return table
 function XiYuanNotifyCore:get_stats()
     return {
@@ -933,7 +933,7 @@ end
 
 ------------------------------------------------------------------------------
 -- 运行状态
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Start
 
 --- 启动
 function XiYuanNotifyCore:start()
@@ -941,7 +941,7 @@ function XiYuanNotifyCore:start()
     self:_emit("started")
 end
 
---- 停止
+--- 停止 @en Stop
 function XiYuanNotifyCore:stop()
     self._running = false
     self:flush_aggregations()

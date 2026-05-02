@@ -75,7 +75,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 解析原始邮件
--- @function parse
+-- @function parse @en Parse MIME
 -- @tparam string raw 原始邮件内容
 -- @treturn table 解析后的邮件对象
 function XiYuanMIME:parse(raw)

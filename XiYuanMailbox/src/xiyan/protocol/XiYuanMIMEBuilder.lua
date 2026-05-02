@@ -83,7 +83,7 @@ function XiYuanMIMEBuilder:add_attachment(attachment)
     return self
 end
 
---- 构建邮件
+--- 构建邮件 @en Build MIME
 -- @function build
 -- @treturn string 原始邮件
 function XiYuanMIMEBuilder:build()

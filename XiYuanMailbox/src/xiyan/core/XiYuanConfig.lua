@@ -158,7 +158,7 @@ end
 
 --- 加载配置文件 (TOML 简化版)
 -- @function load
--- @tparam string path 配置文件路径
+-- @tparam string path 配置文件路径 @en Load configuration
 -- @treturn boolean 成功返回 true
 -- @treturn[opt] string 失败返回错误信息
 function XiYuanConfig:load(path)
@@ -217,7 +217,7 @@ end
 
 --- 保存配置文件
 -- @function save
--- @tparam[opt] string path 保存路径
+-- @tparam[opt] string path 保存路径 @en Save configuration
 -- @treturn boolean 成功返回 true
 -- @treturn[opt] string 失败返回错误信息
 function XiYuanConfig:save(path)
@@ -277,7 +277,7 @@ end
 
 --- 获取配置值
 -- @function get
--- @tparam string key 键路径 (如 "server.imap.host")
+-- @tparam string key 键路径 (如 "server.imap.host") @en Get configuration value
 -- @tparam[opt] mixed default 默认值
 -- @treturn mixed 配置值
 function XiYuanConfig:get(key, default)
@@ -296,7 +296,7 @@ end
 
 --- 设置配置值
 -- @function set
--- @tparam string key 键路径
+-- @tparam string key 键路径 @en Set configuration value
 -- @tparam mixed value 值
 -- @treturn XiYuanConfig self
 function XiYuanConfig:set(key, value)
@@ -318,7 +318,7 @@ function XiYuanConfig:set(key, value)
 end
 
 --- 检查配置键是否存在
--- @function has
+-- @function has @en Check if config exists
 -- @tparam string key 键路径
 -- @treturn boolean 存在返回 true
 function XiYuanConfig:has(key)
@@ -342,7 +342,7 @@ function XiYuanConfig:all()
     return deep_copy(self._config)
 end
 
---- 重置为默认值
+--- 重置为默认值 @en Reset to defaults
 -- @function reset
 -- @treturn XiYuanConfig self
 function XiYuanConfig:reset()
@@ -366,7 +366,7 @@ function XiYuanConfig:get_path()
 end
 
 --- 删除配置项
--- @function delete
+-- @function delete @en Delete
 -- @tparam string key 键
 -- @treturn boolean 成功返回 true
 function XiYuanConfig:delete(key)
@@ -413,7 +413,7 @@ function XiYuanConfig:get_many(keys)
 end
 
 --- 转换为字符串
--- @function to_string
+-- @function to_string @en Serialize
 -- @treturn string 配置字符串
 function XiYuanConfig:to_string()
     local function serialize(obj, indent)
@@ -440,7 +440,7 @@ function XiYuanConfig:to_string()
     return serialize(self._config)
 end
 
---- 合并配置
+--- 合并配置 @en Merge configurations
 -- @function merge
 -- @tparam table override 覆盖配置
 function XiYuanConfig:merge(override)

@@ -118,7 +118,7 @@ function XiYuanIMAPUtils:search_before(date, callback)
 end
 
 ------------------------------------------------------------------------------
--- 邮件操作别名
+-- 邮件操作别名 @en Mark as read
 ------------------------------------------------------------------------------
 
 function XiYuanIMAPUtils:mark_read(ids, use_uid, callback)

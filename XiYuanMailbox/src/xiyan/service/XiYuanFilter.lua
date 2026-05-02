@@ -383,7 +383,7 @@ end
 --- 处理邮件
 -- @function process
 -- @tparam table message 邮件对象
--- @tparam[opt] string folder 当前文件夹
+-- @tparam[opt] string folder 当前文件夹 @en Process
 -- @tparam[opt] function callback 回调函数
 -- @treturn table 处理结果
 function XiYuanFilter:process(message, folder, callback)

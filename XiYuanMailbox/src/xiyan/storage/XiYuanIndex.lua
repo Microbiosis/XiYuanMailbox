@@ -166,7 +166,7 @@ function XiYuanIndex:is_initialized()
     return self._initialized
 end
 
---- 关闭索引
+--- 关闭索引 @en Close
 -- @function close
 function XiYuanIndex:close()
     if self._db then
@@ -182,7 +182,7 @@ end
 
 --- 索引邮件
 -- @function index
--- @tparam table mail 邮件数据
+-- @tparam table mail 邮件数据 @en Index
 -- @tparam[opt] string raw_content 原始内容
 -- @treturn boolean 是否成功
 function XiYuanIndex:index(mail, raw_content)
@@ -260,7 +260,7 @@ function XiYuanIndex:index_batch(mails, progress)
 end
 
 --- 移除索引
--- @function remove
+-- @function remove @en Remove
 -- @tparam string message_id 消息 ID
 -- @treturn boolean 是否成功
 function XiYuanIndex:remove(message_id)

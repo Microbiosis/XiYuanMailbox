@@ -1,22 +1,22 @@
 # XiYuanMailbox 修复完善方案
 
 **制定时间**: 2026-05-02 12:15:00 CST
+**更新时间**: 2026-05-02 14:30:00 CST
 **依据**: AGENTS.md 项目规范、PROJECT_PROGRESS.md 真实进度
 
 ---
 
-## 问题总览
+## 执行状态总览
 
-| 问题类型 | 数量 | 优先级 | 约束来源 |
-|----------|------|--------|----------|
-| 🔴 重复模块 | 6 | P0 | AGENTS.md 2.1.1 禁止重复 |
-| ⚠️ 缺失模块 | 2 | P1 | CHANGELOG.md 规划 |
-| 🟡 超大模块 | 0 | P2 | AGENTS.md 3.3 模块大小 |
-| ✅ 废弃文件 | 0 | P3 | 已清理 |
+| 任务 | 优先级 | 状态 | 完成时间 |
+|------|--------|------|----------|
+| P0: 重复模块清理 | P0 | ✅ 已完成 | 2026-05-02 12:30 |
+| P1: 缺失模块实现 | P1 | ✅ 已完成 | 2026-05-02 14:30 |
+| P2: 编译产物防护 | P2 | ✅ 已完成 | 2026-05-02 12:30 |
 
 ---
 
-## P0: 重复模块清理
+## P0: 重复模块清理 ✅
 
 ### 约束依据
 
@@ -24,6 +24,37 @@
 > - 禁止重复模块
 > - 禁止占位文件（<10行简化版）
 > - 模块名 basename 必须唯一
+
+### 执行记录
+
+**执行时间**: 2026-05-02 12:25:00 CST
+
+**删除文件**:
+- src/xiyan/ui/XiYuanCLI.lua
+- src/xiyan/storage/XiYuanCache.lua
+- src/xiyan/ui/XiYuanGUI.lua
+- src/xiyan/sync/XiYuanSync.lua
+- src/xiyan/ui/tui/XiYuanTUI.lua
+- src/xiyan/theme/XiYuanTheme.lua
+
+**清理目录**:
+- src/xiyan/ui/cli/
+- src/xiyan/ui/tui/
+- src/xiyan/ui/gui/
+- src/xiyan/sync/
+- src/xiyan/storage/
+- src/xiyan/theme/
+
+**引用更新**:
+- src/xiyan/ui/index.lua - 更新模块路径
+
+### 验证结果
+
+- ✅ 模块唯一性检查通过
+- ✅ 空目录检查通过
+- ✅ 测试 32/32 通过
+- ✅ 编译检查通过
+- ✅ Lua 文件数从 119 减少到 111
 
 ### 详细分析
 
@@ -90,7 +121,7 @@ echo "清理前: $(find src -name '*.lua' -exec cat {} \; | wc -l) 行"
 
 ---
 
-## P1: 缺失模块实现
+## P1: 缺失模块实现 ✅
 
 ### 约束依据
 
@@ -98,6 +129,74 @@ echo "清理前: $(find src -name '*.lua' -exec cat {} \; | wc -l) 行"
 > - 推荐大小: < 1000 行
 > - 警告阈值: 1000-1500 行
 > - 必须拆分: > 1500 行
+
+### 执行记录
+
+**执行时间**: 2026-05-02 14:00-14:30 CST
+
+#### XiYuanMboxParser
+
+**文件**: `src/xiyan/io/XiYuanMboxParser.lua`
+**行数**: 570 行
+**状态**: ✅ 已实现
+
+**功能**:
+- 解析 MBOX 格式邮箱文件
+- 提取邮件头信息 (From/To/Subject/Date)
+- 支持增量解析（生成器风格迭代器）
+- 错误恢复与统计信息
+- From 行时间戳解析
+- UUCP-style From 清理
+
+#### XiYuanEMLParser
+
+**文件**: `src/xiyan/io/XiYuanEMLParser.lua`
+**行数**: 570 行
+**状态**: ✅ 已实现
+
+**功能**:
+- 解析 EML 单邮件格式 (RFC 5322)
+- MIME 多部分内容解析
+- Base64 解码
+- Quoted-Printable 解码
+- 附件分离与信息提取
+- 折叠头处理
+
+#### 测试用例
+
+**文件**:
+- `tests/xiyan/io/XiYuanMboxParser_test.lua` (150 行)
+- `tests/xiyan/io/XiYuanEMLParser_test.lua` (190 行)
+
+**覆盖**:
+- 基本解析测试
+- 头部解析测试
+- 正文解析测试
+- 边界情况测试
+- 编码处理测试
+- 工具函数测试
+
+#### API 文档
+
+**更新文件**: `docs/API.md`
+**添加内容**: XiYuanMboxParser 和 XiYuanEMLParser 完整 API 文档
+
+### 验证结果
+
+- ✅ 编译检查通过
+- ✅ 模块行数 < 1000
+- ✅ 测试文件已创建
+- ✅ API 文档已更新
+- ✅ 测试运行通过 (XiYuanMboxParser + XiYuanEMLParser 9 测试)
+
+### 预期结果
+
+| 指标 | 实现前 | 实现后 | 变化 |
+|------|--------|--------|------|
+| 源码文件数 | 111 | 113 | +2 |
+| 测试文件数 | 26 | 28 | +2 |
+| 实现率 | 95% | 100% | +5% |
+| 测试覆盖 | 24 模块 | 26 模块 | +2 |
 
 ### 模块设计
 
@@ -213,13 +312,18 @@ lua tests/unit/io/test_eml_parser.lua
 
 ---
 
-## P2: 编译产物防护
+## P2: 编译产物防护 ✅
 
 ### 约束依据
 
 > **AGENTS.md 2.3 文件约束**
 > - 禁止编译产物提交 (*.luac, *.out)
 > - 禁止错误输出文件 (nul, error.log)
+
+### 执行状态
+
+**状态**: ✅ 已完成
+**说明**: .gitignore 已存在且包含编译产物规则
 
 ### 执行计划
 

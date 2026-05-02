@@ -35,27 +35,22 @@ local function load_tests()
         "tests/unit/platform/test_platform.lua",
         "tests/unit/protocol/test_protocol.lua",
         "tests/unit/security/test_security.lua",
+        "tests/unit/io/test_mbox_parser.lua",
+        "tests/unit/io/test_eml_parser.lua",
     }
-
-    -- 跟踪已合并的测试实例
-    local merged_instances = {}
 
     for _, file in ipairs(test_files) do
         local chunk, err = loadfile(file)
         if chunk then
-            -- 使用保护调用执行测试
-            local success, test_instance = xpcall(chunk, function(e)
+            -- 使用保护调用执行测试文件
+            -- 测试文件使用全局 Test 对象注册套件
+            local success = xpcall(chunk, function(e)
                 print("Test file error: " .. tostring(e))
                 print(debug.traceback())
-                return nil
             end)
 
-            -- 合并测试实例的套件到主测试对象
-            if success and test_instance and test_instance._suites and not merged_instances[test_instance] then
-                merged_instances[test_instance] = true
-                for _, suite in ipairs(test_instance._suites) do
-                    table.insert(Test._suites, suite)
-                end
+            if not success then
+                print("Warning: " .. file .. " failed to load")
             end
         else
             print("Failed to load " .. file .. ": " .. tostring(err))

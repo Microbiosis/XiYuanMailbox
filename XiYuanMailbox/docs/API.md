@@ -193,6 +193,159 @@ local XiYuanIMAP = require("xiyan.protocol.XiYuanIMAP")
 
 ---
 
+### XiYuanMboxParser
+
+MBOX 邮箱格式解析器。解析 Unix MBOX 格式邮箱文件。
+
+```lua
+local XiYuanMboxParser = require("xiyan.io.XiYuanMboxParser")
+```
+
+#### 常量
+
+| 常量 | 说明 |
+|------|------|
+| `XiYuanMboxParser.STATE` | 解析状态枚举 |
+| `XiYuanMboxParser.ERROR` | 错误类型枚举 |
+
+#### 方法
+
+##### `XiYuanMboxParser.new(options?)`
+创建解析器实例。
+
+**参数**:
+- `options` (table, 可选): 配置选项
+  - `chunk_size`: 读取块大小，默认 8192
+  - `max_mail_size`: 最大邮件大小，默认 100MB
+  - `skip_invalid`: 跳过无效邮件，默认 false
+
+**示例**:
+```lua
+local parser = XiYuanMboxParser.new({
+    chunk_size = 16384,
+    skip_invalid = true,
+})
+```
+
+##### `parser:open(filepath)`
+打开 MBOX 文件。
+
+##### `parser:parse_next()`
+解析下一封邮件。
+
+**返回**: `mail` (table) 或 `nil`
+
+##### `parser:parse_all()`
+解析所有邮件。
+
+**返回**: `mails` (table[])
+
+##### `parser:iter()`
+增量解析迭代器。
+
+**返回**: `iterator function`
+
+##### `parser:close()`
+关闭文件。
+
+##### `parser:get_stats()`
+获取解析统计。
+
+**返回**: `stats` (table)
+
+#### 静态方法
+
+##### `XiYuanMboxParser.is_mbox(filepath)`
+检测文件是否为 MBOX 格式。
+
+##### `XiYuanMboxParser.extract_address(from_line)`
+从 From 行提取邮件地址。
+
+##### `XiYuanMboxParser.clean_body(body)`
+清理 UUCP-style From。
+
+---
+
+### XiYuanEMLParser
+
+EML 单邮件格式解析器。解析 RFC 5322 EML 格式单封邮件。
+
+```lua
+local XiYuanEMLParser = require("xiyan.io.XiYuanEMLParser")
+```
+
+#### 常量
+
+| 常量 | 说明 |
+|------|------|
+| `XiYuanEMLParser.STATE` | 解析状态枚举 |
+| `XiYuanEMLParser.ERROR` | 错误类型枚举 |
+| `XiYuanEMLParser.MIME_TYPE` | MIME 类型常量 |
+| `XiYuanEMLParser.CONTENT_TRANSFER_ENCODING` | 编码类型常量 |
+
+#### 方法
+
+##### `XiYuanEMLParser.new(options?)`
+创建解析器实例。
+
+**参数**:
+- `options` (table, 可选): 配置选项
+  - `max_body_size`: 最大正文大小，默认 50MB
+  - `decode_content`: 自动解码内容，默认 true
+
+**示例**:
+```lua
+local parser = XiYuanEMLParser.new({
+    decode_content = true,
+})
+```
+
+##### `parser:parse_string(content)`
+从字符串解析 EML。
+
+##### `parser:parse_file(filepath)`
+从文件解析 EML。
+
+##### `parser:get_result()`
+获取解析结果。
+
+**返回**: `result` (table)
+
+##### `parser:get_header(key)`
+获取指定头部。
+
+##### `parser:get_subject()`
+获取主题。
+
+##### `parser:get_from()`
+获取发件人。
+
+**返回**: `from` (table[])
+
+##### `parser:get_to()`
+获取收件人。
+
+**返回**: `to` (table[])
+
+##### `parser:get_date()`
+获取日期。
+
+##### `parser:get_message_id()`
+获取消息 ID。
+
+##### `parser:get_error()`
+获取最后错误。
+
+#### 静态方法
+
+##### `XiYuanEMLParser.is_eml(filepath)`
+检测文件是否为 EML 格式。
+
+##### `XiYuanEMLParser.summarize(result)`
+生成邮件摘要。
+
+---
+
 ## 3. 存储层
 
 ### XiYuanDB

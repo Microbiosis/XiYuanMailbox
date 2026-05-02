@@ -66,6 +66,7 @@ XiYuanPOP3.RESPONSE = {
 --- 创建 POP3 客户端 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanPOP3 POP3 客户端实例 @en Create new instance
+--- 初始化 POP3 客户端 @en Initialize POP3 client
 function XiYuanPOP3.new(options)
     local self = setmetatable({}, XiYuanPOP3)
 
@@ -99,6 +100,7 @@ end
 --- 连接服务器 @en Establish connection
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 连接到服务器 @en Connect to server
 function XiYuanPOP3:connect(callback)
     if self._state ~= XiYuanPOP3.STATE.DISCONNECTED then
         return false, "Already connected"
@@ -134,6 +136,7 @@ function XiYuanPOP3:connect(callback)
 end
 
 --- 创建 socket（模拟实现）
+--- 创建套接字 @en Create socket
 function XiYuanPOP3:_create_socket()
     return {
         _connected = true,
@@ -143,6 +146,7 @@ function XiYuanPOP3:_create_socket()
     }
 end
 
+--- 断开连接 @en Disconnect
 --- 断开连接 @en Disconnect
 function XiYuanPOP3:disconnect()
     if self._state == XiYuanPOP3.STATE.DISCONNECTED then
@@ -166,18 +170,21 @@ end
 
 --- 检查连接状态
 -- @treturn boolean 是否已连接
+--- 检查是否已连接 @en Check if connected
 function XiYuanPOP3:is_connected()
     return self._state ~= XiYuanPOP3.STATE.DISCONNECTED
 end
 
 --- 检查是否已认证
 -- @treturn boolean 是否已认证
+--- 检查是否已认证 @en Check if authenticated
 function XiYuanPOP3:is_authenticated()
     return self._state == XiYuanPOP3.STATE.TRANSACTION
 end
 
 --- 获取当前状态
 -- @treturn string 当前状态
+--- 获取状态 @en Get state
 function XiYuanPOP3:get_state()
     return self._state
 end
@@ -190,6 +197,7 @@ end
 -- @tparam string username 用户名
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 发送用户名 @en Send username
 function XiYuanPOP3:user(username)
     if self._state ~= XiYuanPOP3.STATE.AUTHORIZATION then
         return false, "Not in authorization state"
@@ -210,6 +218,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 发送密码 @en Send password
 function XiYuanPOP3:pass(password)
     if self._state ~= XiYuanPOP3.STATE.AUTHORIZATION then
         return false, "Not in authorization state"
@@ -236,6 +245,7 @@ end
 -- @tparam string password 密码 @en Login
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 登录认证 @en Login authentication
 function XiYuanPOP3:login(username, password)
     local ok, err = self:user(username)
     if not ok then
@@ -250,6 +260,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- APOP 认证 @en APOP authentication
 function XiYuanPOP3:apop(username, password)
     if self._state ~= XiYuanPOP3.STATE.AUTHORIZATION then
         return false, "Not in authorization state"
@@ -288,6 +299,7 @@ end
 -- @tparam function auth_func 认证函数 @en Authenticate
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 通用认证 @en Generic authentication
 function XiYuanPOP3:auth(mechanism, auth_func)
     if self._state ~= XiYuanPOP3.STATE.AUTHORIZATION then
         return false, "Not in authorization state"
@@ -333,6 +345,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- PLAIN 认证 @en PLAIN authentication
 function XiYuanPOP3:auth_plain(username, password)
     local credentials = string.format("\0%s\0%s", username, password)
     local encoded = self:_base64_encode(credentials)
@@ -347,6 +360,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- LOGIN 认证 @en LOGIN authentication
 function XiYuanPOP3:auth_login(username, password)
     return self:auth("LOGIN", function(challenge)
         -- 简化实现
@@ -365,6 +379,7 @@ end
 --- STAT - 获取邮件统计
 -- @tparam function callback 回调函数
 -- @treturn table, string 统计信息和错误信息
+--- 获取邮箱统计 @en Get mailbox statistics
 function XiYuanPOP3:stat()
     if self._state ~= XiYuanPOP3.STATE.TRANSACTION then
         return nil, "Not in transaction state"
@@ -392,6 +407,7 @@ end
 -- @tparam number|string id 邮件 ID（可选） @en List
 -- @tparam function callback 回调函数
 -- @treturn table, string 邮件列表和错误信息
+--- 列出邮件 @en List messages
 function XiYuanPOP3:list(id)
     if self._state ~= XiYuanPOP3.STATE.TRANSACTION then
         return {}, "Not in transaction state"
@@ -444,6 +460,7 @@ end
 -- @tparam number id 邮件 ID
 -- @tparam function callback 回调函数
 -- @treturn table, string 邮件内容和错误信息
+--- 获取邮件内容 @en Retrieve message
 function XiYuanPOP3:retr(id)
     if self._state ~= XiYuanPOP3.STATE.TRANSACTION then
         return nil, "Not in transaction state"
@@ -493,6 +510,7 @@ end
 -- @tparam number id 邮件 ID
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 删除邮件 @en Delete message
 function XiYuanPOP3:dele(id)
     if self._state ~= XiYuanPOP3.STATE.TRANSACTION then
         return false, "Not in transaction state"
@@ -510,6 +528,7 @@ end
 --- NOOP - 空操作
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 空操作 @en No operation
 function XiYuanPOP3:noop()
     if self._state ~= XiYuanPOP3.STATE.TRANSACTION then
         return false, "Not in transaction state"
@@ -527,6 +546,7 @@ end
 --- RSET - 重置
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 重置状态 @en Reset state
 function XiYuanPOP3:rset()
     if self._state ~= XiYuanPOP3.STATE.TRANSACTION then
         return false, "Not in transaction state"

@@ -71,6 +71,7 @@ XiYuanSMTP.RESPONSE = {
 --- 创建 SMTP 客户端 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanSMTP SMTP 客户端实例 @en Create new instance
+--- 初始化 SMTP 客户端 @en Initialize SMTP client
 function XiYuanSMTP.new(options)
     local self = setmetatable({}, XiYuanSMTP)
 
@@ -106,6 +107,7 @@ end
 --- 连接服务器 @en Establish connection
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 连接到服务器 @en Connect to server
 function XiYuanSMTP:connect(callback)
     if self._state ~= XiYuanSMTP.STATE.DISCONNECTED then
         return false, "Already connected"
@@ -151,6 +153,7 @@ function XiYuanSMTP:connect(callback)
 end
 
 --- 创建 socket（模拟实现）
+--- 创建套接字 @en Create socket
 function XiYuanSMTP:_create_socket()
     return {
         _connected = true,
@@ -160,6 +163,7 @@ function XiYuanSMTP:_create_socket()
     }
 end
 
+--- 断开连接 @en Disconnect
 --- 断开连接 @en Disconnect
 function XiYuanSMTP:disconnect()
     if self._state == XiYuanSMTP.STATE.DISCONNECTED then
@@ -180,12 +184,14 @@ end
 
 --- 检查连接状态
 -- @treturn boolean 是否已连接
+--- 检查是否已连接 @en Check if connected
 function XiYuanSMTP:is_connected()
     return self._state ~= XiYuanSMTP.STATE.DISCONNECTED
 end
 
 --- 获取当前状态
 -- @treturn string 当前状态
+--- 获取状态 @en Get state
 function XiYuanSMTP:get_state()
     return self._state
 end
@@ -195,6 +201,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 发送 EHLO
+--- 发送 EHLO @en Send EHLO
 function XiYuanSMTP:_send_ehlo()
     local hostname = self._options.local_host
     local ok, err = self:_send_command("EHLO", hostname)
@@ -215,6 +222,7 @@ function XiYuanSMTP:_send_ehlo()
 end
 
 --- 发送 HELO
+--- 发送 HELO @en Send HELO
 function XiYuanSMTP:_send_helo()
     local hostname = self._options.local_host
     local ok, err = self:_send_command("HELO", hostname)
@@ -231,6 +239,7 @@ function XiYuanSMTP:_send_helo()
 end
 
 --- 解析扩展
+--- 解析扩展 @en Parse extensions
 function XiYuanSMTP:_parse_extensions(lines)
     self._capabilities = {}
 
@@ -258,6 +267,7 @@ function XiYuanSMTP:_parse_extensions(lines)
 end
 
 --- STARTTLS
+--- 启动 TLS @en Start TLS
 function XiYuanSMTP:_starttls()
     local ok, err = self:_send_command("STARTTLS")
     if not ok then
@@ -283,6 +293,7 @@ end
 -- @tparam function auth_func 认证函数 @en Authenticate
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 认证登录 @en Authentication
 function XiYuanSMTP:auth(mechanism, auth_func, callback)
     if not self:is_connected() then
         return false, "Not connected"
@@ -346,6 +357,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- PLAIN 认证 @en PLAIN authentication
 function XiYuanSMTP:auth_plain(username, password, callback)
     local auth_id = username
     local authz_id = username
@@ -362,6 +374,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- LOGIN 认证 @en LOGIN authentication
 function XiYuanSMTP:auth_login(username, password, callback)
     return self:auth("LOGIN", function(challenge)
         if challenge:find("username", 1, true) then
@@ -378,6 +391,7 @@ end
 -- @tparam string password 密码
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- CRAM-MD5 认证 @en CRAM-MD5 authentication
 function XiYuanSMTP:auth_cram_md5(username, password, callback)
     return self:auth("CRAM-MD5", function(challenge)
         -- 简化实现，实际需要 HMAC-MD5
@@ -394,6 +408,7 @@ end
 -- @tparam string options 选项（如 SIZE） @en Set mail from
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 设置发件人 @en Set mail from
 function XiYuanSMTP:mail_from(from, options, callback)
     if not self:is_connected() then
         return false, "Not connected"
@@ -430,6 +445,7 @@ end
 -- @tparam string to 收件人地址 @en Add recipient to
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 添加收件人 @en Add recipient
 function XiYuanSMTP:rcpt_to(to, callback)
     if not self:is_connected() then
         return false, "Not connected"
@@ -454,6 +470,7 @@ end
 -- @tparam string|table data 邮件内容 @en Send mail data
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 发送数据 @en Send data
 function XiYuanSMTP:data(data, callback)
     if not self:is_connected() then
         return false, "Not connected"
@@ -498,6 +515,7 @@ function XiYuanSMTP:data(data, callback)
 end
 
 --- 构建邮件
+--- 构建消息 @en Build message
 function XiYuanSMTP:_build_message(parts)
     local lines = {}
 
@@ -567,6 +585,7 @@ end
 -- @tparam table options 邮件选项 @en Send data
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 发送邮件 @en Send mail
 function XiYuanSMTP:send(options, callback)
     options = options or {}
 
@@ -638,6 +657,7 @@ function XiYuanSMTP:send(options, callback)
 end
 
 --- 重置 @en Reset
+--- 重置会话 @en Reset session
 function XiYuanSMTP:reset()
     if not self:is_connected() then
         return false, "Not connected"

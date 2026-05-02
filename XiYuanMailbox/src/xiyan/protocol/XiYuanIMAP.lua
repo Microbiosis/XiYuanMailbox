@@ -375,16 +375,19 @@ function XiYuanIMAP:_parse_line(line)
 end
 
 --- 解析 FETCH 数据
+--- 解析 Fetch 数据 @en Parse fetch data
 function XiYuanIMAP:_parse_fetch_data(data)
     return self._response:_parse_fetch_data(data)
 end
 
 --- 转义字符串
+--- 转义字符串 @en Escape string
 function XiYuanIMAP:_escape_string(str)
     return self._utils:_escape_string(str)
 end
 
 --- 转义引用字符串
+--- 转义引号字符串 @en Escape quoted string
 function XiYuanIMAP:_escape_quoted(str)
     return self._utils:_escape_quoted(str)
 end
@@ -393,66 +396,82 @@ end
 -- 别名方法（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 搜索全部邮件 @en Search all messages
 function XiYuanIMAP:search_all(callback)
     return self._utils:search_all(callback)
 end
 
+--- 搜索未读邮件 @en Search unseen messages
 function XiYuanIMAP:search_unseen(callback)
     return self._utils:search_unseen(callback)
 end
 
+--- 按发件人搜索 @en Search by from address
 function XiYuanIMAP:search_from(address, callback)
     return self._utils:search_from(address, callback)
 end
 
+--- 按收件人搜索 @en Search by to address
 function XiYuanIMAP:search_to(address, callback)
     return self._utils:search_to(address, callback)
 end
 
+--- 按主题搜索 @en Search by subject
 function XiYuanIMAP:search_subject(text, callback)
     return self._utils:search_subject(text, callback)
 end
 
+--- 搜索已标记邮件 @en Search flagged messages
 function XiYuanIMAP:search_flagged(callback)
     return self._utils:search_flagged(callback)
 end
 
+--- 搜索已删除邮件 @en Search deleted messages
 function XiYuanIMAP:search_deleted(callback)
     return self._utils:search_deleted(callback)
 end
 
+--- 搜索指定日期后邮件 @en Search messages since date
 function XiYuanIMAP:search_since(date, callback)
     return self._utils:search_since(date, callback)
 end
 
+--- 搜索指定日期前邮件 @en Search messages before date
 function XiYuanIMAP:search_before(date, callback)
     return self._utils:search_before(date, callback)
 end
 
+--- 标记为已读 @en Mark as read
 function XiYuanIMAP:mark_read(ids, use_uid, callback)
     return self._utils:mark_read(ids, use_uid, callback)
 end
 
+--- 标记为未读 @en Mark as unread
 function XiYuanIMAP:mark_unread(ids, use_uid, callback)
     return self._utils:mark_unread(ids, use_uid, callback)
 end
 
+--- 标记为已回复 @en Mark as answered
 function XiYuanIMAP:mark_answered(ids, use_uid, callback)
     return self._utils:mark_answered(ids, use_uid, callback)
 end
 
+--- 获取邮件 @en Get message
 function XiYuanIMAP:get_message(id, use_uid, callback)
     return self._utils:get_message(id, use_uid, callback)
 end
 
+--- 获取邮件头部 @en Get message headers
 function XiYuanIMAP:get_headers(id, use_uid, callback)
     return self._utils:get_headers(id, use_uid, callback)
 end
 
+--- 获取邮件正文 @en Get message body
 function XiYuanIMAP:get_body(id, use_uid, callback)
     return self._utils:get_body(id, use_uid, callback)
 end
 
+--- 获取邮件结构 @en Get message structure
 function XiYuanIMAP:get_structure(id, use_uid, callback)
     return self._utils:get_structure(id, use_uid, callback)
 end

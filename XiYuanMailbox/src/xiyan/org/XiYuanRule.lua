@@ -198,6 +198,7 @@ XiYuanRule.DEFAULTS = {
 --- 创建规则实例 @en Create new instance
 -- @tparam[opt] table options 配置 @en Create new instance
 -- @treturn XiYuanRule 规则实例 @en Create new instance
+--- 初始化规则 @en Initialize rule
 function XiYuanRule.new(options)
     local self = setmetatable({}, XiYuanRule)
 
@@ -426,6 +427,7 @@ end
 --- 添加条件
 -- @tparam RuleCondition condition 条件
 -- @treturn boolean 是否成功
+--- 添加条件 @en Add condition
 function XiYuanRule:add_condition(condition)
     if not XiYuanRule:validate_condition(condition) then
         return false, "Invalid condition"
@@ -509,6 +511,7 @@ end
 --- 添加动作
 -- @tparam RuleAction action 动作
 -- @treturn boolean 是否成功
+--- 添加动作 @en Add action
 function XiYuanRule:add_action(action)
     if not XiYuanRule:validate_action(action) then
         return false, "Invalid action"

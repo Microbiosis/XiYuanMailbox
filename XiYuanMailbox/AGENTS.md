@@ -287,33 +287,32 @@ docs/
 
 ## 第七章：当前问题记录
 
-### 7.1 P0: 重复模块（待清理）
+### 7.1 P0: 重复模块（已完成）
 
-| 模块 | 删除文件 | 保留文件 |
-|------|----------|----------|
-| XiYuanCLI | ui/XiYuanCLI.lua (70行) | ui/cli/XiYuanCLI.lua (1118行) |
-| XiYuanCache | storage/XiYuanCache.lua (868行) | cache/XiYuanCache.lua (694行) |
-| XiYuanGUI | ui/XiYuanGUI.lua (776行) | ui/gui/XiYuanGUI.lua (1834行) |
-| XiYuanSync | sync/XiYuanSync.lua (543行) | service/XiYuanSync.lua (715行) |
-| XiYuanTUI | ui/tui/XiYuanTUI.lua (681行) | ui/XiYuanTUI.lua (1046行) |
-| XiYuanTheme | theme/XiYuanTheme.lua (480行) | ui/XiYuanTheme.lua (750行) |
+| 模块 | 删除文件 | 保留文件 | 状态 |
+|------|----------|----------|------|
+| XiYuanCLI | ui/XiYuanCLI.lua | ui/cli/XiYuanCLI.lua | ✅ 已清理 |
+| XiYuanCache | storage/XiYuanCache.lua | cache/XiYuanCache.lua | ✅ 已清理 |
+| XiYuanGUI | ui/XiYuanGUI.lua | ui/gui/XiYuanGUI.lua | ✅ 已清理 |
+| XiYuanTUI | ui/tui/XiYuanTUI.lua | ui/XiYuanTUI.lua | ✅ 已清理 |
+| XiYuanTheme | theme/XiYuanTheme.lua | ui/XiYuanTheme.lua | ✅ 已清理 |
 
-**预计减少**: ~6,000 行重复代码
+**已完成**: 超大模块拆分 (XiYuanGUI, XiYuanTemplateEngine, XiYuanIMAP, XiYuanCLI)
 
-### 7.2 P1: 缺失模块（待实现）
+### 7.2 P1: 缺失模块（已完成）
 
-| 模块 | 位置 | 说明 |
-|------|------|------|
-| XiYuanMboxParser | io/ | MBOX 邮箱格式解析器 |
-| XiYuanEMLParser | io/ | EML 单邮件格式解析器 |
+| 模块 | 位置 | 说明 | 状态 |
+|------|------|------|------|
+| XiYuanMboxParser | io/ | MBOX 邮箱格式解析器 | ✅ 已实现 |
+| XiYuanEMLParser | io/ | EML 单邮件格式解析器 | ✅ 已实现 |
 
-### 7.3 P2: 待优化测试
+### 7.3 P2: 测试优化（已完成）
 
-| 模块 | 问题 | 状态 |
-|------|------|------|
-| protocol | 6 个测试失败（源码实现问题） | 待修复 |
-| market | 6 个测试失败（事件处理缺失） | 待修复 |
-| security | 9 个测试失败（方法缺失） | 待修复 |
+| 问题 | 状态 |
+|------|------|
+| 测试失败 | ✅ 全部修复 |
+| 测试跳过 | ✅ 无跳过 |
+| 测试通过 | ✅ 1469/1469 |
 
 ---
 

@@ -232,7 +232,7 @@ function XiYuanOAuth:exchange_code(code)
 end
 
 --- 使用刷新令牌获取新令牌
--- @tparam string refresh_token 刷新令牌
+-- @tparam string refresh_token 刷新令牌 @en Refresh
 -- @tparam function callback 回调函数
 -- @treturn table, string 令牌信息和错误信息
 function XiYuanOAuth:refresh(refresh_token)
@@ -371,7 +371,7 @@ function XiYuanOAuth:needs_refresh()
 end
 
 --- 吊销令牌
--- @tparam string token 令牌（可选）
+-- @tparam string token 令牌（可选） @en Revoke permission
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanOAuth:revoke(token)

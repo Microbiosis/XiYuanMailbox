@@ -123,7 +123,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 创建新编辑器
--- @function create
+-- @function create @en Create
 -- @tparam[opt] table options 选项
 -- @treturn string 编辑器 ID
 function XiYuanEditor:create(options)
@@ -301,7 +301,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取编辑器
--- @function get
+-- @function get @en Get
 -- @tparam string id 编辑器 ID
 -- @treturn table|nil 编辑器
 function XiYuanEditor:get(id)
@@ -310,7 +310,7 @@ end
 
 --- 关闭编辑器
 -- @function close
--- @tparam string id 编辑器 ID
+-- @tparam string id 编辑器 ID @en Close
 -- @tparam[opt] boolean save_draft 是否保存草稿
 -- @treturn boolean 是否成功
 function XiYuanEditor:close(id, save_draft)

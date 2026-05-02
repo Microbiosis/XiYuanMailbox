@@ -264,7 +264,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 格式化数字
--- @tparam number num 数字
+-- @tparam number num 数字 @en Format number
 -- @tparam number decimals 小数位数
 -- @treturn string 格式化后的数字
 function XiYuanLocale:format_number(num, decimals)
@@ -371,7 +371,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 格式化货币
--- @tparam number amount 金额
+-- @tparam number amount 金额 @en Format currency
 -- @tparam table options 选项
 -- @treturn string 货币字符串
 function XiYuanLocale:format_currency(amount, options)
@@ -424,7 +424,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 格式化日期
--- @tparam number|table ts 时间戳或日期表
+-- @tparam number|table ts 时间戳或日期表 @en Format date
 -- @tparam string format 格式字符串
 -- @treturn string 格式化后的日期
 function XiYuanLocale:format_date(ts, format)
@@ -505,7 +505,7 @@ function XiYuanLocale:format_datetime(ts, format)
 end
 
 --- 解析日期字符串
--- @tparam string str 日期字符串
+-- @tparam string str 日期字符串 @en Parse date
 -- @tparam string format 格式字符串
 -- @treturn number|nil 时间戳
 function XiYuanLocale:parse_date(str, format)
@@ -526,7 +526,7 @@ function XiYuanLocale:parse_date(str, format)
 end
 
 --- 获取相对时间
--- @tparam number ts 时间戳
+-- @tparam number ts 时间戳 @en Format relative time
 -- @tparam table options 选项
 -- @treturn string 相对时间字符串
 function XiYuanLocale:format_relative(ts, options)

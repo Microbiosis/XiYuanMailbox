@@ -331,7 +331,7 @@ end
 
 --- 保存密钥到磁盘
 -- @function save
--- @tparam string key_id 密钥 ID
+-- @tparam string key_id 密钥 ID @en Save
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 function XiYuanKey:save(key_id)
@@ -364,7 +364,7 @@ end
 --- 从磁盘加载密钥
 -- @function load
 -- @tparam string key_id 密钥 ID
--- @tparam[opt] string password 密码
+-- @tparam[opt] string password 密码 @en Load
 -- @treturn XiYuanKeyObject|nil 密钥对象
 -- @treturn string|nil 错误信息
 function XiYuanKey:load(key_id, password)
@@ -399,7 +399,7 @@ end
 
 --- 删除密钥
 -- @function delete
--- @tparam string key_id 密钥 ID
+-- @tparam string key_id 密钥 ID @en Delete
 -- @tparam[opt] boolean secure 安全删除 (覆写)
 -- @treturn boolean 是否成功
 function XiYuanKey:delete(key_id, secure)
@@ -432,7 +432,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取密钥
--- @function get
+-- @function get @en Get
 -- @tparam string key_id 密钥 ID
 -- @treturn XiYuanKeyObject|nil 密钥对象
 function XiYuanKey:get(key_id)
@@ -452,7 +452,7 @@ function XiYuanKey:get_by_fingerprint(fingerprint)
 end
 
 --- 列出所有密钥
--- @function list
+-- @function list @en List
 -- @tparam[opt] table filter 过滤条件
 -- @treturn table 密钥列表
 function XiYuanKey:list(filter)
@@ -478,7 +478,7 @@ function XiYuanKey:list(filter)
 end
 
 --- 检查密钥是否存在
--- @function exists
+-- @function exists @en Check if exists
 -- @tparam string key_id 密钥 ID
 -- @treturn boolean 是否存在
 function XiYuanKey:exists(key_id)
@@ -509,7 +509,7 @@ end
 --- 解锁密钥 (解密密钥数据)
 -- @function unlock
 -- @tparam string key_id 密钥 ID
--- @tparam string password 密码
+-- @tparam string password 密码 @en Unlock
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 function XiYuanKey:unlock(key_id, password)
@@ -537,7 +537,7 @@ end
 --- 锁定密钥 (加密密钥数据)
 -- @function lock
 -- @tparam string key_id 密钥 ID
--- @tparam string password 密码
+-- @tparam string password 密码 @en Lock
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 function XiYuanKey:lock(key_id, password)

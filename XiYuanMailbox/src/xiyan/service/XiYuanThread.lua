@@ -500,7 +500,7 @@ end
 -- 线程操作
 ------------------------------------------------------------------------------
 
---- 标记线程已读
+--- 标记线程已读 @en Mark as read
 -- @function mark_read
 -- @tparam string thread_id 线程 ID
 function XiYuanThread:mark_read(thread_id)
@@ -517,7 +517,7 @@ function XiYuanThread:mark_read(thread_id)
     thread.unread_count = 0
 end
 
---- 标记线程未读
+--- 标记线程未读 @en Mark as unread
 -- @function mark_unread
 -- @tparam string thread_id 线程 ID
 function XiYuanThread:mark_unread(thread_id)
@@ -535,7 +535,7 @@ function XiYuanThread:mark_unread(thread_id)
 end
 
 --- 标记星标
--- @function mark_starred
+-- @function mark_starred @en Mark as starred
 -- @tparam string thread_id 线程 ID
 -- @tparam[opt] number uid 邮件 UID (为空则整个线程)
 function XiYuanThread:mark_starred(thread_id, uid)
@@ -586,7 +586,7 @@ function XiYuanThread:mark_unstarred(thread_id, uid)
     thread.has_starred = self:_has_starred(thread.messages)
 end
 
---- 归档线程
+--- 归档线程 @en Archive mail
 -- @function archive
 -- @tparam string thread_id 线程 ID
 function XiYuanThread:archive(thread_id)
@@ -597,7 +597,7 @@ function XiYuanThread:archive(thread_id)
     end
 end
 
---- 删除线程
+--- 删除线程 @en Delete mail
 -- @function delete
 -- @tparam string thread_id 线程 ID
 function XiYuanThread:delete(thread_id)

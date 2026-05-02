@@ -291,7 +291,7 @@ end
 
 --- 连接到服务器
 -- @function connect
--- @tparam[opt] function callback 回调函数
+-- @tparam[opt] function callback 回调函数 @en Connect
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
 function XiYuanAccount:connect(callback)
@@ -356,7 +356,7 @@ function XiYuanAccount:_do_connect()
     return true
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 -- @function disconnect
 -- @treturn boolean 是否成功
 function XiYuanAccount:disconnect()
@@ -936,7 +936,7 @@ function XiYuanAccount:apply_template(template)
     return self
 end
 
---- 验证配置
+--- 验证配置 @en Validate
 -- @function validate
 -- @treturn boolean,string 是否有效和错误信息
 function XiYuanAccount:validate()
@@ -968,7 +968,7 @@ function XiYuanAccount:validate()
 end
 
 --- 导出为可序列化格式
--- @function serialize
+-- @function serialize @en Serialize
 -- @tparam[opt] boolean include_secrets 是否包含敏感信息
 -- @treturn table 序列化数据
 function XiYuanAccount:serialize(include_secrets)
@@ -1010,7 +1010,7 @@ function XiYuanAccount:serialize(include_secrets)
 end
 
 --- 从序列化数据创建
--- @function deserialize
+-- @function deserialize @en Deserialize
 -- @tparam table data 序列化数据
 -- @treturn XiYuanAccount 账户实例
 function XiYuanAccount.deserialize(data)

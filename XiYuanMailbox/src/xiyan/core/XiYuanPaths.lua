@@ -151,7 +151,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 规范化路径
--- @function normalize
+-- @function normalize @en Normalize path
 -- @tparam string path 路径
 -- @treturn string 规范化后的路径
 function XiYuanPaths.normalize(path)
@@ -201,7 +201,7 @@ end
 
 --- 获取文件名部分
 -- @function basename
--- @tparam string path 路径
+-- @tparam string path 路径 @en Get file basename
 -- @tparam[opt] string ext 扩展名 (用于去除)
 -- @treturn string 文件名部分
 function XiYuanPaths.basename(path, ext)
@@ -238,7 +238,7 @@ function XiYuanPaths.extname(path)
 end
 
 --- 连接路径
--- @function join
+-- @function join @en Join path components
 -- @tparam string ... 路径部分
 -- @treturn string 连接的路径
 function XiYuanPaths.join(...)
@@ -263,7 +263,7 @@ function XiYuanPaths.join(...)
 end
 
 --- 检查是否为绝对路径
--- @function is_absolute
+-- @function is_absolute @en Check if path is absolute
 -- @tparam string path 路径
 -- @treturn boolean 是否为绝对路径
 function XiYuanPaths.is_absolute(path)
@@ -285,7 +285,7 @@ function XiYuanPaths.is_absolute(path)
 end
 
 --- 检查是否为相对路径
--- @function is_relative
+-- @function is_relative @en Check if path is relative
 -- @tparam string path 路径
 -- @treturn boolean 是否为相对路径
 function XiYuanPaths.is_relative(path)
@@ -294,7 +294,7 @@ end
 
 --- 获取相对路径
 -- @function relative
--- @tparam string from 起始路径
+-- @tparam string from 起始路径 @en Get relative path
 -- @tparam string to 目标路径
 -- @treturn string 相对路径
 function XiYuanPaths.relative(from, to)
@@ -342,7 +342,7 @@ end
 
 --- 获取绝对路径
 -- @function absolute
--- @tparam string path 路径
+-- @tparam string path 路径 @en Convert to absolute path
 -- @tparam[opt] string base 基准路径
 -- @treturn string 绝对路径
 function XiYuanPaths.absolute(path, base)
@@ -412,7 +412,7 @@ end
 
 --- 完整展开路径
 -- @function expand
--- @tparam string path 路径
+-- @tparam string path 路径 @en Expand path
 -- @tparam[opt] string base 基准路径
 -- @treturn string 展开后的路径
 function XiYuanPaths.expand(path, base)
@@ -437,7 +437,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 分割路径为目录数组
--- @function split
+-- @function split @en Split path
 -- @tparam string path 路径
 -- @treturn table 目录数组
 function XiYuanPaths.split(path)
@@ -466,7 +466,7 @@ end
 
 --- 获取祖先目录
 -- @function parent
--- @tparam string path 路径
+-- @tparam string path 路径 @en Get parent directory path
 -- @tparam[opt] number level 上移层级
 -- @treturn string 祖先目录
 function XiYuanPaths.parent(path, level)
@@ -520,7 +520,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 检查路径是否存在
--- @function exists
+-- @function exists @en Check if path exists
 -- @tparam string path 路径
 -- @treturn boolean 是否存在
 function XiYuanPaths.exists(path)
@@ -546,7 +546,7 @@ function XiYuanPaths.exists(path)
 end
 
 --- 检查是否为文件
--- @function is_file
+-- @function is_file @en Check if path is file
 -- @tparam string path 路径
 -- @treturn boolean 是否为文件
 function XiYuanPaths.is_file(path)
@@ -592,7 +592,7 @@ function XiYuanPaths.is_dir(path, strict)
 end
 
 --- 获取文件大小
--- @function size
+-- @function size @en Get file size
 -- @tparam string path 文件路径
 -- @treturn number 文件大小 (字节)
 function XiYuanPaths.size(path)
@@ -623,7 +623,7 @@ function XiYuanPaths.size(path)
 end
 
 --- 获取文件修改时间
--- @function mtime
+-- @function mtime @en Get modification time
 -- @tparam string path 文件路径
 -- @treturn number 修改时间戳
 function XiYuanPaths.mtime(path)
@@ -658,7 +658,7 @@ end
 --- 列出目录内容
 -- @function list
 -- @tparam string path 目录路径
--- @tparam[opt] boolean recursive 是否递归
+-- @tparam[opt] boolean recursive 是否递归 @en List directory contents
 -- @tparam[opt] function filter 过滤函数
 -- @treturn table 文件列表
 function XiYuanPaths.list(path, recursive, filter)

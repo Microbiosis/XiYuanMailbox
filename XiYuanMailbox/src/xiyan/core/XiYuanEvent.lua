@@ -49,7 +49,7 @@ end
 
 --- 注册事件处理器
 -- @function on
--- @tparam string event 事件名称
+-- @tparam string event 事件名称 @en Register event listener
 -- @tparam function handler 处理器函数
 -- @treturn function 返回的处理器 ID
 function XiYuanEvent:on(event, handler)
@@ -74,7 +74,7 @@ end
 
 --- 注册一次性事件处理器
 -- @function once
--- @tparam string event 事件名称
+-- @tparam string event 事件名称 @en One-time event listener
 -- @tparam function handler 处理器函数
 -- @treturn function 处理器 ID
 function XiYuanEvent:once(event, handler)
@@ -99,7 +99,7 @@ function XiYuanEvent:on_any(handler)
 end
 
 --- 触发事件
--- @function emit
+-- @function emit @en Emit event
 -- @tparam string event 事件名称
 -- @param ... 传递给处理器的事件数据
 function XiYuanEvent:emit(event, ...)
@@ -171,7 +171,7 @@ function XiYuanEvent:process_queue()
 end
 
 --- 移除事件处理器
--- @function off
+-- @function off @en Remove event listener
 -- @tparam[opt] string event 事件名称 (nil 表示全局)
 -- @tparam[opt] string|function id_or_handler 处理器 ID 或函数
 function XiYuanEvent:off(event, id_or_handler)
@@ -220,13 +220,13 @@ function XiYuanEvent:off(event, id_or_handler)
     end
 end
 
---- 暂停事件处理
+--- 暂停事件处理 @en Pause
 -- @function pause
 function XiYuanEvent:pause()
     self._paused = true
 end
 
---- 恢复事件处理
+--- 恢复事件处理 @en Resume
 -- @function resume
 function XiYuanEvent:resume()
     self._paused = false
@@ -266,7 +266,7 @@ function XiYuanEvent:count_handlers(event)
     end
 end
 
---- 清除所有事件处理器
+--- 清除所有事件处理器 @en Clear event listeners
 -- @function clear
 function XiYuanEvent:clear()
     self._handlers = {}

@@ -137,7 +137,7 @@ end
 
 --- 创建联系人
 -- @function create
--- @tparam table contact 联系人数据
+-- @tparam table contact 联系人数据 @en Create
 -- @treturn string 联系人 ID
 -- @treturn string|nil 错误信息
 function XiYuanContact:create(contact)
@@ -206,7 +206,7 @@ function XiYuanContact:create(contact)
 end
 
 --- 获取联系人
--- @function get
+-- @function get @en GET request
 -- @tparam string id 联系人 ID
 -- @treturn table|nil 联系人
 function XiYuanContact:get(id)
@@ -228,7 +228,7 @@ end
 
 --- 更新联系人
 -- @function update
--- @tparam string id 联系人 ID
+-- @tparam string id 联系人 ID @en Update
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
 function XiYuanContact:update(id, updates)
@@ -253,7 +253,7 @@ function XiYuanContact:update(id, updates)
 end
 
 --- 删除联系人
--- @function delete
+-- @function delete @en Delete mail
 -- @tparam string id 联系人 ID
 -- @treturn boolean 是否成功
 function XiYuanContact:delete(id)
@@ -278,7 +278,7 @@ function XiYuanContact:delete(id)
 end
 
 --- 列出联系人
--- @function list
+-- @function list @en List
 -- @tparam[opt] table options 选项
 -- @treturn table 联系人列表
 function XiYuanContact:list(options)
@@ -309,7 +309,7 @@ end
 
 --- 搜索联系人
 -- @function search
--- @tparam string query 搜索词
+-- @tparam string query 搜索词 @en Search
 -- @tparam[opt] table options 选项
 -- @treturn table 匹配的联系人
 function XiYuanContact:search(query, options)

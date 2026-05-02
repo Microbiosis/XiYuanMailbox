@@ -128,7 +128,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 配置 OAuth2 客户端
--- @function configure
+-- @function configure @en Configure
 -- @tparam table config 配置
 -- @treturn XiYuanOAuth2 self
 function XiYuanOAuth2:configure(config)

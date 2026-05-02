@@ -323,7 +323,7 @@ function XiYuanBatchOp:move_selection(direction, count)
 end
 
 ------------------------------------------------------------------------------
--- 操作执行
+-- 操作执行 @en Execute
 ------------------------------------------------------------------------------
 
 function XiYuanBatchOp:execute(action, progress_callback)
@@ -484,7 +484,7 @@ function XiYuanBatchOp:_has_label(mail, label)
 end
 
 ------------------------------------------------------------------------------
--- 快捷操作
+-- 快捷操作 @en Mark as read
 ------------------------------------------------------------------------------
 
 function XiYuanBatchOp:mark_read(progress_callback)

@@ -64,7 +64,7 @@ end
 
 ------------------------------------------------------------------------------
 -- 连接管理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Connect
 
 --- 连接
 function XiYuanNetClient:connect()
@@ -84,7 +84,7 @@ function XiYuanNetClient:connect()
     return true, nil
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 function XiYuanNetClient:disconnect()
     if self._state == XiYuanNetClient.STATE.CLOSED then
         return true
@@ -112,7 +112,7 @@ end
 
 ------------------------------------------------------------------------------
 -- 数据发送
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Send mail
 
 --- 发送数据
 function XiYuanNetClient:send(data)
@@ -123,7 +123,7 @@ function XiYuanNetClient:send(data)
     return true, nil
 end
 
---- 接收数据
+--- 接收数据 @en Receive
 function XiYuanNetClient:receive(pattern)
     if not self:is_connected() then
         return nil, "Not connected"

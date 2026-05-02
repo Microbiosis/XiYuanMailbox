@@ -401,7 +401,7 @@ end
 
 --- 获取翻译
 -- @tparam string key 翻译键
--- @tparam table params 参数（可选）
+-- @tparam table params 参数（可选） @en Translate
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 翻译文本
 function XiYuanI18n:translate(key, params, lang)
@@ -447,7 +447,7 @@ function XiYuanI18n:_normalize_lang(lang)
     return lang:lower()
 end
 
---- 别名: t()
+--- 别名: t() @en Translate
 function XiYuanI18n.t(key, params, lang)
     return self:translate(key, params, lang)
 end
@@ -638,7 +638,7 @@ end
 
 --- 格式化数字
 -- @tparam number num 数字
--- @tparam table options 选项
+-- @tparam table options 选项 @en Format number
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 格式化后的数字
 function XiYuanI18n:format_number(num, options, lang)
@@ -677,7 +677,7 @@ end
 --- 格式化货币
 -- @tparam number amount 金额
 -- @tparam string currency 货币代码
--- @tparam table options 选项
+-- @tparam table options 选项 @en Format currency
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 格式化后的货币
 function XiYuanI18n:format_currency(amount, currency, options, lang)
@@ -707,7 +707,7 @@ end
 
 --- 格式化日期
 -- @tparam number|timestamp ts 时间戳或日期
--- @tparam string format 格式字符串
+-- @tparam string format 格式字符串 @en Format date
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 格式化后的日期
 function XiYuanI18n:format_date(ts, format, lang)
@@ -763,7 +763,7 @@ end
 
 --- 格式化相对时间
 -- @tparam number ts 时间戳
--- @tparam table options 选项
+-- @tparam table options 选项 @en Format relative time
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 相对时间字符串
 function XiYuanI18n:format_relative(ts, options, lang)

@@ -130,7 +130,7 @@ end
 
 --- 添加邮件到队列
 -- @tparam table mail 邮件
--- @tparam string queue_type 队列类型
+-- @tparam string queue_type 队列类型 @en Add
 -- @tparam[opt] table options 选项
 -- @treturn string 项目 ID
 function XiYuanQueue:add(mail, queue_type, options)
@@ -200,7 +200,7 @@ function XiYuanQueue:_normalize_mail(mail)
 end
 
 --- 获取项目
--- @tparam string item_id 项目 ID
+-- @tparam string item_id 项目 ID @en GET request
 -- @tparam[opt] string queue_type 队列类型
 -- @treturn QueueItem|nil 项目
 function XiYuanQueue:get(item_id, queue_type)
@@ -277,7 +277,7 @@ function XiYuanQueue:_item_matches_filter(item, filter)
 end
 
 --- 更新项目
--- @tparam string item_id 项目 ID
+-- @tparam string item_id 项目 ID @en Update
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
 function XiYuanQueue:update(item_id, updates)
@@ -323,7 +323,7 @@ function XiYuanQueue:update(item_id, updates)
 end
 
 --- 删除项目
--- @tparam string item_id 项目 ID
+-- @tparam string item_id 项目 ID @en Remove
 -- @tparam[opt] string queue_type 队列类型
 -- @treturn boolean 是否成功
 function XiYuanQueue:remove(item_id, queue_type)
@@ -357,7 +357,7 @@ function XiYuanQueue:_remove_from_queue(item_id, queue_type)
     return false
 end
 
---- 清空队列
+--- 清空队列 @en Clear queue
 -- @tparam string queue_type 队列类型
 function XiYuanQueue:clear(queue_type)
     self._queues[queue_type] = {}
@@ -368,7 +368,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 发送邮件
--- @tparam string item_id 项目 ID
+-- @tparam string item_id 项目 ID @en Send mail
 -- @tparam[opt] function callback 回调函数
 -- @treturn SendResult 发送结果
 function XiYuanQueue:send(item_id, callback)
@@ -468,7 +468,7 @@ function XiYuanQueue:_do_send(item)
     end
 end
 
---- 取消邮件
+--- 取消邮件 @en Cancel scheduled task
 -- @tparam string item_id 项目 ID
 -- @treturn boolean 是否成功
 function XiYuanQueue:cancel(item_id)
@@ -740,7 +740,7 @@ function XiYuanQueue:get_stats()
     }
 end
 
---- 获取队列大小
+--- 获取队列大小 @en Get queue size
 -- @tparam[opt] string queue_type 队列类型
 -- @treturn number 大小
 function XiYuanQueue:size(queue_type)
@@ -755,7 +755,7 @@ function XiYuanQueue:size(queue_type)
     return total
 end
 
---- 检查队列是否为空
+--- 检查队列是否为空 @en Check if empty
 -- @tparam[opt] string queue_type 队列类型
 -- @treturn boolean 是否为空
 function XiYuanQueue:is_empty(queue_type)
@@ -775,7 +775,7 @@ function XiYuanQueue:get_option(key)
 end
 
 ------------------------------------------------------------------------------
--- 序列化
+-- 序列化 @en Serialize
 ------------------------------------------------------------------------------
 
 function XiYuanQueue:serialize()

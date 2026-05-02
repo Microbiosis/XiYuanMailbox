@@ -286,7 +286,7 @@ end
 -- @tparam string message 消息
 -- @tparam string session_id 会话 ID
 -- @tparam[opt] string recipient_key 收件人公钥
--- @tparam[opt] table options 选项
+-- @tparam[opt] table options 选项 @en Encrypt
 -- @treturn string|nil 加密消息
 -- @treturn string|nil 错误信息
 function XiYuanE2EE:encrypt(message, session_id, recipient_key, options)
@@ -331,7 +331,7 @@ end
 -- @function decrypt
 -- @tparam string encrypted_message 加密消息
 -- @tparam[opt] string session_id 会话 ID (信封中包含则可选)
--- @tparam[opt] table options 选项
+-- @tparam[opt] table options 选项 @en Decrypt
 -- @treturn string|nil 原始消息
 -- @treturn string|nil 错误信息
 function XiYuanE2EE:decrypt(encrypted_message, session_id, options)

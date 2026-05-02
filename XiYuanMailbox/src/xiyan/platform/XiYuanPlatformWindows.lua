@@ -503,7 +503,7 @@ end
 
 --- 发送 Windows 通知
 -- @tparam string title 标题
--- @tparam string message 消息
+-- @tparam string message 消息 @en Notify
 -- @tparam number duration 持续时间（毫秒）
 -- @treturn boolean 是否成功
 function XiYuanPlatformWindows:notify(title, message, duration)

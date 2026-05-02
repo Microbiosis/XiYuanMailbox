@@ -136,7 +136,7 @@ end
 -- 通知发送
 ------------------------------------------------------------------------------
 
---- 发送桌面通知
+--- 发送桌面通知 @en Send
 ---@param notification table 通知对象
 ---@return boolean, string|nil
 function XiYuanNotifyDesktop:send(notification)
@@ -376,7 +376,7 @@ function XiYuanNotifyDesktop:clear_all()
     return true
 end
 
---- 关闭特定通知
+--- 关闭特定通知 @en Dismiss
 ---@param notification_id string
 ---@return boolean, string|nil
 function XiYuanNotifyDesktop:dismiss(notification_id)

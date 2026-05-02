@@ -67,7 +67,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 加载主题
--- @function load
+-- @function load @en Load
 -- @tparam string name 主题名
 -- @treturn boolean 是否成功
 function XiYuanTheme:load(name)
@@ -427,7 +427,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取变量值
--- @function get
+-- @function get @en Get
 -- @tparam string path 变量路径 (如 "colors.primary")
 -- @treturn any 变量值
 function XiYuanTheme:get(path)
@@ -448,7 +448,7 @@ function XiYuanTheme:get(path)
 end
 
 --- 设置变量值
--- @function set
+-- @function set @en Set
 -- @tparam string path 变量路径
 -- @param value 变量值
 function XiYuanTheme:set(path, value)

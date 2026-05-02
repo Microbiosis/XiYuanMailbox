@@ -96,7 +96,7 @@ end
 -- 连接管理
 ------------------------------------------------------------------------------
 
---- 连接服务器
+--- 连接服务器 @en Establish connection
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPOP3:connect(callback)
@@ -143,7 +143,7 @@ function XiYuanPOP3:_create_socket()
     }
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 function XiYuanPOP3:disconnect()
     if self._state == XiYuanPOP3.STATE.DISCONNECTED then
         return true
@@ -233,7 +233,7 @@ end
 
 --- 登录（USER + PASS）
 -- @tparam string username 用户名
--- @tparam string password 密码
+-- @tparam string password 密码 @en Login
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPOP3:login(username, password)
@@ -285,7 +285,7 @@ end
 
 --- AUTH 认证
 -- @tparam string mechanism 认证机制
--- @tparam function auth_func 认证函数
+-- @tparam function auth_func 认证函数 @en Authenticate
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPOP3:auth(mechanism, auth_func)
@@ -389,7 +389,7 @@ function XiYuanPOP3:stat()
 end
 
 --- LIST - 列出邮件
--- @tparam number|string id 邮件 ID（可选）
+-- @tparam number|string id 邮件 ID（可选） @en List
 -- @tparam function callback 回调函数
 -- @treturn table, string 邮件列表和错误信息
 function XiYuanPOP3:list(id)

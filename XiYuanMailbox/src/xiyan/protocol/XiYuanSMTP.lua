@@ -103,7 +103,7 @@ end
 -- 连接管理
 ------------------------------------------------------------------------------
 
---- 连接服务器
+--- 连接服务器 @en Establish connection
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanSMTP:connect(callback)
@@ -160,7 +160,7 @@ function XiYuanSMTP:_create_socket()
     }
 end
 
---- 断开连接
+--- 断开连接 @en Disconnect
 function XiYuanSMTP:disconnect()
     if self._state == XiYuanSMTP.STATE.DISCONNECTED then
         return true
@@ -280,7 +280,7 @@ end
 
 --- 认证
 -- @tparam string mechanism 认证机制
--- @tparam function auth_func 认证函数
+-- @tparam function auth_func 认证函数 @en Authenticate
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanSMTP:auth(mechanism, auth_func, callback)
@@ -391,7 +391,7 @@ end
 
 --- 设置发件人
 -- @tparam string from 发件人地址
--- @tparam string options 选项（如 SIZE）
+-- @tparam string options 选项（如 SIZE） @en Set mail from
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanSMTP:mail_from(from, options, callback)
@@ -427,7 +427,7 @@ function XiYuanSMTP:mail_from(from, options, callback)
 end
 
 --- 添加收件人
--- @tparam string to 收件人地址
+-- @tparam string to 收件人地址 @en Add recipient to
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanSMTP:rcpt_to(to, callback)
@@ -451,7 +451,7 @@ function XiYuanSMTP:rcpt_to(to, callback)
 end
 
 --- 发送数据
--- @tparam string|table data 邮件内容
+-- @tparam string|table data 邮件内容 @en Send mail data
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanSMTP:data(data, callback)
@@ -564,7 +564,7 @@ function XiYuanSMTP:_build_message(parts)
 end
 
 --- 发送简单邮件
--- @tparam table options 邮件选项
+-- @tparam table options 邮件选项 @en Send data
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanSMTP:send(options, callback)
@@ -637,7 +637,7 @@ function XiYuanSMTP:send(options, callback)
     return self:data(message)
 end
 
---- 重置
+--- 重置 @en Reset
 function XiYuanSMTP:reset()
     if not self:is_connected() then
         return false, "Not connected"
@@ -667,7 +667,7 @@ function XiYuanSMTP:noop()
     return response and response.code == XiYuanSMTP.RESPONSE.OK, response and response.message or "NOOP failed"
 end
 
---- 验证地址
+--- 验证地址 @en Verify
 function XiYuanSMTP:verify(address)
     if not self:is_connected() then
         return false, "Not connected"

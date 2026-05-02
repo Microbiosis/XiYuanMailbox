@@ -216,7 +216,7 @@ end
 -- 基础信息
 ------------------------------------------------------------------------------
 
---- 获取平台名称
+--- 获取平台名称 @en Get platform
 -- @treturn string 平台名称
 function XiYuanPlatform:get_platform()
     return self._platform
@@ -259,19 +259,19 @@ function XiYuanPlatform:is_platform(platform)
     return self._platform == platform
 end
 
---- 检查是否为 Linux
+--- 检查是否为 Linux @en Is Linux
 -- @treturn boolean 是否为 Linux
 function XiYuanPlatform:is_linux()
     return self._platform == XiYuanPlatform.PLATFORM.LINUX
 end
 
---- 检查是否为 Windows
+--- 检查是否为 Windows @en Is Windows
 -- @treturn boolean 是否为 Windows
 function XiYuanPlatform:is_windows()
     return self._platform == XiYuanPlatform.PLATFORM.WINDOWS
 end
 
---- 检查是否为 macOS
+--- 检查是否为 macOS @en Is macOS
 -- @treturn boolean 是否为 macOS
 function XiYuanPlatform:is_macos()
     return self._platform == XiYuanPlatform.PLATFORM.MACOS
@@ -393,7 +393,7 @@ end
 -- 系统路径
 ------------------------------------------------------------------------------
 
---- 获取主目录
+--- 获取主目录 @en Get home directory
 -- @treturn string 主目录路径
 function XiYuanPlatform:get_home_dir()
     -- 检查环境变量
@@ -434,7 +434,7 @@ function XiYuanPlatform:get_app_data_dir()
     end
 end
 
---- 获取配置目录
+--- 获取配置目录 @en Get config directory
 -- @treturn string 配置目录
 function XiYuanPlatform:get_config_dir()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -470,7 +470,7 @@ function XiYuanPlatform:get_cache_dir()
     end
 end
 
---- 获取临时目录
+--- 获取临时目录 @en Get temp directory
 -- @treturn string 临时目录
 function XiYuanPlatform:get_temp_dir()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -500,7 +500,7 @@ end
 -- 文件操作
 ------------------------------------------------------------------------------
 
---- 检查路径是否存在
+--- 检查路径是否存在 @en Check if exists
 -- @tparam string path 路径
 -- @treturn boolean 是否存在
 function XiYuanPlatform:exists(path)
@@ -590,7 +590,7 @@ function XiYuanPlatform:mkdir(path, recursive)
     end
 end
 
---- 删除文件
+--- 删除文件 @en Remove
 -- @tparam string path 文件路径
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPlatform:remove(path)

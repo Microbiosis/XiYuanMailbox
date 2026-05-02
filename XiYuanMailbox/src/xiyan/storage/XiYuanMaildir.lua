@@ -102,7 +102,7 @@ function XiYuanMaildir:path()
 end
 
 --- 检查邮件是否存在
--- @function exists
+-- @function exists @en Check if exists
 -- @tparam string key 邮件唯一键 (文件名)
 -- @treturn boolean 是否存在
 function XiYuanMaildir:exists(key)
@@ -114,7 +114,7 @@ end
 
 --- 获取邮件内容
 -- @function get
--- @tparam string key 邮件唯一键
+-- @tparam string key 邮件唯一键 @en Get
 -- @treturn string|nil 邮件内容
 -- @treturn string|nil 错误信息
 function XiYuanMaildir:get(key)
@@ -141,7 +141,7 @@ function XiYuanMaildir:get(key)
 end
 
 --- 获取邮件元信息
--- @function info
+-- @function info @en Log info
 -- @tparam string key 邮件唯一键
 -- @treturn table|nil 元信息
 function XiYuanMaildir:info(key)
@@ -176,7 +176,7 @@ end
 
 --- 列出所有邮件
 -- @function list
--- @tparam[opt] string subdir 子目录 ("new"|"cur"|"both")
+-- @tparam[opt] string subdir 子目录 ("new"|"cur"|"both") @en List
 -- @tparam[opt] function filter 过滤函数
 -- @treturn table 邮件列表
 function XiYuanMaildir:list(subdir, filter)
@@ -200,7 +200,7 @@ end
 
 --- 添加邮件
 -- @function add
--- @tparam string content 邮件内容
+-- @tparam string content 邮件内容 @en Add
 -- @tparam[opt] table options 选项 {flags, subdir}
 -- @treturn string,number 唯一键和唯一编号
 function XiYuanMaildir:add(content, options)
@@ -247,7 +247,7 @@ function XiYuanMaildir:add(content, options)
 end
 
 --- 删除邮件
--- @function delete
+-- @function delete @en Delete
 -- @tparam string key 邮件唯一键
 -- @treturn boolean 是否成功
 function XiYuanMaildir:delete(key)

@@ -236,7 +236,7 @@ end
 -- 屏幕操作
 ------------------------------------------------------------------------------
 
---- 清屏
+--- 清屏 @en Clear
 -- @function clear
 function XiYuanTUI:clear()
     self:_write("\027[2J")
@@ -292,7 +292,7 @@ function XiYuanTUI:get_char(x, y)
     return self._screen[y][x]
 end
 
---- 刷新
+--- 刷新 @en Refresh UI
 -- @function refresh
 function XiYuanTUI:refresh()
     local cursor_x = self._cursor_x
@@ -380,7 +380,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 移动光标
--- @function move
+-- @function move @en Move
 -- @tparam number x X 坐标
 -- @tparam number y Y 坐标
 function XiYuanTUI:move(x, y)
@@ -757,7 +757,7 @@ end
 -- 输入
 ------------------------------------------------------------------------------
 
---- 读取按键
+--- 读取按键 @en Read key
 -- @function read_key
 -- @treturn string 按键名
 function XiYuanTUI:read_key()
@@ -810,7 +810,7 @@ end
 -- @function read_input
 -- @tparam number x X 坐标
 -- @tparam number y Y 坐标
--- @tparam number max_length 最大长度
+-- @tparam number max_length 最大长度 @en Read input
 -- @tparam[opt] string mask 遮罩字符
 -- @treturn string 输入内容
 function XiYuanTUI:read_input(x, y, max_length, mask)
@@ -968,7 +968,7 @@ end
 -- 运行循环
 ------------------------------------------------------------------------------
 
---- 运行
+--- 运行 @en Run
 -- @function run
 function XiYuanTUI:run()
     self._running = true
@@ -1025,7 +1025,7 @@ function XiYuanTUI:_cleanup()
     self:_write_raw("\027[?1049l")  -- 切换回主屏幕
 end
 
---- 停止
+--- 停止 @en Stop
 -- @function stop
 function XiYuanTUI:stop()
     self._running = false

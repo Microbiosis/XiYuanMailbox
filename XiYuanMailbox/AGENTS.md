@@ -16,10 +16,10 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | v3.2.0 "Stellar" |
+| 版本 | v3.3.0 "Tide" |
 | 编程语言 | Lua 5.5.0 |
 | 代码总行数 | 69,000+ |
-| 源码文件数 | 113 |
+| 源码文件数 | 123 |
 | 测试文件数 | 28 |
 | 文档目录数 | 2 |
 
@@ -115,7 +115,7 @@ XiYuanMailbox/
 ```lua
 --- 模块名称.lua - 模块简短描述
 -- @module XiYuanModule
--- @release v3.2.0
+-- @release v3.3.0
 
 -- 模块代码
 

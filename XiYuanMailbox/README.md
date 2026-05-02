@@ -1,4 +1,4 @@
-# XiYuan Mailbox v3.2.0 "Stellar"
+# XiYuan Mailbox v3.3.0 "Tide"
 
 > 汐源邮箱 - 潮汐之源，连接无限
 
@@ -14,7 +14,7 @@
 
 ## 状态
 
-**正式发布 - v3.2.0 "Stellar" 星辰**
+**正式发布 - v3.3.0 "Tide" 潮汐**
 
 ### 测试状态
 
@@ -321,6 +321,6 @@ make release
 
 ---
 
-**汐源邮箱 v3.2.0 "Stellar"**
+**汐源邮箱 v3.3.0 "Tide"**
 
 *潮汐之源，连接无限*

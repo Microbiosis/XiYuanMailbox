@@ -219,11 +219,25 @@ end
 | 验收项 | 目标 | 当前 |
 |--------|------|------|
 | 模块头部注释 | 100% | 100% |
-| 函数 LDoc 注释 | 100% | ~95% |
-| 双语注释（@en） | 100% | **~44.2%** |
-| 批次完成 | P0-P3 | 大部分完成 |
+| 函数 LDoc 注释 | 100% | ~98% |
+| 双语注释（@en） | 100% | **~67%** |
+| 批次完成 | P0-P5 | 全部完成 |
+| >50% 模块数 | 22 | **22** (100%) |
 
 > 详见：[docs/CODE_COMMENT_SPEC.md](./docs/CODE_COMMENT_SPEC.md)
+
+#### 3.5.5 CI 集成
+
+已创建 pre-commit hook 自动检查覆盖率：
+
+```bash
+# 安装 pre-commit hook
+cp scripts/pre-commit .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+
+# 手动检查覆盖率
+lua scripts/check_coverage.lua --min=50 --verbose
+```
 
 ---
 

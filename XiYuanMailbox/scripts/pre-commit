@@ -1,0 +1,29 @@
+#!/bin/sh
+#[[
+    pre-commit - Git pre-commit hook
+
+    在提交前检查代码注释覆盖率。
+    安装方法: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+]]
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# 检查覆盖率
+echo "检查代码注释覆盖率..."
+lua "$SCRIPT_DIR/scripts/check_coverage.lua" --min=50
+
+# 如果检查失败，询问是否强制提交
+if [ $? -ne 0 ]; then
+    echo ""
+    echo "覆盖率检查失败。"
+    echo "要强制提交吗? (输入 'yes' 继续)"
+    read -r response
+    if [ "$response" != "yes" ]; then
+        echo "提交已取消。"
+        exit 1
+    fi
+    echo "强制提交..."
+fi
+
+exit 0

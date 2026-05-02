@@ -14,12 +14,12 @@ local TestUI = XiYuanTest.new("XiYuanUI")
 
 -- 辅助函数：创建测试用 CLI（使用实际类）
 local function new_test_cli()
-    local XiYuanCLI = require("xiyan.ui.XiYuanCLI")
+    local XiYuanCLI = require("xiyan.ui.cli.XiYuanCLI")
     return XiYuanCLI.new()
 end
 
 local function new_test_gui()
-    local XiYuanGUI = require("xiyan.ui.XiYuanGUI")
+    local XiYuanGUI = require("xiyan.ui.gui.XiYuanGUI")
     return XiYuanGUI.new()
 end
 
@@ -133,7 +133,7 @@ TestUI:suite("XiYuanGUI", function()
     end)
 
     TestUI:test("is available", function(env)
-        local XiYuanGUI = require("xiyan.ui.XiYuanGUI")
+        local XiYuanGUI = require("xiyan.ui.gui.XiYuanGUI")
         -- is_available 可能不是静态方法
         env.skip("XiYuanGUI.is_available 方法不存在")
     end)

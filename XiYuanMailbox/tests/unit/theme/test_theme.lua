@@ -16,8 +16,8 @@ _G.Config = require("xiyan.core.XiYuanConfig")
 _G.Strings = require("xiyan.core.XiYuanStrings")
 
 local XiYuanTest = require("xiyan.test.XiYuanTest")
-local XiYuanTheme = require("xiyan.theme.XiYuanTheme")
-local XiYuanThemeEditor = require("xiyan.theme.XiYuanThemeEditor")
+local XiYuanTheme = require("xiyan.ui.XiYuanTheme")
+local XiYuanThemeEditor = require("xiyan.ui.XiYuanThemeEditor")
 
 -- 测试辅助函数（全局）
 _G.create_test_theme_dir = function()

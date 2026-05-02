@@ -74,6 +74,7 @@ XiYuanBatchOptimizer.STATUS = {
 --- 创建批处理优化器实例 @en Create new instance
 ---@param config BatchConfig 配置 @en Create new instance
 ---@return XiYuanBatchOptimizer @en Create new instance
+--- 初始化批量优化器 @en Initialize batch optimizer
 function XiYuanBatchOptimizer.new(config)
     local self = setmetatable({}, XiYuanBatchOptimizer)
 
@@ -124,6 +125,7 @@ end
 --- 添加操作 @en Add
 ---@param operation BatchOperation 操作 @en Add
 ---@return string 操作ID @en Add
+--- 添加操作 @en Add operation
 function XiYuanBatchOptimizer:add(operation)
     self._operation_counter = self._operation_counter + 1
     operation.id = tostring(self._operation_counter)
@@ -155,6 +157,7 @@ end
 ---@param key string 键
 ---@param callback function 回调
 ---@return string 操作ID
+--- 添加读操作 @en Add read operation
 function XiYuanBatchOptimizer:add_read(key, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.READ,
@@ -168,6 +171,7 @@ end
 ---@param value any 值
 ---@param callback function 回调
 ---@return string 操作ID
+--- 添加写操作 @en Add write operation
 function XiYuanBatchOptimizer:add_write(key, value, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.WRITE,
@@ -181,6 +185,7 @@ end
 ---@param key string 键
 ---@param callback function 回调
 ---@return string 操作ID
+--- 添加删除操作 @en Add delete operation
 function XiYuanBatchOptimizer:add_delete(key, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.DELETE,
@@ -194,6 +199,7 @@ end
 ---@param updater function 更新函数
 ---@param callback function 回调
 ---@return string 操作ID
+--- 添加更新操作 @en Add update operation
 function XiYuanBatchOptimizer:add_update(key, updater, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.UPDATE,
@@ -210,6 +216,7 @@ end
 --- 尝试合并操作
 ---@param operation BatchOperation 操作
 ---@return BatchOperation|nil 如果合并成功返回被合并的操作
+--- 尝试合并操作 @en Try merge operation
 function XiYuanBatchOptimizer:_try_merge(operation)
     if self._config.merge_strategy == XiYuanBatchOptimizer.MERGE.NONE then
         return nil
@@ -266,6 +273,7 @@ function XiYuanBatchOptimizer:_try_merge(operation)
 end
 
 --- 检查是否可以合并
+--- 检查可合并 @en Check if can merge
 function XiYuanBatchOptimizer:_can_merge(op1, op2)
     -- 同类型操作可以合并
     if op1.type ~= op2.type then
@@ -296,6 +304,7 @@ end
 
 --- 刷新（执行所有待处理操作）
 ---@return number 执行的批次数
+--- 刷新操作 @en Flush operations
 function XiYuanBatchOptimizer:flush()
     if #self._pending_operations == 0 then
         return 0
@@ -330,6 +339,7 @@ end
 
 --- 创建批次
 ---@return table[] 批次列表
+--- 创建批次 @en Create batches
 function XiYuanBatchOptimizer:_create_batches()
     local batches = {}
 

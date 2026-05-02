@@ -38,6 +38,7 @@ XiYuanCoverage.FORMAT = {
 --- 创建覆盖率工具实例 @en Create new instance
 ---@param config table 配置 @en Create new instance
 ---@return XiYuanCoverage @en Create new instance
+--- 初始化覆盖率 @en Initialize coverage
 function XiYuanCoverage.new(config)
     local self = setmetatable({}, XiYuanCoverage)
 
@@ -81,6 +82,7 @@ end
 ------------------------------------------------------------------------------ @en Start
 
 --- 开始跟踪 @en Start
+--- 开始覆盖 @en Start coverage
 function XiYuanCoverage:start()
     -- 安装调试钩子
     self._old_hook = debug.gethook()
@@ -89,6 +91,7 @@ function XiYuanCoverage:start()
 end
 
 --- 停止跟踪 @en Stop
+--- 停止覆盖 @en Stop coverage
 function XiYuanCoverage:stop()
     debug.sethook()
     if self._old_hook then
@@ -97,6 +100,7 @@ function XiYuanCoverage:stop()
 end
 
 --- 创建钩子函数
+--- 创建钩子 @en Create hook
 function XiYuanCoverage:_create_hook()
     local self_ref = self
     return function(event, line)
@@ -111,6 +115,7 @@ function XiYuanCoverage:_create_hook()
 end
 
 --- 检查是否应该跟踪
+--- 检查是否跟踪 @en Check if should track
 function XiYuanCoverage:_should_track(file)
     -- 检查排除列表
     for _, pattern in ipairs(self._config.exclude) do
@@ -133,6 +138,7 @@ function XiYuanCoverage:_should_track(file)
 end
 
 --- 记录执行
+--- 记录执行 @en Record execution
 function XiYuanCoverage:_record_execution(file, line)
     if not self._data.executed_lines[file] then
         self._data.executed_lines[file] = {}
@@ -149,6 +155,7 @@ end
 --- 分析源文件
 ---@param file string 文件路径
 ---@return table 分析结果
+--- 分析文件 @en Analyze file
 function XiYuanCoverage:analyze_file(file)
     local content = self:_read_file(file)
     if not content then
@@ -196,6 +203,7 @@ function XiYuanCoverage:analyze_file(file)
 end
 
 --- 读取文件
+--- 读取文件 @en Read file
 function XiYuanCoverage:_read_file(file)
     if self._source_cache[file] then
         return self._source_cache[file]
@@ -214,6 +222,7 @@ function XiYuanCoverage:_read_file(file)
 end
 
 --- 分析所有跟踪的文件
+--- 分析全部 @en Analyze all files
 function XiYuanCoverage:analyze_all()
     for file, _ in pairs(self._data.executed_lines) do
         if not self._data.files[file] then
@@ -228,6 +237,7 @@ end
 
 --- 计算覆盖率
 ---@return table 覆盖率统计
+--- 计算覆盖率 @en Calculate coverage
 function XiYuanCoverage:calculate()
     self:analyze_all()
 

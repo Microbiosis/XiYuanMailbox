@@ -18,8 +18,8 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
 | 版本 | v3.3.0 "Tide" |
 | 编程语言 | Lua 5.5.0 |
-| 代码总行数 | 69,734 |
-| 源码文件数 | 127 |
+| 代码总行数 | 69,720 |
+| 源码文件数 | 126 |
 | 测试文件数 | 30 |
 | 测试用例数 | 1469 |
 | 文档目录数 | 2 |
@@ -112,7 +112,7 @@ XiYuanMailbox/
 
 详见 [docs/WINDOWS.md](docs/WINDOWS.md)
 
-### 2.3 文件约束
+### 2.4 文件约束
 
 | 约束 | 说明 |
 |------|------|
@@ -165,12 +165,12 @@ return {
 
 | 模块 | 原行数 | 子模块 | 子目录 | 新行数 | 状态 | 日期 |
 |------|--------|--------|--------|--------|------|------|
-| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | tools/ | 886 | 已完成 | v3.3.0 |
 | XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | ui/ | 1008 | 已完成 | v3.3.0 |
 | XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | tools/ | 919 | 已完成 | v3.3.0 |
 | XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | protocol/ | 872 | 已完成 | v3.3.0 |
+| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | tools/ | 1244 | 已完成 | v3.3.0 |
 
-> 注：剩余 4 个警告模块（XiYuanPaths, XiYuanTUI, XiYuanAccount, XiYuanI18n）超出阈值较小（14-56 行），拆分复杂度高、收益有限，暂保留。
+> 注：XiYuanStrings.lua 合并后行数增加是因为保留了完整实现。剩余 4 个警告模块（XiYuanPaths, XiYuanTUI, XiYuanAccount, XiYuanI18n）超出阈值较小（14-56 行），拆分复杂度高、收益有限，暂保留。
 
 ### 3.4 职责划分规范
 

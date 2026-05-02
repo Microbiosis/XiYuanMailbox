@@ -46,6 +46,7 @@ XiYuanCacheOptimizer.METRICS = {
 --- 创建缓存优化器实例 @en Create new instance
 ---@param config table 配置 @en Create new instance
 ---@return XiYuanCacheOptimizer @en Create new instance
+--- 初始化缓存优化器 @en Initialize cache optimizer
 function XiYuanCacheOptimizer.new(config)
     config = config or {}
 
@@ -88,6 +89,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 记录缓存命中
+--- 记录命中 @en Record cache hit
 function XiYuanCacheOptimizer:record_hit(key)
     self._stats.total_hits = self._stats.total_hits + 1
     self._stats.total_requests = self._stats.total_requests + 1
@@ -97,12 +99,14 @@ function XiYuanCacheOptimizer:record_hit(key)
 end
 
 --- 记录缓存未命中
+--- 记录未命中 @en Record cache miss
 function XiYuanCacheOptimizer:record_miss()
     self._stats.total_misses = self._stats.total_misses + 1
     self._stats.total_requests = self._stats.total_requests + 1
 end
 
 --- 记录淘汰
+--- 记录驱逐 @en Record eviction
 function XiYuanCacheOptimizer:record_eviction()
     self._stats.total_evictions = self._stats.total_evictions + 1
 end
@@ -110,18 +114,21 @@ end
 --- 记录压缩
 ---@param original_size number 原始大小
 ---@param compressed_size number 压缩后大小
+--- 记录压缩 @en Record compression
 function XiYuanCacheOptimizer:record_compression(original_size, compressed_size)
     self._stats.compression_count = self._stats.compression_count + 1
     self._stats.total_bytes_saved = self._stats.total_bytes_saved + (original_size - compressed_size)
 end
 
 --- 记录预取
+--- 记录预取 @en Record prefetch
 function XiYuanCacheOptimizer:record_prefetch()
     self._stats.prefetch_count = self._stats.prefetch_count + 1
 end
 
 --- 记录延迟
 ---@param latency number 延迟（毫秒）
+--- 记录延迟 @en Record latency
 function XiYuanCacheOptimizer:record_latency(latency)
     table.insert(self._latency_samples, latency)
 
@@ -144,6 +151,7 @@ end
 
 --- 获取命中率
 ---@return number 命中率 (0-1)
+--- 获取命中率 @en Get hit rate
 function XiYuanCacheOptimizer:get_hit_rate()
     local total = self._stats.total_hits + self._stats.total_misses
     if total == 0 then
@@ -155,6 +163,7 @@ end
 --- 获取热点键列表
 ---@param limit number 返回数量限制
 ---@return table[] 热点键列表
+--- 获取热点 @en Get hot spots
 function XiYuanCacheOptimizer:get_hotspots(limit)
     limit = limit or 10
 
@@ -177,6 +186,7 @@ end
 
 --- 获取性能统计
 ---@return table 统计信息
+--- 获取统计 @en Get statistics
 function XiYuanCacheOptimizer:get_stats()
     return {
         hit_rate = self:get_hit_rate(),

@@ -103,6 +103,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanContact 联系人管理器 @en Create new instance
+--- 初始化联系人 @en Initialize contact
 function XiYuanContact.new(options)
     local self = setmetatable({}, XiYuanContact)
 
@@ -140,6 +141,7 @@ end
 -- @tparam table contact 联系人数据 @en Create
 -- @treturn string 联系人 ID @en Create
 -- @treturn string|nil 错误信息 @en Create
+--- 创建联系人 @en Create contact
 function XiYuanContact:create(contact)
     -- 检查数量限制
     if self._stats.total_contacts >= self._options.max_contacts then
@@ -209,6 +211,7 @@ end
 -- @function get @en GET request
 -- @tparam string id 联系人 ID @en Get
 -- @treturn table|nil 联系人 @en Get
+--- 获取联系人 @en Get contact
 function XiYuanContact:get(id)
     return self._contacts[id]
 end
@@ -217,6 +220,7 @@ end
 -- @function get_by_email
 -- @tparam string email 邮箱地址
 -- @treturn table|nil 联系人
+--- 按邮箱获取 @en Get by email
 function XiYuanContact:get_by_email(email)
     local normalized = self:_normalize_email(email)
     local id = self._by_email[normalized]
@@ -231,6 +235,7 @@ end
 -- @tparam string id 联系人 ID @en Update
 -- @tparam table updates 更新内容 @en Update
 -- @treturn boolean 是否成功 @en Update
+--- 更新联系人 @en Update contact
 function XiYuanContact:update(id, updates)
     local contact = self._contacts[id]
     if not contact then
@@ -256,6 +261,7 @@ end
 -- @function delete @en Delete mail
 -- @tparam string id 联系人 ID @en Delete
 -- @treturn boolean 是否成功 @en Delete
+--- 删除联系人 @en Delete contact
 function XiYuanContact:delete(id)
     local contact = self._contacts[id]
     if not contact then
@@ -281,6 +287,7 @@ end
 -- @function list @en List
 -- @tparam[opt] table options 选项
 -- @treturn table 联系人列表
+--- 列出联系人 @en List contacts
 function XiYuanContact:list(options)
     options = options or {}
 
@@ -312,6 +319,7 @@ end
 -- @tparam string query 搜索词 @en Search
 -- @tparam[opt] table options 选项
 -- @treturn table 匹配的联系人
+--- 搜索联系人 @en Search contacts
 function XiYuanContact:search(query, options)
     options = options or {}
     options.limit = options.limit or 20
@@ -355,6 +363,7 @@ end
 -- @tparam string query 搜索词
 -- @tparam[opt] number limit 最大结果数
 -- @treturn table 补全建议
+--- 自动完成 @en Autocomplete contacts
 function XiYuanContact:autocomplete(query, limit)
     limit = limit or 10
     query = query:lower()
@@ -388,6 +397,7 @@ end
 -- @tparam[opt] number limit 最大数量
 -- @tparam[opt] number since 时间戳
 -- @treturn table 最近联系人列表
+--- 获取最近联系人 @en Get recent contacts
 function XiYuanContact:get_recent(limit, since)
     limit = limit or 20
     since = since or 0
@@ -418,6 +428,7 @@ end
 -- @function get_frequent
 -- @tparam[opt] number limit 最大数量
 -- @treturn table 常用联系人列表
+--- 获取常用联系人 @en Get frequent contacts
 function XiYuanContact:get_frequent(limit)
     limit = limit or 20
 
@@ -451,6 +462,7 @@ end
 -- @function create_group
 -- @tparam table group 分组数据
 -- @treturn string 分组 ID
+--- 创建分组 @en Create group
 function XiYuanContact:create_group(group)
     local id = "group_" .. os.time() .. "_" .. math.random(1000, 9999)
 
@@ -476,6 +488,7 @@ end
 -- @function get_group
 -- @tparam string id 分组 ID
 -- @treturn table|nil 分组
+--- 获取分组 @en Get group
 function XiYuanContact:get_group(id)
     return self._groups[id]
 end
@@ -485,6 +498,7 @@ end
 -- @tparam string id 分组 ID
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
+--- 更新分组 @en Update group
 function XiYuanContact:update_group(id, updates)
     local group = self._groups[id]
     if not group then
@@ -506,6 +520,7 @@ end
 -- @tparam string id 分组 ID
 -- @tparam[opt] boolean move_members 移动成员到默认分组
 -- @treturn boolean 是否成功
+--- 删除分组 @en Delete group
 function XiYuanContact:delete_group(id, move_members)
     local group = self._groups[id]
     if not group then

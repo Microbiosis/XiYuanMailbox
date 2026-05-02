@@ -1,0 +1,426 @@
+# XiYuan Mailbox 架构文档
+
+**版本**: v3.3.0 "Tide"
+**更新日期**: 2026-05-03
+**编程语言**: Lua 5.5.0
+
+---
+
+## 1. 架构概览
+
+### 1.1 项目结构
+
+```
+XiYuanMailbox/
+├── src/xiyan/              # 源码根目录
+│   ├── init.lua            # 应用入口
+│   ├── version.lua         # 版本信息
+│   ├── cache/              # 缓存模块
+│   ├── core/               # 核心模块
+│   ├── crypto/             # 加密模块
+│   ├── i18n/               # 国际化
+│   ├── io/                 # 输入输出
+│   ├── market/             # 市场模块
+│   ├── offline/            # 离线模块
+│   ├── optimize/           # 优化模块
+│   ├── org/                # 组织模块
+│   ├── platform/           # 平台模块
+│   ├── plugin/             # 插件系统
+│   ├── protocol/           # 协议模块
+│   ├── qa/                 # 质量保证
+│   ├── search/             # 搜索模块
+│   ├── service/            # 服务模块
+│   ├── spell/              # 拼写检查
+│   ├── storage/            # 存储模块
+│   ├── template/            # 模板模块
+│   ├── test/               # 测试框架
+│   ├── theme/              # 主题模块
+│   ├── tools/              # 工具模块
+│   └── ui/                 # 用户界面
+│       ├── cli/            # CLI 界面
+│       └── gui/            # GUI 界面
+├── tests/                   # 测试目录
+├── docs/                   # 文档目录
+└── config/                 # 配置目录
+```
+
+### 1.2 模块统计
+
+| 目录 | 模块数 | 代码行数 | 说明 |
+|------|--------|----------|------|
+| core | 7 | 4,550 | 核心基础设施 |
+| service | 11 | 9,383 | 业务服务层 |
+| ui | 11 | 5,938 | 用户界面 |
+| protocol | 10 | 5,844 | 邮件协议 |
+| crypto | 7 | 6,256 | 加密功能 |
+| org | 6 | 4,809 | 组织管理 |
+| storage | 3 | 2,789 | 数据存储 |
+| platform | 4 | 2,874 | 平台适配 |
+| io | 4 | 2,903 | 文件输入输出 |
+| tools | 4 | 2,201 | 工具集 |
+| i18n | 2 | 2,026 | 国际化 |
+| spell | 2 | 1,812 | 拼写检查 |
+| market | 3 | 2,183 | 市场功能 |
+| search | 3 | 1,811 | 搜索功能 |
+| qa | 2 | 1,609 | 质量保证 |
+| optimize | 3 | 1,717 | 性能优化 |
+| plugin | 3 | 1,918 | 插件系统 |
+| ui/cli | 3 | 1,386 | 命令行界面 |
+| ui/gui | 5 | 2,578 | 图形界面 |
+| cache | 1 | 821 | 缓存管理 |
+| offline | 1 | 802 | 离线功能 |
+| test | 1 | 801 | 测试框架 |
+| template | 5 | 1,913 | 模板引擎 |
+| theme | 0 | 10 | 主题资源 |
+| **总计** | **95** | **69,720** | |
+
+---
+
+## 2. 核心模块 (core/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanConfig | ~600 | 配置管理 |
+| XiYuanError | ~400 | 错误处理 |
+| XiYuanEventBus | ~282 | 事件总线 |
+| XiYuanLog | ~700 | 日志系统 |
+| XiYuanPaths | ~1056 | 路径工具 |
+| XiYuanStrings | ~1244 | 字符串处理 |
+| XiYuanUtils | ~268 | 通用工具 |
+
+**依赖关系**: 所有模块独立，无循环依赖
+
+---
+
+## 3. 服务模块 (service/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanAccount | ~1187 | 账户管理 |
+| XiYuanBatchOp | ~900 | 批量操作 |
+| XiYuanContact | ~1091 | 联系人管理 |
+| XiYuanFilter | ~1030 | 邮件过滤 |
+| XiYuanMail | ~850 | 邮件处理 |
+| XiYuanNetClient | ~700 | 网络客户端 |
+| XiYuanQueue | ~400 | 任务队列 |
+| XiYuanScheduler | ~500 | 调度器 |
+| XiYuanSearch | ~500 | 搜索接口 |
+| XiYuanSync | ~1100 | 同步服务 |
+| XiYuanThread | ~600 | 多线程 |
+
+---
+
+## 4. 协议模块 (protocol/)
+
+```
+protocol/
+├── XiYuanProtocol.lua       # 协议基类
+├── XiYuanIMAP.lua           # IMAP 协议
+├── XiYuanIMAPCommand.lua    # IMAP 命令
+├── XiYuanIMAPResponse.lua   # IMAP 响应
+├── XiYuanIMAPUtils.lua      # IMAP 工具
+├── XiYuanSMTP.lua           # SMTP 协议
+├── XiYuanPOP3.lua           # POP3 协议
+├── XiYuanMIME.lua           # MIME 编码
+├── XiYuanMIMEBuilder.lua    # MIME 构建
+└── XiYuanOAuth2.lua         # OAuth2 认证
+```
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanOAuth2 | ~2210 | OAuth2 认证 |
+| XiYuanPOP3 | ~2293 | POP3 协议 |
+| XiYuanSMTP | ~2457 | SMTP 协议 |
+| XiYuanIMAPCommand | ~1856 | IMAP 命令封装 |
+| XiYuanMIME | ~2774 | MIME 编解码 |
+| XiYuanIMAP | ~1423 | IMAP 协议 |
+| XiYuanProtocol | ~1548 | 协议基类 |
+| XiYuanMIMEBuilder | ~797 | MIME 构建器 |
+| XiYuanIMAPResponse | ~643 | IMAP 响应解析 |
+| XiYuanIMAPUtils | ~460 | IMAP 工具 |
+
+---
+
+## 5. 加密模块 (crypto/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanE2EE | ~1093 | 端到端加密 |
+| XiYuanKeyManager | ~1089 | 密钥管理 |
+| XiYuanKey | ~978 | 密钥操作 |
+| XiYuanTLS | ~900 | TLS 传输加密 |
+| XiYuanPGP | ~850 | PGP 加密 |
+| XiYuanOAuth | ~700 | OAuth 加密 |
+| XiYuanBase64 | ~646 | Base64 编解码 |
+
+---
+
+## 6. 用户界面 (ui/)
+
+```
+ui/
+├── XiYuanTUI.lua           # 终端界面
+├── XiYuanTUIApp.lua        # TUI 应用
+├── XiYuanGUIApp.lua        # GUI 应用
+├── XiYuanEditor.lua        # 文本编辑器
+├── XiYuanTheme.lua         # 主题管理
+├── XiYuanThemeEditor.lua   # 主题编辑器
+├── XiYuanNotify.lua        # 通知系统
+├── XiYuanNotifyCore.lua    # 通知核心
+├── XiYuanNotifyDesktop.lua # 桌面通知
+├── XiYuanNotifyTemplates.lua # 通知模板
+├── XiYuanNotifyTypes.lua   # 通知类型
+├── cli/
+│   ├── XiYuanCLI.lua       # CLI 主程序
+│   ├── XiYuanCLICommands.lua # CLI 命令
+│   └── XiYuanCLIOutput.lua # CLI 输出
+└── gui/
+    ├── XiYuanGUI.lua        # GUI 主程序
+    ├── XiYuanEvent.lua      # GUI 事件
+    ├── XiYuanLayout.lua     # 布局管理
+    ├── XiYuanDialog.lua     # 对话框
+    └── XiYuanWidget.lua     # 组件库
+```
+
+---
+
+## 7. 存储模块 (storage/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanDB | ~1081 | SQLite 数据库 |
+| XiYuanMaildir | ~900 | Maildir 存储 |
+| XiYuanIndex | ~808 | 索引管理 |
+
+---
+
+## 8. 平台模块 (platform/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanPlatform | ~985 | 平台抽象 |
+| XiYuanPlatformLinux | ~650 | Linux 实现 |
+| XiYuanPlatformMacOS | ~620 | macOS 实现 |
+| XiYuanPlatformWindows | ~619 | Windows 实现 |
+
+---
+
+## 9. 其他模块
+
+### 9.1 组织模块 (org/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanRuleEngine | ~960 | 规则引擎 |
+| XiYuanRuleManager | ~941 | 规则管理 |
+| XiYuanSmartFolder | ~750 | 智能文件夹 |
+| XiYuanRule | ~400 | 规则定义 |
+| XiYuanTagManager | ~500 | 标签管理 |
+| XiYuanTag | ~258 | 标签定义 |
+
+### 9.2 搜索模块 (search/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanSearchEngine | ~800 | 搜索引擎 |
+| XiYuanSearchParser | ~600 | 搜索解析 |
+| XiYuanSearchIndex | ~411 | 搜索索引 |
+
+### 9.3 插件系统 (plugin/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanPluginManager | ~800 | 插件管理 |
+| XiYuanPluginSandbox | ~550 | 插件沙箱 |
+| XiYuanPlugin | ~568 | 插件基类 |
+
+**API 接口** (plugin/api/):
+- account.lua - 账户 API
+- folder.lua - 文件夹 API
+- mail.lua - 邮件 API
+
+### 9.4 模板模块 (template/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanTemplate | ~500 | 模板数据 |
+| XiYuanTemplateEngine | ~450 | 模板引擎 |
+| XiYuanTemplateRenderer | ~400 | 模板渲染 |
+| XiYuanTemplateHelpers | ~300 | 模板助手 |
+| XiYuanTemplateUtils | ~263 | 模板工具 |
+
+### 9.5 工具模块 (tools/)
+
+| 模块 | 行数 | 职责 |
+|------|------|------|
+| XiYuanCleanupWizard | ~2687 | 清理向导 |
+| XiYuanAnalyzer | ~2125 | 邮箱分析 |
+| XiYuanQuota | ~1469 | 配额管理 |
+| XiYuanCryptoUtils | ~554 | 加密工具 |
+
+---
+
+## 10. 应用入口
+
+### 10.1 启动流程
+
+```
+src/xiyan.lua (入口脚本)
+    │
+    ├── 解析命令行参数
+    │   ├── --gui (图形界面)
+    │   ├── --tui (终端界面)
+    │   ├── --cli (命令行模式)
+    │   └── --debug, --verbose, --config, --help
+    │
+    └── 加载 src/xiyan/init.lua (XiYuanApp)
+            │
+            ├── 加载核心模块 (core/)
+            ├── 加载平台模块 (platform/)
+            ├── 初始化日志 (XiYuanLog)
+            ├── 初始化配置 (XiYuanConfig)
+            ├── 初始化事件总线 (XiYuanEventBus)
+            │
+            └── 启动对应界面
+                ├── XiYuanGUIApp (GUI 模式)
+                ├── XiYuanTUIApp (TUI 模式)
+                └── XiYuanCLI (CLI 模式)
+```
+
+### 10.2 运行模式
+
+| 模式 | 入口模块 | 说明 |
+|------|----------|------|
+| GUI | ui/gui/XiYuanGUIApp | 原生图形界面 |
+| TUI | ui/XiYuanTUIApp | 终端用户界面 |
+| CLI | ui/cli/XiYuanCLI | 命令行交互 |
+
+---
+
+## 11. 数据流
+
+### 11.1 邮件接收流程
+
+```
+IMAP Server
+    │
+    ▼
+XiYuanNetClient (网络通信)
+    │
+    ▼
+XiYuanIMAP (协议解析)
+    │
+    ▼
+XiYuanMail (邮件对象)
+    │
+    ├──► XiYuanFilter (过滤规则)
+    ├──► XiYuanSearchIndex (索引)
+    └──► XiYuanStorage (存储)
+            │
+            ├──► XiYuanDB (元数据)
+            └──► XiYuanMaildir (邮件体)
+```
+
+### 11.2 邮件发送流程
+
+```
+User Input (编辑器)
+    │
+    ▼
+XiYuanMIMEBuilder (构建 MIME)
+    │
+    ▼
+XiYuanMIME (编码)
+    │
+    ▼
+XiYuanSMTP (协议封装)
+    │
+    ▼
+XiYuanNetClient (网络发送)
+    │
+    ▼
+SMTP Server
+```
+
+---
+
+## 12. 扩展机制
+
+### 12.1 插件系统
+
+```
+XiYuanPluginManager
+    │
+    ├── 扫描 plugins/ 目录
+    ├── 加载插件 manifest (plugin.json)
+    ├── 创建沙箱环境 (XiYuanPluginSandbox)
+    └── 暴露 API (plugin/api/)
+            │
+            ├── account API
+            ├── folder API
+            └── mail API
+```
+
+### 12.2 主题系统
+
+```
+XiYuanTheme
+    │
+    ├── 加载 themes/ 目录
+    ├── 解析 theme.json 配置
+    └── 应用 CSS 样式
+```
+
+### 12.3 模板系统
+
+```
+XiYuanTemplateEngine
+    │
+    ├── 注册助手 (XiYuanTemplateHelpers)
+    ├── 编译模板 (XiYuanTemplateRenderer)
+    └── 渲染变量替换
+```
+
+---
+
+## 13. 架构特点
+
+### 13.1 分层设计
+
+```
+┌─────────────────────────────────┐
+│     UI Layer (ui/)              │  用户界面层
+├─────────────────────────────────┤
+│     Service Layer (service/)    │  业务服务层
+├─────────────────────────────────┤
+│     Protocol Layer (protocol/)  │  协议层
+├─────────────────────────────────┤
+│     Storage Layer (storage/)    │  存储层
+├─────────────────────────────────┤
+│     Core Layer (core/)          │  核心层
+└─────────────────────────────────┘
+```
+
+### 13.2 设计原则
+
+1. **模块独立性**: 各模块无循环依赖
+2. **接口抽象**: 使用模块化设计，便于替换
+3. **平台适配**: platform/ 目录隔离平台差异
+4. **扩展性**: 插件系统和主题系统支持扩展
+
+---
+
+## 14. 版本信息
+
+| 属性 | 值 |
+|------|-----|
+| 版本号 | 3.3.0 |
+| 代号 | Tide (潮汐) |
+| 主模块数 | 25 个目录 |
+| 代码文件 | 95 个 |
+| 总代码行 | 69,720 行 |
+
+---
+
+**文档版本**: 1.0
+**最后更新**: 2026-05-03

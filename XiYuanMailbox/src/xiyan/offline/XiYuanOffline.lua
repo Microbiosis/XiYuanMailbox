@@ -100,6 +100,7 @@ XiYuanOffline.DEFAULTS = {
 -- 构造函数 @en Create new instance
 ------------------------------------------------------------------------------ @en Create new instance
 
+--- 初始化离线管理器 @en Initialize offline manager
 function XiYuanOffline.new(options)
     local self = setmetatable({}, XiYuanOffline)
 
@@ -155,6 +156,7 @@ end
 -- 队列操作 @en Enqueue
 ------------------------------------------------------------------------------
 
+--- 添加操作到队列 @en Enqueue operation
 function XiYuanOffline:enqueue(operation_type, params, options)
     options = options or {}
 
@@ -202,6 +204,7 @@ function XiYuanOffline:enqueue(operation_type, params, options)
     return operation
 end
 
+--- 从队列取出操作 @en Dequeue operation
 function XiYuanOffline:dequeue()
     if #self._queues.pending == 0 then
         return nil
@@ -213,10 +216,12 @@ function XiYuanOffline:dequeue()
     return operation
 end
 
+--- 获取操作 @en Get operation by ID
 function XiYuanOffline:get(operation_id)
     return self._index[operation_id]
 end
 
+--- 按类型获取操作 @en Get operations by type
 function XiYuanOffline:get_by_type(operation_type)
     local results = {}
 
@@ -229,6 +234,7 @@ function XiYuanOffline:get_by_type(operation_type)
     return results
 end
 
+--- 取消操作 @en Cancel operation
 function XiYuanOffline:cancel(operation_id)
     local operation = self._index[operation_id]
 
@@ -246,6 +252,7 @@ function XiYuanOffline:cancel(operation_id)
     return true
 end
 
+--- 重试操作 @en Retry operation
 function XiYuanOffline:retry(operation_id)
     local operation = self._index[operation_id]
 
@@ -280,6 +287,7 @@ function XiYuanOffline:retry(operation_id)
     return true
 end
 
+--- 移除操作 @en Remove operation
 function XiYuanOffline:remove(operation_id)
     local operation = self._index[operation_id]
 
@@ -308,6 +316,7 @@ end
 -- 队列处理 @en Process queue
 ------------------------------------------------------------------------------ @en Process queue
 
+--- 处理队列 @en Process queue
 function XiYuanOffline:process_queue(max_count)
     max_count = max_count or 10
 
@@ -380,6 +389,7 @@ function XiYuanOffline:process_queue(max_count)
     return {processed = processed, skipped = skipped}
 end
 
+--- 执行操作 @en Execute operation
 function XiYuanOffline:_execute_operation(operation)
     -- 模拟执行操作
     -- 实际应用中应根据操作类型调用相应的 API
@@ -407,44 +417,54 @@ function XiYuanOffline:_execute_operation(operation)
 end
 
 -- 操作处理器
+--- 处理发送邮件 @en Handle send mail operation
 function XiYuanOffline:_handle_send_mail(operation)
     -- 模拟发送邮件
     -- 实际应用中：return api.send_mail(operation.params)
     return {success = true, message_id = "mock_" .. operation.id}
 end
 
+--- 处理移动邮件 @en Handle move mail operation
 function XiYuanOffline:_handle_move_mail(operation)
     return {success = true}
 end
 
+--- 处理删除邮件 @en Handle delete mail operation
 function XiYuanOffline:_handle_delete_mail(operation)
     return {success = true}
 end
 
+--- 处理更新邮件 @en Handle update mail operation
 function XiYuanOffline:_handle_update_mail(operation)
     return {success = true}
 end
 
+--- 处理创建文件夹 @en Handle create folder operation
 function XiYuanOffline:_handle_create_folder(operation)
     return {success = true, folder_id = "mock_" .. operation.id}
 end
 
+--- 处理删除文件夹 @en Handle delete folder operation
 function XiYuanOffline:_handle_delete_folder(operation)
     return {success = true}
 end
 
+--- 处理更新文件夹 @en Handle update folder operation
 function XiYuanOffline:_handle_update_folder(operation)
     return {success = true}
 end
 
+--- 处理添加标签 @en Handle add tag operation
 function XiYuanOffline:_handle_add_tag(operation)
     return {success = true}
 end
 
+--- 处理移除标签 @en Handle remove tag operation
 function XiYuanOffline:_handle_remove_tag(operation)
     return {success = true}
 end
 
+--- 处理更新规则 @en Handle update rule operation
 function XiYuanOffline:_handle_update_rule(operation)
     return {success = true}
 end
@@ -642,6 +662,7 @@ function XiYuanOffline:_mark_dirty()
     self._dirty = true
 end
 
+--- 序列化数据 @en Serialize data
 function XiYuanOffline:_serialize(data)
     -- 简化的序列化
     local parts = {"{"}
@@ -670,26 +691,32 @@ end
 -- 回调
 ------------------------------------------------------------------------------
 
+--- 网络变化回调 @en Network change callback
 function XiYuanOffline:on_network_change(callback)
     self._callbacks.on_network_change = callback
 end
 
+--- 操作入队回调 @en Operation queued callback
 function XiYuanOffline:on_operation_queued(callback)
     self._callbacks.on_operation_queued = callback
 end
 
+--- 操作完成回调 @en Operation complete callback
 function XiYuanOffline:on_operation_complete(callback)
     self._callbacks.on_operation_complete = callback
 end
 
+--- 操作失败回调 @en Operation failed callback
 function XiYuanOffline:on_operation_failed(callback)
     self._callbacks.on_operation_failed = callback
 end
 
+--- 同步开始回调 @en Sync start callback
 function XiYuanOffline:on_sync_start(callback)
     self._callbacks.on_sync_start = callback
 end
 
+--- 同步完成回调 @en Sync complete callback
 function XiYuanOffline:on_sync_complete(callback)
     self._callbacks.on_sync_complete = callback
 end
@@ -698,10 +725,12 @@ end
 -- 便捷方法
 ------------------------------------------------------------------------------
 
+--- 队列发送邮件 @en Queue send mail operation
 function XiYuanOffline:queue_send_mail(params, options)
     return self:enqueue(XiYuanOffline.OPERATION.SEND_MAIL, params, options)
 end
 
+--- 队列移动邮件 @en Queue move mail operation
 function XiYuanOffline:queue_move_mail(mail_id, folder, options)
     return self:enqueue(XiYuanOffline.OPERATION.MOVE_MAIL, {
         mail_id = mail_id,
@@ -709,12 +738,14 @@ function XiYuanOffline:queue_move_mail(mail_id, folder, options)
     }, options)
 end
 
+--- 队列删除邮件 @en Queue delete mail operation
 function XiYuanOffline:queue_delete_mail(mail_id, options)
     return self:enqueue(XiYuanOffline.OPERATION.DELETE_MAIL, {
         mail_id = mail_id,
     }, options)
 end
 
+--- 队列更新设置 @en Queue update settings operation
 function XiYuanOffline:queue_update_settings(settings, options)
     return self:enqueue(XiYuanOffline.OPERATION.UPDATE_SETTINGS, {
         settings = settings,
@@ -725,6 +756,7 @@ end
 -- 辅助方法
 ------------------------------------------------------------------------------
 
+--- 生成唯一 ID @en Generate unique ID
 function XiYuanOffline:_generate_id()
     return string.format("offline_%d_%d", os.time(), math.random(1000, 9999))
 end
@@ -733,10 +765,12 @@ end
 -- 配置
 ------------------------------------------------------------------------------
 
+--- 设置选项 @en Set option
 function XiYuanOffline:set_option(key, value)
     self._options[key] = value
 end
 
+--- 获取选项 @en Get option
 function XiYuanOffline:get_option(key)
     return self._options[key]
 end
@@ -745,6 +779,7 @@ end
 -- 便捷函数
 ------------------------------------------------------------------------------
 
+--- 创建持久化实例 @en Create with persistence
 function XiYuanOffline.create_with_persistence(path)
     return XiYuanOffline.new({
         persist_path = path,

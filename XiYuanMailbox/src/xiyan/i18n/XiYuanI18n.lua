@@ -77,6 +77,7 @@ XiYuanI18n.LANG_FAMILIES = {
 --- 创建国际化实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanI18n 国际化实例 @en Create new instance
+--- 初始化国际化 @en Initialize i18n
 function XiYuanI18n.new(options)
     local self = setmetatable({}, XiYuanI18n)
 
@@ -116,6 +117,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 检测系统语言
+--- 检测系统语言 @en Detect system language
 function XiYuanI18n:detect_language()
     -- 优先级: 环境变量 > 系统设置 > 默认值
 
@@ -153,6 +155,7 @@ function XiYuanI18n:detect_language()
 end
 
 --- 解析 locale 字符串
+--- 解析语言区域 @en Parse locale string
 function XiYuanI18n:_parse_locale(locale)
     -- 格式: language_territory.codeset@modifier
     -- 例如: zh_CN.UTF-8, en_US.UTF-8
@@ -197,6 +200,7 @@ function XiYuanI18n:_parse_locale(locale)
 end
 
 --- 映射 Windows locale
+--- 映射 Windows 语言 @en Map Windows locale
 function XiYuanI18n:_map_windows_locale(locale)
     local mapping = {
         ["zh_CN"] = XiYuanI18n.LANG.ZH_CN,
@@ -223,6 +227,7 @@ end
 
 --- 设置语言
 -- @tparam string lang 语言代码
+--- 设置语言 @en Set language
 function XiYuanI18n:set_language(lang)
     if lang == XiYuanI18n.LANG.AUTO then
         return self:detect_language()
@@ -243,12 +248,14 @@ end
 
 --- 获取当前语言
 -- @treturn string 语言代码
+--- 获取当前语言 @en Get current language
 function XiYuanI18n:get_language()
     return self._current_lang
 end
 
 --- 获取当前语言名称
 -- @treturn string 语言显示名称
+--- 获取语言名称 @en Get language name
 function XiYuanI18n:get_language_name()
     -- 尝试当前语言
     local name = XiYuanI18n.LANG_NAMES[self._current_lang]
@@ -278,6 +285,7 @@ end
 
 --- 列出可用语言
 -- @treturn table 语言列表
+--- 列出支持的语言 @en List supported languages
 function XiYuanI18n:list_languages()
     local langs = {}
     for code, name in pairs(XiYuanI18n.LANG_NAMES) do
@@ -292,6 +300,7 @@ end
 --- 检查语言是否支持
 -- @tparam string lang 语言代码
 -- @treturn boolean 是否支持
+--- 检查语言是否支持 @en Check if language supported
 function XiYuanI18n:is_language_supported(lang)
     return XiYuanI18n.LANG[lang:upper():gsub("-", "_")] ~= nil
 end
@@ -302,6 +311,7 @@ end
 
 --- 确保语言已加载
 -- @tparam string lang 语言代码
+--- 确保翻译已加载 @en Ensure translations loaded
 function XiYuanI18n:ensure_loaded(lang)
     lang = lang or self._current_lang
 
@@ -314,6 +324,7 @@ end
 -- @tparam string lang 语言代码
 -- @tparam string path 路径（可选）
 -- @treturn boolean 是否成功
+--- 加载翻译文件 @en Load locale file
 function XiYuanI18n:load_locale(lang, path)
     lang = lang or self._current_lang
     path = path or self._options.locale_path
@@ -342,6 +353,7 @@ function XiYuanI18n:load_locale(lang, path)
 end
 
 --- 加载内置翻译
+--- 加载内置翻译 @en Load built-in translations
 function XiYuanI18n:_load_builtin_translations()
     self:_load_builtin("zh_CN")
     self:_load_builtin("en_US")
@@ -349,6 +361,7 @@ function XiYuanI18n:_load_builtin_translations()
 end
 
 --- 加载内置语言
+--- 加载内置语言 @en Load built-in language
 function XiYuanI18n:_load_builtin(lang)
     if self._loaded_locales[lang] then
         return
@@ -376,6 +389,7 @@ end
 --- 添加翻译
 -- @tparam string lang 语言代码
 -- @tparam table translations 翻译表
+--- 添加翻译 @en Add translations
 function XiYuanI18n:add_translations(lang, translations)
     if not self._translations[lang] then
         self._translations[lang] = {}
@@ -391,6 +405,7 @@ end
 --- 合并翻译
 -- @tparam string lang 语言代码
 -- @tparam table translations 翻译表
+--- 合并翻译 @en Merge translations
 function XiYuanI18n:merge_translations(lang, translations)
     self:add_translations(lang, translations)
 end
@@ -404,6 +419,7 @@ end
 -- @tparam table params 参数（可选） @en Translate
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 翻译文本
+--- 翻译文本 @en Translate text
 function XiYuanI18n:translate(key, params, lang)
     lang = lang or self._current_lang
 
@@ -437,6 +453,7 @@ function XiYuanI18n:translate(key, params, lang)
 end
 
 --- 规范化语言代码
+--- 规范化语言代码 @en Normalize language code
 function XiYuanI18n:_normalize_lang(lang)
     if not lang then return nil end
     -- 如果是 "en_us" 格式，转换为 "en_US"
@@ -448,6 +465,7 @@ function XiYuanI18n:_normalize_lang(lang)
 end
 
 --- 别名: t() @en Translate
+--- 翻译文本（简写） @en Translate text (shorthand)
 function XiYuanI18n.t(key, params, lang)
     return self:translate(key, params, lang)
 end
@@ -458,6 +476,7 @@ end
 -- @tparam table params 参数（可选）
 -- @tparam string lang 语言代码（可选）
 -- @treturn string 翻译文本
+--- 翻译复数形式 @en Translate plural form
 function XiYuanI18n:translate_plural(key, n, params, lang)
     lang = lang or self._current_lang
 
@@ -512,6 +531,7 @@ function XiYuanI18n:translate_plural(key, n, params, lang)
 end
 
 --- 别名: tn()
+--- 翻译复数形式（简写） @en Translate plural (shorthand)
 function XiYuanI18n.tn(key, n, params, lang)
     return self:translate_plural(key, n, params, lang)
 end

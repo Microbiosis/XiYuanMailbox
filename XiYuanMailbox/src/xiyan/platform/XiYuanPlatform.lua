@@ -67,6 +67,7 @@ XiYuanPlatform.EOL = {
 --- 创建平台实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanPlatform 平台实例 @en Create new instance
+--- 初始化平台检测 @en Initialize platform detection
 function XiYuanPlatform.new(options)
     local self = setmetatable({}, XiYuanPlatform)
 
@@ -94,6 +95,7 @@ end
 
 --- 检测操作系统平台
 -- @treturn string 平台名称
+--- 检测操作系统 @en Detect operating system
 function XiYuanPlatform:_detect_platform()
     -- 检查操作系统
     local uname = io.popen("uname -s 2>/dev/null", "r")
@@ -128,6 +130,7 @@ end
 
 --- 检测 CPU 架构
 -- @treturn string 架构名称
+--- 检测架构 @en Detect CPU architecture
 function XiYuanPlatform:_detect_arch()
     local uname = io.popen("uname -m 2>/dev/null", "r")
     if uname then
@@ -150,6 +153,7 @@ end
 
 --- 检测平台版本
 -- @treturn string 版本信息
+--- 检测版本 @en Detect OS version
 function XiYuanPlatform:_detect_version()
     if self._platform == XiYuanPlatform.PLATFORM.LINUX then
         -- 尝试读取 /etc/os-release
@@ -188,6 +192,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 初始化平台特定实现
+--- 初始化平台实现 @en Initialize platform implementation
 function XiYuanPlatform:_init_impl()
     if self._platform == XiYuanPlatform.PLATFORM.LINUX then
         -- 延迟加载 Linux 实现
@@ -218,30 +223,35 @@ end
 
 --- 获取平台名称 @en Get platform
 -- @treturn string 平台名称
+--- 获取平台名称 @en Get platform name
 function XiYuanPlatform:get_platform()
     return self._platform
 end
 
 --- 获取架构
 -- @treturn string 架构名称
+--- 获取 CPU 架构 @en Get CPU architecture
 function XiYuanPlatform:get_arch()
     return self._arch
 end
 
 --- 获取版本
 -- @treturn string 版本信息
+--- 获取系统版本 @en Get system version
 function XiYuanPlatform:get_version()
     return self._version
 end
 
 --- 获取完整标识
 -- @treturn string 平台标识
+--- 获取唯一标识符 @en Get unique identifier
 function XiYuanPlatform:get_identifier()
     return string.format("%s-%s", self._platform, self._arch)
 end
 
 --- 获取平台显示名称
 -- @treturn string 显示名称
+--- 获取显示名称 @en Get display name
 function XiYuanPlatform:get_display_name()
     local names = {
         [XiYuanPlatform.PLATFORM.LINUX] = "Linux",
@@ -255,24 +265,28 @@ end
 --- 检查是否为特定平台
 -- @tparam string platform 平台名称
 -- @treturn boolean 是否为该平台
+--- 检查平台类型 @en Check if specified platform
 function XiYuanPlatform:is_platform(platform)
     return self._platform == platform
 end
 
 --- 检查是否为 Linux @en Is Linux
 -- @treturn boolean 是否为 Linux @en Is Linux
+--- 检查是否为 Linux @en Check if Linux
 function XiYuanPlatform:is_linux()
     return self._platform == XiYuanPlatform.PLATFORM.LINUX
 end
 
 --- 检查是否为 Windows @en Is Windows
 -- @treturn boolean 是否为 Windows @en Is Windows
+--- 检查是否为 Windows @en Check if Windows
 function XiYuanPlatform:is_windows()
     return self._platform == XiYuanPlatform.PLATFORM.WINDOWS
 end
 
 --- 检查是否为 macOS @en Is macOS
 -- @treturn boolean 是否为 macOS @en Is macOS
+--- 检查是否为 macOS @en Check if macOS
 function XiYuanPlatform:is_macos()
     return self._platform == XiYuanPlatform.PLATFORM.MACOS
 end
@@ -283,6 +297,7 @@ end
 
 --- 获取路径分隔符
 -- @treturn string 路径分隔符
+--- 获取路径分隔符 @en Get path separator
 function XiYuanPlatform:_get_path_sep()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         return XiYuanPlatform.PATH_SEP.WINDOWS
@@ -292,12 +307,14 @@ end
 
 --- 获取路径分隔符
 -- @treturn string 路径分隔符
+--- 获取路径分隔符（公开方法） @en Get path separator (public)
 function XiYuanPlatform:get_path_separator()
     return self._path_sep
 end
 
 --- 获取换行符
 -- @treturn string 换行符
+--- 获取行尾符 @en Get end of line character
 function XiYuanPlatform:_get_eol()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         return XiYuanPlatform.EOL.WINDOWS
@@ -309,6 +326,7 @@ end
 
 --- 获取换行符
 -- @treturn string 换行符
+--- 获取行尾符（公开方法） @en Get EOL (public)
 function XiYuanPlatform:get_eol()
     return self._eol
 end
@@ -316,6 +334,7 @@ end
 --- 规范化路径
 -- @tparam string path 路径
 -- @treturn string 规范化后的路径
+--- 规范化路径 @en Normalize path
 function XiYuanPlatform:normalize_path(path)
     -- 替换反斜杠为正斜杠
     path = path:gsub("\\", "/")
@@ -334,6 +353,7 @@ end
 --- 拼接路径
 -- @tparam string ... 路径部分
 -- @treturn string 拼接后的路径
+--- 拼接路径 @en Join path components
 function XiYuanPlatform:join_path(...)
     local parts = {...}
     local sep = self._path_sep
@@ -503,6 +523,7 @@ end
 --- 检查路径是否存在 @en Check if exists
 -- @tparam string path 路径 @en Check if exists
 -- @treturn boolean 是否存在 @en Check if exists
+--- 检查路径是否存在 @en Check if path exists
 function XiYuanPlatform:exists(path)
     local file = io.open(path, "r")
     if file then
@@ -515,6 +536,7 @@ end
 --- 检查是否为目录
 -- @tparam string path 路径
 -- @treturn boolean 是否为目录
+--- 检查是否为目录 @en Check if path is directory
 function XiYuanPlatform:is_dir(path)
     -- 使用命令行检查
     local cmd
@@ -537,6 +559,7 @@ end
 --- 检查是否为文件
 -- @tparam string path 路径
 -- @treturn boolean 是否为文件
+--- 检查是否为文件 @en Check if path is file
 function XiYuanPlatform:is_file(path)
     local file = io.open(path, "r")
     if file then
@@ -550,6 +573,7 @@ end
 -- @tparam string path 目录路径
 -- @tparam boolean recursive 是否递归创建
 -- @treturn boolean, string 是否成功和错误信息
+--- 创建目录 @en Create directory
 function XiYuanPlatform:mkdir(path, recursive)
     recursive = recursive ~= false
 
@@ -593,6 +617,7 @@ end
 --- 删除文件 @en Remove
 -- @tparam string path 文件路径 @en Remove
 -- @treturn boolean, string 是否成功和错误信息 @en Remove
+--- 删除文件 @en Remove file
 function XiYuanPlatform:remove(path)
     local cmd
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -609,6 +634,7 @@ end
 -- @tparam string path 目录路径
 -- @tparam boolean recursive 是否递归删除
 -- @treturn boolean, string 是否成功和错误信息
+--- 删除目录 @en Remove directory
 function XiYuanPlatform:rmdir(path, recursive)
     recursive = recursive or false
 
@@ -635,6 +661,7 @@ end
 -- @tparam string path 目录路径
 -- @tparam boolean recursive 是否递归
 -- @treturn table, string 文件列表和错误信息
+--- 列出目录内容 @en List directory contents
 function XiYuanPlatform:list_dir(path, recursive)
     local files = {}
 
@@ -666,6 +693,7 @@ end
 --- 获取文件大小
 -- @tparam string path 文件路径
 -- @treturn integer, string 文件大小和错误信息
+--- 获取文件大小 @en Get file size
 function XiYuanPlatform:get_file_size(path)
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         local handle = io.popen(string.format('dir /b "%s"', path:gsub("/", "\\")))
@@ -692,6 +720,7 @@ end
 --- 获取修改时间
 -- @tparam string path 路径
 -- @treturn integer, string 修改时间和错误信息
+--- 获取修改时间 @en Get modification time
 function XiYuanPlatform:get_mtime(path)
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         local handle = io.popen(string.format('dir /t:w "%s"', path:gsub("/", "\\")))
@@ -720,6 +749,7 @@ end
 
 --- 获取 CPU 核心数
 -- @treturn integer CPU 核心数
+--- 获取 CPU 核心数 @en Get CPU count
 function XiYuanPlatform:get_cpu_count()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         local handle = io.popen("echo %NUMBER_OF_PROCESSORS%")
@@ -743,6 +773,7 @@ end
 
 --- 获取总内存
 -- @treturn integer 总内存（字节）
+--- 获取总内存 @en Get total memory
 function XiYuanPlatform:get_total_memory()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         local handle = io.popen("wmic OS get TotalVisibleMemorySize /value")
@@ -783,12 +814,14 @@ end
 
 --- 获取用户名
 -- @treturn string 用户名
+--- 获取用户名 @en Get username
 function XiYuanPlatform:get_username()
     return os.getenv("USER") or os.getenv("USERNAME") or "user"
 end
 
 --- 获取主机名
 -- @treturn string 主机名
+--- 获取主机名 @en Get hostname
 function XiYuanPlatform:get_hostname()
     local handle = io.popen("hostname")
     if handle then
@@ -806,6 +839,7 @@ end
 
 --- 获取进程 ID
 -- @treturn integer 进程 ID
+--- 获取进程 ID @en Get process ID
 function XiYuanPlatform:get_pid()
     return tonumber(os.getenv("PID")) or 0
 end
@@ -813,6 +847,7 @@ end
 --- 打开 URL
 -- @tparam string url URL
 -- @treturn boolean 是否成功
+--- 打开 URL @en Open URL in browser
 function XiYuanPlatform:open_url(url)
     local cmd
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -843,6 +878,7 @@ end
 --- 打开文件管理器
 -- @tparam string path 路径
 -- @treturn boolean 是否成功
+--- 打开文件管理器 @en Open file manager
 function XiYuanPlatform:open_file_manager(path)
     local cmd
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -872,6 +908,7 @@ end
 --- 打开终端
 -- @tparam string cwd 工作目录
 -- @treturn boolean 是否成功
+--- 打开终端 @en Open terminal
 function XiYuanPlatform:open_terminal(cwd)
     local cmd
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -905,6 +942,7 @@ end
 -- @tparam string cmd 命令
 -- @tparam boolean async 是否异步执行
 -- @treturn boolean, string 执行结果
+--- 执行 shell 命令 @en Execute shell command
 function XiYuanPlatform:shell(cmd, async)
     if async then
         if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
@@ -922,6 +960,7 @@ end
 --- 获取环境变量
 -- @tparam string name 变量名
 -- @treturn string|nil 变量值
+--- 获取环境变量 @en Get environment variable
 function XiYuanPlatform:getenv(name)
     return os.getenv(name)
 end
@@ -929,6 +968,7 @@ end
 --- 设置环境变量
 -- @tparam string name 变量名
 -- @tparam string value 变量值
+--- 设置环境变量 @en Set environment variable
 function XiYuanPlatform:setenv(name, value)
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         os.execute(string.format('setx %s "%s"', name, value))

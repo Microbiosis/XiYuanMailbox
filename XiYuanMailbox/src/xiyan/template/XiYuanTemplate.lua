@@ -37,6 +37,7 @@ XiYuanTemplate.STATUS = {
 --- 创建模板实例 @en Create new instance
 -- @tparam table data 模板数据 @en Create new instance
 -- @treturn XiYuanTemplate 模板实例 @en Create new instance
+--- 创建模板实例 @en Create template instance
 function XiYuanTemplate.new(data)
     local self = setmetatable({}, XiYuanTemplate)
 
@@ -77,18 +78,21 @@ end
 
 --- 获取模板 ID
 -- @treturn string 模板 ID
+--- 获取模板 ID @en Get template ID
 function XiYuanTemplate:get_id()
     return self._id
 end
 
 --- 获取模板名称
 -- @treturn string 模板名称
+--- 获取模板名称 @en Get template name
 function XiYuanTemplate:get_name()
     return self._name
 end
 
 --- 设置模板名称
 -- @tparam string name 名称
+--- 设置模板名称 @en Set template name
 function XiYuanTemplate:set_name(name)
     self._name = name
     self._updated_at = os.time()
@@ -96,18 +100,21 @@ end
 
 --- 获取模板类型 @en Get error type
 -- @treturn string 模板类型 @en Get error type
+--- 获取模板类型 @en Get template type
 function XiYuanTemplate:get_type()
     return self._type
 end
 
 --- 获取分类
 -- @treturn string 分类
+--- 获取分类 @en Get category
 function XiYuanTemplate:get_category()
     return self._category
 end
 
 --- 设置分类
 -- @tparam string category 分类
+--- 设置分类 @en Set category
 function XiYuanTemplate:set_category(category)
     self._category = category
     self._updated_at = os.time()
@@ -115,12 +122,14 @@ end
 
 --- 获取描述 @en Get description
 -- @treturn string 描述 @en Get description
+--- 获取描述 @en Get description
 function XiYuanTemplate:get_description()
     return self._description
 end
 
 --- 设置描述
 -- @tparam string description 描述
+--- 设置描述 @en Set description
 function XiYuanTemplate:set_description(description)
     self._description = description
     self._updated_at = os.time()
@@ -128,12 +137,14 @@ end
 
 --- 获取主题模板
 -- @treturn string 主题模板
+--- 获取主题 @en Get subject
 function XiYuanTemplate:get_subject()
     return self._subject
 end
 
 --- 设置主题模板
 -- @tparam string subject 主题模板
+--- 设置主题 @en Set subject
 function XiYuanTemplate:set_subject(subject)
     self._subject = subject
     self._updated_at = os.time()
@@ -141,12 +152,14 @@ end
 
 --- 获取正文模板
 -- @treturn string 正文模板
+--- 获取正文 @en Get body
 function XiYuanTemplate:get_body()
     return self._body
 end
 
 --- 设置正文模板
 -- @tparam string body 正文模板
+--- 设置正文 @en Set body
 function XiYuanTemplate:set_body(body)
     self._body = body
     self._updated_at = os.time()
@@ -154,12 +167,14 @@ end
 
 --- 获取 HTML 正文模板
 -- @treturn string|nil HTML 正文模板
+--- 获取 HTML 正文 @en Get HTML body
 function XiYuanTemplate:get_html_body()
     return self._html_body
 end
 
 --- 设置 HTML 正文模板
 -- @tparam string html_body HTML 正文模板
+--- 设置 HTML 正文 @en Set HTML body
 function XiYuanTemplate:set_html_body(html_body)
     self._html_body = html_body
     self._updated_at = os.time()
@@ -167,6 +182,7 @@ end
 
 --- 获取变量列表
 -- @treturn table 变量列表
+--- 获取变量列表 @en Get variables
 function XiYuanTemplate:get_variables()
     return self._variables
 end
@@ -175,6 +191,7 @@ end
 -- @tparam string name 变量名
 -- @tparam string default_value 默认值
 -- @tparam string description 描述
+--- 添加变量 @en Add variable
 function XiYuanTemplate:add_variable(name, default_value, description)
     table.insert(self._variables, {
         name = name,
@@ -186,6 +203,7 @@ end
 
 --- 移除变量
 -- @tparam string name 变量名
+--- 移除变量 @en Remove variable
 function XiYuanTemplate:remove_variable(name)
     for i, v in ipairs(self._variables) do
         if v.name == name then
@@ -198,12 +216,14 @@ end
 
 --- 获取状态
 -- @treturn string 状态
+--- 获取状态 @en Get status
 function XiYuanTemplate:get_status()
     return self._status
 end
 
 --- 设置状态
 -- @tparam string status 状态
+--- 设置状态 @en Set status
 function XiYuanTemplate:set_status(status)
     self._status = status
     self._updated_at = os.time()

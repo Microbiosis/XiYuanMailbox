@@ -9,6 +9,7 @@ XiYuanImporter - 数据导入引擎
 local XiYuanCache = require("xiyan.cache.XiYuanCache")
 
 -- 简单的 JSON 解析器
+--- JSON 解码 @en Decode JSON string
 local function json_decode(str)
     if not str or str == "" then
         return nil
@@ -17,7 +18,8 @@ local function json_decode(str)
     local pos = 1
     local len = #str
 
-    local function skip_ws()
+    --- 跳过空白 @en Skip whitespace
+local function skip_ws()
         while pos <= len do
             local c = str:sub(pos, pos)
             if c ~= " " and c ~= "\t" and c ~= "\n" and c ~= "\r" then
@@ -27,7 +29,8 @@ local function json_decode(str)
         end
     end
 
-    local function parse_string()
+    --- 解析字符串 @en Parse string value
+local function parse_string()
         pos = pos + 1  -- skip opening quote
         local s = ""
         while pos <= len do
@@ -60,7 +63,8 @@ local function json_decode(str)
         return s
     end
 
-    local function parse_value()
+    --- 解析 JSON 值 @en Parse JSON value
+local function parse_value()
         skip_ws()
         if pos > len then
             return nil
@@ -181,6 +185,7 @@ XiYuanImporter.DEFAULTS = {
     encoding = "utf-8",
 }
 
+--- 新建导入器实例 @en Create new importer instance
 function XiYuanImporter.new(options)
     local self = setmetatable({}, XiYuanImporter)
 
@@ -208,6 +213,7 @@ function XiYuanImporter.new(options)
     return self
 end
 
+--- 导入邮件数据 @en Import mail data from source
 function XiYuanImporter:import(source, format, options)
     options = options or {}
     local opts = {}
@@ -268,6 +274,7 @@ function XiYuanImporter:import(source, format, options)
     return final_result
 end
 
+--- 解析数据 @en Parse data from source
 function XiYuanImporter:_parse(source, format)
     format = format or self:_detect_format(source)
 
@@ -288,6 +295,7 @@ function XiYuanImporter:_parse(source, format)
     return parser(self, source)
 end
 
+--- 检测格式 @en Detect data format
 function XiYuanImporter:_detect_format(source)
     if type(source) == "string" then
         if source:match("^From ") then
@@ -308,6 +316,7 @@ function XiYuanImporter:_detect_format(source)
     return XiYuanImporter.FORMAT.EML
 end
 
+--- 解析 EML 格式 @en Parse EML format
 function XiYuanImporter:_parse_eml(source)
     local items = {}
 
@@ -328,6 +337,7 @@ function XiYuanImporter:_parse_eml(source)
     return {success = true, items = items}
 end
 
+--- 解析 EML 内容 @en Parse EML content
 function XiYuanImporter:_parse_eml_content(content)
     local mail = {
         id = self:_generate_id(),
@@ -371,6 +381,7 @@ function XiYuanImporter:_parse_eml_content(content)
     return mail
 end
 
+--- 解析 MBOX 格式 @en Parse MBOX format
 function XiYuanImporter:_parse_mbox(source)
     local items = {}
     local messages = {}
@@ -405,6 +416,7 @@ function XiYuanImporter:_parse_mbox(source)
     return {success = true, items = items}
 end
 
+--- 解析 CSV 格式 @en Parse CSV format
 function XiYuanImporter:_parse_csv(source)
     local items = {}
 
@@ -449,6 +461,7 @@ function XiYuanImporter:_parse_csv(source)
     return {success = true, items = items}
 end
 
+--- 解析 CSV 行 @en Parse CSV line
 function XiYuanImporter:_parse_csv_line(line)
     local values = {}
     local current = ""
@@ -471,6 +484,7 @@ function XiYuanImporter:_parse_csv_line(line)
     return values
 end
 
+--- 解析 JSON 格式 @en Parse JSON format
 function XiYuanImporter:_parse_json(source)
     local data
 
@@ -501,6 +515,7 @@ function XiYuanImporter:_parse_json(source)
     return {success = true, items = items}
 end
 
+--- 规范化 JSON 项 @en Normalize JSON item
 function XiYuanImporter:_normalize_json_item(item)
     return {
         id = item.id or item.message_id or self:_generate_id(),
@@ -515,6 +530,7 @@ function XiYuanImporter:_normalize_json_item(item)
     }
 end
 
+--- 解析 VCF 格式 @en Parse VCF format
 function XiYuanImporter:_parse_vcf(source)
     local items = {}
 
@@ -544,6 +560,7 @@ function XiYuanImporter:_parse_vcf(source)
     return {success = true, items = items}
 end
 
+--- 解析 vCard @en Parse vCard
 function XiYuanImporter:_parse_vcard(card)
     local contact = {
         id = self:_generate_id(),
@@ -570,6 +587,7 @@ function XiYuanImporter:_parse_vcard(card)
     return contact
 end
 
+--- 解析 ICS 格式 @en Parse ICS format
 function XiYuanImporter:_parse_ics(source)
     local items = {}
 
@@ -608,6 +626,7 @@ function XiYuanImporter:_parse_ics(source)
     return {success = true, items = items}
 end
 
+--- 解析 ICS 日期 @en Parse ICS date
 function XiYuanImporter:_parse_ics_date(value)
     if not value then
         return os.time()
@@ -631,6 +650,7 @@ function XiYuanImporter:_parse_ics_date(value)
     })
 end
 
+--- 导入项 @en Import item
 function XiYuanImporter:_import_item(item, options)
     local result = {success = false, skipped = false}
 
@@ -658,6 +678,7 @@ function XiYuanImporter:_import_item(item, options)
     return result
 end
 
+--- 验证项 @en Validate item
 function XiYuanImporter:_validate_item(item)
     -- 基本验证
     if not item.id then
@@ -674,6 +695,7 @@ function XiYuanImporter:_validate_item(item)
     return true
 end
 
+--- 解析日期 @en Parse date
 function XiYuanImporter:_parse_date(value)
     if not value then
         return os.time()
@@ -703,44 +725,53 @@ function XiYuanImporter:_parse_date(value)
     return os.time()
 end
 
+--- 生成唯一 ID @en Generate unique ID
 function XiYuanImporter:_generate_id()
     return string.format("import_%d_%d", os.time(), math.random(1000, 9999))
 end
 
+--- 通知进度 @en Notify progress
 function XiYuanImporter:_notify_progress(progress, item)
     if self._callbacks.on_progress then
         self._callbacks.on_progress(progress, item)
     end
 end
 
+--- 通知导入项 @en Notify item imported
 function XiYuanImporter:_notify_item_imported(item)
     if self._callbacks.on_item_imported then
         self._callbacks.on_item_imported(item)
     end
 end
 
+--- 通知完成 @en Notify complete
 function XiYuanImporter:_notify_complete(result)
     if self._callbacks.on_complete then
         self._callbacks.on_complete(result)
     end
 end
 
+--- 设置进度回调 @en Set progress callback
 function XiYuanImporter:on_progress(callback)
     self._callbacks.on_progress = callback
 end
 
+--- 设置导入项回调 @en Set item imported callback
 function XiYuanImporter:on_item_imported(callback)
     self._callbacks.on_item_imported = callback
 end
 
+--- 设置完成回调 @en Set complete callback
 function XiYuanImporter:on_complete(callback)
     self._callbacks.on_complete = callback
 end
 
+--- 设置错误回调 @en Set error callback
 function XiYuanImporter:on_error(callback)
     self._callbacks.on_error = callback
 end
 
+--- 获取状态 @en Get current status
 function XiYuanImporter:get_status()
     return {
         status = self._status,
@@ -751,15 +782,18 @@ function XiYuanImporter:get_status()
     }
 end
 
+--- 设置选项 @en Set option
 function XiYuanImporter:set_option(key, value)
     self._options[key] = value
 end
 
+--- 获取选项 @en Get option
 function XiYuanImporter:get_option(key)
     return self._options[key]
 end
 
 -- 便捷函数
+--- 从文件导入（静态方法） @en Import from file (static)
 function XiYuanImporter.import_file(path, format, options)
     local file = io.open(path, "r")
     if not file then
@@ -773,15 +807,18 @@ function XiYuanImporter.import_file(path, format, options)
     return importer:import(content, format)
 end
 
+--- 导入 JSON（静态方法） @en Import JSON (static)
 function XiYuanImporter.import_json(json_string, options)
     local importer = XiYuanImporter.new(options)
     return importer:import(json_string, XiYuanImporter.FORMAT.JSON)
 end
 
+--- 导入 MBOX（静态方法） @en Import MBOX (static)
 function XiYuanImporter.import_mbox(path, options)
     return XiYuanImporter.import_file(path, XiYuanImporter.FORMAT.MBOX, options)
 end
 
+--- 导入 EML（静态方法） @en Import EML (static)
 function XiYuanImporter.import_eml(path, options)
     return XiYuanImporter.import_file(path, XiYuanImporter.FORMAT.EML, options)
 end

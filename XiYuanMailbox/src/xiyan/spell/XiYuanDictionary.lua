@@ -97,6 +97,7 @@ end
 
 --- 加载词典
 -- @local
+--- 加载词典 @en Load dictionaries
 function XiYuanDictionary:_load_dictionaries()
     -- 加载系统词典
     for lang in pairs(XiYuanDictionary.LANGUAGES) do
@@ -110,6 +111,7 @@ end
 --- 加载系统词典
 -- @local
 -- @tparam string lang 语言代码
+--- 加载系统词典 @en Load system dictionary
 function XiYuanDictionary:_load_system_dict(lang)
     local dict_path = XiYuanPaths.join(self._dict_dir, lang .. ".dic")
 
@@ -125,6 +127,7 @@ end
 -- @local
 -- @tparam string lang 语言代码
 -- @treturn table 词典内容
+--- 创建基础词典 @en Create basic dictionary
 function XiYuanDictionary:_create_basic_dict(lang)
     -- 常见英语单词
     local basic_words = {
@@ -225,6 +228,7 @@ end
 -- @local
 -- @tparam string path 文件路径
 -- @treturn table 词典内容
+--- 加载词典文件 @en Load dictionary file
 function XiYuanDictionary:_load_dict_file(path)
     local dict = {}
 
@@ -246,6 +250,7 @@ end
 
 --- 加载用户词典
 -- @local
+--- 加载用户词典 @en Load user dictionary
 function XiYuanDictionary:_load_user_dict()
     if not XiYuanPaths.exists(self._user_dict_path) then
         return
@@ -269,6 +274,7 @@ end
 --- 保存用户词典
 -- @local
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 保存用户词典 @en Save user dictionary
 function XiYuanDictionary:_save_user_dict()
     local words = {}
     for word in pairs(self._user_words) do
@@ -300,6 +306,7 @@ end
 --- 添加词到用户词典 @en Add word
 -- @tparam string word 词
 -- @treturn boolean 是否成功
+--- 添加单词 @en Add word to dictionary
 function XiYuanDictionary:add_word(word)
     word = XiYuanStrings.trim(word):lower()
     if word == "" then
@@ -314,6 +321,7 @@ end
 --- 从用户词典移除词 @en Remove word
 -- @tparam string word 词
 -- @treturn boolean 是否成功
+--- 移除单词 @en Remove word from dictionary
 function XiYuanDictionary:remove_word(word)
     word = XiYuanStrings.trim(word):lower()
     self._user_words[word] = nil
@@ -324,6 +332,7 @@ end
 --- 检查词是否在用户词典中
 -- @tparam string word 词
 -- @treturn boolean 是否存在
+--- 检查是否用户单词 @en Check if user word
 function XiYuanDictionary:is_user_word(word)
     word = word:lower()
     return self._user_words[word] == true
@@ -331,12 +340,14 @@ end
 
 --- 添加忽略的词
 -- @tparam string word 词
+--- 添加忽略单词 @en Add ignored word
 function XiYuanDictionary:add_ignored(word)
     self._ignored_words[word:lower()] = true
 end
 
 --- 移除忽略的词
 -- @tparam string word 词
+--- 移除忽略单词 @en Remove ignored word
 function XiYuanDictionary:remove_ignored(word)
     self._ignored_words[word:lower()] = nil
 end
@@ -344,11 +355,13 @@ end
 --- 检查词是否被忽略
 -- @tparam string word 词
 -- @treturn boolean 是否忽略
+--- 检查是否忽略 @en Check if ignored
 function XiYuanDictionary:is_ignored(word)
     return self._ignored_words[word:lower()] == true
 end
 
 --- 清空忽略列表
+--- 清除忽略列表 @en Clear ignore list
 function XiYuanDictionary:clear_ignored()
     self._ignored_words = {}
 end
@@ -361,6 +374,7 @@ end
 -- @tparam string word 词
 -- @tparam string lang 语言代码
 -- @treturn boolean 是否存在
+--- 检查单词是否存在 @en Check if word exists
 function XiYuanDictionary:has_word(word, lang)
     lang = lang or self._current_language
     word = word:lower()
@@ -394,6 +408,7 @@ end
 --- 检查是否忽略
 -- @tparam string word 词
 -- @treturn boolean 是否忽略
+--- 检查是否忽略（别名） @en Check if ignored (alias)
 function XiYuanDictionary:is_ignore(word)
     return self:is_ignored(word)
 end
@@ -402,6 +417,7 @@ end
 -- @tparam string word 词
 -- @tparam string lang 语言代码
 -- @treturn table 词信息
+--- 获取单词信息 @en Get word info
 function XiYuanDictionary:get_word_info(word, lang)
     lang = lang or self._current_language
     word = word:lower()
@@ -421,6 +437,7 @@ end
 --- 切换语言
 -- @tparam string lang 语言代码
 -- @treturn boolean 是否成功
+--- 设置语言 @en Set language
 function XiYuanDictionary:set_language(lang)
     -- 支持简短语言代码
     local full_lang = lang
@@ -443,12 +460,14 @@ end
 
 --- 获取当前语言
 -- @treturn string 语言代码
+--- 获取语言 @en Get language
 function XiYuanDictionary:get_language()
     return self._original_language or self._current_language
 end
 
 --- 获取词典信息
 -- @treturn table 词典信息
+--- 获取词典信息 @en Get dictionary info
 function XiYuanDictionary:get_info()
     return {
         language = self._original_language or self._current_language,
@@ -460,6 +479,7 @@ end
 
 --- 获取支持的词典
 -- @treturn table 语言列表
+--- 获取可用词典列表 @en Get available dictionaries
 function XiYuanDictionary:get_available_dictionaries()
     local list = {}
     for code, name in pairs(XiYuanDictionary.LANGUAGES) do
@@ -480,6 +500,7 @@ end
 
 --- 获取用户词数
 -- @treturn number 用户词数
+--- 获取用户单词数量 @en Get user word count
 function XiYuanDictionary:get_user_word_count()
     local count = 0
     for _ in pairs(self._user_words) do
@@ -492,6 +513,7 @@ end
 -- @tparam string word 词 @en Add word
 -- @tparam string dict_type 词典类型
 -- @treturn boolean, string 是否成功和错误信息
+--- 添加单词到指定词典 @en Add word to specified dictionary
 function XiYuanDictionary:add_word(word, dict_type)
     dict_type = dict_type or XiYuanDictionary.TYPE.USER
 
@@ -508,6 +530,7 @@ end
 
 --- 获取忽略词数
 -- @treturn number 忽略词数
+--- 获取忽略单词数量 @en Get ignored word count
 function XiYuanDictionary:get_ignored_word_count()
     local count = 0
     for _ in pairs(self._ignored_words) do
@@ -518,6 +541,7 @@ end
 
 --- 获取所有用户词
 -- @treturn table 词列表
+--- 获取用户单词列表 @en Get user words
 function XiYuanDictionary:get_user_words()
     local words = {}
     for word in pairs(self._user_words) do
@@ -529,6 +553,7 @@ end
 
 --- 获取所有忽略的词
 -- @treturn table 词列表
+--- 获取忽略单词列表 @en Get ignored words
 function XiYuanDictionary:get_ignored_words()
     local words = {}
     for word in pairs(self._ignored_words) do
@@ -542,6 +567,7 @@ end
 -- @tparam string path 文件路径
 -- @tparam string type 词典类型
 -- @treturn number 导入词数
+--- 导入词典 @en Import dictionary
 function XiYuanDictionary:import_dict(path, dict_type)
     dict_type = dict_type or XiYuanDictionary.TYPE.USER
 
@@ -574,6 +600,7 @@ end
 -- @tparam string path 文件路径
 -- @tparam string type 词典类型
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 导出词典 @en Export dictionary
 function XiYuanDictionary:export_dict(path, dict_type)
     dict_type = dict_type or XiYuanDictionary.TYPE.USER
 
@@ -600,12 +627,14 @@ end
 
 --- 导出用户词典（返回词列表）
 -- @treturn table 词列表
+--- 导出词典（别名） @en Export dictionary (alias)
 function XiYuanDictionary:export()
     return self:get_user_words()
 end
 
 --- 列出所有用户词
 -- @treturn table 词列表
+--- 列出所有单词 @en List all words
 function XiYuanDictionary:list_words()
     return self:get_user_words()
 end

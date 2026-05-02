@@ -63,6 +63,7 @@ XiYuanExporter.DEFAULTS = {
     filename_template = "${subject}_${date}",
 }
 
+--- 新建导出器实例 @en Create new exporter instance
 function XiYuanExporter.new(options)
     local self = setmetatable({}, XiYuanExporter)
 
@@ -87,6 +88,7 @@ function XiYuanExporter.new(options)
     return self
 end
 
+--- 导出邮件数据 @en Export mail data to specified format
 function XiYuanExporter:export(mails, format, destination, options)
     options = options or {}
     local opts = {}
@@ -128,6 +130,7 @@ function XiYuanExporter:export(mails, format, destination, options)
     return final_result
 end
 
+--- 导出单个邮件 @en Export single mail to file
 function XiYuanExporter:_export_single(mails, format, destination, options)
     local formatter = self:_get_formatter(format)
 
@@ -161,6 +164,7 @@ function XiYuanExporter:_export_single(mails, format, destination, options)
     }
 end
 
+--- 导出多个邮件 @en Export multiple mails to separate files
 function XiYuanExporter:_export_multiple(mails, format, destination, options)
     local formatter = self:_get_formatter(format)
 
@@ -206,6 +210,7 @@ function XiYuanExporter:_export_multiple(mails, format, destination, options)
     }
 end
 
+--- 获取格式化器 @en Get formatter for specified format
 function XiYuanExporter:_get_formatter(format)
     local formatters = {
         [XiYuanExporter.FORMAT.EML] = self._format_eml,
@@ -220,6 +225,7 @@ function XiYuanExporter:_get_formatter(format)
     return formatters[format]
 end
 
+--- 获取文件扩展名 @en Get file extension for format
 function XiYuanExporter:_get_extension(format)
     local extensions = {
         [XiYuanExporter.FORMAT.EML] = ".eml",
@@ -234,6 +240,7 @@ function XiYuanExporter:_get_extension(format)
     return extensions[format] or ".txt"
 end
 
+--- 生成文件名 @en Generate filename from mail data
 function XiYuanExporter:_generate_filename(mail, ext, options)
     local template = options.filename_template or "${subject}_${date}"
 
@@ -252,6 +259,7 @@ function XiYuanExporter:_generate_filename(mail, ext, options)
     return filename .. ext
 end
 
+--- 格式化 EML @en Format mail as EML
 function XiYuanExporter:_format_eml(mails, options)
     local contents = {}
 
@@ -288,6 +296,7 @@ function XiYuanExporter:_format_eml(mails, options)
     return table.concat(contents, "\r\n\r\n")
 end
 
+--- 格式化 MBOX @en Format mail as MBOX
 function XiYuanExporter:_format_mbox(mails, options)
     local lines = {}
 
@@ -334,6 +343,7 @@ function XiYuanExporter:_format_mbox(mails, options)
     return table.concat(lines, "\r\n")
 end
 
+--- 格式化 CSV @en Format mail as CSV
 function XiYuanExporter:_format_csv(mails, options)
     local lines = {}
 
@@ -357,6 +367,7 @@ function XiYuanExporter:_format_csv(mails, options)
     return table.concat(lines, "\r\n")
 end
 
+--- 转义 CSV 值 @en Escape CSV value
 function XiYuanExporter:_escape_csv(value)
     if not value then
         return ""
@@ -372,6 +383,7 @@ function XiYuanExporter:_escape_csv(value)
     return value
 end
 
+--- 格式化 JSON @en Format mail as JSON
 function XiYuanExporter:_format_json(mails, options)
     local items = {}
 
@@ -410,6 +422,7 @@ function XiYuanExporter:_format_json(mails, options)
     return self:_json_encode(items)
 end
 
+--- JSON 编码 @en Encode value as JSON
 function XiYuanExporter:_json_encode(value)
     if type(value) == "nil" then
         return "null"
@@ -450,6 +463,7 @@ function XiYuanExporter:_json_encode(value)
     end
 end
 
+--- 格式化 VCF @en Format mail as VCF
 function XiYuanExporter:_format_vcf(mails, options)
     local contacts = {}
 
@@ -464,6 +478,7 @@ function XiYuanExporter:_format_vcf(mails, options)
     return table.concat(contacts, "\r\n")
 end
 
+--- 从发件人创建 vCard @en Create vCard from mail sender
 function XiYuanExporter:_create_vcard_from_sender(mail)
     local lines = {
         "BEGIN:VCARD",
@@ -495,6 +510,7 @@ function XiYuanExporter:_create_vcard_from_sender(mail)
     return table.concat(lines, "\r\n")
 end
 
+--- 转义 vCard 值 @en Escape vCard value
 function XiYuanExporter:_escape_vcard(value)
     if not value then
         return ""
@@ -507,6 +523,7 @@ function XiYuanExporter:_escape_vcard(value)
         :gsub("\n", "\\n")
 end
 
+--- 格式化 ICS @en Format mail as ICS
 function XiYuanExporter:_format_ics(mails, options)
     local events = {
         "BEGIN:VCALENDAR",
@@ -530,6 +547,7 @@ function XiYuanExporter:_format_ics(mails, options)
     return table.concat(events, "\r\n")
 end
 
+--- 从邮件创建 VEVENT @en Create VEVENT from mail
 function XiYuanExporter:_create_vevent_from_mail(mail)
     local lines = {
         "BEGIN:VEVENT",
@@ -554,6 +572,7 @@ function XiYuanExporter:_create_vevent_from_mail(mail)
     return table.concat(lines, "\r\n")
 end
 
+--- 转义 ICS 值 @en Escape ICS value
 function XiYuanExporter:_escape_ics(value)
     if not value then
         return ""
@@ -566,6 +585,7 @@ function XiYuanExporter:_escape_ics(value)
         :gsub("\n", "\\n")
 end
 
+--- 格式化 HTML @en Format mail as HTML
 function XiYuanExporter:_format_html(mails, options)
     local parts = {
         "<!DOCTYPE html>",
@@ -605,6 +625,7 @@ function XiYuanExporter:_format_html(mails, options)
     return table.concat(parts, "\r\n")
 end
 
+--- 转义 HTML @en Escape HTML value
 function XiYuanExporter:_escape_html(value)
     if not value then
         return ""
@@ -625,44 +646,53 @@ function XiYuanExporter:_escape_html(value)
     return value
 end
 
+--- 生成唯一 ID @en Generate unique ID
 function XiYuanExporter:_generate_id()
     return string.format("export_%d_%d", os.time(), math.random(1000, 9999))
 end
 
+--- 通知进度 @en Notify progress
 function XiYuanExporter:_notify_progress(progress, mail)
     if self._callbacks.on_progress then
         self._callbacks.on_progress(progress, mail)
     end
 end
 
+--- 通知导出项 @en Notify item exported
 function XiYuanExporter:_notify_item_exported(mail)
     if self._callbacks.on_item_exported then
         self._callbacks.on_item_exported(mail)
     end
 end
 
+--- 通知完成 @en Notify complete
 function XiYuanExporter:_notify_complete(result)
     if self._callbacks.on_complete then
         self._callbacks.on_complete(result)
     end
 end
 
+--- 设置进度回调 @en Set progress callback
 function XiYuanExporter:on_progress(callback)
     self._callbacks.on_progress = callback
 end
 
+--- 设置导出项回调 @en Set item exported callback
 function XiYuanExporter:on_item_exported(callback)
     self._callbacks.on_item_exported = callback
 end
 
+--- 设置完成回调 @en Set complete callback
 function XiYuanExporter:on_complete(callback)
     self._callbacks.on_complete = callback
 end
 
+--- 设置错误回调 @en Set error callback
 function XiYuanExporter:on_error(callback)
     self._callbacks.on_error = callback
 end
 
+--- 获取状态 @en Get current status
 function XiYuanExporter:get_status()
     return {
         status = self._status,
@@ -672,25 +702,30 @@ function XiYuanExporter:get_status()
     }
 end
 
+--- 设置选项 @en Set option
 function XiYuanExporter:set_option(key, value)
     self._options[key] = value
 end
 
+--- 获取选项 @en Get option
 function XiYuanExporter:get_option(key)
     return self._options[key]
 end
 
 -- 便捷函数
+--- 导出为 JSON（静态方法） @en Export to JSON (static)
 function XiYuanExporter.export_to_json(mails, options)
     local exporter = XiYuanExporter.new(options)
     return exporter:export(mails, XiYuanExporter.FORMAT.JSON, nil)
 end
 
+--- 导出为 MBOX（静态方法） @en Export to MBOX (static)
 function XiYuanExporter.export_to_mbox(mails, filepath, options)
     local exporter = XiYuanExporter.new(options)
     return exporter:export(mails, XiYuanExporter.FORMAT.MBOX, filepath)
 end
 
+--- 导出为 CSV（静态方法） @en Export to CSV (static)
 function XiYuanExporter.export_to_csv(mails, filepath, options)
     local exporter = XiYuanExporter.new(options)
     return exporter:export(mails, XiYuanExporter.FORMAT.CSV, filepath)

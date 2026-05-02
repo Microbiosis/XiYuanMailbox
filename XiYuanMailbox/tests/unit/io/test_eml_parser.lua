@@ -157,8 +157,6 @@ Test:suite("XiYuanEMLParser", function()
         local addr2 = parser:_parse_address("Display Name <user@example.com>")
         env.assert_eq(addr2[1].email, "user@example.com", "带显示名地址解析失败")
         env.assert_eq(addr2[1].display_name, "Display Name", "显示名解析失败")
-
-        parser:close()
     end)
 
     Test:test("summarize", function(env)
@@ -170,8 +168,6 @@ Test:suite("XiYuanEMLParser", function()
 
         env.assert_eq(summary.subject, "Test Email", "摘要主题应正确")
         env.assert_eq(summary.from, "sender@example.com", "摘要发件人应正确")
-
-        parser:close()
     end)
 
     Test:test("no_decode", function(env)
@@ -181,8 +177,6 @@ Test:suite("XiYuanEMLParser", function()
         local result = parser:get_result()
         -- 不解码时，decoded 应等于 raw
         env.assert_eq(result.body.decoded, result.body.raw, "不解码时应保留原始内容")
-
-        parser:close()
     end)
 
     Test:test("error_handling", function(env)

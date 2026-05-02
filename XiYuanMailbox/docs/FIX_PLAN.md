@@ -187,7 +187,9 @@ echo "清理前: $(find src -name '*.lua' -exec cat {} \; | wc -l) 行"
 - ✅ 模块行数 < 1000
 - ✅ 测试文件已创建
 - ✅ API 文档已更新
-- ✅ 测试运行通过 (XiYuanMboxParser + XiYuanEMLParser 9 测试)
+- ✅ XiYuanMboxParser 测试 9/9 通过
+- ✅ XiYuanEMLParser 测试 14/14 通过
+- ⚠️ 总测试: 1469, 1466 通过, 3 失败 (预先存在的失败)
 
 ### 预期结果
 

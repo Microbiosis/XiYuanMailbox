@@ -131,6 +131,7 @@ function XiYuanMboxParser:parse_string(content)
     self._position = 0
     self._state = self.STATE.READY
     self._current_mail = nil
+    self._stats.total_size = #content
 
     return true
 end

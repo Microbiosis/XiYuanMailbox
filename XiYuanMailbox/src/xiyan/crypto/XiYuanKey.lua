@@ -88,6 +88,9 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanKey 密钥管理器 @en Create new instance
+--- 创建密钥实例 @en Create key instance
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanKey 密钥实例 @en Key instance
 function XiYuanKey.new(options)
     local self = setmetatable({}, XiYuanKey)
 
@@ -118,6 +121,10 @@ end
 -- @tparam[opt] table options 选项 {id, usage, metadata, password}
 -- @treturn XiYuanKeyObject|nil 密钥对象
 -- @treturn string|nil 错误信息
+--- 生成对称密钥 @en Generate symmetric key
+-- @tparam string algorithm 算法 @en Algorithm
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string 密钥 ID @en Key ID
 function XiYuanKey:generate_symmetric(algorithm, options)
     algorithm = algorithm or self._options.default_algo
     options = options or {}
@@ -145,6 +152,10 @@ end
 -- @treturn XiYuanKeyObject,nil 公钥对象
 -- @treturn XiYuanKeyObject,nil 私钥对象
 -- @treturn string|nil 错误信息
+--- 生成密钥对 @en Generate keypair
+-- @tparam string algorithm 算法 @en Algorithm
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string 密钥 ID @en Key ID
 function XiYuanKey:generate_keypair(algorithm, options)
     algorithm = algorithm or ALGORITHM.RSA_2048
     options = options or {}
@@ -194,6 +205,12 @@ end
 -- @tparam[opt] string algorithm 目标算法
 -- @tparam[opt] table options 选项
 -- @treturn XiYuanKeyObject|nil 密钥对象
+--- 派生密钥 @en Derive key from password
+-- @tparam string password 密码 @en Password
+-- @tparam string salt 盐 @en Salt
+-- @tparam string algorithm 算法 @en Algorithm
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string 派生的密钥 @en Derived key
 function XiYuanKey:derive_key(password, salt, algorithm, options)
     algorithm = algorithm or self._options.default_algo
     options = options or {}
@@ -234,6 +251,11 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn XiYuanKeyObject|nil 密钥对象
 -- @treturn string|nil 错误信息
+--- 导入密钥 @en Import key
+-- @tparam string data 密钥数据 @en Key data
+-- @tparam string format 格式 @en Format
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string 密钥 ID @en Key ID
 function XiYuanKey:import_key(data, format, options)
     format = format or "raw"
     options = options or {}
@@ -280,6 +302,11 @@ end
 -- @tparam[opt] string password 密码 (用于加密私钥)
 -- @treturn string|nil 导出的密钥数据
 -- @treturn string|nil 错误信息
+--- 导出密钥 @en Export key
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam[opt] string format 格式 @en Format
+-- @tparam[opt] string password 密码 @en Password
+-- @treturn string 导出的数据 @en Exported data
 function XiYuanKey:export_key(key_id, format, password)
     local key = self._keys[key_id]
     if not key then
@@ -304,6 +331,10 @@ end
 -- @tparam string private_key_id 私钥 ID
 -- @tparam[opt] string format 格式
 -- @treturn string|nil 公钥数据
+--- 导出公钥 @en Export public key
+-- @tparam string private_key_id 私钥 ID @en Private key ID
+-- @tparam[opt] string format 格式 @en Format
+-- @treturn string 公钥数据 @en Public key data
 function XiYuanKey:export_public_key(private_key_id, format)
     local private_key = self._keys[private_key_id]
     if not private_key or private_key.type ~= KEY_TYPE.PRIVATE then
@@ -334,6 +365,9 @@ end
 -- @tparam string key_id 密钥 ID @en Save
 -- @treturn boolean 是否成功 @en Save
 -- @treturn string|nil 错误信息 @en Save
+--- 保存密钥 @en Save key to storage
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanKey:save(key_id)
     local key = self._keys[key_id]
     if not key then
@@ -367,6 +401,10 @@ end
 -- @tparam[opt] string password 密码 @en Load
 -- @treturn XiYuanKeyObject|nil 密钥对象 @en Load
 -- @treturn string|nil 错误信息 @en Load
+--- 加载密钥 @en Load key from storage
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam[opt] string password 密码 @en Password
+-- @treturn boolean 是否成功 @en Success
 function XiYuanKey:load(key_id, password)
     if not self._options.key_dir then
         return nil, "key_dir not configured"
@@ -402,6 +440,10 @@ end
 -- @tparam string key_id 密钥 ID @en Delete
 -- @tparam[opt] boolean secure 安全删除 (覆写) @en Delete
 -- @treturn boolean 是否成功 @en Delete
+--- 删除密钥 @en Delete key
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam[opt] boolean secure 安全删除 @en Secure delete
+-- @treturn boolean 是否成功 @en Success
 function XiYuanKey:delete(key_id, secure)
     local key = self._keys[key_id]
     if not key then
@@ -435,6 +477,9 @@ end
 -- @function get @en Get
 -- @tparam string key_id 密钥 ID @en Get
 -- @treturn XiYuanKeyObject|nil 密钥对象 @en Get
+--- 获取密钥 @en Get key by ID
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn table|nil 密钥信息 @en Key info
 function XiYuanKey:get(key_id)
     return self._keys[key_id]
 end
@@ -443,6 +488,9 @@ end
 -- @function get_by_fingerprint
 -- @tparam string fingerprint 指纹
 -- @treturn XiYuanKeyObject|nil 密钥对象
+--- 通过指纹获取密钥 @en Get key by fingerprint
+-- @tparam string fingerprint 指纹 @en Fingerprint
+-- @treturn table|nil 密钥信息 @en Key info
 function XiYuanKey:get_by_fingerprint(fingerprint)
     local key_id = self._key_by_fingerprint[fingerprint]
     if key_id then
@@ -455,6 +503,9 @@ end
 -- @function list @en List
 -- @tparam[opt] table filter 过滤条件
 -- @treturn table 密钥列表
+--- 列出密钥 @en List keys
+-- @tparam[opt] table filter 过滤器 @en Filter
+-- @treturn table 密钥列表 @en Key list
 function XiYuanKey:list(filter)
     filter = filter or {}
     local result = {}
@@ -481,6 +532,9 @@ end
 -- @function exists @en Check if exists
 -- @tparam string key_id 密钥 ID @en Check if exists
 -- @treturn boolean 是否存在 @en Check if exists
+--- 检查密钥是否存在 @en Check if key exists
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn boolean 是否存在 @en Exists
 function XiYuanKey:exists(key_id)
     return self._keys[key_id] ~= nil
 end
@@ -489,6 +543,9 @@ end
 -- @function is_expired
 -- @tparam string key_id 密钥 ID
 -- @treturn boolean 是否过期
+--- 检查密钥是否过期 @en Check if key is expired
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn boolean 是否过期 @en Is expired
 function XiYuanKey:is_expired(key_id)
     local key = self._keys[key_id]
     if not key then
@@ -512,6 +569,10 @@ end
 -- @tparam string password 密码 @en Unlock
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 解锁密钥 @en Unlock key
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam string password 密码 @en Password
+-- @treturn boolean 是否成功 @en Success
 function XiYuanKey:unlock(key_id, password)
     local key = self._keys[key_id]
     if not key then
@@ -540,6 +601,10 @@ end
 -- @tparam string password 密码 @en Lock
 -- @treturn boolean 是否成功
 -- @treturn string|nil 错误信息
+--- 锁定密钥 @en Lock key
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @tparam string password 密码 @en Password
+-- @treturn boolean 是否成功 @en Success
 function XiYuanKey:lock(key_id, password)
     local key = self._keys[key_id]
     if not key then
@@ -566,6 +631,9 @@ end
 -- @function get_material
 -- @tparam string key_id 密钥 ID
 -- @treturn string|nil 密钥材料
+--- 获取密钥材料 @en Get key material
+-- @tparam string key_id 密钥 ID @en Key ID
+-- @treturn string|nil 密钥材料 @en Key material
 function XiYuanKey:get_material(key_id)
     local key = self._keys[key_id]
     if not key then

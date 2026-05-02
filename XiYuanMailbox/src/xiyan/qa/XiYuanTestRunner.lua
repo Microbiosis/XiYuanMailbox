@@ -45,6 +45,9 @@ XiYuanTestRunner.STATUS = {
 --- 创建测试运行器实例 @en Create new instance
 ---@param config table 配置 @en Create new instance
 ---@return XiYuanTestRunner @en Create new instance
+--- 创建测试运行器 @en Create test runner
+-- @tparam[opt] table config 配置 @en Configuration
+-- @treturn XiYuanTestRunner 测试运行器 @en Test runner
 function XiYuanTestRunner.new(config)
     local self = setmetatable({}, XiYuanTestRunner)
 
@@ -109,6 +112,9 @@ end
 --- 发现测试文件
 ---@param paths string[] 搜索路径
 ---@return string[] 测试文件列表
+--- 发现测试 @en Discover tests
+-- @tparam table paths 路径列表 @en Path list
+-- @treturn table 测试列表 @en Test list
 function XiYuanTestRunner:discover(paths)
     local files = {}
 
@@ -124,6 +130,9 @@ function XiYuanTestRunner:discover(paths)
 end
 
 --- 递归搜索目录
+--- 发现目录测试 @en Discover tests in directory
+-- @tparam string path 路径 @en Path
+-- @tparam table files 文件列表 @en File list
 function XiYuanTestRunner:_discover_dir(path, files)
     local handle = io.popen('find "' .. path .. '" -type f 2>/dev/null')
     if not handle then
@@ -142,6 +151,9 @@ function XiYuanTestRunner:_discover_dir(path, files)
 end
 
 --- 检查是否应该包含
+--- 检查是否应包含 @en Check if should include file
+-- @tparam string file 文件路径 @en File path
+-- @treturn boolean 是否包含 @en Should include
 function XiYuanTestRunner:_should_include(file)
     -- 检查排除列表
     for _, pattern in ipairs(self._config.exclude) do
@@ -164,6 +176,9 @@ function XiYuanTestRunner:_should_include(file)
 end
 
 --- 打乱数组顺序
+--- 打乱顺序 @en Shuffle array
+-- @tparam table t 数组 @en Array
+-- @treturn table 打乱后的数组 @en Shuffled array
 function XiYuanTestRunner:_shuffle(t)
     for i = #t, 2, -1 do
         local j = math.random(1, i)
@@ -178,6 +193,9 @@ end
 --- 运行测试文件
 ---@param file string 测试文件路径
 ---@return table 测试结果
+--- 运行文件测试 @en Run tests in file
+-- @tparam string file 文件路径 @en File path
+-- @treturn table 测试结果 @en Test result
 function XiYuanTestRunner:run_file(file)
     local suite_result = {
         file = file,
@@ -237,6 +255,9 @@ function XiYuanTestRunner:run_file(file)
 end
 
 --- 创建测试环境
+--- 创建测试环境 @en Create test environment
+-- @tparam table suite_result 套件结果 @en Suite result
+-- @treturn table 测试环境 @en Test environment
 function XiYuanTestRunner:_create_test_env(suite_result)
     local self_ref = self
     local env = {
@@ -447,6 +468,9 @@ end
 --- 运行所有测试 @en Run
 ---@param paths string[] 测试路径 @en Run
 ---@return table 测试结果 @en Run
+--- 运行测试 @en Run tests
+-- @tparam[opt] table paths 路径列表 @en Path list
+-- @treturn table 测试结果 @en Test results
 function XiYuanTestRunner:run(paths)
     self._start_time = os.time()
     local run_start = os.clock()
@@ -484,6 +508,9 @@ function XiYuanTestRunner:run(paths)
 end
 
 --- 顺序执行
+--- 顺序运行 @en Run tests sequentially
+-- @tparam table files 文件列表 @en File list
+-- @treturn table 测试结果 @en Test results
 function XiYuanTestRunner:_run_sequential(files)
     for _, file in ipairs(files) do
         self:_run_single_file(file)
@@ -491,6 +518,9 @@ function XiYuanTestRunner:_run_sequential(files)
 end
 
 --- 并行执行（使用协程）
+--- 并行运行 @en Run tests in parallel
+-- @tparam table files 文件列表 @en File list
+-- @treturn table 测试结果 @en Test results
 function XiYuanTestRunner:_run_parallel(files)
     local workers = math.min(self._config.workers, #files)
     local running = {}
@@ -519,6 +549,9 @@ function XiYuanTestRunner:_run_parallel(files)
 end
 
 --- 运行单个文件
+--- 运行单个文件 @en Run single test file
+-- @tparam string file 文件路径 @en File path
+-- @treturn table 测试结果 @en Test result
 function XiYuanTestRunner:_run_single_file(file)
     self:_print(string.format("\n%s", file), XiYuanTestRunner.VERBOSITY.VERBOSE)
 
@@ -527,6 +560,8 @@ function XiYuanTestRunner:_run_single_file(file)
 end
 
 --- 处理套件结果
+--- 处理套件结果 @en Process suite result
+-- @tparam table result 测试结果 @en Test result
 function XiYuanTestRunner:_process_suite_result(result)
     table.insert(self._results.suites, result)
     self._results.total = self._results.total + #result.tests
@@ -549,6 +584,8 @@ end
 ------------------------------------------------------------------------------
 
 --- 收集覆盖率
+--- 收集覆盖率 @en Collect coverage for file
+-- @tparam string file 文件路径 @en File path
 function XiYuanTestRunner:_collect_coverage(file)
     -- 简化实现：跟踪加载的文件
     local content = self:_read_file(file)
@@ -568,6 +605,9 @@ function XiYuanTestRunner:_collect_coverage(file)
 end
 
 --- 读取文件
+--- 读取文件 @en Read file content
+-- @tparam string path 文件路径 @en File path
+-- @treturn string 文件内容 @en File content
 function XiYuanTestRunner:_read_file(path)
     local file = io.open(path, "r")
     if not file then
@@ -579,6 +619,7 @@ function XiYuanTestRunner:_read_file(path)
 end
 
 --- 生成覆盖率报告
+--- 生成覆盖率报告 @en Generate coverage report
 function XiYuanTestRunner:_generate_coverage_report()
     local report = {
         timestamp = os.time(),
@@ -598,6 +639,8 @@ function XiYuanTestRunner:_generate_coverage_report()
 end
 
 --- 写入 JSON 报告
+--- 写入 JSON 报告 @en Write JSON report
+-- @tparam table report 报告 @en Report
 function XiYuanTestRunner:_write_json_report(report)
     local output = self._config.coverage_output
     local file = io.open(output, "w")
@@ -608,6 +651,9 @@ function XiYuanTestRunner:_write_json_report(report)
 end
 
 --- JSON 编码
+--- JSON 编码 @en JSON encode value
+-- @tparam mixed value 值 @en Value
+-- @treturn string JSON 字符串 @en JSON string
 function XiYuanTestRunner:_json_encode(value)
     if type(value) == "nil" then
         return "null"
@@ -644,6 +690,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 打印头部
+--- 打印标题 @en Print header
 function XiYuanTestRunner:_print_header()
     if self._config.verbosity >= XiYuanTestRunner.VERBOSITY.NORMAL then
         self:_print("\n======================================", XiYuanTestRunner.VERBOSITY.NORMAL)
@@ -653,6 +700,8 @@ function XiYuanTestRunner:_print_header()
 end
 
 --- 打印测试套件摘要
+--- 打印套件摘要 @en Print suite summary
+-- @tparam table result 测试结果 @en Test result
 function XiYuanTestRunner:_print_suite_summary(result)
     if self._config.verbosity >= XiYuanTestRunner.VERBOSITY.VERBOSE then
         local status = "PASS"
@@ -669,6 +718,7 @@ function XiYuanTestRunner:_print_suite_summary(result)
 end
 
 --- 打印最终结果
+--- 打印结果 @en Print test results
 function XiYuanTestRunner:_print_results()
     if self._config.verbosity >= XiYuanTestRunner.VERBOSITY.NORMAL then
         self:_print("\n======================================", XiYuanTestRunner.VERBOSITY.NORMAL)
@@ -697,6 +747,9 @@ function XiYuanTestRunner:_print_results()
 end
 
 --- 打印消息
+--- 打印消息 @en Print message
+-- @tparam string msg 消息 @en Message
+-- @tparam number min_level 最小级别 @en Min level
 function XiYuanTestRunner:_print(msg, min_level)
     if self._config.verbosity >= min_level then
         local output = self._config.output
@@ -718,6 +771,8 @@ end
 
 --- 获取失败测试列表
 ---@return table[] 失败测试列表
+--- 获取失败列表 @en Get test failures
+-- @treturn table 失败列表 @en Failure list
 function XiYuanTestRunner:get_failures()
     local failures = {}
 
@@ -740,6 +795,8 @@ end
 
 --- 获取通过率
 ---@return number 通过率 (0-1)
+--- 获取通过率 @en Get pass rate
+-- @treturn number 通过率 @en Pass rate
 function XiYuanTestRunner:get_pass_rate()
     local total = self._results.passed + self._results.failed
     if total == 0 then
@@ -750,12 +807,16 @@ end
 
 --- 是否全部通过
 ---@return boolean
+--- 检查是否成功 @en Check if all tests passed
+-- @treturn boolean 是否成功 @en Is success
 function XiYuanTestRunner:is_success()
     return self._results.failed == 0 and self._results.errors == 0
 end
 
 --- 生成 TAP 格式输出
 ---@return string TAP 输出
+--- 转为 TAP 格式 @en Convert to TAP format
+-- @treturn string TAP 输出 @en TAP output
 function XiYuanTestRunner:to_tap()
     local lines = {"TAP version 13", string.format("1..%d", self._results.total)}
 
@@ -778,6 +839,8 @@ end
 
 --- 生成 JUnit XML 格式输出
 ---@return string JUnit XML
+--- 转为 JUnit 格式 @en Convert to JUnit format
+-- @treturn string JUnit 输出 @en JUnit output
 function XiYuanTestRunner:to_junit()
     local lines = {
         '<?xml version="1.0" encoding="UTF-8"?>',

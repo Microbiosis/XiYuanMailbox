@@ -387,6 +387,7 @@ end
 --- 获取目录部分 @en Get directory name
 -- @tparam string path 路径 @en Get directory name
 -- @treturn string 目录部分 @en Get directory name
+--- dirname @en Dirname
 function XiYuanPlatform:dirname(path)
     path = self:normalize_path(path)
     local dir = path:match("^(.+)/[^/]+$")

@@ -30,6 +30,7 @@ XiYuanTagManager.__name = "XiYuanTagManager"
 --- 创建标签管理器实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanTagManager 标签管理器实例 @en Create new instance
+--- function XiYuanTagManager.new @en Function XiYuanTagManager.new
 function XiYuanTagManager.new(options)
     local self = setmetatable({}, XiYuanTagManager)
 

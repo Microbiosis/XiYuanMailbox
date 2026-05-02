@@ -28,6 +28,7 @@ XiYuanPlatformLinux.__name = "XiYuanPlatformLinux"
 --- 创建 Linux 平台实例 @en Create new instance
 -- @tparam XiYuanPlatform platform 平台抽象实例 @en Create new instance
 -- @treturn XiYuanPlatformLinux Linux 平台实例 @en Create new instance
+--- function XiYuanPlatformLinux.new @en Function XiYuanPlatformLinux.new
 function XiYuanPlatformLinux.new(platform)
     local self = setmetatable({}, XiYuanPlatformLinux)
     self._platform = platform

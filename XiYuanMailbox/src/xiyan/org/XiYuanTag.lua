@@ -106,6 +106,7 @@ XiYuanTag.BUILT_IN_TAGS = {
 --- 创建标签实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanTag 标签实例 @en Create new instance
+--- function XiYuanTag.new @en Function XiYuanTag.new
 function XiYuanTag.new(options)
     local self = setmetatable({}, XiYuanTag)
 

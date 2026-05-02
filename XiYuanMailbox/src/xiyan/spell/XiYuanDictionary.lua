@@ -43,6 +43,7 @@ XiYuanDictionary.LANGUAGES = {
 --- 创建词典实例 @en Create new instance
 -- @tparam table|string options 配置选项或语言代码 @en Create new instance
 -- @treturn XiYuanDictionary 词典实例 @en Create new instance
+--- function XiYuanDictionary.new @en Function XiYuanDictionary.new
 function XiYuanDictionary.new(options)
     local self = setmetatable({}, XiYuanDictionary)
 

@@ -65,6 +65,9 @@ XiYuanPluginMarket.RATING = {
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanPluginMarket 市场实例 @en Create new instance
 --- 初始化插件市场 @en Initialize plugin market
+--- 创建插件市场 @en Create plugin market
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanPluginMarket 插件市场 @en Plugin market
 function XiYuanPluginMarket.new(options)
     local self = setmetatable({}, XiYuanPluginMarket)
 
@@ -104,12 +107,16 @@ end
 
 --- 获取市场版本 @en Get version
 -- @treturn string 版本号
+--- 获取版本 @en Get market version
+-- @treturn string 版本号 @en Version
 function XiYuanPluginMarket:get_version()
     return "3.1.0"
 end
 
 --- 获取市场信息
 -- @treturn table 市场信息
+--- 获取市场信息 @en Get market info
+-- @treturn table 市场信息 @en Market info
 function XiYuanPluginMarket:get_info()
     return {
         version = self:get_version(),
@@ -123,6 +130,8 @@ end
 
 --- 检查连接状态
 -- @treturn boolean 是否已连接
+--- 检查连接状态 @en Check if connected
+-- @treturn boolean 是否已连接 @en Is connected
 function XiYuanPluginMarket:is_connected()
     if not self._config.market_url then
         return false
@@ -133,12 +142,16 @@ end
 
 --- 设置注册表
 -- @tparam XiYuanPluginRegistry registry 注册表实例
+--- 设置注册表 @en Set plugin registry
+-- @tparam XiYuanPluginRegistry registry 注册表 @en Registry
 function XiYuanPluginMarket:set_registry(registry)
     self._registry = registry
 end
 
 --- 设置 HTTP 客户端
 -- @tparam table client HTTP 客户端
+--- 设置 HTTP 客户端 @en Set HTTP client
+-- @tparam table client HTTP 客户端 @en HTTP client
 function XiYuanPluginMarket:set_http_client(client)
     self._http_client = client
 end
@@ -150,6 +163,9 @@ end
 --- 获取插件列表
 -- @tparam table options 查询选项
 -- @treturn table, string 插件列表和错误信息
+--- 获取插件列表 @en Get plugins list
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginMarket:get_plugins(options)
     options = options or {}
 
@@ -192,6 +208,9 @@ end
 --- 获取本地插件列表
 -- @tparam table options 查询选项
 -- @treturn table 插件列表
+--- 获取本地插件 @en Get local plugins
+-- @tparam table options 选项 @en Options
+-- @treturn table 本地插件列表 @en Local plugins
 function XiYuanPluginMarket:_get_local_plugins(options)
     if not self._registry then
         return {}, nil
@@ -220,6 +239,9 @@ end
 --- 从远程获取插件列表
 -- @tparam table options 查询选项
 -- @treturn table, string 插件列表和错误信息
+--- 获取远程插件 @en Fetch remote plugins
+-- @tparam table options 选项 @en Options
+-- @treturn table 远程插件列表 @en Remote plugins
 function XiYuanPluginMarket:_fetch_remote_plugins(options)
     -- 模拟实现：返回空列表
     -- 实际实现需要调用 HTTP 客户端
@@ -230,6 +252,9 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @treturn table, string 插件详情和错误信息
 --- 获取插件详情 @en Get plugin details
+--- 获取插件详情 @en Get plugin details
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn table|nil 插件详情 @en Plugin details
 function XiYuanPluginMarket:get_plugin(plugin_id)
     -- 先检查本地
     if self._registry then
@@ -260,6 +285,9 @@ end
 --- 从远程获取插件详情
 -- @tparam string plugin_id 插件 ID
 -- @treturn table, string 插件详情和错误信息
+--- 获取远程插件 @en Fetch remote plugin details
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn table|nil 插件详情 @en Plugin details
 function XiYuanPluginMarket:_fetch_remote_plugin(plugin_id)
     -- 模拟实现：返回 nil
     return nil, "Remote not available"
@@ -270,6 +298,10 @@ end
 -- @tparam table options 搜索选项
 -- @treturn table, string 搜索结果和错误信息
 --- 搜索插件 @en Search plugins
+--- 搜索插件 @en Search plugins
+-- @tparam string query 查询 @en Query
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanPluginMarket:search(query, options)
     options = options or {}
     options.search = query
@@ -278,6 +310,8 @@ end
 
 --- 获取分类列表
 -- @treturn table, string 分类列表和错误信息
+--- 获取分类 @en Get categories
+-- @treturn table 分类列表 @en Category list
 function XiYuanPluginMarket:get_categories()
     -- 检查缓存
     if self._cache.categories and os.time() - self._cache.last_update < self._config.cache_ttl then
@@ -311,6 +345,10 @@ end
 -- @tparam string plugin_id 插件 ID @en Install
 -- @tparam table options 安装选项
 -- @treturn boolean, string 是否成功和错误信息
+--- 安装插件 @en Install plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginMarket:install(plugin_id, options)
     options = options or {}
 
@@ -346,6 +384,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam table options 下载选项
 -- @treturn string, string 下载路径和错误信息
+--- 下载插件 @en Download plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam table options 选项 @en Options
+-- @treturn string|nil 包路径 @en Package path
 function XiYuanPluginMarket:_download_plugin(plugin_id, options)
     -- 模拟实现：创建临时路径
     return "./data/market/downloads/" .. plugin_id .. ".xyp", nil
@@ -355,6 +397,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam string package_path 包路径
 -- @treturn boolean, string 是否成功和错误信息
+--- 安装插件包 @en Install plugin package
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam string package_path 包路径 @en Package path
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginMarket:_install_plugin(plugin_id, package_path)
     if not self._registry then
         return false, "Registry not set"
@@ -369,6 +415,10 @@ end
 -- @tparam string plugin_id 插件 ID @en Uninstall
 -- @tparam table options 卸载选项
 -- @treturn boolean, string 是否成功和错误信息
+--- 卸载插件 @en Uninstall plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginMarket:uninstall(plugin_id, options)
     options = options or {}
     local force = options.force or false
@@ -397,6 +447,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam boolean force 强制卸载
 -- @treturn boolean, string 是否成功和错误信息
+--- 执行卸载 @en Perform uninstall
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam boolean force 强制卸载 @en Force uninstall
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginMarket:_uninstall_plugin(plugin_id, force)
     if not self._registry then
         return false, "Registry not set"
@@ -413,6 +467,10 @@ end
 -- @tparam string plugin_id 插件 ID @en Update
 -- @tparam table options 更新选项 @en Update
 -- @treturn boolean, string 是否成功和错误信息 @en Update
+--- 更新插件 @en Update plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginMarket:update(plugin_id, options)
     options = options or {}
 
@@ -437,6 +495,9 @@ end
 --- 检查插件更新
 -- @tparam string plugin_id 插件 ID
 -- @treturn table, string 更新信息和错误信息
+--- 检查更新 @en Check for update
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn table|nil 更新信息 @en Update info
 function XiYuanPluginMarket:check_update(plugin_id)
     -- 获取本地插件
     if not self._registry then
@@ -468,6 +529,8 @@ end
 
 --- 批量检查更新
 -- @treturn table, string 更新列表和错误信息
+--- 检查所有更新 @en Check all updates
+-- @treturn table 更新列表 @en Update list
 function XiYuanPluginMarket:check_all_updates()
     if not self._registry then
         return {}, nil
@@ -493,6 +556,9 @@ end
 --- 获取插件评分
 -- @tparam string plugin_id 插件 ID
 -- @treturn table, string 评分信息和错误信息
+--- 获取评分 @en Get plugin rating
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn number 评分 @en Rating
 function XiYuanPluginMarket:get_rating(plugin_id)
     -- 模拟实现：返回默认评分
     return {
@@ -509,6 +575,12 @@ end
 -- @tparam string review 评论内容
 -- @tparam string author 评论者
 -- @treturn boolean, string 是否成功和错误信息
+--- 提交评论 @en Submit review
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam number stars 星级 @en Stars
+-- @tparam string review 评论 @en Review
+-- @tparam string author 作者 @en Author
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginMarket:submit_review(plugin_id, stars, review, author)
     -- 验证星级
     if stars < 1 or stars > XiYuanPluginMarket.RATING.MAX_STARS then
@@ -523,6 +595,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam table options 查询选项
 -- @treturn table, string 评论列表和错误信息
+--- 获取评论 @en Get plugin reviews
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 评论列表 @en Review list
 function XiYuanPluginMarket:get_reviews(plugin_id, options)
     options = options or {}
     options.page = options.page or 1
@@ -544,6 +620,9 @@ end
 --- 注册事件处理器 @en Register listener
 -- @tparam string event 事件名称 @en Register listener
 -- @tparam function handler 事件处理器 @en Register listener
+--- 注册事件 @en Register event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanPluginMarket:on(event, handler)
     if self._event_handlers[event] then
         table.insert(self._event_handlers[event], handler)
@@ -553,6 +632,9 @@ end
 --- 移除事件处理器 @en Remove listener
 -- @tparam string event 事件名称 @en Remove listener
 -- @tparam function handler 事件处理器 @en Remove listener
+--- 注销事件 @en Unregister event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanPluginMarket:off(event, handler)
     if self._event_handlers[event] then
         for i, h in ipairs(self._event_handlers[event]) do
@@ -567,6 +649,9 @@ end
 --- 触发事件
 -- @tparam string event 事件名称
 -- @param ... 事件参数
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名 @en Event name
+-- @param ... 事件参数 @en Event arguments
 function XiYuanPluginMarket:_emit(event, ...)
     if self._event_handlers[event] then
         for _, handler in ipairs(self._event_handlers[event]) do
@@ -581,6 +666,8 @@ end
 
 --- 清除缓存
 -- @tparam string cache_type 缓存类型 ("all", "plugins", "categories")
+--- 清空缓存 @en Clear cache
+-- @tparam[opt] string cache_type 缓存类型 @en Cache type
 function XiYuanPluginMarket:clear_cache(cache_type)
     cache_type = cache_type or "all"
 
@@ -596,6 +683,8 @@ end
 
 --- 获取缓存统计
 -- @treturn table 缓存统计
+--- 获取缓存统计 @en Get cache statistics
+-- @treturn table 缓存统计 @en Cache stats
 function XiYuanPluginMarket:get_cache_stats()
     local plugins_count = 0
     for _ in pairs(self._cache.plugins) do

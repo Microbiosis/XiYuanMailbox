@@ -29,6 +29,9 @@ local DEFAULT_DATA_DIR = "./plugins/data"
 -- @tparam string options.config_dir 配置目录 @en Create new instance
 -- @tparam string options.data_dir 数据目录 @en Create new instance
 -- @treturn XiYuanPluginManager 插件管理器实例 @en Create new instance
+--- 创建插件管理器 @en Create plugin manager
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanPluginManager 插件管理器 @en Plugin manager
 function XiYuanPluginManager.new(options)
     local self = setmetatable({}, XiYuanPluginManager)
 
@@ -69,6 +72,8 @@ end
 --- 初始化插件管理器 @en Initialize
 -- @tparam table api 系统 API @en Initialize
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Initialize
+--- 初始化管理器 @en Initialize plugin manager
+-- @tparam table api 插件 API @en Plugin API
 function XiYuanPluginManager:init(api)
     if not api then
         return false, "System API is required"
@@ -84,6 +89,7 @@ end
 
 --- 确保必要目录存在
 -- @local
+--- 确保目录存在 @en Ensure directories exist
 function XiYuanPluginManager:_ensure_directories()
     XiYuanPaths.make_dir(self._plugin_dir, true)
     XiYuanPaths.make_dir(self._config_dir, true)
@@ -96,6 +102,8 @@ end
 
 --- 扫描插件目录
 -- @treturn table, table 发现的插件列表和错误列表
+--- 扫描插件 @en Scan for plugins
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginManager:scan_plugins()
     local plugins = {}
     local errors = {}
@@ -131,6 +139,9 @@ end
 -- @local
 -- @tparam string path 清单路径
 -- @treturn table, string|nil 清单和错误信息
+--- 加载清单 @en Load plugin manifest
+-- @tparam string path 路径 @en Path
+-- @treturn table|nil 清单 @en Manifest
 function XiYuanPluginManager:_load_manifest(path)
     local func, err = loadfile(path)
     if not func then
@@ -161,6 +172,9 @@ end
 --- 加载插件
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string|XiYuanPlugin 成功返回 true 和插件实例，否则返回 false 和错误信息
+--- 加载插件 @en Load plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginManager:load_plugin(plugin_id)
     -- 检查是否已加载
     if self._plugins[plugin_id] then
@@ -231,6 +245,9 @@ end
 --- 卸载插件
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 卸载插件 @en Unload plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginManager:unload_plugin(plugin_id)
     local plugin = self._plugins[plugin_id]
     if not plugin then
@@ -271,6 +288,9 @@ end
 --- 启用插件
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 启用插件 @en Enable plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginManager:enable_plugin(plugin_id)
     local plugin = self._plugins[plugin_id]
     if not plugin then
@@ -295,6 +315,9 @@ end
 --- 禁用插件
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 禁用插件 @en Disable plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginManager:disable_plugin(plugin_id)
     local plugin = self._plugins[plugin_id]
     if not plugin then
@@ -307,6 +330,9 @@ end
 --- 重新加载插件
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 重载插件 @en Reload plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginManager:reload_plugin(plugin_id)
     local ok, err = self:unload_plugin(plugin_id)
     if not ok then
@@ -324,6 +350,9 @@ end
 -- @local
 -- @tparam XiYuanPlugin plugin 插件实例
 -- @treturn boolean, string 满足依赖返回 true，否则返回 false 和错误信息
+--- 检查依赖 @en Check plugin dependencies
+-- @tparam table plugin 插件 @en Plugin
+-- @treturn boolean 是否满足 @en Satisfied
 function XiYuanPluginManager:_check_dependencies(plugin)
     local manifest = plugin:get_manifest()
     local deps = manifest.dependencies or {}
@@ -355,6 +384,10 @@ end
 -- @tparam string actual 实际版本
 -- @tparam string required 要求版本
 -- @treturn boolean, string 兼容返回 true，否则返回 false 和错误信息
+--- 检查版本 @en Check version compatibility
+-- @tparam string actual 实际版本 @en Actual version
+-- @tparam string required 要求版本 @en Required version
+-- @treturn boolean 是否兼容 @en Compatible
 function XiYuanPluginManager:_check_version(actual, required)
     -- 简化的版本检查
     if required:match("^>=") then
@@ -373,6 +406,9 @@ end
 -- @local
 -- @tparam table manifest 插件清单
 -- @treturn table 模块列表
+--- 获取允许的模块 @en Get allowed modules
+-- @tparam table manifest 清单 @en Manifest
+-- @treturn table 模块列表 @en Module list
 function XiYuanPluginManager:_get_allowed_modules(manifest)
     local modules = manifest.allowed_modules or {}
     -- 总是允许 xiyan 命名空间
@@ -385,6 +421,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam table manifest 插件清单
 -- @treturn table 插件 API
+--- 创建插件 API @en Create plugin API
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam table manifest 清单 @en Manifest
+-- @treturn table API @en API
 function XiYuanPluginManager:_create_plugin_api(plugin_id, manifest)
     return {
         -- 版本
@@ -520,6 +560,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam string event 事件名称
 -- @tparam function handler 处理器
+--- 注册事件处理 @en Register event handler
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanPluginManager:register_event_handler(plugin_id, event, handler)
     if not self._event_bus[event] then
         self._event_bus[event] = {}
@@ -535,6 +579,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam string event 事件名称
 -- @tparam function handler 处理器
+--- 注销事件处理 @en Unregister event handler
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanPluginManager:unregister_event_handler(plugin_id, event, handler)
     if not self._event_bus[event] then
         return
@@ -551,6 +599,9 @@ end
 --- 触发事件
 -- @tparam string event 事件名称
 -- @param ... 事件参数
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名 @en Event name
+-- @param ... 事件参数 @en Event arguments
 function XiYuanPluginManager:emit_event(event, ...)
     if not self._event_bus[event] then
         return
@@ -573,6 +624,7 @@ end
 
 --- 启用所有插件
 -- @treturn table 成功和失败的插件列表
+--- 启用所有插件 @en Enable all plugins
 function XiYuanPluginManager:enable_all()
     local success = {}
     local failed = {}
@@ -591,6 +643,7 @@ end
 
 --- 禁用所有插件
 -- @treturn table 成功和失败的插件列表
+--- 禁用所有插件 @en Disable all plugins
 function XiYuanPluginManager:disable_all()
     local success = {}
     local failed = {}
@@ -609,6 +662,7 @@ end
 
 --- 加载所有插件
 -- @treturn table 成功和失败的插件列表
+--- 加载所有插件 @en Load all plugins
 function XiYuanPluginManager:load_all()
     local success = {}
     local failed = {}
@@ -632,6 +686,8 @@ end
 
 --- 获取所有已加载的插件
 -- @treturn table 插件列表
+--- 获取所有插件 @en Get all plugins
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginManager:get_all_plugins()
     local plugins = {}
     for _, plugin in pairs(self._plugins) do
@@ -643,6 +699,9 @@ end
 --- 按类型获取插件
 -- @tparam string type 插件类型
 -- @treturn table 插件列表
+--- 获取指定类型插件 @en Get plugins by type
+-- @tparam string type 类型 @en Type
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginManager:get_plugins_by_type(type)
     local plugins = {}
     for _, plugin in pairs(self._plugins) do
@@ -655,6 +714,8 @@ end
 
 --- 获取已启用的插件
 -- @treturn table 插件列表
+--- 获取已启用插件 @en Get enabled plugins
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginManager:get_enabled_plugins()
     local plugins = {}
     for _, plugin in pairs(self._plugins) do
@@ -668,6 +729,9 @@ end
 --- 获取插件
 -- @tparam string plugin_id 插件 ID
 -- @treturn XiYuanPlugin|nil 插件实例
+--- 获取插件 @en Get plugin by ID
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn XiYuanPlugin|nil 插件 @en Plugin
 function XiYuanPluginManager:get_plugin(plugin_id)
     return self._plugins[plugin_id]
 end
@@ -675,12 +739,17 @@ end
 --- 检查插件是否存在
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean 是否存在
+--- 检查插件是否存在 @en Check if plugin exists
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否存在 @en Exists
 function XiYuanPluginManager:has_plugin(plugin_id)
     return self._plugins[plugin_id] ~= nil
 end
 
 --- 获取插件数量
 -- @treturn number 插件数量
+--- 获取插件数量 @en Count plugins
+-- @treturn number 数量 @en Count
 function XiYuanPluginManager:count_plugins()
     local count = 0
     for _ in pairs(self._plugins) do
@@ -691,6 +760,8 @@ end
 
 --- 获取加载顺序
 -- @treturn table 加载顺序
+--- 获取加载顺序 @en Get plugin load order
+-- @treturn table 加载顺序 @en Load order
 function XiYuanPluginManager:get_load_order()
     return self._load_order
 end
@@ -701,6 +772,8 @@ end
 
 --- 获取管理器状态
 -- @treturn table 状态信息
+--- 获取状态 @en Get manager status
+-- @treturn table 状态信息 @en Status info
 function XiYuanPluginManager:get_status()
     local total = 0
     local enabled = 0

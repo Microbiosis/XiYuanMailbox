@@ -58,6 +58,9 @@ XiYuanPluginRegistry.STATUS = {
 --- 创建插件注册表实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanPluginRegistry 注册表实例 @en Create new instance
+--- 创建插件注册表 @en Create plugin registry
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanPluginRegistry 注册表 @en Registry
 function XiYuanPluginRegistry.new(options)
     local self = setmetatable({}, XiYuanPluginRegistry)
 
@@ -101,12 +104,16 @@ end
 
 --- 获取注册表版本 @en Get version
 -- @treturn string 版本号
+--- 获取版本 @en Get registry version
+-- @treturn string 版本号 @en Version
 function XiYuanPluginRegistry:get_version()
     return "3.1.0"
 end
 
 --- 获取插件数量
 -- @treturn integer 插件数量
+--- 获取数量 @en Get plugin count
+-- @treturn number 数量 @en Count
 function XiYuanPluginRegistry:count()
     local count = 0
     for _ in pairs(self._plugins) do
@@ -117,6 +124,8 @@ end
 
 --- 获取所有插件
 -- @treturn table 插件列表
+--- 获取所有插件 @en Get all plugins
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginRegistry:get_all()
     local result = {}
     for _, plugin_id in ipairs(self._load_order) do
@@ -131,6 +140,9 @@ end
 --- 获取插件信息 @en Get
 -- @tparam string plugin_id 插件 ID @en Get
 -- @treturn table, string 插件信息和错误信息 @en Get
+--- 获取插件 @en Get plugin by ID
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn table|nil 插件信息 @en Plugin info
 function XiYuanPluginRegistry:get(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -142,6 +154,9 @@ end
 --- 创建插件信息对象
 -- @tparam table info 原始信息
 -- @treturn table 插件信息对象
+--- 创建插件信息 @en Create plugin info
+-- @tparam table info 原始信息 @en Raw info
+-- @treturn table 插件信息 @en Plugin info
 function XiYuanPluginRegistry:_create_plugin_info(info)
     return {
         id = info.id,
@@ -163,6 +178,9 @@ end
 --- 检查插件是否存在 @en Has
 -- @tparam string plugin_id 插件 ID @en Has
 -- @treturn boolean 是否存在 @en Has
+--- 检查插件 @en Check if plugin exists
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否存在 @en Exists
 function XiYuanPluginRegistry:has(plugin_id)
     return self._plugins[plugin_id] ~= nil
 end
@@ -170,6 +188,9 @@ end
 --- 获取插件类型
 -- @tparam string plugin_type 插件类型
 -- @treturn table 插件列表
+--- 按类型获取 @en Get plugins by type
+-- @tparam string plugin_type 插件类型 @en Plugin type
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginRegistry:get_by_type(plugin_type)
     local ids = self._by_type[plugin_type] or {}
     local result = {}
@@ -184,6 +205,8 @@ end
 
 --- 获取已启用的插件
 -- @treturn table 插件列表
+--- 获取已启用插件 @en Get enabled plugins
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginRegistry:get_enabled()
     local result = {}
     for _, plugin_id in ipairs(self._load_order) do
@@ -197,6 +220,8 @@ end
 
 --- 获取已加载的插件
 -- @treturn table 插件列表
+--- 获取已加载插件 @en Get loaded plugins
+-- @treturn table 插件列表 @en Plugin list
 function XiYuanPluginRegistry:get_loaded()
     local result = {}
     for plugin_id, info in pairs(self._plugins) do
@@ -214,6 +239,9 @@ end
 --- 注册插件 @en Register
 -- @tparam table plugin_info 插件信息
 -- @treturn boolean, string 是否成功和错误信息
+--- 注册插件 @en Register plugin
+-- @tparam table plugin_info 插件信息 @en Plugin info
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:register(plugin_info)
     local plugin_id = plugin_info.id
     if not plugin_id then
@@ -270,6 +298,10 @@ end
 -- @tparam string plugin_id 插件 ID @en Unregister
 -- @tparam boolean force 强制注销
 -- @treturn boolean, string 是否成功和错误信息
+--- 注销插件 @en Unregister plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam boolean force 强制注销 @en Force
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:unregister(plugin_id, force)
     force = force or false
 
@@ -323,6 +355,10 @@ end
 -- @tparam string plugin_id 插件 ID @en Remove
 -- @tparam boolean force 强制移除 @en Remove
 -- @treturn boolean, string 是否成功和错误信息 @en Remove
+--- 移除插件 @en Remove plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam boolean force 强制移除 @en Force
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:remove(plugin_id, force)
     return self:unregister(plugin_id, force)
 end
@@ -334,6 +370,9 @@ end
 --- 启用插件 @en Enable
 -- @tparam string plugin_id 插件 ID @en Enable
 -- @treturn boolean, string 是否成功和错误信息 @en Enable
+--- 启用插件 @en Enable plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:enable(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -365,6 +404,9 @@ end
 --- 禁用插件 @en Disable
 -- @tparam string plugin_id 插件 ID @en Disable
 -- @treturn boolean, string 是否成功和错误信息 @en Disable
+--- 禁用插件 @en Disable plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:disable(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -396,6 +438,10 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam boolean enabled 是否启用
 -- @treturn boolean, string 是否成功和错误信息
+--- 设置启用状态 @en Set plugin enabled state
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam boolean enabled 是否启用 @en Enabled
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:set_enabled(plugin_id, enabled)
     if enabled then
         return self:enable(plugin_id)
@@ -407,6 +453,9 @@ end
 --- 检查依赖
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 是否满足和错误信息
+--- 检查依赖 @en Check plugin dependencies
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否满足 @en Satisfied
 function XiYuanPluginRegistry:_check_dependencies(plugin_id)
     local info = self._plugins[plugin_id]
     if not info or not info.dependencies then
@@ -433,6 +482,9 @@ end
 --- 加载插件 @en Load
 -- @tparam string plugin_id 插件 ID @en Load
 -- @treturn boolean, string 是否成功和错误信息 @en Load
+--- 加载插件 @en Load plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:load(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -471,6 +523,9 @@ end
 --- 加载插件代码
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 是否成功和错误信息
+--- 加载插件代码 @en Load plugin code
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:_load_plugin_code(plugin_id)
     local info = self._plugins[plugin_id]
     if not info or not info.path then
@@ -484,6 +539,9 @@ end
 --- 卸载插件 @en Unload
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 是否成功和错误信息
+--- 卸载插件 @en Unload plugin
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanPluginRegistry:unload(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -514,6 +572,7 @@ end
 
 --- 加载所有已启用的插件
 -- @treturn boolean, string 是否成功和错误信息
+--- 加载所有插件 @en Load all plugins
 function XiYuanPluginRegistry:load_all()
     local errors = {}
     for _, plugin_id in ipairs(self._load_order) do
@@ -534,6 +593,7 @@ function XiYuanPluginRegistry:load_all()
 end
 
 --- 卸载所有插件
+--- 卸载所有插件 @en Unload all plugins
 function XiYuanPluginRegistry:unload_all()
     for plugin_id in pairs(self._plugins) do
         self:unload(plugin_id)
@@ -547,6 +607,9 @@ end
 --- 获取插件实例
 -- @tparam string plugin_id 插件 ID
 -- @treturn table|nil 插件实例
+--- 获取插件实例 @en Get plugin instance
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @treturn table|nil 插件实例 @en Plugin instance
 function XiYuanPluginRegistry:get_instance(plugin_id)
     return self._instances[plugin_id]
 end
@@ -554,6 +617,9 @@ end
 --- 设置插件实例
 -- @tparam string plugin_id 插件 ID
 -- @tparam table instance 插件实例
+--- 设置插件实例 @en Set plugin instance
+-- @tparam string plugin_id 插件 ID @en Plugin ID
+-- @tparam table instance 插件实例 @en Plugin instance
 function XiYuanPluginRegistry:set_instance(plugin_id, instance)
     self._instances[plugin_id] = instance
 end
@@ -563,6 +629,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 加载注册表
+--- 加载注册表 @en Load registry from file
 function XiYuanPluginRegistry:_load_registry()
     local config_path = self:_get_config_path()
     local file = io.open(config_path, "r")
@@ -600,6 +667,7 @@ function XiYuanPluginRegistry:_load_registry()
 end
 
 --- 保存注册表
+--- 保存注册表 @en Save registry to file
 function XiYuanPluginRegistry:_save_registry()
     local config_path = self:_get_config_path()
 
@@ -649,6 +717,8 @@ end
 
 --- 获取配置文件路径
 -- @treturn string 配置文件路径
+--- 获取配置路径 @en Get config path
+-- @treturn string 配置文件路径 @en Config path
 function XiYuanPluginRegistry:_get_config_path()
     return self._config.data_dir .. "/" .. XiYuanPluginRegistry.CONFIG_FILE
 end
@@ -660,6 +730,9 @@ end
 --- 注册事件处理器 @en Register listener
 -- @tparam string event 事件名称 @en Register listener
 -- @tparam function handler 事件处理器 @en Register listener
+--- 注册事件 @en Register event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanPluginRegistry:on(event, handler)
     if self._event_handlers[event] then
         table.insert(self._event_handlers[event], handler)
@@ -669,6 +742,9 @@ end
 --- 移除事件处理器 @en Remove listener
 -- @tparam string event 事件名称 @en Remove listener
 -- @tparam function handler 事件处理器 @en Remove listener
+--- 注销事件 @en Unregister event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanPluginRegistry:off(event, handler)
     if self._event_handlers[event] then
         for i, h in ipairs(self._event_handlers[event]) do
@@ -683,6 +759,9 @@ end
 --- 触发事件
 -- @tparam string event 事件名称
 -- @param ... 事件参数
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名 @en Event name
+-- @param ... 事件参数 @en Event arguments
 function XiYuanPluginRegistry:_emit(event, ...)
     if self._event_handlers[event] then
         for _, handler in ipairs(self._event_handlers[event]) do
@@ -699,6 +778,10 @@ end
 -- @tparam string query 搜索关键词 @en Search
 -- @tparam table options 搜索选项
 -- @treturn table 匹配的插件列表
+--- 搜索插件 @en Search plugins
+-- @tparam string query 查询 @en Query
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanPluginRegistry:search(query, options)
     options = options or {}
     local match_case = options.match_case or false

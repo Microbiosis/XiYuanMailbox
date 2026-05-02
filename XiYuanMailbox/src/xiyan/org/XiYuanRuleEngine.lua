@@ -76,6 +76,7 @@ XiYuanRuleEngine.DEFAULTS = {
 --- 创建规则引擎 @en Create new instance
 -- @tparam[opt] table options 配置 @en Create new instance
 -- @treturn XiYuanRuleEngine 引擎实例 @en Create new instance
+--- function XiYuanRuleEngine.new @en Function XiYuanRuleEngine.new
 function XiYuanRuleEngine.new(options)
     local self = setmetatable({}, XiYuanRuleEngine)
 

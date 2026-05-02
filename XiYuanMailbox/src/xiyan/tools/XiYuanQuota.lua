@@ -83,6 +83,7 @@ XiYuanQuota.DEFAULT_FOLDER_LIMITS = {
 -- 构造函数 @en Create new instance
 ------------------------------------------------------------------------------ @en Create new instance
 
+--- function XiYuanQuota.new @en Function XiYuanQuota.new
 function XiYuanQuota.new(options)
     local self = setmetatable({}, XiYuanQuota)
 

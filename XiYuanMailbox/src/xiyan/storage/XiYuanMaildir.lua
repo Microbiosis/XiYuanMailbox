@@ -53,6 +53,10 @@ local DEFAULTS = {
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanMaildir Maildir 实例 @en Create new instance
 -- @treturn string,nil 错误信息 @en Create new instance
+--- 创建 Maildir 实例 @en Create Maildir instance
+-- @tparam string path 路径 @en Path
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanMaildir Maildir 实例 @en Maildir instance
 function XiYuanMaildir.new(path, options)
     local self = setmetatable({}, XiYuanMaildir)
 
@@ -97,6 +101,8 @@ end
 --- 获取路径
 -- @function path
 -- @treturn string 路径
+--- 获取路径 @en Get Maildir path
+-- @treturn string 路径 @en Path
 function XiYuanMaildir:path()
     return self._path
 end
@@ -105,6 +111,9 @@ end
 -- @function exists @en Check if exists
 -- @tparam string key 邮件唯一键 (文件名) @en Check if exists
 -- @treturn boolean 是否存在 @en Check if exists
+--- 检查键是否存在 @en Check if key exists
+-- @tparam string key 键 @en Key
+-- @treturn boolean 是否存在 @en Exists
 function XiYuanMaildir:exists(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -117,6 +126,9 @@ end
 -- @tparam string key 邮件唯一键 @en Get
 -- @treturn string|nil 邮件内容 @en Get
 -- @treturn string|nil 错误信息 @en Get
+--- 获取邮件 @en Get mail message
+-- @tparam string key 键 @en Key
+-- @treturn string|nil 邮件内容 @en Mail content
 function XiYuanMaildir:get(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -144,6 +156,9 @@ end
 -- @function info @en Log info
 -- @tparam string key 邮件唯一键 @en Log info
 -- @treturn table|nil 元信息 @en Log info
+--- 获取邮件信息 @en Get mail info
+-- @tparam string key 键 @en Key
+-- @treturn table|nil 邮件信息 @en Mail info
 function XiYuanMaildir:info(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -179,6 +194,10 @@ end
 -- @tparam[opt] string subdir 子目录 ("new"|"cur"|"both") @en List
 -- @tparam[opt] function filter 过滤函数
 -- @treturn table 邮件列表
+--- 列出邮件 @en List messages
+-- @tparam[opt] string subdir 子目录 @en Subdirectory
+-- @tparam[opt] table filter 过滤器 @en Filter
+-- @treturn table 邮件列表 @en Message list
 function XiYuanMaildir:list(subdir, filter)
     subdir = subdir or "both"
     filter = filter or function() return true end
@@ -203,6 +222,10 @@ end
 -- @tparam string content 邮件内容 @en Add
 -- @tparam[opt] table options 选项 {flags, subdir} @en Add
 -- @treturn string,number 唯一键和唯一编号 @en Add
+--- 添加邮件 @en Add message
+-- @tparam string content 邮件内容 @en Message content
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn string 键 @en Key
 function XiYuanMaildir:add(content, options)
     options = options or {}
 
@@ -250,6 +273,9 @@ end
 -- @function delete @en Delete
 -- @tparam string key 邮件唯一键 @en Delete
 -- @treturn boolean 是否成功 @en Delete
+--- 删除邮件 @en Delete message
+-- @tparam string key 键 @en Key
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:delete(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -270,6 +296,10 @@ end
 -- @tparam string key 邮件唯一键
 -- @tparam string flags 新标志
 -- @treturn boolean 是否成功
+--- 设置标志 @en Set flags
+-- @tparam string key 键 @en Key
+-- @tparam table flags 标志 @en Flags
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:set_flags(key, flags)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -306,6 +336,10 @@ end
 -- @tparam string key 邮件唯一键
 -- @tparam string add_flags 要添加的标志
 -- @treturn boolean 是否成功
+--- 添加标志 @en Add flags
+-- @tparam string key 键 @en Key
+-- @tparam table add_flags 要添加的标志 @en Flags to add
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:add_flags(key, add_flags)
     local info = self:info(key)
     if not info then
@@ -324,6 +358,10 @@ end
 -- @tparam string key 邮件唯一键
 -- @tparam string remove_flags 要删除的标志
 -- @treturn boolean 是否成功
+--- 移除标志 @en Remove flags
+-- @tparam string key 键 @en Key
+-- @tparam table remove_flags 要移除的标志 @en Flags to remove
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:remove_flags(key, remove_flags)
     local info = self:info(key)
     if not info then
@@ -340,6 +378,9 @@ end
 -- @function deliver
 -- @tparam string key 邮件唯一键
 -- @treturn boolean 是否成功
+--- 投递邮件 @en Deliver message
+-- @tparam string key 键 @en Key
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:deliver(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     if not self:_exists(new_path) then
@@ -354,6 +395,7 @@ end
 --- 同步 new 目录到 cur
 -- @function sync
 -- @treturn number 处理的邮件数
+--- 同步 @en Sync Maildir
 function XiYuanMaildir:sync()
     local count = 0
     local new_path = self:_join(self._path, SUBDIRS.NEW)
@@ -380,6 +422,9 @@ end
 -- @function create_folder
 -- @tparam string name 文件夹名称
 -- @treturn string|nil 文件夹路径
+--- 创建文件夹 @en Create folder
+-- @tparam string name 文件夹名 @en Folder name
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:create_folder(name)
     if not self._options.maildir_ext then
         return nil, "maildir++ not enabled"
@@ -415,6 +460,9 @@ end
 -- @function delete_folder
 -- @tparam string name 文件夹名称
 -- @treturn boolean 是否成功
+--- 删除文件夹 @en Delete folder
+-- @tparam string name 文件夹名 @en Folder name
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:delete_folder(name)
     if not self._options.maildir_ext then
         return false
@@ -449,6 +497,10 @@ end
 -- @tparam string old_name 旧名称
 -- @tparam string new_name 新名称
 -- @treturn boolean 是否成功
+--- 重命名文件夹 @en Rename folder
+-- @tparam string old_name 原名称 @en Old name
+-- @tparam string new_name 新名称 @en New name
+-- @treturn boolean 是否成功 @en Success
 function XiYuanMaildir:rename_folder(old_name, new_name)
     if not self._options.maildir_ext then
         return false
@@ -464,6 +516,9 @@ end
 -- @function list_folders
 -- @tparam[opt] string parent 父文件夹
 -- @treturn table 文件夹列表
+--- 列出文件夹 @en List folders
+-- @tparam[opt] string parent 父文件夹 @en Parent folder
+-- @treturn table 文件夹列表 @en Folder list
 function XiYuanMaildir:list_folders(parent)
     if not self._options.maildir_ext then
         return {}
@@ -496,6 +551,9 @@ end
 -- @function folder_count
 -- @tparam string name 文件夹名称
 -- @treturn number,number 新邮件数和总邮件数
+--- 文件夹邮件数量 @en Get folder message count
+-- @tparam string name 文件夹名 @en Folder name
+-- @treturn table 数量统计 @en Count statistics
 function XiYuanMaildir:folder_count(name)
     if not self._options.maildir_ext then
         return 0, 0
@@ -523,6 +581,8 @@ end
 --- 获取统计信息
 -- @function stats
 -- @treturn table 统计信息
+--- 获取统计信息 @en Get statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanMaildir:stats()
     local new_count = 0
     local cur_count = 0

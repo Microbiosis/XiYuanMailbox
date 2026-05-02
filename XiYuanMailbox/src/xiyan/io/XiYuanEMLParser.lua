@@ -61,6 +61,9 @@ XiYuanEMLParser.CONTENT_TRANSFER_ENCODING = {
 ---@param options table|nil 配置选项 @en Create new instance
 ---@return table @en Create new instance
 --- 初始化 EML 解析器 @en Initialize EML parser
+--- 创建 EML 解析器 @en Create EML parser
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanEMLParser EML 解析器 @en EML parser
 function XiYuanEMLParser.new(options)
     local self = setmetatable({}, XiYuanEMLParser)
 
@@ -92,6 +95,9 @@ end
 ---@param content string EML 内容
 ---@return boolean, string|nil
 --- 解析字符串 @en Parse string content
+--- 解析字符串 @en Parse EML string
+-- @tparam string content EML 内容 @en EML content
+-- @treturn table 解析结果 @en Parse result
 function XiYuanEMLParser:parse_string(content)
     if not content then
         self._last_error = "内容为空"
@@ -109,6 +115,9 @@ end
 ---@param filepath string 文件路径
 ---@return boolean, string|nil
 --- 解析文件 @en Parse file
+--- 解析文件 @en Parse EML file
+-- @tparam string filepath 文件路径 @en File path
+-- @treturn table 解析结果 @en Parse result
 function XiYuanEMLParser:parse_file(filepath)
     local file, err = io.open(filepath, "rb")
     if not file then
@@ -507,6 +516,8 @@ end
 
 --- 获取解析结果
 ---@return table
+--- 获取结果 @en Get parse result
+-- @treturn table 解析结果 @en Parse result
 function XiYuanEMLParser:get_result()
     return {
         headers = self._headers,
@@ -523,36 +534,49 @@ end
 --- 获取头部值
 ---@param key string
 ---@return string|nil
+--- 获取头部 @en Get header value
+-- @tparam string key 头部名称 @en Header key
+-- @treturn string 头部值 @en Header value
 function XiYuanEMLParser:get_header(key)
     return self._headers[self:_normalize_header_key(key)]
 end
 
 --- 获取主题
 ---@return string|nil
+--- 获取主题 @en Get subject
+-- @treturn string 主题 @en Subject
 function XiYuanEMLParser:get_subject()
     return self:get_header("subject")
 end
 
 --- 获取发件人
 ---@return table|nil
+--- 获取发件人 @en Get from address
+-- @treturn table 发件人 @en From address
 function XiYuanEMLParser:get_from()
     return self:_parse_address(self:get_header("from"))
 end
 
 --- 获取收件人
 ---@return table|nil
+--- 获取收件人 @en Get to address
+-- @treturn table 收件人列表 @en To addresses
 function XiYuanEMLParser:get_to()
     return self:_parse_address(self:get_header("to"))
 end
 
 --- 获取日期
 ---@return string|nil
+--- 获取日期 @en Get date
+-- @treturn table 日期信息 @en Date info
 function XiYuanEMLParser:get_date()
     return self:get_header("date")
 end
 
 --- 获取消息 ID
 ---@return string|nil
+--- 获取消息 ID @en Get message ID
+-- @treturn string 消息 ID @en Message ID
 function XiYuanEMLParser:get_message_id()
     return self:get_header("message-id")
 end
@@ -608,6 +632,8 @@ end
 
 --- 获取错误
 ---@return string|nil
+--- 获取错误 @en Get parse error
+-- @treturn string 错误信息 @en Error message
 function XiYuanEMLParser:get_error()
     return self._last_error
 end
@@ -619,6 +645,9 @@ end
 --- 检测文件是否为 EML 格式
 ---@param filepath string
 ---@return boolean
+--- 检查是否为 EML @en Check if file is EML
+-- @tparam string filepath 文件路径 @en File path
+-- @treturn boolean 是否为 EML @en Is EML
 function XiYuanEMLParser.is_eml(filepath)
     local file = io.open(filepath, "rb")
     if not file then
@@ -650,6 +679,9 @@ end
 --- 获取邮件摘要
 ---@param result table|nil
 ---@return table
+--- 生成摘要 @en Generate result summary
+-- @tparam table result 解析结果 @en Parse result
+-- @treturn table 摘要 @en Summary
 function XiYuanEMLParser.summarize(result)
     if not result then
         return {}

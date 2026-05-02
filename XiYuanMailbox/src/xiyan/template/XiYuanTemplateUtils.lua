@@ -16,6 +16,7 @@ local XiYuanTemplateUtils = {}
 -- @tparam string path 路径
 -- @tparam table data 数据
 -- @treturn any 值
+--- function XiYuanTemplateUtils.get value @en Function XiYuanTemplateUtils.get value
 function XiYuanTemplateUtils.get_value(path, data)
     local parts = {}
     for part in path:gmatch("[^.]+") do

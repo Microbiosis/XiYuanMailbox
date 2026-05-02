@@ -75,6 +75,9 @@ XiYuanBatchOptimizer.STATUS = {
 ---@param config BatchConfig 配置 @en Create new instance
 ---@return XiYuanBatchOptimizer @en Create new instance
 --- 初始化批量优化器 @en Initialize batch optimizer
+--- 创建批量优化器 @en Create batch optimizer
+-- @tparam[opt] table config 配置 @en Configuration
+-- @treturn XiYuanBatchOptimizer 优化器 @en Optimizer
 function XiYuanBatchOptimizer.new(config)
     local self = setmetatable({}, XiYuanBatchOptimizer)
 
@@ -126,6 +129,8 @@ end
 ---@param operation BatchOperation 操作 @en Add
 ---@return string 操作ID @en Add
 --- 添加操作 @en Add operation
+--- 添加操作 @en Add operation to batch
+-- @tparam table operation 操作 @en Operation
 function XiYuanBatchOptimizer:add(operation)
     self._operation_counter = self._operation_counter + 1
     operation.id = tostring(self._operation_counter)
@@ -158,6 +163,9 @@ end
 ---@param callback function 回调
 ---@return string 操作ID
 --- 添加读操作 @en Add read operation
+--- 添加读操作 @en Add read operation
+-- @tparam string key 键 @en Key
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanBatchOptimizer:add_read(key, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.READ,
@@ -172,6 +180,10 @@ end
 ---@param callback function 回调
 ---@return string 操作ID
 --- 添加写操作 @en Add write operation
+--- 添加写操作 @en Add write operation
+-- @tparam string key 键 @en Key
+-- @tparam mixed value 值 @en Value
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanBatchOptimizer:add_write(key, value, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.WRITE,
@@ -186,6 +198,9 @@ end
 ---@param callback function 回调
 ---@return string 操作ID
 --- 添加删除操作 @en Add delete operation
+--- 添加删除操作 @en Add delete operation
+-- @tparam string key 键 @en Key
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanBatchOptimizer:add_delete(key, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.DELETE,
@@ -200,6 +215,10 @@ end
 ---@param callback function 回调
 ---@return string 操作ID
 --- 添加更新操作 @en Add update operation
+--- 添加更新操作 @en Add update operation
+-- @tparam string key 键 @en Key
+-- @tparam function updater 更新函数 @en Updater function
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanBatchOptimizer:add_update(key, updater, callback)
     return self:add({
         type = XiYuanBatchOptimizer.OP.UPDATE,
@@ -217,6 +236,9 @@ end
 ---@param operation BatchOperation 操作
 ---@return BatchOperation|nil 如果合并成功返回被合并的操作
 --- 尝试合并操作 @en Try merge operation
+--- 尝试合并操作 @en Try to merge operation
+-- @tparam table operation 操作 @en Operation
+-- @treturn boolean 是否合并 @en Was merged
 function XiYuanBatchOptimizer:_try_merge(operation)
     if self._config.merge_strategy == XiYuanBatchOptimizer.MERGE.NONE then
         return nil
@@ -274,6 +296,10 @@ end
 
 --- 检查是否可以合并
 --- 检查可合并 @en Check if can merge
+--- 检查是否可合并 @en Check if operations can merge
+-- @tparam table op1 操作1 @en Operation 1
+-- @tparam table op2 操作2 @en Operation 2
+-- @treturn boolean 是否可合并 @en Can merge
 function XiYuanBatchOptimizer:_can_merge(op1, op2)
     -- 同类型操作可以合并
     if op1.type ~= op2.type then
@@ -305,6 +331,8 @@ end
 --- 刷新（执行所有待处理操作）
 ---@return number 执行的批次数
 --- 刷新操作 @en Flush operations
+--- 刷新操作 @en Flush pending operations
+-- @treturn table 执行结果 @en Execution results
 function XiYuanBatchOptimizer:flush()
     if #self._pending_operations == 0 then
         return 0
@@ -340,6 +368,8 @@ end
 --- 创建批次
 ---@return table[] 批次列表
 --- 创建批次 @en Create batches
+--- 创建批次 @en Create operation batches
+-- @treturn table 批次列表 @en Batch list
 function XiYuanBatchOptimizer:_create_batches()
     local batches = {}
 
@@ -384,6 +414,9 @@ end
 ---@param batch table 批次
 ---@return boolean 是否成功
 ---@return string|nil 错误信息
+--- 执行批次 @en Execute single batch
+-- @tparam table batch 批次 @en Batch
+-- @treturn table 执行结果 @en Results
 function XiYuanBatchOptimizer:_execute_batch(batch)
     if not self._config.on_execute then
         return false, "no executor configured"
@@ -419,6 +452,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 自适应检查（根据负载决定是否执行）
+--- 自适应检查 @en Adaptive flush check
 function XiYuanBatchOptimizer:adaptive_check()
     if self._config.mode ~= XiYuanBatchOptimizer.MODE.ADAPTIVE then
         return
@@ -439,6 +473,8 @@ function XiYuanBatchOptimizer:adaptive_check()
 end
 
 --- 获取等待时间（毫秒）
+--- 获取等待时间 @en Get wait time
+-- @treturn number 等待时间（秒） @en Wait time in seconds
 function XiYuanBatchOptimizer:_get_wait_time()
     if #self._pending_operations == 0 then
         return 0
@@ -449,6 +485,8 @@ function XiYuanBatchOptimizer:_get_wait_time()
 end
 
 --- 记录延迟
+--- 记录延迟 @en Record operation latency
+-- @tparam number latency 延迟（毫秒） @en Latency in ms
 function XiYuanBatchOptimizer:record_latency(latency)
     table.insert(self._latency_samples, latency)
     while #self._latency_samples > self._max_latency_samples do
@@ -461,11 +499,13 @@ end
 ------------------------------------------------------------------------------ @en Pause
 
 --- 暂停批处理 @en Pause
+--- 暂停 @en Pause optimizer
 function XiYuanBatchOptimizer:pause()
     self._status = XiYuanBatchOptimizer.STATUS.PAUSED
 end
 
 --- 恢复批处理 @en Resume
+--- 恢复 @en Resume optimizer
 function XiYuanBatchOptimizer:resume()
     if self._status == XiYuanBatchOptimizer.STATUS.PAUSED then
         self._status = XiYuanBatchOptimizer.STATUS.IDLE
@@ -475,6 +515,7 @@ end
 
 --- 清空待处理操作 @en Clear
 ---@return number 清空的操作数
+--- 清空 @en Clear pending operations
 function XiYuanBatchOptimizer:clear()
     local count = #self._pending_operations
     self._pending_operations = {}
@@ -484,6 +525,9 @@ end
 --- 取消操作 @en Cancel
 ---@param operation_id string 操作ID @en Cancel
 ---@return boolean 是否成功 @en Cancel
+--- 取消操作 @en Cancel operation
+-- @tparam string operation_id 操作 ID @en Operation ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanBatchOptimizer:cancel(operation_id)
     for i, op in ipairs(self._pending_operations) do
         if op.id == operation_id then
@@ -500,6 +544,8 @@ end
 
 --- 获取统计信息
 ---@return table 统计信息
+--- 获取统计 @en Get statistics
+-- @treturn table 统计数据 @en Statistics
 function XiYuanBatchOptimizer:get_stats()
     local avg_latency = 0
     if #self._latency_samples > 0 then
@@ -528,6 +574,9 @@ end
 --- 获取待处理操作列表
 ---@param limit number 返回数量限制
 ---@return BatchOperation[] 操作列表
+--- 获取待处理操作 @en Get pending operations
+-- @tparam[opt] number limit 限制数量 @en Limit
+-- @treturn table 待处理列表 @en Pending list
 function XiYuanBatchOptimizer:get_pending(limit)
     limit = limit or #self._pending_operations
     local result = {}
@@ -541,6 +590,8 @@ end
 
 --- 获取效率评分 (0-100)
 ---@return number 效率评分
+--- 获取效率分数 @en Get efficiency score
+-- @treturn number 效率分数 @en Efficiency score
 function XiYuanBatchOptimizer:get_efficiency_score()
     local stats = self:get_stats()
 
@@ -568,6 +619,8 @@ end
 
 --- 获取优化建议
 ---@return table[] 建议列表
+--- 获取建议 @en Get optimization recommendations
+-- @treturn table 建议列表 @en Recommendations
 function XiYuanBatchOptimizer:get_recommendations()
     local recommendations = {}
     local stats = self:get_stats()

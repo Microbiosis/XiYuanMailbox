@@ -44,6 +44,7 @@ XiYuanRuleManager.FORMAT = {
 --- 创建规则管理器 @en Create new instance
 -- @tparam[opt] table options 配置 @en Create new instance
 -- @treturn XiYuanRuleManager 管理器实例 @en Create new instance
+--- function XiYuanRuleManager.new @en Function XiYuanRuleManager.new
 function XiYuanRuleManager.new(options)
     local self = setmetatable({}, XiYuanRuleManager)
 

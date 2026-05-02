@@ -29,6 +29,7 @@ XiYuanPlatformWindows.__name = "XiYuanPlatformWindows"
 --- 创建 Windows 平台实例 @en Create new instance
 -- @tparam XiYuanPlatform platform 平台抽象实例 @en Create new instance
 -- @treturn XiYuanPlatformWindows Windows 平台实例 @en Create new instance
+--- function XiYuanPlatformWindows.new @en Function XiYuanPlatformWindows.new
 function XiYuanPlatformWindows.new(platform)
     local self = setmetatable({}, XiYuanPlatformWindows)
     self._platform = platform

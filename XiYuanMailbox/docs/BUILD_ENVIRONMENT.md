@@ -30,10 +30,18 @@
 
 | 工具 | 状态 | 说明 |
 |------|------|------|
-| lua | ✅ 可用 | Lua 5.5.0 解释器 |
-| luac | ✅ 可用 | Lua 字节码编译器 |
+| lua | ✅ 已安装 | Lua 5.5.0 解释器 |
+| luac | ✅ 已安装 | Lua 字节码编译器 |
 | luarocks | ❌ 未安装 | Lua 包管理器 |
 | luacheck | ❌ 未安装 | Lua 静态分析工具 |
+
+### 工具路径
+
+| 工具 | 路径 |
+|------|------|
+| lua | /usr/local/bin/lua |
+| luac | /usr/local/bin/luac |
+| 编译产物 | /workspace/projects/lua-5.5.0/src/ |
 
 ---
 

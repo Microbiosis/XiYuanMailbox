@@ -7,7 +7,7 @@ XiYuanStrings.lua - XiYuan Mailbox 字符串处理模块
 - 字符编码转换
 - 模式匹配
 - 格式化
-- 模板替换
+- 模板替换 @en Template replacement
 - MIME 编解码辅助
 ]]
 
@@ -46,11 +46,11 @@ local EMPTY_CHARS = {
 -- 基础操作
 ------------------------------------------------------------------------------
 
---- 检查字符串是否为空或仅包含空白
+--- 检查字符串是否为空 @en Check if string is empty
 -- @function is_empty
 -- @tparam string str 字符串
 -- @tparam[opt] boolean trim 是否先去除空白
--- @treturn boolean 是否为空
+-- @treturn boolean 是否为空 @en whether string is empty
 function XiYuanStrings.is_empty(str, trim)
     if str == nil then
         return true
@@ -61,7 +61,7 @@ function XiYuanStrings.is_empty(str, trim)
     return str == ""
 end
 
---- 检查字符串是否不为空
+--- 检查字符串是否不为空 @en Check if string is not empty
 -- @function is_not_empty
 -- @tparam string str 字符串
 -- @tparam[opt] boolean trim 是否先去除空白
@@ -70,7 +70,7 @@ function XiYuanStrings.is_not_empty(str, trim)
     return not XiYuanStrings.is_empty(str, trim)
 end
 
---- 检查字符串是否为空白
+--- 检查字符串是否为空 @en Check if string is empty白
 -- @function is_blank
 -- @tparam string str 字符串
 -- @treturn boolean 是否为空白
@@ -78,7 +78,7 @@ function XiYuanStrings.is_blank(str)
     return XiYuanStrings.is_empty(str, true)
 end
 
---- 检查字符串是否不为空白
+--- 检查字符串是否不为空 @en Check if string is not empty白
 -- @function is_not_blank
 -- @tparam string str 字符串
 -- @treturn boolean 是否不为空白
@@ -90,7 +90,7 @@ end
 -- 空白处理
 ------------------------------------------------------------------------------
 
---- 去除首尾空白字符
+--- 去除首尾空白字符 @en Trim whitespace from both ends
 -- @function trim
 -- @tparam string str 字符串
 -- @tparam[opt] string charset 自定义字符集
@@ -106,7 +106,7 @@ function XiYuanStrings.trim(str, charset)
     return string.match(str, "^" .. charset .. "*(.-)" .. charset .. "*$") or ""
 end
 
---- 去除开头空白
+--- 去除开头空白 @en Trim leading whitespace
 -- @function ltrim
 -- @tparam string str 字符串
 -- @tparam[opt] string charset 自定义字符集
@@ -119,7 +119,7 @@ function XiYuanStrings.ltrim(str, charset)
     return string.match(str, "^" .. charset .. "*(.*)") or ""
 end
 
---- 去除结尾空白
+--- 去除结尾空白 @en Trim trailing whitespace
 -- @function rtrim
 -- @tparam string str 字符串
 -- @tparam[opt] string charset 自定义字符集
@@ -134,7 +134,7 @@ function XiYuanStrings.rtrim(str, charset)
            str
 end
 
---- 去除所有空白
+--- 去除所有空白 @en Remove all whitespace
 -- @function remove_whitespace
 -- @tparam string str 字符串
 -- @treturn string 处理后的字符串
@@ -145,7 +145,7 @@ function XiYuanStrings.remove_whitespace(str)
     return string.gsub(str, "%s+", "")
 end
 
---- 压缩连续空白
+--- 压缩连续空白 @en Collapse consecutive whitespace
 -- @function collapse_whitespace
 -- @tparam string str 字符串
 -- @treturn string 处理后的字符串
@@ -182,11 +182,11 @@ function XiYuanStrings.upper(str)
     return string.upper(str)
 end
 
---- 首字母大写
+--- 首字母大写 @en Capitalize first character
 -- @function capitalize
 -- @tparam string str 字符串
 -- @tparam[opt] boolean first_only 仅首字母
--- @treturn string 首字母大写的字符串
+-- @treturn string 首字母大写 @en Capitalize first character的字符串
 function XiYuanStrings.capitalize(str, first_only)
     if str == nil or str == "" then
         return ""
@@ -268,7 +268,7 @@ end
 -- 字符串分割与连接
 ------------------------------------------------------------------------------
 
---- 分割字符串
+--- 分割字符串 @en Split string by delimiter
 -- @function split
 -- @tparam string str 字符串
 -- @tparam[opt] string delim 分隔符 (支持正则)
@@ -317,7 +317,7 @@ function XiYuanStrings.split(str, delim, keep_empty, limit)
     return result
 end
 
---- 连接字符串数组
+--- 连接字符串数组 @en Join string array
 -- @function join
 -- @tparam table arr 字符串数组
 -- @tparam[opt] string sep 分隔符
@@ -343,7 +343,7 @@ function XiYuanStrings.join(arr, sep, start_idx, end_idx)
     return table.concat(parts, sep)
 end
 
---- 重复字符串
+--- 重复字符串 @en Repeat string
 -- @function repeat_str
 -- @tparam string str 字符串
 -- @tparam number count 重复次数
@@ -363,7 +363,7 @@ function XiYuanStrings.repeat_str(str, count, sep)
     return table.concat(parts, sep)
 end
 
---- 反转字符串
+--- 反转字符串 @en Reverse string
 -- @function reverse
 -- @tparam string str 字符串
 -- @treturn string 反转后的字符串
@@ -431,7 +431,7 @@ function XiYuanStrings.right(str, length)
     return string.sub(str, -length)
 end
 
---- 截断字符串
+--- 截断字符串 @en Truncate string to max length
 -- @function truncate
 -- @tparam string str 字符串
 -- @tparam number max_length 最大长度
@@ -498,7 +498,7 @@ end
 -- 查找与替换
 ------------------------------------------------------------------------------
 
---- 检查是否包含子字符串
+--- 检查是否包含子字符串 @en Check if string contains substring
 -- @function contains
 -- @tparam string str 主字符串
 -- @tparam string substring 子字符串
@@ -627,7 +627,7 @@ function XiYuanStrings.replace(str, pattern, replacement, plain)
     end
 end
 
---- 替换所有匹配
+--- 替换所有匹配 @en Replace all occurrences
 -- @function replace_all
 -- @tparam string str 主字符串
 -- @tparam string pattern 模式
@@ -662,7 +662,7 @@ function XiYuanStrings.format(fmt, ...)
     return string.format(fmt, ...)
 end
 
---- 模板替换
+--- 模板替换 @en Template replacement
 -- @function template
 -- @tparam string str 模板字符串
 -- @tparam table data 数据表
@@ -686,7 +686,7 @@ function XiYuanStrings.template(str, data, open_tag, close_tag)
     end)
 end
 
---- 字符串插值 (使用 ${var} 语法)
+--- 字符串插值 @en String interpolation (使用 ${var} 语法)
 -- @function interpolate
 -- @tparam string str 模板字符串
 -- @tparam table data 数据表
@@ -721,7 +721,7 @@ function XiYuanStrings.char_count(str, charset)
     end
 end
 
---- 统计子字符串出现次数
+--- 统计子字符串出现次数 @en Count occurrences of substring
 -- @function count
 -- @tparam string str 主字符串
 -- @tparam string substring 子字符串
@@ -748,7 +748,7 @@ function XiYuanStrings.count(str, substring, plain)
     return count
 end
 
---- 获取字符类型
+--- 获取字符类型 @en Get character type
 -- @function char_type
 -- @tparam string char 单个字符
 -- @treturn string 类型: digit, alpha, alnum, space, other
@@ -781,7 +781,7 @@ function XiYuanStrings.escape_pattern(str)
     return (string.gsub(str, "([%(%)%.%+%-%*%?%[%]%^%$%%])", "%%%1"))
 end
 
---- 转义 Lua 字符串
+--- 转义 Lua 字符串 @en Escape Lua string
 -- @function escape_lua
 -- @tparam string str 字符串
 -- @treturn string 转义后的字符串
@@ -797,22 +797,22 @@ end
 -- 网络相关 (代理到 XiYuanStringsUtils)
 ------------------------------------------------------------------------------
 
---- URL 编码
+--- URL 编码 @en URL encode
 function XiYuanStrings.url_encode(str, component)
     return XiYuanStringsUtils.url_encode(str, component)
 end
 
---- URL 解码
+--- URL 解码 @en URL decode
 function XiYuanStrings.url_decode(str, component)
     return XiYuanStringsUtils.url_decode(str, component)
 end
 
---- Base64 编码
+--- Base64 编码 @en Base64 encode
 function XiYuanStrings.base64_encode(str)
     return XiYuanStringsUtils.base64_encode(str)
 end
 
---- Base64 解码
+--- Base64 解码 @en Base64 decode
 function XiYuanStrings.base64_decode(str)
     return XiYuanStringsUtils.base64_decode(str)
 end
@@ -821,17 +821,17 @@ end
 -- HTML/XML 处理 (代理到 XiYuanStringsUtils)
 ------------------------------------------------------------------------------
 
---- HTML 转义
+--- HTML 转义 @en HTML escape
 function XiYuanStrings.html_escape(str)
     return XiYuanStringsUtils.html_escape(str)
 end
 
---- HTML 反转义
+--- HTML 反转义 @en HTML unescape
 function XiYuanStrings.html_unescape(str)
     return XiYuanStringsUtils.html_unescape(str)
 end
 
---- 移除 HTML 标签
+--- 移除 HTML 标签 @en Strip HTML tags
 function XiYuanStrings.strip_tags(str)
     return XiYuanStringsUtils.strip_tags(str)
 end
@@ -845,17 +845,17 @@ function XiYuanStrings.is_valid_email(email)
     return XiYuanStringsUtils.is_valid_email(email)
 end
 
---- 提取邮箱域名
+--- 提取邮箱域名 @en Extract email domain
 function XiYuanStrings.extract_email_domain(email)
     return XiYuanStringsUtils.extract_email_domain(email)
 end
 
---- 隐藏邮箱地址
+--- 隐藏邮箱地址 @en Mask email address
 function XiYuanStrings.mask_email(email, visible_chars)
     return XiYuanStringsUtils.mask_email(email, visible_chars)
 end
 
---- 提取显示名称
+--- 提取显示名称 @en Extract display name from address
 function XiYuanStrings.extract_display_name(address)
     return XiYuanStringsUtils.extract_display_name(address)
 end
@@ -869,12 +869,12 @@ function XiYuanStrings.random(length, charset)
     return XiYuanStringsUtils.random(length, charset)
 end
 
---- 字符串转换为布尔值
+--- 字符串转换为布尔值 @en Convert to boolean
 function XiYuanStrings.to_boolean(str, default)
     return XiYuanStringsUtils.to_boolean(str, default)
 end
 
---- 生成 UUID v4
+--- 生成 UUID v4 @en Generate UUID v4
 function XiYuanStrings.uuid()
     return XiYuanStringsUtils.uuid()
 end

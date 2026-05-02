@@ -690,6 +690,7 @@ end
 --- 渲染标题栏
 -- @function render_title_bar
 -- @tparam string title 标题
+--- 渲染标题栏 @en Render title bar
 function XiYuanTUI:render_title_bar(title)
     title = title or self._options.title
     local width = self._width
@@ -700,6 +701,7 @@ end
 --- 渲染状态栏
 -- @function render_status_bar
 -- @tparam string status 状态文本
+--- 渲染状态栏 @en Render status bar
 function XiYuanTUI:render_status_bar(status)
     local y = self._height
     self:draw_hline(y, 1, self._width, "─")
@@ -717,6 +719,7 @@ end
 -- @function render_sidebar
 -- @tparam table items 项目列表
 -- @tparam number selected 当前选中
+--- 渲染侧边栏 @en Render sidebar
 function XiYuanTUI:render_sidebar(items, selected)
     local x = 2
     local y = 5
@@ -737,6 +740,7 @@ end
 -- @tparam table emails 邮件列表
 -- @tparam number selected 当前选中
 -- @tparam number offset 偏移
+--- 渲染邮件列表 @en Render mail list
 function XiYuanTUI:render_mail_list(emails, selected, offset)
     offset = offset or 1
     local x = 30
@@ -780,6 +784,7 @@ end
 --- 读取按键 @en Read key
 -- @function read_key
 -- @treturn string 按键名
+--- 读取按键 @en Read key
 function XiYuanTUI:read_key()
     local key = io.stdin:read(1)
     if not key then
@@ -833,6 +838,7 @@ end
 -- @tparam number max_length 最大长度 @en Read input
 -- @tparam[opt] string mask 遮罩字符
 -- @treturn string 输入内容
+--- 读取输入 @en Read input
 function XiYuanTUI:read_input(x, y, max_length, mask)
     self:move(x, y)
     self:show_cursor()
@@ -897,6 +903,7 @@ end
 -- @tparam number x X 坐标
 -- @tparam number y Y 坐标
 -- @treturn number 选中的索引
+--- 读取选择 @en Read selection
 function XiYuanTUI:read_selection(items, x, y)
     local selected = 1
     local max_items = self._height - y - 2
@@ -941,6 +948,7 @@ end
 -- 事件 @en Register listener
 ------------------------------------------------------------------------------ @en Register listener
 
+--- 注册事件 @en Register event
 function XiYuanTUI:on(event, callback)
     if not self._callbacks[event] then
         self._callbacks[event] = {}
@@ -948,6 +956,7 @@ function XiYuanTUI:on(event, callback)
     table.insert(self._callbacks[event], callback)
 end
 
+--- 触发事件 @en Emit event
 function XiYuanTUI:_emit(event, ...)
     local callbacks = self._callbacks[event]
     if callbacks then
@@ -961,6 +970,7 @@ end
 -- 默认键盘绑定
 ------------------------------------------------------------------------------
 
+--- 默认按键绑定 @en Default key bindings
 function XiYuanTUI:_default_key_bindings()
     return {
         ["q"] = "quit",
@@ -990,6 +1000,7 @@ end
 
 --- 运行 @en Run
 -- @function run @en Run
+--- 运行应用 @en Run application
 function XiYuanTUI:run()
     self._running = true
     self:_emit("started")
@@ -1015,6 +1026,7 @@ function XiYuanTUI:run()
 end
 
 --- 处理按键
+--- 处理按键 @en Handle key
 function XiYuanTUI:_handle_key(key)
     -- 检查绑定
     local action = self._key_bindings[key]
@@ -1030,6 +1042,7 @@ function XiYuanTUI:_handle_key(key)
 end
 
 --- 确认退出
+--- 确认退出 @en Confirm quit
 function XiYuanTUI:_confirm_quit()
     self:move(1, self._height)
     self:print("确定退出? (y/n): ")
@@ -1038,6 +1051,7 @@ function XiYuanTUI:_confirm_quit()
 end
 
 --- 清理
+--- 清理资源 @en Cleanup resources
 function XiYuanTUI:_cleanup()
     self:clear()
     self:move(1, 1)
@@ -1047,6 +1061,7 @@ end
 
 --- 停止 @en Stop
 -- @function stop @en Stop
+--- 停止应用 @en Stop application
 function XiYuanTUI:stop()
     self._running = false
 end

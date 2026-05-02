@@ -8,11 +8,15 @@
 
 ## 执行摘要
 
-| 类别 | 数量 |
-|------|------|
-| 高度重复模块 | 5 组 (1 已修复) |
-| 中度重复模块 | 3 组 |
-| 疑似重复函数 | 40+ |
+| 类别 | 数量 | 状态 |
+|------|------|------|
+| 高度重复模块 | 5 组 | 1 已修复, 1 架构问题 |
+| 中度重复模块 | 3 组 | 2 非重复, 1 待处理 |
+| 低优先级 | 2 组 | 待评估 |
+
+**已修复**: XiYuanStringsUtils (已删除)
+**架构问题**: XiYuanKey vs XiYuanKeyManager (待重构)
+**非重复**: XiYuanTemplateEngine/Renderer, XiYuanPlugin/Manager
 
 ---
 
@@ -54,28 +58,17 @@
 
 ### 2. XiYuanTemplateEngine vs XiYuanTemplateRenderer
 
-**严重程度**: 🔴 严重
-**重复率**: ~60%
+**状态**: ✅ 非重复 - 正确的主从模式设计
 
-| 文件 | 路径 | 行数 |
-|------|------|------|
-| XiYuanTemplateEngine | template/ | ~1400 |
-| XiYuanTemplateRenderer | template/ | ~1100 |
+XiYuanTemplateEngine 正确地包含 XiYuanTemplateRenderer 作为子组件（_renderer），这是正确的设计模式。
 
-#### 重复函数列表
-
-| 函数 | XiYuanTemplateEngine | XiYuanTemplateRenderer |
-|------|----------------------|----------------------|
-| `_get_value` / `get_value` | ✅ | ✅ |
-| `_deep_copy` / `deep_copy` | ✅ | ✅ |
-| `_html_escape` / `html_escape` | ✅ | ✅ |
-| `_evaluate_condition` / `evaluate_condition` | ✅ | ✅ |
-| `_parse_helper_args` / `parse_helper_args` | ✅ | ✅ |
-| `_execute_helper` / `execute_helper` | ✅ | ✅ |
-| `_format_value` / `format_value` | ✅ | ✅ |
-| `_parse_expression` / `parse_expression` | ✅ | ✅ |
-
-**建议**: 将 TemplateRenderer 作为 TemplateEngine 的子类或合并
+| 功能 | XiYuanTemplateEngine | XiYuanTemplateRenderer |
+|------|---------------------|------------------------|
+| 模板存储/元数据 | ✅ | - |
+| 编译器/缓存 | ✅ | - |
+| 渲染逻辑 | - | ✅ |
+| 变量替换 | - | ✅ |
+| 块处理 (if/each/with) | - | ✅ |
 
 ---
 
@@ -108,6 +101,7 @@
 `XiYuanKey.lua` 中 `_hex_to_bytes` 函数定义了**两次** (行 788 和 875)！
 
 **建议**: 提取公共函数到 utils 模块，合并 XiYuanKeyManager 到 XiYuanKey
+**状态**: 标记为架构问题，待未来重构（两个模块均未被项目引用）
 
 ---
 
@@ -115,26 +109,16 @@
 
 ### 4. XiYuanPlugin vs XiYuanPluginManager
 
-**严重程度**: 🟡 中等
-**重复率**: ~30%
+**状态**: ✅ 非重复 - 正确的主从模式设计
 
-| 文件 | 路径 | 行数 |
-|------|------|------|
-| XiYuanPlugin | plugin/ | ~700 |
-| XiYuanPluginManager | plugin/ | ~800 |
-
-#### 重复功能
+XiYuanPluginManager 正确地使用 XiYuanPlugin.new() 创建实例，这是正确的设计模式，不是重复。
 
 | 功能 | XiYuanPlugin | XiYuanPluginManager |
 |------|---------------|---------------------|
-| load_plugin | ✅ | ✅ |
-| unload_plugin | ✅ | ✅ |
-| enable_plugin | ✅ | ✅ |
-| disable_plugin | ✅ | ✅ |
-| get_plugin_info | ✅ | ✅ |
-| 事件系统 | ✅ | ✅ |
-
-**建议**: XiYuanPluginManager 应该委托给 XiYuanPlugin 实例
+| 单个插件生命周期 | ✅ | - |
+| 多个插件聚合管理 | - | ✅ |
+| 插件依赖检查 | - | ✅ |
+| 插件沙箱 | - | ✅ |
 
 ---
 

@@ -114,11 +114,11 @@ make install
 
 快速启动：
 ```batch
-# 设置路径
-set LUA_PATH=src\?.lua;src\?\init.lua;;
+# 使用启动脚本（推荐）
+run.bat
 
-# 启动 TUI
-lua src\xiyan\init.lua --ui=tui
+# 或手动启动
+lua src\xiyan.lua --tui
 ```
 
 ---

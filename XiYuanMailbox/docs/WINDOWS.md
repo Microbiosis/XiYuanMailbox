@@ -21,27 +21,44 @@
 
 ## 1. 快速开始
 
-### 方式一：命令行启动（推荐）
+### 方式一：使用启动脚本（推荐）
+
+项目根目录已提供 `run.bat` 批处理脚本：
+
+```batch
+# 进入项目目录
+cd XiYuanMailbox
+
+# 双击 run.bat 或在命令行运行
+run.bat
+```
+
+### 方式二：命令行启动
 
 ```batch
 # 1. 进入项目目录
 cd XiYuanMailbox
 
-# 2. 启动 TUI 界面
-lua src\xiyan\init.lua --ui=tui
+# 2. 设置 Lua 路径
+set LUA_PATH=src\?.lua;src\?\init.lua;
 
-# 3. 或启动 CLI 界面
-lua src\xiyan\init.lua --ui=cli
+# 3. 启动 TUI 界面
+lua src\xiyan.lua --tui
+
+# 4. 或启动 CLI 界面
+lua src\xiyan.lua --cli
 ```
 
-### 方式二：PowerShell 启动
+### 方式三：PowerShell 启动
 
 ```powershell
-# 启动 TUI
-lua .\src\xiyan\init.lua --ui=tui
+# PowerShell 中运行
+.\run.ps1
 
-# 启动带配置的
-lua .\src\xiyan\init.lua --ui=gui --config=.\config\default.lua
+# 指定模式
+.\run.ps1 --tui
+.\run.ps1 --gui
+.\run.ps1 --cli
 ```
 
 ---
@@ -71,11 +88,10 @@ lua .\src\xiyan\init.lua --ui=gui --config=.\config\default.lua
 
 ### 3.1 下载 Lua 5.5
 
-访问 Lua 官方下载页面：https://luaforge.net/projects/lua/
+访问以下任一地址下载：
 
-推荐下载预编译版本：
-- **lua-5.5.0_Win64_bin.zip** (64位)
-- **lua-5.5.0_Win32_bin.zip** (32位)
+- **官方**: https://sourceforge.net/projects/luabinaries/files/
+- **推荐下载**: `lua-5.5.0_Win64_bin.zip` (64位) 或 `lua-5.5.0_Win32_bin.zip` (32位)
 
 ### 3.2 安装步骤
 
@@ -85,15 +101,18 @@ lua .\src\xiyan\init.lua --ui=gui --config=.\config\default.lua
 # 1. 创建安装目录
 mkdir C:\Lua
 
-# 2. 解压到 C:\Lua
-# 3. 添加到 PATH
+# 2. 解压 ZIP 到 C:\Lua
+
+# 3. 添加到 PATH（需要管理员权限）
 setx PATH "%PATH%;C:\Lua" /M
 
-# 4. 验证安装
+# 4. 重新打开命令行窗口
+
+# 5. 验证安装
 lua -v
 ```
 
-#### 方式二：使用 PowerShell + Scoop
+#### 方式二：使用 Scoop
 
 ```powershell
 # 安装 Scoop（如果未安装）
@@ -139,84 +158,58 @@ git clone https://github.com/xiyuan-mailbox/xiyuan-mailbox.git
 ```
 XiYuanMailbox\
 ├── src\                    # 源码
-│   └── xiyan\              # 主模块
-├── config\                  # 配置文件
-├── tests\                   # 测试用例
-├── docs\                    # 文档
-├── plugins\                 # 插件目录
-├── assets\                 # 资源文件
-├── locales\                # 语言文件
-└── data\                   # 数据目录（运行时创建）
-```
-
-### 4.3 配置环境变量（可选）
-
-创建批处理文件 `run.bat`：
-
-```batch
-@echo off
-cd /d "%~dp0"
-set LUA_PATH=src\?.lua;src\?\init.lua;;
-lua src\xiyan\init.lua %*
-pause
+│   ├── xiyan.lua          # 主入口文件
+│   └── xiyan\             # 核心模块
+├── config\                 # 配置文件
+├── tests\                  # 测试用例 (30 文件, 1469 测试)
+├── docs\                   # 文档
+├── plugins\                # 插件目录
+├── assets\                # 资源文件
+├── locales\               # 语言文件
+├── run.bat                # Windows 启动脚本
+├── run.ps1                # PowerShell 启动脚本
+├── test.bat               # Windows 测试脚本
+└── data\                  # 数据目录（运行时创建）
 ```
 
 ---
 
 ## 5. 运行方式
 
-### 5.1 终端用户界面 (TUI)
+### 5.1 启动脚本
 
-```batch
-lua src\xiyan\init.lua --ui=tui
-```
+项目根目录提供以下脚本：
 
-**功能**:
-- 彩色终端界面
-- 键盘导航
-- 邮件列表、阅读、撰写
+| 脚本 | 说明 |
+|------|------|
+| `run.bat` | Windows 批处理启动脚本 |
+| `run.ps1` | PowerShell 启动脚本 |
+| `test.bat` | Windows 测试脚本 |
 
-### 5.2 命令行界面 (CLI)
+### 5.2 界面模式
 
-```batch
-lua src\xiyan\init.lua --ui=cli
-```
+| 模式 | 命令 | 说明 |
+|------|------|------|
+| TUI | `run.bat --tui` | 终端用户界面（默认） |
+| CLI | `run.bat --cli` | 命令行交互模式 |
+| GUI | `run.bat --gui` | 图形用户界面 |
 
-**功能**:
-- 命令行交互
-- 脚本自动化
-- 批处理操作
+### 5.3 命令行参数
 
-### 5.3 图形界面 (GUI)
-
-```batch
-lua src\xiyan\init.lua --ui=gui
-```
-
-**功能**:
-- Windows 桌面通知
-- 主题定制
-- 拖拽操作
-
-### 5.4 命令行参数
+入口文件：`src\xiyan.lua`
 
 | 参数 | 说明 | 示例 |
 |------|------|------|
-| `--ui=<type>` | 指定界面类型 | `--ui=tui` |
-| `--config=<path>` | 指定配置文件 | `--config=config\my.lua` |
-| `--account=<name>` | 指定账户 | `--account=gmail` |
-| `--debug` | 调试模式 | `--debug` |
-| `--verbose` | 详细输出 | `--verbose` |
+| `--tui` | 终端界面 | `lua src\xiyan.lua --tui` |
+| `--cli` | 命令行模式 | `lua src\xiyan.lua --cli` |
+| `--gui` | 图形界面 | `lua src\xiyan.lua --gui` |
+| `--help` | 显示帮助 | `lua src\xiyan.lua --help` |
 
 ---
 
 ## 6. Windows 平台特性
 
-XiYuan Mailbox 在 Windows 上提供以下平台特定功能：
-
-### 6.1 自动检测
-
-程序启动时自动检测 Windows 版本：
+### 6.1 平台检测
 
 ```lua
 local XiYuanPlatform = require("xiyan.platform.XiYuanPlatform")
@@ -229,84 +222,47 @@ end
 
 ### 6.2 Windows 桌面通知
 
-使用 Windows 原生通知中心：
-
 ```lua
 local XiYuanNotify = require("xiyan.ui.XiYuanNotify")
 local notify = XiYuanNotify.new("windows")
 
 notify:send({
     title = "新邮件",
-    body = "您有 3 封未读邮件",
-    icon = "mail"
+    body = "您有 3 封未读邮件"
 })
 ```
 
 ### 6.3 系统集成
 
-| 功能 | Windows API | 说明 |
-|------|-------------|------|
-| 通知 | Windows Toast | 原生通知中心 |
-| 文件关联 | Shell | 关联 .eml 文件 |
-| 快捷方式 | COM | 创建桌面快捷方式 |
-| 注册表 | reg.exe | 应用设置存储 |
-
-### 6.4 PowerShell 集成
-
-```lua
-local platform = require("xiyan.platform.XiYuanPlatform")
-local windows = platform:get_windows_impl()
-
--- 执行 PowerShell 命令
-local success, output = windows:powershell("Get-Process | Select-Object -First 5")
-
--- 读取注册表
-local value = windows:reg_read("HKCU\\Software\\XiYuan", "Version")
-
--- 创建快捷方式
-windows:create_shortcut(
-    "C:\\Program Files\\XiYuan\\xiyuan.exe",
-    "C:\\Users\\Public\\Desktop\\XiYuan.lnk",
-    { description = "汐源邮箱" }
-)
-```
+| 功能 | 说明 |
+|------|------|
+| Windows Toast 通知 | 使用 Windows 原生通知中心 |
+| 注册表操作 | 读取/写入 Windows 注册表 |
+| PowerShell 执行 | 运行 PowerShell 命令 |
+| 快捷方式 | 创建桌面快捷方式 |
 
 ---
 
 ## 7. 路径规范
 
-### 7.1 路径分隔符
+### 7.1 项目内路径
 
-Windows 使用 `\` 作为路径分隔符，项目会自动处理：
+项目内部使用 Unix 风格路径（`/`），会自动转换：
 
 ```lua
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 
 -- 自动转换为 Windows 路径
 local config = XiYuanPaths.join("C:\\Users", "xiyuan", "config")
--- 结果: C:\Users\xiyuan\config
 ```
 
-### 7.2 特殊目录
+### 7.2 用户数据目录
 
 | 变量 | Windows 路径 |
 |------|--------------|
 | `%APPDATA%` | `C:\Users\<user>\AppData\Roaming` |
 | `%LOCALAPPDATA%` | `C:\Users\<user>\AppData\Local` |
 | `%TEMP%` | `C:\Users\<user>\AppData\Local\Temp` |
-
-### 7.3 配置文件位置
-
-Windows 上配置文件位于：
-
-```
-%APPDATA%\XiYuanMailbox\
-├── config.lua           # 主配置
-├── accounts.lua         # 账户配置
-├── cache\               # 缓存
-├── logs\                # 日志
-└── plugins\             # 用户插件
-```
 
 ---
 
@@ -321,8 +277,8 @@ Windows 上配置文件位于：
 # 检查 Lua 是否安装
 where lua
 
-# 如果未找到，手动添加
-setx PATH "%PATH%;C:\Lua" /M
+# 如果未找到，下载并安装 Lua
+# https://sourceforge.net/projects/luabinaries/
 ```
 
 ### Q2: 提示 "module not found"
@@ -331,11 +287,12 @@ setx PATH "%PATH%;C:\Lua" /M
 
 **解决**:
 ```batch
-# 设置 LUA_PATH
-set LUA_PATH=src\?.lua;src\?\init.lua;;
+# 方法一：使用项目提供的脚本
+run.bat
 
-# 或在代码中设置
-set LUA_PATH=src\?.lua;C:\Lua\lua\?.lua;;
+# 方法二：手动设置
+set LUA_PATH=src\?.lua;src\?\init.lua;
+lua src\xiyan.lua
 ```
 
 ### Q3: 通知不显示
@@ -353,47 +310,27 @@ set LUA_PATH=src\?.lua;C:\Lua\lua\?.lua;;
 
 **解决**:
 ```batch
-# 设置控制台编码为 UTF-8
+# 先设置 UTF-8 编码
 chcp 65001
 
 # 然后启动
-lua src\xiyan\init.lua
-```
-
-或在 PowerShell 中：
-```powershell
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-lua .\src\xiyan\init.lua
+run.bat
 ```
 
 ### Q5: 权限不足
 
-**原因**: 需要管理员权限（注册表写入等）
+**原因**: 需要管理员权限
 
 **解决**:
 ```batch
-# 以管理员身份运行
-runas /user:Administrator "lua src\xiyan\init.lua"
-
-# 或右键 PowerShell → 以管理员身份运行
+# 右键命令行 → 以管理员身份运行
+# 然后执行
+run.bat
 ```
 
-### Q6: 启动缓慢
+### Q6: 网络连接失败
 
-**原因**: 首次运行需要初始化
-
-**解决**:
-```batch
-# 预编译缓存
-lua src\xiyan\init.lua --build-cache
-
-# 或跳过初始化检查
-lua src\xiyan\init.lua --fast-start
-```
-
-### Q7: 网络连接失败
-
-**原因**: 防火墙或代理设置
+**原因**: 防火墙拦截
 
 **解决**:
 ```batch
@@ -403,49 +340,21 @@ netsh advfirewall firewall add rule name="Lua" dir=in action=allow program="C:\L
 
 ---
 
-## 附录 A：Windows 快捷方式
+## 附录：故障排查清单
 
-### 创建桌面快捷方式
+启动前请确认：
 
-```powershell
-# 使用 PowerShell 创建快捷方式
-$WshShell = New-Object -ComObject WScript.Shell
-$Shortcut = $WshShell.CreateShortcut("$env:USERPROFILE\Desktop\XiYuan Mailbox.lnk")
-$Shortcut.TargetPath = "C:\Lua\lua.exe"
-$Shortcut.Arguments = "C:\XiYuanMailbox\src\xiyan\init.lua --ui=gui"
-$Shortcut.WorkingDirectory = "C:\XiYuanMailbox"
-$Shortcut.Description = "汐源邮箱"
-$Shortcut.Save()
-```
-
-### 添加到开始菜单
-
-```batch
-copy "XiYuanMailbox.lnk" "%APPDATA%\Microsoft\Windows\Start Menu\Programs\"
-```
+- [ ] Lua 5.5 已安装 (`lua -v` 能执行)
+- [ ] Lua 已添加到 PATH
+- [ ] 当前目录是项目根目录
+- [ ] 使用 `run.bat` 或设置 `LUA_PATH` 后运行
 
 ---
 
-## 附录 B：卸载
-
-```batch
-# 1. 删除安装目录
-rmdir /s /q C:\XiYuanMailbox
-
-# 2. 删除用户数据（可选）
-rmdir /s /q "%APPDATA%\XiYuanMailbox"
-
-# 3. 删除桌面快捷方式
-del "%USERPROFILE%\Desktop\XiYuan Mailbox.lnk"
-```
-
----
-
-## 附录 C：联系支持
+## 附录：联系支持
 
 - **项目主页**: https://github.com/xiyuan-mailbox/xiyuan-mailbox
 - **问题反馈**: https://github.com/xiyuan-mailbox/xiyuan-mailbox/issues
-- **邮件列表**: support@xiyuan-mailbox.example.com
 
 ---
 

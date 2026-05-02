@@ -67,6 +67,7 @@ local SQL_TYPE_MAP = {
 -- @function new @en Create new instance
 -- @tparam[opt] table config 配置 @en Create new instance
 -- @treturn XiYuanDB 数据库实例 @en Create new instance
+--- 初始化数据库 @en Initialize database
 function XiYuanDB.new(config)
     local self = setmetatable({}, XiYuanDB)
 
@@ -93,6 +94,7 @@ end
 -- @function connect @en Connect
 -- @tparam[opt] table config 配置
 -- @treturn boolean 是否成功
+--- 连接到数据库 @en Connect to database
 function XiYuanDB:connect(config)
     if config then
         for key, value in pairs(config) do
@@ -115,6 +117,7 @@ end
 -- @function _connect_sqlite
 -- @treturn boolean 是否成功
 -- @local
+--- 连接 SQLite @en Connect SQLite
 function XiYuanDB:_connect_sqlite()
     -- 检查是否已有 sqlite3 模块
     local sqlite3 = package.loaded.sqlite3 or require("sqlite3")
@@ -153,6 +156,7 @@ end
 
 --- 断开连接 @en Disconnect
 -- @function disconnect
+--- 断开连接 @en Disconnect
 function XiYuanDB:disconnect()
     if self._connection then
         self._connection:close()
@@ -165,6 +169,7 @@ end
 --- 检查是否已连接
 -- @function is_connected
 -- @treturn boolean 是否已连接
+--- 检查连接状态 @en Check if connected
 function XiYuanDB:is_connected()
     return self._connected
 end
@@ -178,6 +183,7 @@ end
 -- @tparam string sql SQL 语句 @en Execute
 -- @tparam[opt] mixed ... 参数 @en Execute
 -- @treturn boolean, table 是否成功, 结果 @en Execute
+--- 执行 SQL @en Execute SQL
 function XiYuanDB:execute(sql, ...)
     if not self._connected then
         self:connect()
@@ -251,6 +257,7 @@ end
 -- @tparam string sql SQL 语句 @en Query
 -- @tparam[opt] mixed ... 参数
 -- @treturn table 结果集
+--- 查询数据 @en Query data
 function XiYuanDB:query(sql, ...)
     local ok, result = self:execute(sql, ...)
     if not ok then
@@ -264,6 +271,7 @@ end
 -- @tparam string table 表名
 -- @tparam table data 数据
 -- @treturn number 新记录 ID
+--- 插入数据 @en Insert data
 function XiYuanDB:insert(table_name, data)
     local columns = {}
     local placeholders = {}
@@ -296,6 +304,7 @@ end
 -- @tparam table data 数据 @en Update
 -- @tparam[opt] table where 条件 @en Update
 -- @treturn number 影响的行数 @en Update
+--- 更新数据 @en Update data
 function XiYuanDB:update(table_name, data, where)
     local set_parts = {}
     local values = {}
@@ -332,6 +341,7 @@ end
 -- @tparam string table 表名 @en Delete
 -- @tparam[opt] table where 条件 @en Delete
 -- @treturn number 影响的行数 @en Delete
+--- 删除数据 @en Delete data
 function XiYuanDB:delete(table_name, where)
     local sql = "DELETE FROM " .. self:quote_identifier(table_name)
     local values = {}

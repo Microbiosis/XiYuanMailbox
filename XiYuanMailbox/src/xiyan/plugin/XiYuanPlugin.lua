@@ -36,6 +36,7 @@ XiYuanPlugin.TYPE = {
 -- @tparam table manifest 插件清单 @en Create new instance
 -- @tparam table context 插件上下文 @en Create new instance
 -- @treturn XiYuanPlugin 插件实例 @en Create new instance
+--- 初始化插件 @en Initialize plugin
 function XiYuanPlugin.new(manifest, context)
     local self = setmetatable({}, XiYuanPlugin)
 
@@ -83,6 +84,7 @@ end
 
 --- 插件字符串表示
 -- @treturn string 插件标识
+--- 字符串表示 @en String representation
 function XiYuanPlugin:__tostring()
     return string.format("XiYuanPlugin[%s v%s]", self._id, self._version)
 end
@@ -93,60 +95,70 @@ end
 
 --- 获取插件 ID
 -- @treturn string 插件 ID
+--- 获取 ID @en Get plugin ID
 function XiYuanPlugin:get_id()
     return self._id
 end
 
 --- 获取插件名称
 -- @treturn string 插件名称
+--- 获取名称 @en Get plugin name
 function XiYuanPlugin:get_name()
     return self._name
 end
 
 --- 获取插件版本 @en Get version
 -- @treturn string 插件版本
+--- 获取版本 @en Get plugin version
 function XiYuanPlugin:get_version()
     return self._version
 end
 
 --- 获取插件类型 @en Get error type
 -- @treturn string 插件类型 @en Get error type
+--- 获取类型 @en Get plugin type
 function XiYuanPlugin:get_type()
     return self._type
 end
 
 --- 获取插件描述 @en Get description
 -- @treturn string 插件描述 @en Get description
+--- 获取描述 @en Get plugin description
 function XiYuanPlugin:get_description()
     return self._description
 end
 
 --- 获取插件作者
 -- @treturn string 插件作者
+--- 获取作者 @en Get plugin author
 function XiYuanPlugin:get_author()
     return self._author
 end
 
 --- 获取插件状态
 -- @treturn string 插件状态
+--- 获取状态 @en Get plugin status
 function XiYuanPlugin:get_status()
     return self._status
 end
 
 --- 检查插件是否启用
 -- @treturn boolean 是否启用
+--- 检查是否启用 @en Check if enabled
 function XiYuanPlugin:is_enabled()
     return self._enabled
 end
 
 --- 获取错误信息
 -- @treturn string|nil 错误信息
+--- 获取错误 @en Get error
 function XiYuanPlugin:get_error()
     return self._error
 end
 
 --- 获取清单
 -- @treturn table 插件清单
+--- 获取清单 @en Get manifest
 function XiYuanPlugin:get_manifest()
     return self._manifest
 end
@@ -157,6 +169,7 @@ end
 
 --- 加载插件 @en Load
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Load
+--- 加载插件 @en Load plugin
 function XiYuanPlugin:load()
     if self._status == XiYuanPlugin.STATUS.LOADING then
         return false, "Plugin is already loading"
@@ -182,6 +195,7 @@ end
 
 --- 启用插件 @en Enable
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Enable
+--- 启用插件 @en Enable plugin
 function XiYuanPlugin:enable()
     if self._enabled then
         return true
@@ -212,6 +226,7 @@ end
 
 --- 禁用插件 @en Disable
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Disable
+--- 禁用插件 @en Disable plugin
 function XiYuanPlugin:disable()
     if not self._enabled then
         return true

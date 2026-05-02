@@ -98,6 +98,7 @@ XiYuanBatchOp.DEFAULTS = {
 -- 构造函数 @en Create new instance
 ------------------------------------------------------------------------------ @en Create new instance
 
+--- 初始化批量操作 @en Initialize batch operation
 function XiYuanBatchOp.new(options)
     local self = setmetatable({}, XiYuanBatchOp)
 
@@ -136,6 +137,7 @@ end
 -- 邮件管理
 ------------------------------------------------------------------------------
 
+--- 添加邮件 @en Add mail
 function XiYuanBatchOp:add_mail(mail)
     if not mail or not mail.id then
         return false
@@ -151,6 +153,7 @@ function XiYuanBatchOp:add_mail(mail)
     return true
 end
 
+--- 添加多封邮件 @en Add multiple mails
 function XiYuanBatchOp:add_mails(mails)
     local count = 0
     for _, mail in ipairs(mails) do
@@ -161,15 +164,18 @@ function XiYuanBatchOp:add_mails(mails)
     return count
 end
 
+--- 清空邮件 @en Clear mails
 function XiYuanBatchOp:clear_mails()
     self._mails = {}
     self._selected_ids = {}
 end
 
+--- 计数 @en Count mails
 function XiYuanBatchOp:count()
     return #self._mails
 end
 
+--- 计数选中项 @en Count selected
 function XiYuanBatchOp:count_selected()
     local count = 0
     for _, mail in ipairs(self._mails) do
@@ -180,6 +186,7 @@ function XiYuanBatchOp:count_selected()
     return count
 end
 
+--- 获取邮件 @en Get mails
 function XiYuanBatchOp:get_mails(selected_only)
     if selected_only then
         local result = {}
@@ -197,24 +204,28 @@ end
 -- 选择操作
 ------------------------------------------------------------------------------
 
+--- 全选 @en Select all
 function XiYuanBatchOp:select_all()
     for _, mail in ipairs(self._mails) do
         mail.selected = true
     end
 end
 
+--- 取消全选 @en Select none
 function XiYuanBatchOp:select_none()
     for _, mail in ipairs(self._mails) do
         mail.selected = false
     end
 end
 
+--- 反选 @en Invert selection
 function XiYuanBatchOp:select_invert()
     for _, mail in ipairs(self._mails) do
         mail.selected = not mail.selected
     end
 end
 
+--- 范围选择 @en Select range
 function XiYuanBatchOp:select_range(start_index, end_index)
     start_index = math.max(1, start_index)
     end_index = math.min(#self._mails, end_index)
@@ -224,6 +235,7 @@ function XiYuanBatchOp:select_range(start_index, end_index)
     end
 end
 
+--- 按 ID 选择 @en Select by IDs
 function XiYuanBatchOp:select_by_ids(ids)
     local id_set = {}
     for _, id in ipairs(ids) do
@@ -235,12 +247,14 @@ function XiYuanBatchOp:select_by_ids(ids)
     end
 end
 
+--- 按过滤器选择 @en Select by filter
 function XiYuanBatchOp:select_by_filter(filter, description)
     for _, mail in ipairs(self._mails) do
         mail.selected = filter(mail.data)
     end
 end
 
+--- 按条件选择 @en Select by condition
 function XiYuanBatchOp:select_by_condition(field, value, operator)
     operator = operator or "equals"
 
@@ -292,6 +306,7 @@ function XiYuanBatchOp:select_by_condition(field, value, operator)
     end, field .. " " .. operator .. " " .. tostring(value))
 end
 
+--- 移动选择 @en Move selection
 function XiYuanBatchOp:move_selection(direction, count)
     count = count or 1
 

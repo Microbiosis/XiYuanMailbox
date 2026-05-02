@@ -35,6 +35,7 @@ XiYuanSearchEngine.SORT = {
 --- 创建搜索引擎实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanSearchEngine 搜索引擎实例 @en Create new instance
+--- 初始化搜索引擎 @en Initialize search engine
 function XiYuanSearchEngine.new(options)
     local self = setmetatable({}, XiYuanSearchEngine)
 
@@ -70,6 +71,7 @@ end
 -- @tparam string query 搜索查询 @en Search
 -- @tparam table options 搜索选项
 -- @treturn table, string 搜索结果和错误信息
+--- 搜索 @en Search query
 function XiYuanSearchEngine:search(query, options)
     options = options or {}
 
@@ -117,6 +119,7 @@ end
 -- @tparam string query 查询
 -- @tparam table options 选项
 -- @treturn table 搜索结果
+--- 全文搜索 @en Full-text search
 function XiYuanSearchEngine:_fulltext_search(query, options)
     local start_time = os.time()
 
@@ -138,6 +141,7 @@ end
 -- @tparam table parsed 解析后的查询
 -- @tparam table options 选项
 -- @treturn table 搜索结果
+--- 结构化搜索 @en Structured search
 function XiYuanSearchEngine:_structured_search(parsed, options)
     local start_time = os.time()
 
@@ -161,6 +165,7 @@ end
 -- @tparam string query 原始查询
 -- @tparam table options 选项
 -- @treturn table 搜索结果
+--- 混合搜索 @en Hybrid search
 function XiYuanSearchEngine:_hybrid_search(parsed, query, options)
     local start_time = os.time()
 
@@ -183,6 +188,7 @@ end
 -- @tparam table results 结果
 -- @tparam string sort_by 排序字段
 -- @treturn table 排序后的结果
+--- 排序结果 @en Sort results
 function XiYuanSearchEngine:_sort_results(results, sort_by)
     if sort_by == XiYuanSearchEngine.SORT.RELEVANCE then
         -- 按相关性排序 (已在索引中排序)
@@ -215,6 +221,7 @@ end
 -- @tparam string doc_id 文档 ID
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 索引文档 @en Index document
 function XiYuanSearchEngine:index_document(doc_id, document)
     return self._index:add_document(doc_id, document)
 end
@@ -222,6 +229,7 @@ end
 --- 移除文档索引
 -- @tparam string doc_id 文档 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 删除文档 @en Remove document
 function XiYuanSearchEngine:remove_document(doc_id)
     return self._index:remove_document(doc_id)
 end
@@ -230,18 +238,21 @@ end
 -- @tparam string doc_id 文档 ID @en Update document
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 更新文档 @en Update document
 function XiYuanSearchEngine:update_document(doc_id, document)
     return self._index:update_document(doc_id, document)
 end
 
 --- 重建索引
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 重建索引 @en Rebuild index
 function XiYuanSearchEngine:rebuild_index()
     return self._index:rebuild()
 end
 
 --- 获取索引统计
 -- @treturn table 统计信息
+--- 获取索引统计 @en Get index statistics
 function XiYuanSearchEngine:get_index_stats()
     return self._index:get_stats()
 end
@@ -255,6 +266,7 @@ end
 -- @tparam string query 查询
 -- @tparam table options 选项
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 保存搜索 @en Save search
 function XiYuanSearchEngine:save_search(name, query, options)
     if not name or name == "" then
         return false, "Search name is required"
@@ -273,12 +285,14 @@ end
 --- 获取保存的搜索
 -- @tparam string name 名称
 -- @treturn table|nil 保存的搜索
+--- 获取已保存搜索 @en Get saved search
 function XiYuanSearchEngine:get_saved_search(name)
     return self._saved_searches[name]
 end
 
 --- 列出所有保存的搜索
 -- @treturn table 保存的搜索列表
+--- 列出已保存搜索 @en List saved searches
 function XiYuanSearchEngine:list_saved_searches()
     local list = {}
     for name, search in pairs(self._saved_searches) do
@@ -295,6 +309,7 @@ end
 --- 删除保存的搜索
 -- @tparam string name 名称
 -- @treturn boolean 是否成功
+--- 删除已保存搜索 @en Delete saved search
 function XiYuanSearchEngine:delete_saved_search(name)
     self._saved_searches[name] = nil
     return true

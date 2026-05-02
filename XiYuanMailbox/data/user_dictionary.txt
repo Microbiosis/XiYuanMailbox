@@ -1,0 +1,2 @@
+# User Dictionary
+# Add your custom words below (one per line)

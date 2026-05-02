@@ -248,7 +248,38 @@ grep -E "(luac|out|log|nul)" .gitignore
 
 ---
 
-## 执行时间表
+## 实际执行记录
+
+### P0: 重复模块清理 ✅
+
+**执行时间**: 2026-05-02 12:20:00 CST
+
+| 操作 | 文件 | 状态 |
+|------|------|------|
+| 删除 | src/xiyan/ui/XiYuanCLI.lua | ✅ |
+| 删除 | src/xiyan/storage/XiYuanCache.lua | ✅ |
+| 删除 | src/xiyan/ui/XiYuanGUI.lua | ✅ |
+| 删除 | src/xiyan/sync/XiYuanSync.lua | ✅ |
+| 删除 | src/xiyan/ui/tui/XiYuanTUI.lua | ✅ |
+| 删除 | src/xiyan/theme/XiYuanTheme.lua | ✅ |
+| 移动 | XiYuanThemeEditor → ui/ | ✅ |
+| 更新 | ui/index.lua 引用路径 | ✅ |
+| 清理 | sync/ 目录 | ✅ |
+| 清理 | ui/tui/ 目录 | ✅ |
+
+### P2: .gitignore ✅
+
+**检查时间**: 2026-05-02 12:25:00 CST
+
+- ✅ .gitignore 已存在且包含所需规则
+- *.luac ✅
+- *.out ✅
+- *.log ✅
+- nul ✅
+
+---
+
+## 执行结果
 
 | 阶段 | 任务 | 约束依据 | 预计时间 | 风险 |
 |------|------|----------|----------|------|
@@ -289,17 +320,15 @@ grep -E "(luac|out|log|nul)" .gitignore
 
 ---
 
-## 预期最终结果
+## 实际执行结果
 
-| 指标 | 修复前 | 修复后 | 符合规范 |
+| 指标 | 清理前 | 清理后 | 符合规范 |
 |------|--------|--------|----------|
-| Lua 文件数 | 119 | 115 | ✅ |
-| 代码总行数 | 67,458 | ~61,000 | ✅ |
+| Lua 文件数 | 119 | 111 | ✅ |
 | 重复代码 | ~6,000 行 | 0 | ✅ 2.1.1 |
-| 空目录 | 6 | 0 | ✅ 2.3 |
-| 缺失模块 | 2 | 0 | ✅ |
-| 实现率 | 95% | 100% | ✅ |
-| .gitignore | 无 | 有 | ✅ 2.3 |
+| 空目录 | 2 (sync, tui) | 0 | ✅ 2.3 |
+| 模块唯一性 | 6 个重复 | 0 | ✅ 2.1.1 |
+| .gitignore | 有 | 有 | ✅ 2.3 |
 
 ---
 

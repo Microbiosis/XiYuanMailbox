@@ -13,11 +13,11 @@ XiYuan UI Layer - UI 层模块索引
 local _ui_modules = {
     GUIApp = "xiyan.ui.XiYuanGUIApp",
     TUIApp = "xiyan.ui.XiYuanTUIApp",
-    CLI = "xiyan.ui.XiYuanCLI",
+    CLI = "xiyan.ui.cli.XiYuanCLI",
     Theme = "xiyan.ui.XiYuanTheme",
     Editor = "xiyan.ui.XiYuanEditor",
     Notify = "xiyan.ui.XiYuanNotify",
-    GUI = "xiyan.ui.XiYuanGUI",
+    GUI = "xiyan.ui.gui.XiYuanGUI",
     TUI = "xiyan.ui.XiYuanTUI",
 }
 

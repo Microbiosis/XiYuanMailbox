@@ -2,6 +2,34 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
+## [v3.2.1] "Stellar" 星辰 - 2026-05-02
+
+### 新增功能
+
+#### 邮件解析器
+- **XiYuanMboxParser** - MBOX 邮箱格式解析器
+  - 解析 Unix MBOX 格式邮箱文件
+  - 提取邮件头信息 (From/To/Subject/Date)
+  - 支持增量解析（生成器风格迭代器）
+  - From 行时间戳解析
+  - UUCP-style From 清理
+- **XiYuanEMLParser** - EML 单邮件格式解析器
+  - 解析 RFC 5322 EML 格式
+  - MIME 多部分内容解析
+  - Base64/Quoted-Printable 解码
+  - 附件分离与信息提取
+
+### 修复
+
+- 修复 XiYuanMboxParser 缺失 parse_string 方法
+- 修复 XiYuanEMLParser Base64 解码使用 bit32 库问题
+- 修复测试运行器合并测试套件逻辑
+
+### 文档
+
+- 新增 XiYuanMboxParser 和 XiYuanEMLParser API 文档
+- 更新 FIX_PLAN.md 执行记录
+
 ## [v3.2.0] "Stellar" 星辰 - 2026-05-01
 
 ### 新增功能

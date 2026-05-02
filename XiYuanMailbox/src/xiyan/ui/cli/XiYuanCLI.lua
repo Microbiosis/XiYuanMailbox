@@ -52,6 +52,9 @@ XiYuanCLI.COLORS = {
 --- 创建 CLI 实例
 -- @tparam table options 配置选项
 -- @treturn XiYuanCLI CLI 实例
+--- 创建 CLI 实例 @en Create CLI instance
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanCLI CLI 实例 @en CLI instance
 function XiYuanCLI.new(options)
     local self = setmetatable({}, XiYuanCLI)
 
@@ -92,6 +95,10 @@ end
 -- 命令注册（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 注册命令 @en Register command
+-- @tparam string name 命令名 @en Command name
+-- @tparam function command 处理函数 @en Handler
+-- @tparam[opt] string alias 别名 @en Alias
 function XiYuanCLI:register_command(name, command, alias)
     return self._cmd_module:register_command(name, command, alias)
 end
@@ -100,6 +107,7 @@ function XiYuanCLI:register(name, command, alias)
     return self._cmd_module:register(name, command, alias)
 end
 
+--- 显示帮助 @en Show help
 function XiYuanCLI:help()
     return self._cmd_module:get_help_text()
 end
@@ -112,10 +120,15 @@ function XiYuanCLI:remove_command(name)
     return self._cmd_module:remove_command(name)
 end
 
+--- 获取命令 @en Get command by name
+-- @tparam string name 命令名 @en Command name
+-- @treturn table 命令信息 @en Command info
 function XiYuanCLI:get_command(name)
     return self._cmd_module:get_command(name)
 end
 
+--- 列出命令 @en List all commands
+-- @treturn table 命令列表 @en Command list
 function XiYuanCLI:list_commands()
     return self._cmd_module:list_commands()
 end
@@ -132,22 +145,35 @@ end
 -- 输出（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 格式化输出 @en Format output
+-- @tparam string level 级别 @en Level
+-- @tparam string message 消息 @en Message
+-- @treturn string 格式化后的消息 @en Formatted message
 function XiYuanCLI:format_output(level, message)
     return self._output_module:format_output(level, message)
 end
 
+--- 打印消息 @en Print message
+-- @tparam string message 消息 @en Message
+-- @param ... 参数 @en Arguments
 function XiYuanCLI:print(message, ...)
     return self._output_module:print(message, ...)
 end
 
+--- 打印错误 @en Print error message
+-- @tparam string message 消息 @en Message
 function XiYuanCLI:print_error(message)
     return self._output_module:print_error(message)
 end
 
+--- 打印警告 @en Print warning message
+-- @tparam string message 消息 @en Message
 function XiYuanCLI:print_warning(message)
     return self._output_module:print_warning(message)
 end
 
+--- 打印成功 @en Print success message
+-- @tparam string message 消息 @en Message
 function XiYuanCLI:print_success(message)
     return self._output_module:print_success(message)
 end
@@ -164,6 +190,7 @@ function XiYuanCLI:print_color(level, message)
     return self._output_module:print_color(level, message)
 end
 
+--- 清屏 @en Clear screen
 function XiYuanCLI:clear_screen()
     return self._output_module:clear_screen()
 end
@@ -176,6 +203,8 @@ function XiYuanCLI:init()
     return self._output_module:init()
 end
 
+--- 获取标题 @en Get terminal title
+-- @treturn string 标题 @en Title
 function XiYuanCLI:get_title()
     return self._output_module:get_title()
 end
@@ -212,18 +241,31 @@ end
 -- 提示和输入（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 提示输入 @en Prompt for input
+-- @tparam string prompt_text 提示文本 @en Prompt text
+-- @treturn string 输入内容 @en User input
 function XiYuanCLI:prompt(prompt_text)
     return self._output_module:prompt(prompt_text)
 end
 
+--- 密码提示 @en Prompt for password
+-- @tparam string prompt_text 提示文本 @en Prompt text
+-- @treturn string 密码 @en Password
 function XiYuanCLI:password_prompt(prompt_text)
     return self._output_module:password_prompt(prompt_text)
 end
 
+--- 多选提示 @en Multi-select prompt
+-- @tparam string prompt_text 提示文本 @en Prompt text
+-- @tparam table options 选项 @en Options
+-- @treturn table 选中的选项 @en Selected options
 function XiYuanCLI:multi_select(prompt_text, options)
     return self._output_module:multi_select(prompt_text, options)
 end
 
+--- 解析参数 @en Parse arguments
+-- @tparam table args 参数列表 @en Arguments
+-- @treturn table 解析结果 @en Parsed result
 function XiYuanCLI:parse_args(args)
     return self._output_module:parse_args(args)
 end
@@ -232,6 +274,8 @@ end
 -- 历史（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 添加历史 @en Add to history
+-- @tparam string command 命令 @en Command
 function XiYuanCLI:add_history(command)
     return self._cmd_module:add_history(command)
 end
@@ -252,6 +296,9 @@ function XiYuanCLI:clear_history()
     return self._cmd_module:clear_history()
 end
 
+--- 搜索历史 @en Search history
+-- @tparam string query 查询 @en Query
+-- @treturn table 匹配结果 @en Matching commands
 function XiYuanCLI:search_history(query)
     return self._cmd_module:search_history(query)
 end
@@ -264,6 +311,10 @@ function XiYuanCLI:parse_command(input)
     return self._cmd_module:parse_command(input)
 end
 
+--- 执行命令 @en Execute command
+-- @tparam string input 输入 @en Input
+-- @tparam[opt] table predefined_args 预定义参数 @en Predefined args
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCLI:execute(input, predefined_args)
     return self._cmd_module:execute(input, predefined_args)
 end
@@ -272,6 +323,9 @@ function XiYuanCLI:execute_non_interactive(command)
     return self._cmd_module:execute_non_interactive(command)
 end
 
+--- 批量执行 @en Execute batch file
+-- @tparam string filepath 文件路径 @en File path
+-- @treturn boolean 是否成功 @en Success
 function XiYuanCLI:execute_batch(filepath)
     return self._cmd_module:execute_batch(filepath)
 end
@@ -280,10 +334,12 @@ end
 -- 交互模式（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 运行 CLI @en Run CLI loop
 function XiYuanCLI:run()
     return self._cmd_module:run()
 end
 
+--- 停止 CLI @en Stop CLI
 function XiYuanCLI:stop()
     return self._cmd_module:stop()
 end
@@ -308,18 +364,31 @@ end
 -- UI 组件（代理到子模块）
 ------------------------------------------------------------------------------
 
+--- 确认提示 @en Confirm prompt
+-- @tparam string message 消息 @en Message
+-- @treturn boolean 是否确认 @en Confirmed
 function XiYuanCLI:confirm(message)
     return self._output_module:confirm(message)
 end
 
+--- 显示进度 @en Show progress
+-- @tparam number current 当前 @en Current
+-- @tparam number total 总数 @en Total
+-- @tparam[opt] string message 消息 @en Message
 function XiYuanCLI:show_progress(current, total, message)
     return self._output_module:show_progress(current, total, message)
 end
 
+--- 显示旋转器 @en Show spinner
+-- @tparam string message 消息 @en Message
 function XiYuanCLI:show_spinner(message)
     return self._output_module:show_spinner(message)
 end
 
+--- 选择 @en Select from options
+-- @tparam string prompt 提示 @en Prompt
+-- @tparam table options 选项 @en Options
+-- @treturn mixed 选中的值 @en Selected value
 function XiYuanCLI:select(prompt, options)
     return self._output_module:select(prompt, options)
 end
@@ -400,10 +469,13 @@ function XiYuanCLI:get_component_property(id, property)
     return self._cmd_module:get_component_property(id, property)
 end
 
+--- 获取版本 @en Get version
+-- @treturn string 版本号 @en Version
 function XiYuanCLI:get_version()
     return self._version or "3.1.0"
 end
 
+--- 显示版本 @en Show version
 function XiYuanCLI:show_version()
     return self._version or "3.1.0"
 end
@@ -416,6 +488,9 @@ end
 -- 主程序入口
 ------------------------------------------------------------------------------
 
+--- CLI 主入口 @en CLI main entry point
+-- @tparam table args 参数 @en Arguments
+-- @treturn number 退出码 @en Exit code
 function XiYuanCLI.main(args)
     local cli = XiYuanCLI.new({
         program_name = "XiYuan CLI",

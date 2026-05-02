@@ -164,6 +164,9 @@ end
 -- @tparam table rule 规则定义
 -- @treturn string 规则 ID
 --- 创建规则 @en Create rule
+--- 创建规则 @en Create filter rule
+-- @tparam table rule 规则数据 @en Rule data
+-- @treturn string 规则 ID @en Rule ID
 function XiYuanFilter:create_rule(rule)
     local id = "rule_" .. os.time() .. "_" .. math.random(1000, 9999)
 
@@ -195,6 +198,9 @@ end
 -- @tparam string rule_id 规则 ID
 -- @treturn table|nil 规则定义
 --- 获取规则 @en Get rule
+--- 获取规则 @en Get rule by ID
+-- @tparam string rule_id 规则 ID @en Rule ID
+-- @treturn table|nil 规则 @en Rule
 function XiYuanFilter:get_rule(rule_id)
     return self._rules[rule_id]
 end
@@ -205,6 +211,10 @@ end
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
 --- 更新规则 @en Update rule
+--- 更新规则 @en Update rule
+-- @tparam string rule_id 规则 ID @en Rule ID
+-- @tparam table updates 更新内容 @en Update data
+-- @treturn boolean 是否成功 @en Success
 function XiYuanFilter:update_rule(rule_id, updates)
     local rule = self._rules[rule_id]
     if not rule then
@@ -226,6 +236,9 @@ end
 -- @tparam string rule_id 规则 ID
 -- @treturn boolean 是否成功
 --- 删除规则 @en Delete rule
+--- 删除规则 @en Delete rule
+-- @tparam string rule_id 规则 ID @en Rule ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanFilter:delete_rule(rule_id)
     local rule = self._rules[rule_id]
     if not rule then
@@ -251,6 +264,9 @@ end
 -- @tparam string rule_id 规则 ID
 -- @treturn boolean 是否成功
 --- 启用规则 @en Enable rule
+--- 启用规则 @en Enable rule
+-- @tparam string rule_id 规则 ID @en Rule ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanFilter:enable_rule(rule_id)
     return self:update_rule(rule_id, {enabled = true})
 end
@@ -260,6 +276,9 @@ end
 -- @tparam string rule_id 规则 ID
 -- @treturn boolean 是否成功
 --- 禁用规则 @en Disable rule
+--- 禁用规则 @en Disable rule
+-- @tparam string rule_id 规则 ID @en Rule ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanFilter:disable_rule(rule_id)
     return self:update_rule(rule_id, {enabled = false})
 end
@@ -269,6 +288,9 @@ end
 -- @tparam[opt] table filter 过滤条件
 -- @treturn table 规则列表
 --- 列出规则 @en List rules
+--- 列出规则 @en List rules
+-- @tparam[opt] table filter 过滤器 @en Filter
+-- @treturn table 规则列表 @en Rule list
 function XiYuanFilter:list_rules(filter)
     filter = filter or {}
     local rules = {}
@@ -295,6 +317,9 @@ end
 -- @tparam string rule_type 规则类型
 -- @treturn table 规则列表
 --- 按类型获取规则 @en Get rules by type
+--- 按类型获取规则 @en Get rules by type
+-- @tparam string rule_type 规则类型 @en Rule type
+-- @treturn table 规则列表 @en Rule list
 function XiYuanFilter:get_rules_by_type(rule_type)
     local ids = self._rules_by_type[rule_type] or {}
     local rules = {}
@@ -315,6 +340,10 @@ end
 -- @tparam[opt] string new_name 新名称
 -- @treturn string|nil 新规则 ID
 --- 复制规则 @en Duplicate rule
+--- 复制规则 @en Duplicate rule
+-- @tparam string rule_id 原规则 ID @en Original rule ID
+-- @tparam string new_name 新名称 @en New name
+-- @treturn string 新规则 ID @en New rule ID
 function XiYuanFilter:duplicate_rule(rule_id, new_name)
     local rule = self._rules[rule_id]
     if not rule then
@@ -343,6 +372,9 @@ end
 -- @tparam table rule 规则定义
 -- @treturn string 规则 ID
 --- 导入规则 @en Import rule
+--- 导入规则 @en Import rule
+-- @tparam table rule 规则数据 @en Rule data
+-- @treturn string 规则 ID @en Rule ID
 function XiYuanFilter:import_rule(rule)
     -- 移除 ID 和时间戳
     local new_rule = {}
@@ -364,6 +396,9 @@ end
 -- @tparam string rule_id 规则 ID
 -- @treturn table|nil 导出的规则
 --- 导出规则 @en Export rule
+--- 导出规则 @en Export rule
+-- @tparam string rule_id 规则 ID @en Rule ID
+-- @treturn table 规则数据 @en Rule data
 function XiYuanFilter:export_rule(rule_id)
     local rule = self._rules[rule_id]
     if not rule then
@@ -378,6 +413,9 @@ end
 -- @tparam[opt] string rule_type 规则类型
 -- @treturn table 导出的规则列表
 --- 导出所有规则 @en Export all rules
+--- 导出所有规则 @en Export all rules
+-- @tparam[opt] string rule_type 规则类型 @en Rule type
+-- @treturn table 规则列表 @en Rule list
 function XiYuanFilter:export_all_rules(rule_type)
     local rules = self:list_rules(rule_type and {type = rule_type} or nil)
     local exported = {}
@@ -400,6 +438,10 @@ end
 -- @tparam[opt] function callback 回调函数
 -- @treturn table 处理结果
 --- 处理消息 @en Process message
+--- 处理邮件 @en Process message
+-- @tparam table message 邮件对象 @en Message
+-- @tparam string folder 文件夹 @en Folder
+-- @tparam[opt] function callback 回调 @en Callback
 function XiYuanFilter:process(message, folder, callback)
     local result = {
         matched = false,
@@ -460,6 +502,10 @@ end
 -- @tparam table message 邮件
 -- @treturn boolean 是否匹配
 --- 匹配规则 @en Match rule
+--- 匹配规则 @en Match rule against message
+-- @tparam table rule 规则 @en Rule
+-- @tparam table message 邮件 @en Message
+-- @treturn boolean 是否匹配 @en Matches
 function XiYuanFilter:_match_rule(rule, message)
     if #rule.conditions == 0 then
         return false
@@ -497,6 +543,10 @@ end
 -- @tparam table message 邮件
 -- @treturn boolean 是否匹配
 --- 匹配条件 @en Match condition
+--- 匹配条件 @en Match condition against message
+-- @tparam table condition 条件 @en Condition
+-- @tparam table message 邮件 @en Message
+-- @treturn boolean 是否匹配 @en Matches
 function XiYuanFilter:_match_condition(condition, message)
     local value = self:_get_field_value(condition.field, message, condition.header)
     if value == nil then
@@ -516,6 +566,11 @@ end
 -- @tparam[opt] string header_name 头部名称
 -- @treturn any 字段值
 --- 获取字段值 @en Get field value
+--- 获取字段值 @en Get field value from message
+-- @tparam string field 字段名 @en Field name
+-- @tparam table message 邮件 @en Message
+-- @tparam[opt] string header_name 头部名称 @en Header name
+-- @treturn string 字段值 @en Field value
 function XiYuanFilter:_get_field_value(field, message, header_name)
     if field == FIELD.FROM then
         return message.from or message.headers and message.headers.From
@@ -555,6 +610,11 @@ end
 -- @tparam any compare 比较值
 -- @treturn boolean 是否匹配
 --- 比较值 @en Compare values
+--- 比较值 @en Compare values
+-- @tparam string value 值 @en Value
+-- @tparam string operator 操作符 @en Operator
+-- @tparam string compare 比较值 @en Compare value
+-- @treturn boolean 结果 @en Result
 function XiYuanFilter:_compare(value, operator, compare)
     if type(value) == "string" then
         value = value:lower()
@@ -610,6 +670,9 @@ end
 -- @tparam table action 动作
 -- @tparam table message 邮件
 --- 执行动作 @en Execute action
+--- 执行动作 @en Execute action on message
+-- @tparam table action 动作 @en Action
+-- @tparam table message 邮件 @en Message
 function XiYuanFilter:_execute_action(action, message)
     if action.type == ACTION.MOVE then
         -- 移动到文件夹
@@ -642,6 +705,8 @@ end
 -- @local
 -- @tparam string action_type 动作类型
 --- 更新动作统计 @en Update action stats
+--- 更新动作统计 @en Update action statistics
+-- @tparam string action_type 动作类型 @en Action type
 function XiYuanFilter:_update_action_stats(action_type)
     self._stats.actions[action_type] = (self._stats.actions[action_type] or 0) + 1
 end
@@ -742,6 +807,9 @@ end
 -- @function on @en Register listener
 -- @tparam string event 事件名 @en Register listener
 -- @tparam function handler 处理函数 @en Register listener
+--- 监听事件 @en Register event handler
+-- @tparam string event 事件名 @en Event name
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanFilter:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}
@@ -754,6 +822,9 @@ end
 -- @local
 -- @tparam string event 事件名
 -- @param ... 参数
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名 @en Event name
+-- @param ... 参数 @en Arguments
 function XiYuanFilter:_emit(event, ...)
     if self._handlers[event] then
         for _, handler in ipairs(self._handlers[event]) do
@@ -769,12 +840,15 @@ end
 --- 获取统计
 -- @function get_stats
 -- @treturn table 统计信息
+--- 获取统计 @en Get statistics
+-- @treturn table 统计数据 @en Statistics
 function XiYuanFilter:get_stats()
     return self:_deep_copy(self._stats)
 end
 
 --- 重置统计
 -- @function reset_stats
+--- 重置统计 @en Reset statistics
 function XiYuanFilter:reset_stats()
     self._stats = {
         processed = 0,
@@ -786,6 +860,8 @@ end
 --- 获取匹配率
 -- @function get_match_rate
 -- @treturn number 匹配率 (0-1)
+--- 获取匹配率 @en Get match rate
+-- @treturn number 匹配率 @en Match rate
 function XiYuanFilter:get_match_rate()
     if self._stats.processed == 0 then
         return 0
@@ -798,6 +874,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 文件夹转规则类型
+--- 文件夹转规则类型 @en Convert folder to rule type
+-- @tparam string folder 文件夹 @en Folder
+-- @treturn string 规则类型 @en Rule type
 function XiYuanFilter:_folder_to_rule_type(folder)
     folder = folder:upper()
 
@@ -815,6 +894,10 @@ function XiYuanFilter:_folder_to_rule_type(folder)
 end
 
 --- 规则匹配过滤
+--- 规则过滤器匹配 @en Check if rule matches filter
+-- @tparam table rule 规则 @en Rule
+-- @tparam table filter 过滤器 @en Filter
+-- @treturn boolean 是否匹配 @en Matches
 function XiYuanFilter:_rule_matches_filter(rule, filter)
     if filter.type and rule.type ~= filter.type then
         return false
@@ -832,6 +915,9 @@ function XiYuanFilter:_rule_matches_filter(rule, filter)
 end
 
 --- 深拷贝
+--- 深拷贝 @en Deep copy table
+-- @tparam table obj 对象 @en Object
+-- @treturn table 拷贝 @en Copy
 function XiYuanFilter:_deep_copy(obj)
     if type(obj) ~= "table" then
         return obj
@@ -852,6 +938,7 @@ end
 --- 创建预设规则
 -- @function create_preset_rules
 -- @treturn table 创建的规则 ID 列表
+--- 创建预设规则 @en Create preset rules
 function XiYuanFilter:create_preset_rules()
     local ids = {}
 

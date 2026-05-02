@@ -138,6 +138,8 @@ end
 ------------------------------------------------------------------------------
 
 --- 添加邮件 @en Add mail
+--- 添加邮件 @en Add mail to batch
+-- @tparam table mail 邮件项 @en Mail item
 function XiYuanBatchOp:add_mail(mail)
     if not mail or not mail.id then
         return false
@@ -154,6 +156,8 @@ function XiYuanBatchOp:add_mail(mail)
 end
 
 --- 添加多封邮件 @en Add multiple mails
+--- 批量添加邮件 @en Add multiple mails
+-- @tparam table mails 邮件列表 @en Mail list
 function XiYuanBatchOp:add_mails(mails)
     local count = 0
     for _, mail in ipairs(mails) do
@@ -165,17 +169,22 @@ function XiYuanBatchOp:add_mails(mails)
 end
 
 --- 清空邮件 @en Clear mails
+--- 清空邮件列表 @en Clear all mails
 function XiYuanBatchOp:clear_mails()
     self._mails = {}
     self._selected_ids = {}
 end
 
 --- 计数 @en Count mails
+--- 获取邮件数量 @en Get total mail count
+-- @treturn number 数量 @en Count
 function XiYuanBatchOp:count()
     return #self._mails
 end
 
 --- 计数选中项 @en Count selected
+--- 获取选中数量 @en Get selected count
+-- @treturn number 选中数量 @en Selected count
 function XiYuanBatchOp:count_selected()
     local count = 0
     for _, mail in ipairs(self._mails) do
@@ -187,6 +196,9 @@ function XiYuanBatchOp:count_selected()
 end
 
 --- 获取邮件 @en Get mails
+--- 获取邮件列表 @en Get mail list
+-- @tparam[opt] boolean selected_only 仅选中 @en Selected only
+-- @treturn table 邮件列表 @en Mail list
 function XiYuanBatchOp:get_mails(selected_only)
     if selected_only then
         local result = {}
@@ -205,6 +217,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 全选 @en Select all
+--- 全选 @en Select all
 function XiYuanBatchOp:select_all()
     for _, mail in ipairs(self._mails) do
         mail.selected = true
@@ -212,12 +225,14 @@ function XiYuanBatchOp:select_all()
 end
 
 --- 取消全选 @en Select none
+--- 取消全选 @en Deselect all
 function XiYuanBatchOp:select_none()
     for _, mail in ipairs(self._mails) do
         mail.selected = false
     end
 end
 
+--- 反选 @en Invert selection
 --- 反选 @en Invert selection
 function XiYuanBatchOp:select_invert()
     for _, mail in ipairs(self._mails) do
@@ -226,6 +241,9 @@ function XiYuanBatchOp:select_invert()
 end
 
 --- 范围选择 @en Select range
+--- 范围选择 @en Select range
+-- @tparam number start_index 起始索引 @en Start index
+-- @tparam number end_index 结束索引 @en End index
 function XiYuanBatchOp:select_range(start_index, end_index)
     start_index = math.max(1, start_index)
     end_index = math.min(#self._mails, end_index)
@@ -236,6 +254,8 @@ function XiYuanBatchOp:select_range(start_index, end_index)
 end
 
 --- 按 ID 选择 @en Select by IDs
+--- 按 ID 选择 @en Select by IDs
+-- @tparam table ids ID 列表 @en ID list
 function XiYuanBatchOp:select_by_ids(ids)
     local id_set = {}
     for _, id in ipairs(ids) do
@@ -248,6 +268,9 @@ function XiYuanBatchOp:select_by_ids(ids)
 end
 
 --- 按过滤器选择 @en Select by filter
+--- 按过滤器选择 @en Select by filter
+-- @tparam table filter 过滤器 @en Filter
+-- @tparam[opt] string description 描述 @en Description
 function XiYuanBatchOp:select_by_filter(filter, description)
     for _, mail in ipairs(self._mails) do
         mail.selected = filter(mail.data)
@@ -255,6 +278,10 @@ function XiYuanBatchOp:select_by_filter(filter, description)
 end
 
 --- 按条件选择 @en Select by condition
+--- 按条件选择 @en Select by condition
+-- @tparam string field 字段 @en Field
+-- @tparam string value 值 @en Value
+-- @tparam string operator 操作符 @en Operator
 function XiYuanBatchOp:select_by_condition(field, value, operator)
     operator = operator or "equals"
 
@@ -307,6 +334,9 @@ function XiYuanBatchOp:select_by_condition(field, value, operator)
 end
 
 --- 移动选择 @en Move selection
+--- 移动选择 @en Move selection
+-- @tparam string direction 方向 @en Direction
+-- @tparam number count 数量 @en Count
 function XiYuanBatchOp:move_selection(direction, count)
     count = count or 1
 
@@ -341,6 +371,10 @@ end
 -- 操作执行 @en Execute
 ------------------------------------------------------------------------------ @en Execute
 
+--- 执行操作 @en Execute batch operation
+-- @tparam string action 操作类型 @en Action type
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
+-- @treturn table 执行结果 @en Result
 function XiYuanBatchOp:execute(action, progress_callback)
     local selected = self:get_mails(true)
     if #selected == 0 then
@@ -447,6 +481,10 @@ function XiYuanBatchOp:execute(action, progress_callback)
     return result
 end
 
+--- 执行单个操作 @en Execute action on single mail
+-- @tparam string action 操作 @en Action
+-- @tparam table mail_item 邮件项 @en Mail item
+-- @treturn boolean 是否成功 @en Success
 function XiYuanBatchOp:_execute_on_mail(action, mail_item)
     local result = {success = false, error = nil}
 
@@ -468,6 +506,9 @@ function XiYuanBatchOp:_execute_on_mail(action, mail_item)
     return result
 end
 
+--- 规范化操作 @en Normalize action
+-- @tparam string action 操作 @en Action
+-- @treturn table 规范化后的操作 @en Normalized action
 function XiYuanBatchOp:_normalize_action(action)
     if type(action) == "string" then
         action = {type = action}
@@ -482,10 +523,17 @@ function XiYuanBatchOp:_normalize_action(action)
     return action
 end
 
+--- 注册处理器 @en Register action handler
+-- @tparam string op_type 操作类型 @en Operation type
+-- @tparam function handler 处理函数 @en Handler
 function XiYuanBatchOp:register_handler(op_type, handler)
     self._handlers[op_type] = handler
 end
 
+--- 检查标签 @en Check if mail has label
+-- @tparam table mail 邮件 @en Mail
+-- @tparam string label 标签 @en Label
+-- @treturn boolean 是否有标签 @en Has label
 function XiYuanBatchOp:_has_label(mail, label)
     if not mail.labels then
         return false
@@ -502,18 +550,27 @@ end
 -- 快捷操作 @en Mark as read
 ------------------------------------------------------------------------------
 
+--- 标记已读 @en Mark as read
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:mark_read(progress_callback)
     return self:execute({type = XiYuanBatchOp.OP.MARK_READ}, progress_callback)
 end
 
+--- 标记未读 @en Mark as unread
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:mark_unread(progress_callback)
     return self:execute({type = XiYuanBatchOp.OP.MARK_UNREAD}, progress_callback)
 end
 
+--- 标记星标 @en Mark as flagged
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:mark_flagged(progress_callback)
     return self:execute({type = XiYuanBatchOp.OP.MARK_FLAGGED}, progress_callback)
 end
 
+--- 移动到文件夹 @en Move to folder
+-- @tparam string folder 目标文件夹 @en Destination folder
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:move_to(folder, progress_callback)
     return self:execute({
         type = XiYuanBatchOp.OP.MOVE_TO_FOLDER,
@@ -521,6 +578,9 @@ function XiYuanBatchOp:move_to(folder, progress_callback)
     }, progress_callback)
 end
 
+--- 添加标签 @en Add label
+-- @tparam string label 标签 @en Label
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:add_label(label, progress_callback)
     return self:execute({
         type = XiYuanBatchOp.OP.ADD_LABEL,
@@ -528,10 +588,14 @@ function XiYuanBatchOp:add_label(label, progress_callback)
     }, progress_callback)
 end
 
+--- 删除 @en Delete mails
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:delete(progress_callback)
     return self:execute({type = XiYuanBatchOp.OP.DELETE}, progress_callback)
 end
 
+--- 归档 @en Archive mails
+-- @tparam[opt] function progress_callback 进度回调 @en Progress callback
 function XiYuanBatchOp:archive(progress_callback)
     return self:execute({type = XiYuanBatchOp.OP.ARCHIVE}, progress_callback)
 end
@@ -540,6 +604,8 @@ end
 -- 撤销
 ------------------------------------------------------------------------------
 
+--- 撤销 @en Undo last operation
+-- @treturn table 撤销结果 @en Undo result
 function XiYuanBatchOp:undo()
     if #self._history == 0 then
         return {
@@ -582,6 +648,9 @@ function XiYuanBatchOp:undo()
     return result
 end
 
+--- 获取反向操作 @en Get reverse action
+-- @tparam string action 操作 @en Action
+-- @treturn table 反向操作 @en Reverse action
 function XiYuanBatchOp:_get_reverse_action(action)
     local reverse_map = {
         [XiYuanBatchOp.OP.MARK_READ] = XiYuanBatchOp.OP.MARK_UNREAD,
@@ -597,10 +666,13 @@ function XiYuanBatchOp:_get_reverse_action(action)
     return reverse_map[action.type]
 end
 
+--- 清空历史 @en Clear history
 function XiYuanBatchOp:clear_history()
     self._history = {}
 end
 
+--- 是否可撤销 @en Check if can undo
+-- @treturn boolean 可以撤销 @en Can undo
 function XiYuanBatchOp:can_undo()
     return #self._history > 0
 end
@@ -609,18 +681,26 @@ end
 -- 回调
 ------------------------------------------------------------------------------
 
+--- 监听进度 @en Register progress callback
+-- @tparam function callback 回调 @en Callback
 function XiYuanBatchOp:on_progress(callback)
     self._callbacks.on_progress = callback
 end
 
+--- 监听单项完成 @en Register item complete callback
+-- @tparam function callback 回调 @en Callback
 function XiYuanBatchOp:on_item_complete(callback)
     self._callbacks.on_item_complete = callback
 end
 
+--- 监听批量完成 @en Register batch complete callback
+-- @tparam function callback 回调 @en Callback
 function XiYuanBatchOp:on_batch_complete(callback)
     self._callbacks.on_batch_complete = callback
 end
 
+--- 监听错误 @en Register error callback
+-- @tparam function callback 回调 @en Callback
 function XiYuanBatchOp:on_error(callback)
     self._callbacks.on_error = callback
 end
@@ -629,6 +709,8 @@ end
 -- 统计
 ------------------------------------------------------------------------------
 
+--- 获取统计 @en Get statistics
+-- @treturn table 统计数据 @en Statistics
 function XiYuanBatchOp:get_stats()
     return {
         total_mails = self:count(),
@@ -640,6 +722,8 @@ function XiYuanBatchOp:get_stats()
     }
 end
 
+--- 获取上次结果 @en Get last result
+-- @treturn table 上次结果 @en Last result
 function XiYuanBatchOp:get_last_result()
     return self._result
 end
@@ -648,10 +732,16 @@ end
 -- 配置
 ------------------------------------------------------------------------------
 
+--- 设置选项 @en Set option
+-- @tparam string key 键 @en Key
+-- @tparam mixed value 值 @en Value
 function XiYuanBatchOp:set_option(key, value)
     self._options[key] = value
 end
 
+--- 获取选项 @en Get option
+-- @tparam string key 键 @en Key
+-- @treturn mixed 值 @en Value
 function XiYuanBatchOp:get_option(key)
     return self._options[key]
 end

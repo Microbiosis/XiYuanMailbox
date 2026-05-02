@@ -141,7 +141,10 @@ end
 -- @tparam table contact 联系人数据 @en Create
 -- @treturn string 联系人 ID @en Create
 -- @treturn string|nil 错误信息 @en Create
---- 创建联系人 @en Create contact
+--- 创建联系人 @en Create new contact
+-- @tparam table contact 联系人数据 @en Contact data
+-- @treturn string 联系人 ID @en Contact ID
+-- @treturn string|nil 错误信息 @en Error message
 function XiYuanContact:create(contact)
     -- 检查数量限制
     if self._stats.total_contacts >= self._options.max_contacts then
@@ -212,6 +215,9 @@ end
 -- @tparam string id 联系人 ID @en Get
 -- @treturn table|nil 联系人 @en Get
 --- 获取联系人 @en Get contact
+--- 获取联系人 @en Get contact by ID
+-- @tparam string id 联系人 ID @en Contact ID
+-- @treturn table|nil 联系人 @en Contact
 function XiYuanContact:get(id)
     return self._contacts[id]
 end
@@ -221,6 +227,9 @@ end
 -- @tparam string email 邮箱地址
 -- @treturn table|nil 联系人
 --- 按邮箱获取 @en Get by email
+--- 通过邮箱获取 @en Get contact by email
+-- @tparam string email 邮箱地址 @en Email address
+-- @treturn table|nil 联系人 @en Contact
 function XiYuanContact:get_by_email(email)
     local normalized = self:_normalize_email(email)
     local id = self._by_email[normalized]
@@ -236,6 +245,11 @@ end
 -- @tparam table updates 更新内容 @en Update
 -- @treturn boolean 是否成功 @en Update
 --- 更新联系人 @en Update contact
+--- 更新联系人 @en Update contact
+-- @tparam string id 联系人 ID @en Contact ID
+-- @tparam table updates 更新数据 @en Update data
+-- @treturn boolean 是否成功 @en Success
+-- @treturn string|nil 错误信息 @en Error message
 function XiYuanContact:update(id, updates)
     local contact = self._contacts[id]
     if not contact then
@@ -262,6 +276,9 @@ end
 -- @tparam string id 联系人 ID @en Delete
 -- @treturn boolean 是否成功 @en Delete
 --- 删除联系人 @en Delete contact
+--- 删除联系人 @en Delete contact
+-- @tparam string id 联系人 ID @en Contact ID
+-- @treturn boolean 是否成功 @en Success
 function XiYuanContact:delete(id)
     local contact = self._contacts[id]
     if not contact then
@@ -288,6 +305,9 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn table 联系人列表
 --- 列出联系人 @en List contacts
+--- 列出联系人 @en List contacts
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 联系人列表 @en Contact list
 function XiYuanContact:list(options)
     options = options or {}
 
@@ -320,6 +340,10 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn table 匹配的联系人
 --- 搜索联系人 @en Search contacts
+--- 搜索联系人 @en Search contacts
+-- @tparam string query 查询 @en Search query
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 匹配结果 @en Search results
 function XiYuanContact:search(query, options)
     options = options or {}
     options.limit = options.limit or 20
@@ -364,6 +388,10 @@ end
 -- @tparam[opt] number limit 最大结果数
 -- @treturn table 补全建议
 --- 自动完成 @en Autocomplete contacts
+--- 自动补全 @en Autocomplete contacts
+-- @tparam string query 查询 @en Query string
+-- @tparam[opt] number limit 限制数量 @en Max results
+-- @treturn table 补全结果 @en Autocomplete results
 function XiYuanContact:autocomplete(query, limit)
     limit = limit or 10
     query = query:lower()
@@ -398,6 +426,10 @@ end
 -- @tparam[opt] number since 时间戳
 -- @treturn table 最近联系人列表
 --- 获取最近联系人 @en Get recent contacts
+--- 获取最近联系人 @en Get recent contacts
+-- @tparam[opt] number limit 限制数量 @en Max results
+-- @tparam[opt] number since 起始时间 @en Since timestamp
+-- @treturn table 最近联系人 @en Recent contacts
 function XiYuanContact:get_recent(limit, since)
     limit = limit or 20
     since = since or 0
@@ -429,6 +461,9 @@ end
 -- @tparam[opt] number limit 最大数量
 -- @treturn table 常用联系人列表
 --- 获取常用联系人 @en Get frequent contacts
+--- 获取高频联系人 @en Get frequent contacts
+-- @tparam[opt] number limit 限制数量 @en Max results
+-- @treturn table 高频联系人 @en Frequent contacts
 function XiYuanContact:get_frequent(limit)
     limit = limit or 20
 
@@ -463,6 +498,9 @@ end
 -- @tparam table group 分组数据
 -- @treturn string 分组 ID
 --- 创建分组 @en Create group
+--- 创建分组 @en Create contact group
+-- @tparam table group 分组数据 @en Group data
+-- @treturn string 分组 ID @en Group ID
 function XiYuanContact:create_group(group)
     local id = "group_" .. os.time() .. "_" .. math.random(1000, 9999)
 
@@ -489,6 +527,9 @@ end
 -- @tparam string id 分组 ID
 -- @treturn table|nil 分组
 --- 获取分组 @en Get group
+--- 获取分组 @en Get group by ID
+-- @tparam string id 分组 ID @en Group ID
+-- @treturn table|nil 分组 @en Group
 function XiYuanContact:get_group(id)
     return self._groups[id]
 end
@@ -499,6 +540,10 @@ end
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
 --- 更新分组 @en Update group
+--- 更新分组 @en Update group
+-- @tparam string id 分组 ID @en Group ID
+-- @tparam table updates 更新数据 @en Update data
+-- @treturn boolean 是否成功 @en Success
 function XiYuanContact:update_group(id, updates)
     local group = self._groups[id]
     if not group then
@@ -521,6 +566,10 @@ end
 -- @tparam[opt] boolean move_members 移动成员到默认分组
 -- @treturn boolean 是否成功
 --- 删除分组 @en Delete group
+--- 删除分组 @en Delete group
+-- @tparam string id 分组 ID @en Group ID
+-- @tparam[opt] boolean move_members 移动成员 @en Move members
+-- @treturn boolean 是否成功 @en Success
 function XiYuanContact:delete_group(id, move_members)
     local group = self._groups[id]
     if not group then
@@ -566,6 +615,8 @@ end
 --- 列出分组
 -- @function list_groups
 -- @treturn table 分组列表
+--- 列出分组 @en List all groups
+-- @treturn table 分组列表 @en Group list
 function XiYuanContact:list_groups()
     local groups = {}
     for _, group in pairs(self._groups) do
@@ -585,6 +636,10 @@ end
 -- @tparam string group_id 分组 ID
 -- @tparam[opt] table options 选项
 -- @treturn table 联系人列表
+--- 获取分组成员 @en Get group members
+-- @tparam string group_id 分组 ID @en Group ID
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 成员列表 @en Member list
 function XiYuanContact:get_group_members(group_id, options)
     options = options or {}
     local member_ids = self._group_members[group_id] or {}
@@ -607,6 +662,9 @@ end
 -- @local
 -- @tparam string group_id 分组 ID
 -- @tparam string contact_id 联系人 ID
+--- 添加到分组 @en Add contact to group
+-- @tparam string group_id 分组 ID @en Group ID
+-- @tparam string contact_id 联系人 ID @en Contact ID
 function XiYuanContact:_add_to_group(group_id, contact_id)
     if not self._group_members[group_id] then
         self._group_members[group_id] = {}
@@ -627,6 +685,9 @@ end
 -- @local
 -- @tparam string group_id 分组 ID
 -- @tparam string contact_id 联系人 ID
+--- 从分组移除 @en Remove contact from group
+-- @tparam string group_id 分组 ID @en Group ID
+-- @tparam string contact_id 联系人 ID @en Contact ID
 function XiYuanContact:_remove_from_group(group_id, contact_id)
     local members = self._group_members[group_id]
     if not members then
@@ -648,6 +709,8 @@ end
 --- 获取统计
 -- @function get_stats
 -- @treturn table 统计信息
+--- 获取统计信息 @en Get statistics
+-- @treturn table 统计数据 @en Statistics
 function XiYuanContact:get_stats()
     local emails = 0
     local with_avatar = 0
@@ -682,6 +745,8 @@ end
 ------------------------------------------------------------------------------
 
 --- 索引联系人
+--- 索引联系人 @en Index contact for search
+-- @tparam table contact 联系人 @en Contact
 function XiYuanContact:_index_contact(contact)
     -- 邮箱索引
     for _, email in ipairs(contact.emails or {}) do
@@ -702,12 +767,16 @@ function XiYuanContact:_index_contact(contact)
 end
 
 --- 重新索引
+--- 重新索引联系人 @en Reindex contact
+-- @tparam table contact 联系人 @en Contact
 function XiYuanContact:_reindex_contact(contact)
     self:_unindex_contact(contact)
     self:_index_contact(contact)
 end
 
 --- 取消索引
+--- 移除索引 @en Remove contact from index
+-- @tparam table contact 联系人 @en Contact
 function XiYuanContact:_unindex_contact(contact)
     -- 邮箱
     for _, email in ipairs(contact.emails or {}) do
@@ -731,6 +800,9 @@ function XiYuanContact:_unindex_contact(contact)
 end
 
 --- 构建索引文本
+--- 构建索引文本 @en Build index text
+-- @tparam table contact 联系人 @en Contact
+-- @treturn string 索引文本 @en Index text
 function XiYuanContact:_build_index_text(contact)
     local parts = {
         contact.name,
@@ -753,6 +825,10 @@ function XiYuanContact:_build_index_text(contact)
 end
 
 --- 计算匹配分数
+--- 计算匹配分数 @en Calculate match score
+-- @tparam table contact 联系人 @en Contact
+-- @tparam string query 查询 @en Query
+-- @treturn number 匹配分数 @en Match score
 function XiYuanContact:_calculate_match_score(contact, query)
     local score = 0
     local query_lower = query:lower()
@@ -787,6 +863,9 @@ function XiYuanContact:_calculate_match_score(contact, query)
 end
 
 --- 规范化邮箱
+--- 规范化邮箱 @en Normalize email address
+-- @tparam string email 邮箱 @en Email
+-- @treturn string 规范化后的邮箱 @en Normalized email
 function XiYuanContact:_normalize_email(email)
     return email:lower():gsub("%s+", ""):gsub("[^%w@.]", "")
 end
@@ -795,6 +874,10 @@ end
 -- 筛选和排序
 ------------------------------------------------------------------------------
 
+--- 检查过滤器匹配 @en Check if contact matches filter
+-- @tparam table contact 联系人 @en Contact
+-- @tparam table options 过滤器选项 @en Filter options
+-- @treturn boolean 是否匹配 @en Matches
 function XiYuanContact:_contact_matches_filter(contact, options)
     if options.type and contact.type ~= options.type then
         return false
@@ -830,6 +913,11 @@ function XiYuanContact:_contact_matches_filter(contact, options)
     return true
 end
 
+--- 排序联系人 @en Sort contacts
+-- @tparam table contacts 联系人列表 @en Contact list
+-- @tparam string sort_by 排序字段 @en Sort field
+-- @tparam string sort_dir 排序方向 @en Sort direction
+-- @treturn table 排序后的列表 @en Sorted list
 function XiYuanContact:_sort_contacts(contacts, sort_by, sort_dir)
     sort_by = sort_by or SORT_BY.NAME
     sort_dir = sort_dir or "asc"
@@ -882,6 +970,9 @@ end
 -- @function import_vcard
 -- @tparam string vcard vCard 数据
 -- @treturn string 导入的联系人 ID
+--- 导入 vCard @en Import vCard
+-- @tparam string vcard vCard 内容 @en vCard content
+-- @treturn table 导入结果 @en Import results
 function XiYuanContact:import_vcard(vcard)
     -- 简化 vCard 解析
     local contact = {
@@ -940,6 +1031,10 @@ end
 -- @tparam string id 联系人 ID
 -- @tparam[opt] string version 版本 ("3.0" 或 "4.0")
 -- @treturn string vCard 数据
+--- 导出 vCard @en Export vCard
+-- @tparam string id 联系人 ID @en Contact ID
+-- @tparam[opt] string version 版本 @en vCard version
+-- @treturn string vCard 内容 @en vCard content
 function XiYuanContact:export_vcard(id, version)
     version = version or "3.0"
     local contact = self._contacts[id]

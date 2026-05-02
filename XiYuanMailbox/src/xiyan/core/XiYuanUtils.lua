@@ -508,6 +508,11 @@ end
 -- @treturn[1] mixed 返回值 @en Safe call
 -- @treturn[2] boolean false @en Safe call
 -- @treturn[2] string 错误信息 @en Safe call
+--- 安全调用函数 @en Safe call function
+-- @tparam function fn 函数 @en Function to call
+-- @tparam ... 参数 @en Arguments
+-- @treturn boolean 成功返回 true @en Returns true on success
+-- @treturn mixed 返回值或错误 @en Result or error
 function XiYuanUtils.safe_call(fn, ...)
     local ok, result = pcall(fn, ...)
     if ok then
@@ -559,6 +564,8 @@ end
 --- UUID 生成 (简化版) @en Generate UUID
 -- @function uuid
 -- @treturn string UUID
+--- 生成 UUID @en Generate UUID
+-- @treturn string UUID @en UUID string
 function XiYuanUtils.uuid()
     local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
     return (template:gsub("[xy]", function(c)

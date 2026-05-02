@@ -36,6 +36,9 @@ XiYuanSearchEngine.SORT = {
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanSearchEngine 搜索引擎实例 @en Create new instance
 --- 初始化搜索引擎 @en Initialize search engine
+--- 创建搜索引擎实例 @en Create search engine instance
+-- @tparam[opt] table options 配置选项 @en Options
+-- @treturn XiYuanSearchEngine 搜索引擎实例 @en Search engine instance
 function XiYuanSearchEngine.new(options)
     local self = setmetatable({}, XiYuanSearchEngine)
 
@@ -72,6 +75,10 @@ end
 -- @tparam table options 搜索选项
 -- @treturn table, string 搜索结果和错误信息
 --- 搜索 @en Search query
+--- 搜索 @en Search emails
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam[opt] table options 搜索选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanSearchEngine:search(query, options)
     options = options or {}
 
@@ -120,6 +127,10 @@ end
 -- @tparam table options 选项
 -- @treturn table 搜索结果
 --- 全文搜索 @en Full-text search
+--- 全文搜索 @en Full-text search
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam table options 搜索选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanSearchEngine:_fulltext_search(query, options)
     local start_time = os.time()
 
@@ -142,6 +153,10 @@ end
 -- @tparam table options 选项
 -- @treturn table 搜索结果
 --- 结构化搜索 @en Structured search
+--- 结构化搜索 @en Structured search
+-- @tparam table parsed 解析后的查询 @en Parsed query
+-- @tparam table options 搜索选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanSearchEngine:_structured_search(parsed, options)
     local start_time = os.time()
 
@@ -166,6 +181,11 @@ end
 -- @tparam table options 选项
 -- @treturn table 搜索结果
 --- 混合搜索 @en Hybrid search
+--- 混合搜索 @en Hybrid search
+-- @tparam table parsed 解析后的查询 @en Parsed query
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam table options 搜索选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanSearchEngine:_hybrid_search(parsed, query, options)
     local start_time = os.time()
 
@@ -189,6 +209,10 @@ end
 -- @tparam string sort_by 排序字段
 -- @treturn table 排序后的结果
 --- 排序结果 @en Sort results
+--- 排序结果 @en Sort search results
+-- @tparam table results 搜索结果 @en Search results
+-- @tparam string sort_by 排序字段 @en Sort field
+-- @treturn table 排序后的结果 @en Sorted results
 function XiYuanSearchEngine:_sort_results(results, sort_by)
     if sort_by == XiYuanSearchEngine.SORT.RELEVANCE then
         -- 按相关性排序 (已在索引中排序)
@@ -222,6 +246,9 @@ end
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 --- 索引文档 @en Index document
+--- 索引文档 @en Index document
+-- @tparam string doc_id 文档 ID @en Document ID
+-- @tparam table document 文档数据 @en Document data
 function XiYuanSearchEngine:index_document(doc_id, document)
     return self._index:add_document(doc_id, document)
 end
@@ -230,6 +257,8 @@ end
 -- @tparam string doc_id 文档 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 --- 删除文档 @en Remove document
+--- 移除文档 @en Remove document from index
+-- @tparam string doc_id 文档 ID @en Document ID
 function XiYuanSearchEngine:remove_document(doc_id)
     return self._index:remove_document(doc_id)
 end
@@ -239,6 +268,9 @@ end
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 --- 更新文档 @en Update document
+--- 更新文档 @en Update indexed document
+-- @tparam string doc_id 文档 ID @en Document ID
+-- @tparam table document 文档数据 @en Document data
 function XiYuanSearchEngine:update_document(doc_id, document)
     return self._index:update_document(doc_id, document)
 end
@@ -246,6 +278,7 @@ end
 --- 重建索引
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 --- 重建索引 @en Rebuild index
+--- 重建索引 @en Rebuild search index
 function XiYuanSearchEngine:rebuild_index()
     return self._index:rebuild()
 end
@@ -253,6 +286,8 @@ end
 --- 获取索引统计
 -- @treturn table 统计信息
 --- 获取索引统计 @en Get index statistics
+--- 获取索引统计 @en Get index statistics
+-- @treturn table 统计信息 @en Statistics
 function XiYuanSearchEngine:get_index_stats()
     return self._index:get_stats()
 end
@@ -267,6 +302,10 @@ end
 -- @tparam table options 选项
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 --- 保存搜索 @en Save search
+--- 保存搜索 @en Save search query
+-- @tparam string name 保存名称 @en Save name
+-- @tparam string query 查询字符串 @en Query string
+-- @tparam[opt] table options 选项 @en Options
 function XiYuanSearchEngine:save_search(name, query, options)
     if not name or name == "" then
         return false, "Search name is required"
@@ -286,6 +325,9 @@ end
 -- @tparam string name 名称
 -- @treturn table|nil 保存的搜索
 --- 获取已保存搜索 @en Get saved search
+--- 获取已保存的搜索 @en Get saved search
+-- @tparam string name 保存名称 @en Save name
+-- @treturn table 已保存的搜索 @en Saved search
 function XiYuanSearchEngine:get_saved_search(name)
     return self._saved_searches[name]
 end
@@ -293,6 +335,8 @@ end
 --- 列出所有保存的搜索
 -- @treturn table 保存的搜索列表
 --- 列出已保存搜索 @en List saved searches
+--- 列出已保存的搜索 @en List saved searches
+-- @treturn table 搜索列表 @en Search list
 function XiYuanSearchEngine:list_saved_searches()
     local list = {}
     for name, search in pairs(self._saved_searches) do
@@ -310,6 +354,8 @@ end
 -- @tparam string name 名称
 -- @treturn boolean 是否成功
 --- 删除已保存搜索 @en Delete saved search
+--- 删除已保存的搜索 @en Delete saved search
+-- @tparam string name 保存名称 @en Save name
 function XiYuanSearchEngine:delete_saved_search(name)
     self._saved_searches[name] = nil
     return true
@@ -319,6 +365,10 @@ end
 -- @tparam string name 名称
 -- @tparam table options 选项
 -- @treturn table, string 搜索结果和错误信息
+--- 执行已保存的搜索 @en Execute saved search
+-- @tparam string name 保存名称 @en Save name
+-- @tparam[opt] table options 选项 @en Options
+-- @treturn table 搜索结果 @en Search results
 function XiYuanSearchEngine:execute_saved_search(name, options)
     local saved = self._saved_searches[name]
     if not saved then
@@ -344,6 +394,10 @@ end
 -- @tparam string prefix 前缀 @en Suggest
 -- @tparam number limit 数量限制
 -- @treturn table 建议列表
+--- 搜索建议 @en Get search suggestions
+-- @tparam string prefix 前缀 @en Prefix
+-- @tparam[opt] number limit 限制数量 @en Max results
+-- @treturn table 建议列表 @en Suggestions
 function XiYuanSearchEngine:suggest(prefix, limit)
     -- 索引建议
     local suggestions = self._index:suggest(prefix, limit or 5)
@@ -378,6 +432,9 @@ end
 --- 获取热门搜索
 -- @tparam number limit 数量限制
 -- @treturn table 热门搜索列表
+--- 获取热门搜索 @en Get popular searches
+-- @tparam[opt] number limit 限制数量 @en Max results
+-- @treturn table 热门搜索列表 @en Popular searches
 function XiYuanSearchEngine:get_popular_searches(limit)
     limit = limit or 10
 
@@ -407,6 +464,9 @@ end
 --- 获取最近搜索
 -- @tparam number limit 数量限制
 -- @treturn table 最近搜索列表
+--- 获取最近搜索 @en Get recent searches
+-- @tparam[opt] number limit 限制数量 @en Max results
+-- @treturn table 最近搜索列表 @en Recent searches
 function XiYuanSearchEngine:get_recent_searches(limit)
     limit = limit or 10
 
@@ -435,6 +495,9 @@ end
 -- @local
 -- @tparam string query 查询
 -- @tparam number result_count 结果数量
+--- 添加到历史 @en Add to search history
+-- @tparam string query 查询 @en Query
+-- @tparam number result_count 结果数量 @en Result count
 function XiYuanSearchEngine:_add_to_history(query, result_count)
     -- 检查是否已有相同查询
     for i, entry in ipairs(self._history) do
@@ -461,6 +524,7 @@ function XiYuanSearchEngine:_add_to_history(query, result_count)
 end
 
 --- 清空历史
+--- 清空历史 @en Clear search history
 function XiYuanSearchEngine:clear_history()
     self._history = {}
 end
@@ -472,12 +536,17 @@ end
 --- 验证查询 @en Validate
 -- @tparam string query 查询 @en Validate
 -- @treturn boolean, string 是否有效和错误信息 @en Validate
+--- 验证查询 @en Validate query syntax
+-- @tparam string query 查询字符串 @en Query string
+-- @treturn boolean 是否有效 @en Is valid
 function XiYuanSearchEngine:validate(query)
     return self._parser:validate(query)
 end
 
 --- 获取支持的搜索语法
 -- @treturn table 语法说明
+--- 获取语法帮助 @en Get search syntax help
+-- @treturn string 帮助文本 @en Help text
 function XiYuanSearchEngine:get_syntax_help()
     return {
         operators = self._parser:get_operators(),
@@ -499,6 +568,8 @@ end
 
 --- 设置搜索模式
 -- @tparam string mode 搜索模式
+--- 设置搜索模式 @en Set search mode
+-- @tparam string mode 模式 @en Mode
 function XiYuanSearchEngine:set_mode(mode)
     if mode == XiYuanSearchEngine.MODE.FULLTEXT or
        mode == XiYuanSearchEngine.MODE.STRUCTURED or
@@ -509,6 +580,8 @@ end
 
 --- 获取搜索模式
 -- @treturn string 搜索模式
+--- 获取搜索模式 @en Get search mode
+-- @treturn string 当前模式 @en Current mode
 function XiYuanSearchEngine:get_mode()
     return self._mode
 end

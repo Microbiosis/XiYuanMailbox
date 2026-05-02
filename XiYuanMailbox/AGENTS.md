@@ -395,8 +395,10 @@ docs/
 | XiYuanTheme | theme/XiYuanTheme.lua | ui/XiYuanTheme.lua | ✅ 已清理 |
 | XiYuanStringsUtils | tools/XiYuanStringsUtils.lua | core/XiYuanStrings.lua | ✅ 已清理 |
 | XiYuanKey._hex_to_bytes | (行 874-881) | (行 788-795) | ✅ 已去重 |
+| XiYuanEvent | core/XiYuanEvent.lua | ui/gui/XiYuanEvent.lua | ✅ 已重命名 |
 
 **已完成**: 超大模块拆分 (XiYuanGUI, XiYuanTemplateEngine, XiYuanIMAP, XiYuanCLI)
+**说明**: core/XiYuanEvent 重命名为 XiYuanEventBus.lua 以避免与 ui/gui/XiYuanEvent.lua 命名冲突
 
 ### 7.2 P1: 缺失模块（已完成）
 
@@ -475,4 +477,4 @@ find src/xiyan -type d -empty
 
 ---
 
-**最后更新**: 2026-05-02 12:10:00 CST
+**最后更新**: 2026-05-02 15:30:00 CST

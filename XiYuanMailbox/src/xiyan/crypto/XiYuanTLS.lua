@@ -66,7 +66,7 @@ local DEFAULTS = {
 -- XiYuanTLS 实现
 ------------------------------------------------------------------------------
 
---- 创建 TLS 配置
+--- 创建 TLS 配置 @en Create TLS configuration
 -- @function config
 -- @tparam[opt] table options 配置选项
 -- @treturn XiYuanTLS 配置实例
@@ -130,6 +130,11 @@ end
 -- @tparam[opt] string host 主机名 (用于 SNI)
 -- @treturn XiYuanTLS|nil TLS 连接
 -- @treturn string|nil 错误信息
+--- 包装 Socket @en Wrap socket with TLS
+-- @function wrap
+-- @tparam table socket 底层 socket
+-- @tparam string host 主机名
+-- @treturn XiYuanTLS|nil TLS 包装器
 function XiYuanTLS.wrap(socket, host)
     local tls = XiYuanTLS.config({sni_host = host})
 
@@ -197,6 +202,10 @@ end
 -- @tparam[opt] string delim 分隔符
 -- @treturn string|nil 行内容
 -- @treturn string|nil 错误信息
+--- 读取一行 @en Read line
+-- @function readline
+-- @tparam[opt] string delim 分隔符
+-- @treturn string, string 数据和错误
 function XiYuanTLS:readline(delim)
     delim = delim or "\r\n"
     local result = {}
@@ -240,6 +249,9 @@ end
 --- 检查是否连接
 -- @function is_connected
 -- @treturn boolean 是否连接
+--- 检查连接状态 @en Check if connected
+-- @function is_connected
+-- @treturn boolean 是否已连接
 function XiYuanTLS:is_connected()
     return self._connected
 end
@@ -251,6 +263,9 @@ end
 --- 获取对端证书
 -- @function get_peer_cert
 -- @treturn table|nil 证书信息
+--- 获取对端证书 @en Get peer certificate
+-- @function get_peer_cert
+-- @treturn table|nil 证书
 function XiYuanTLS:get_peer_cert()
     if not self._connected then
         return nil
@@ -262,6 +277,9 @@ end
 --- 验证证书 @en Verify
 -- @function verify @en Verify
 -- @treturn boolean,string 验证结果和错误信息 @en Verify
+--- 验证证书 @en Verify certificate
+-- @function verify
+-- @treturn boolean, string 验证结果和错误
 function XiYuanTLS:verify()
     if not self._connected then
         return false, "not connected"
@@ -274,6 +292,10 @@ end
 --- 获取证书指纹
 -- @function get_fingerprint
 -- @tparam[opt] string alg 算法 ("sha256", "sha1", "md5")
+-- @treturn string|nil 指纹
+--- 获取证书指纹 @en Get certificate fingerprint
+-- @function get_fingerprint
+-- @tparam[opt] string alg 算法 (sha256, sha1, md5)
 -- @treturn string|nil 指纹
 function XiYuanTLS:get_fingerprint(alg)
     alg = alg or "sha256"
@@ -289,6 +311,9 @@ end
 --- 获取协议版本
 -- @function get_protocol
 -- @treturn string 协议版本
+--- 获取协议版本 @en Get protocol version
+-- @function get_protocol
+-- @treturn string|nil 协议版本
 function XiYuanTLS:get_protocol()
     if not self._connected then
         return nil
@@ -300,6 +325,9 @@ end
 --- 获取加密信息
 -- @function get_cipher
 -- @treturn table 加密信息
+--- 获取加密套件 @en Get cipher suite
+-- @function get_cipher
+-- @treturn string|nil 加密套件
 function XiYuanTLS:get_cipher()
     if not self._connected then
         return nil
@@ -316,6 +344,10 @@ end
 -- @function check_host
 -- @tparam[opt] string host 主机名
 -- @treturn boolean 是否匹配
+--- 检查主机名 @en Check hostname
+-- @function check_host
+-- @tparam string host 主机名
+-- @treturn boolean, string 检查结果和错误
 function XiYuanTLS:check_host(host)
     host = host or self._host
 
@@ -330,6 +362,9 @@ end
 --- 检查证书是否过期
 -- @function check_expiry
 -- @treturn boolean,string|nil 是否过期和错误信息
+--- 检查证书过期 @en Check certificate expiry
+-- @function check_expiry
+-- @treturn boolean, string 检查结果和错误
 function XiYuanTLS:check_expiry()
     local cert = self:get_peer_cert()
     if not cert then
@@ -342,6 +377,9 @@ end
 --- 获取证书有效期
 -- @function get_cert_validity
 -- @treturn number,number 开始时间和结束时间
+--- 获取证书有效期 @en Get certificate validity
+-- @function get_cert_validity
+-- @treturn table|nil 有效期 {not_before, not_after}
 function XiYuanTLS:get_cert_validity()
     local cert = self:get_peer_cert()
     if not cert then
@@ -356,6 +394,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 初始化 SSL 上下文
+--- 初始化上下文 @en Initialize SSL context
 function XiYuanTLS:_init_context()
     -- 检查是否有底层 TLS 实现
     local ok, ssl = pcall(require, "ssl")
@@ -385,6 +424,8 @@ function XiYuanTLS:_init_context()
 end
 
 --- 创建 socket
+--- 创建 Socket @en Create socket
+-- @treturn table|nil socket
 function XiYuanTLS:_create_socket()
     local ok, socket = pcall(require, "socket")
     if not ok then
@@ -411,6 +452,8 @@ function XiYuanTLS:_create_socket()
 end
 
 --- TLS 握手
+--- 执行握手 @en Perform TLS handshake
+-- @treturn boolean, string 是否成功和错误
 function XiYuanTLS:_handshake()
     if not self._socket then
         return false, "no socket"
@@ -453,6 +496,9 @@ function XiYuanTLS:_handshake()
 end
 
 --- 发送数据
+--- 写入数据 @en Write data
+-- @tparam string data 数据
+-- @treturn boolean, string 是否成功和错误
 function XiYuanTLS:_write(data)
     if not self._socket then
         return nil, "no socket"
@@ -467,6 +513,9 @@ function XiYuanTLS:_write(data)
 end
 
 --- 读取数据
+--- 读取数据 @en Read data
+-- @tparam[opt] number size 大小
+-- @treturn string, string 数据和错误
 function XiYuanTLS:_read(size)
     if not self._socket then
         return nil, "no socket"
@@ -481,6 +530,8 @@ function XiYuanTLS:_read(size)
 end
 
 --- 读取所有
+--- 读取所有数据 @en Read all data
+-- @treturn string, string 数据和错误
 function XiYuanTLS:_read_all()
     if not self._socket then
         return nil, "no socket"
@@ -495,6 +546,8 @@ function XiYuanTLS:_read_all()
 end
 
 --- 读取一行
+--- 读取一行 @en Read line
+-- @treturn string, string 数据和错误
 function XiYuanTLS:_read_line()
     if not self._socket then
         return nil, "no socket"
@@ -509,6 +562,8 @@ function XiYuanTLS:_read_line()
 end
 
 --- 发送 close_notify
+--- 发送关闭通知 @en Send close notify
+-- @treturn boolean 是否成功
 function XiYuanTLS:_send_close_notify()
     if not self._socket then
         return
@@ -518,6 +573,7 @@ function XiYuanTLS:_send_close_notify()
 end
 
 --- 清理
+--- 清理资源 @en Cleanup resources
 function XiYuanTLS:_cleanup()
     if self._socket then
         pcall(self._socket.close, self._socket)
@@ -530,6 +586,7 @@ function XiYuanTLS:_cleanup()
 end
 
 --- 关闭 socket
+--- 关闭 Socket @en Close socket
 function XiYuanTLS:_close_socket()
     if self._socket then
         pcall(self._socket.close, self._socket)
@@ -538,6 +595,8 @@ function XiYuanTLS:_close_socket()
 end
 
 --- 获取对端证书
+--- 获取对端证书 @en Get peer certificate (internal)
+-- @treturn table|nil 证书
 function XiYuanTLS:_get_peer_certificate()
     -- 尝试从 socket 获取
     if self._socket and self._socket.getpeercertificate then
@@ -549,6 +608,8 @@ function XiYuanTLS:_get_peer_certificate()
 end
 
 --- 验证证书
+--- 验证证书 @en Verify certificate (internal)
+-- @treturn boolean, string 验证结果和错误
 function XiYuanTLS:_verify_certificate()
     -- 实现证书验证逻辑
     -- 检查有效期、签名、颁发者等
@@ -579,6 +640,10 @@ function XiYuanTLS:_verify_certificate()
 end
 
 --- 计算指纹
+--- 计算指纹 @en Calculate fingerprint
+-- @tparam table cert 证书
+-- @tparam string alg 算法
+-- @treturn string|nil 指纹
 function XiYuanTLS:_calculate_fingerprint(cert, alg)
     -- 需要计算指纹
     -- 这需要实际的证书数据
@@ -586,6 +651,8 @@ function XiYuanTLS:_calculate_fingerprint(cert, alg)
 end
 
 --- 获取协议版本
+--- 获取协议版本 @en Get protocol version (internal)
+-- @treturn string|nil 协议版本
 function XiYuanTLS:_get_protocol_version()
     if self._socket and self._socket.getpeercertificate then
         local getprotocol = self._socket.getprotocol
@@ -597,6 +664,8 @@ function XiYuanTLS:_get_protocol_version()
 end
 
 --- 获取加密信息
+--- 获取加密信息 @en Get cipher info (internal)
+-- @treturn table|nil 加密信息
 function XiYuanTLS:_get_cipher_info()
     if self._socket and self._socket.getpeercertificate then
         -- 尝试获取加密套件信息
@@ -610,6 +679,10 @@ function XiYuanTLS:_get_cipher_info()
 end
 
 --- 验证主机名
+--- 验证主机名 @en Verify hostname
+-- @tparam table cert 证书
+-- @tparam string host 主机名
+-- @treturn boolean 是否匹配
 function XiYuanTLS:_verify_hostname(cert, host)
     if not cert or not host then
         return false
@@ -633,6 +706,9 @@ function XiYuanTLS:_verify_hostname(cert, host)
 end
 
 --- 检查证书过期
+--- 检查证书过期 @en Check certificate expiry (internal)
+-- @tparam table cert 证书
+-- @treturn boolean, string 检查结果和错误
 function XiYuanTLS:_check_cert_expiry(cert)
     local now = os.time()
 
@@ -644,6 +720,8 @@ function XiYuanTLS:_check_cert_expiry(cert)
 end
 
 --- 创建 socket SSL 上下文 (LuaSocket)
+--- 创建 Socket 上下文 @en Create socket context
+-- @treturn table|nil 上下文
 function XiYuanTLS:_create_socket_context()
     -- LuaSocket 的 ssl 模块使用不同的配置方式
     return true, {}
@@ -659,6 +737,10 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn string|nil 响应
 -- @treturn string|nil 错误
+--- HTTPS GET 请求 @en HTTPS GET request
+-- @tparam string url URL
+-- @tparam[opt] table options 选项
+-- @treturn table, string 响应和错误
 function XiYuanTLS.https_get(url, options)
     -- 解析 URL
     local host, port, path = url:match("https?://([^/:]+):?(%d*)/?(.*)")
@@ -692,6 +774,11 @@ end
 -- @tparam number port 端口 (默认 993)
 -- @tparam[opt] table options 选项
 -- @treturn XiYuanTLS|nil TLS 连接
+--- IMAPS 连接 @en Connect to IMAPS
+-- @tparam string host 主机
+-- @tparam number port 端口
+-- @tparam[opt] table options 选项
+-- @treturn XiYuanTLS|nil TLS 连接
 function XiYuanTLS.imaps_connect(host, port, options)
     port = port or 993
     return XiYuanTLS.connect(host, port, PROTOCOL.IMAP)
@@ -701,6 +788,11 @@ end
 -- @function smtps_connect
 -- @tparam string host 主机
 -- @tparam number port 端口 (默认 465)
+-- @tparam[opt] table options 选项
+-- @treturn XiYuanTLS|nil TLS 连接
+--- SMTPS 连接 @en Connect to SMTPS
+-- @tparam string host 主机
+-- @tparam number port 端口
 -- @tparam[opt] table options 选项
 -- @treturn XiYuanTLS|nil TLS 连接
 function XiYuanTLS.smtps_connect(host, port, options)

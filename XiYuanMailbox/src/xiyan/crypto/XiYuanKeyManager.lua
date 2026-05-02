@@ -105,7 +105,7 @@ end
 -- 密钥生成
 ------------------------------------------------------------------------------
 
---- 生成对称密钥
+--- 生成对称密钥 @en Generate symmetric key
 -- @tparam string algorithm 算法 (AES-128, AES-256)
 -- @tparam table options 选项
 -- @treturn string, string 密钥和错误信息
@@ -131,6 +131,10 @@ end
 -- @tparam string algorithm 算法 (RSA-2048, RSA-4096, Ed25519)
 -- @tparam table options 选项
 -- @treturn table, table 私钥和公钥信息，以及错误信息
+--- 生成密钥对 @en Generate keypair
+-- @tparam string algorithm 算法
+-- @tparam table options 选项
+-- @treturn table, string 密钥对和错误信息
 function XiYuanKeyManager:generate_keypair(algorithm, options)
     options = options or {}
     algorithm = algorithm or XiYuanKeyManager.KEY_ALGORITHM.RSA2048
@@ -147,6 +151,10 @@ function XiYuanKeyManager:generate_keypair(algorithm, options)
 end
 
 --- 生成 RSA 密钥对（模拟）
+--- 生成 RSA 密钥对 @en Generate RSA keypair
+-- @tparam number bits 位数
+-- @tparam table options 选项
+-- @treturn table, string 密钥对和错误信息
 function XiYuanKeyManager:_generate_rsa_keypair(bits, options)
     -- 简化实现，实际应使用真实的 RSA 密钥生成
     local public_key_id = self:_generate_key_id()
@@ -179,6 +187,9 @@ function XiYuanKeyManager:_generate_rsa_keypair(bits, options)
 end
 
 --- 生成 Ed25519 密钥对（模拟）
+--- 生成 Ed25519 密钥对 @en Generate Ed25519 keypair
+-- @tparam table options 选项
+-- @treturn table, string 密钥对和错误信息
 function XiYuanKeyManager:_generate_ed25519_keypair(options)
     local public_key_id = self:_generate_key_id()
     local private_key_id = self:_generate_key_id()
@@ -212,6 +223,9 @@ end
 --- 生成会话密钥
 -- @tparam table options 选项
 -- @treturn table 会话密钥信息
+--- 生成会话密钥 @en Generate session key
+-- @tparam table options 选项
+-- @treturn table, string 密钥信息和错误信息
 function XiYuanKeyManager:generate_session_key(options)
     options = options or {}
 
@@ -244,6 +258,11 @@ end
 -- @tparam table key_info 密钥信息
 -- @tparam string user_id 用户 ID（可选）
 -- @treturn boolean, string 是否成功和错误信息
+--- 存储密钥 @en Store key
+-- @tparam string key_id 密钥 ID
+-- @tparam table key_info 密钥信息
+-- @tparam string user_id 用户 ID
+-- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:store_key(key_id, key_info, user_id)
     if self._keys[key_id] then
         return false, "Key already exists: " .. key_id
@@ -274,6 +293,9 @@ end
 --- 获取密钥
 -- @tparam string key_id 密钥 ID
 -- @treturn table, table 密钥信息和错误信息
+--- 获取密钥 @en Get key
+-- @tparam string key_id 密钥 ID
+-- @treturn table|nil 密钥信息
 function XiYuanKeyManager:get_key(key_id)
     -- 检查缓存
     if self._cache_enabled and self._cache[key_id] then
@@ -307,6 +329,10 @@ end
 -- @tparam string user_id 用户 ID
 -- @tparam string key_type 密钥类型（可选）
 -- @treturn table 密钥列表
+--- 获取用户密钥 @en Get user keys
+-- @tparam string user_id 用户 ID
+-- @tparam[opt] string key_type 密钥类型
+-- @treturn table 密钥列表
 function XiYuanKeyManager:get_user_keys(user_id, key_type)
     local key_ids = self._keyring[user_id]
     if not key_ids then
@@ -327,6 +353,9 @@ function XiYuanKeyManager:get_user_keys(user_id, key_type)
 end
 
 --- 删除密钥
+-- @tparam string key_id 密钥 ID
+-- @treturn boolean, string 是否成功和错误信息
+--- 删除密钥 @en Delete key
 -- @tparam string key_id 密钥 ID
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:delete_key(key_id)
@@ -356,6 +385,9 @@ end
 
 --- 列出所有密钥
 -- @tparam table filters 过滤条件
+-- @treturn table 密钥列表
+--- 列出密钥 @en List keys
+-- @tparam table filters 过滤器
 -- @treturn table 密钥列表
 function XiYuanKeyManager:list_keys(filters)
     filters = filters or {}
@@ -400,6 +432,11 @@ end
 -- @tparam string data 数据 @en Encrypt
 -- @tparam table options 选项 @en Encrypt
 -- @treturn string, string 加密结果和错误信息 @en Encrypt
+--- 加密数据 @en Encrypt data
+-- @tparam string key_id 密钥 ID
+-- @tparam string data 数据
+-- @tparam table options 选项
+-- @treturn string, string 加密结果和错误信息
 function XiYuanKeyManager:encrypt(key_id, data, options)
     local key_info, err = self:get_key(key_id)
     if not key_info then
@@ -420,6 +457,11 @@ end
 -- @tparam string encrypted_data 加密数据 @en Decrypt
 -- @tparam table options 选项 @en Decrypt
 -- @treturn string, string 解密结果和错误信息 @en Decrypt
+--- 解密数据 @en Decrypt data
+-- @tparam string key_id 密钥 ID
+-- @tparam string encrypted_data 加密数据
+-- @tparam table options 选项
+-- @treturn string, string 解密结果和错误信息
 function XiYuanKeyManager:decrypt(key_id, encrypted_data, options)
     local key_info, err = self:get_key(key_id)
     if not key_info then
@@ -438,6 +480,11 @@ end
 --- 签名
 -- @tparam string key_id 密钥 ID
 -- @tparam string data 数据 @en Sign
+-- @tparam table options 选项
+-- @treturn string, string 签名和错误信息
+--- 签名数据 @en Sign data
+-- @tparam string key_id 密钥 ID
+-- @tparam string data 数据
 -- @tparam table options 选项
 -- @treturn string, string 签名和错误信息
 function XiYuanKeyManager:sign(key_id, data, options)
@@ -461,6 +508,12 @@ end
 -- @tparam string signature 签名 @en Verify signature
 -- @tparam table options 选项 @en Verify
 -- @treturn boolean, string 是否有效和错误信息 @en Verify
+--- 验证签名 @en Verify signature
+-- @tparam string key_id 密钥 ID
+-- @tparam string data 数据
+-- @tparam string signature 签名
+-- @tparam table options 选项
+-- @treturn boolean, string 验证结果和错误信息
 function XiYuanKeyManager:verify(key_id, data, signature, options)
     local key_info, err = self:get_key(key_id)
     if not key_info then
@@ -481,6 +534,10 @@ end
 ------------------------------------------------------------------------------
 
 --- 撤销密钥
+-- @tparam string key_id 密钥 ID
+-- @tparam string reason 撤销原因
+-- @treturn boolean, string 是否成功和错误信息
+--- 撤销密钥 @en Revoke key
 -- @tparam string key_id 密钥 ID
 -- @tparam string reason 撤销原因
 -- @treturn boolean, string 是否成功和错误信息
@@ -510,6 +567,10 @@ end
 -- @tparam string key_id 密钥 ID
 -- @tparam string reason 禁用原因
 -- @treturn boolean, string 是否成功和错误信息
+--- 禁用密钥 @en Disable key
+-- @tparam string key_id 密钥 ID
+-- @tparam string reason 禁用原因
+-- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:disable_key(key_id, reason)
     local key_info = self._keys[key_id]
     if not key_info then
@@ -524,6 +585,9 @@ function XiYuanKeyManager:disable_key(key_id, reason)
 end
 
 --- 启用密钥
+-- @tparam string key_id 密钥 ID
+-- @treturn boolean, string 是否成功和错误信息
+--- 启用密钥 @en Enable key
 -- @tparam string key_id 密钥 ID
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:enable_key(key_id)
@@ -542,6 +606,10 @@ function XiYuanKeyManager:enable_key(key_id)
 end
 
 --- 更新密钥元数据
+-- @tparam string key_id 密钥 ID
+-- @tparam table metadata 元数据
+-- @treturn boolean, string 是否成功和错误信息
+--- 更新密钥元数据 @en Update key metadata
 -- @tparam string key_id 密钥 ID
 -- @tparam table metadata 元数据
 -- @treturn boolean, string 是否成功和错误信息
@@ -568,6 +636,10 @@ end
 -- @tparam string key_id 要轮换的密钥 ID
 -- @tparam table options 选项
 -- @treturn table, table 新密钥信息和错误信息
+--- 轮换密钥 @en Rotate key
+-- @tparam string key_id 密钥 ID
+-- @tparam table options 选项
+-- @treturn table, string 新密钥信息和错误信息
 function XiYuanKeyManager:rotate_key(key_id, options)
     local old_key, err = self:get_key(key_id)
     if not old_key then
@@ -608,6 +680,9 @@ end
 --- 检查需要轮换的密钥
 -- @tparam number days 提前天数
 -- @treturn table 需要轮换的密钥 ID 列表
+--- 检查需要轮换的密钥 @en Check keys for rotation
+-- @tparam number days 天数
+-- @treturn table 需要轮换的密钥列表
 function XiYuanKeyManager:check_keys_for_rotation(days)
     days = days or 30
     local threshold = os.time() + days * 86400
@@ -628,6 +703,10 @@ end
 -- @tparam number days 提前天数
 -- @tparam table options 选项
 -- @treturn table, table 结果和错误信息
+--- 自动轮换密钥 @en Auto rotate keys
+-- @tparam number days 天数
+-- @tparam table options 选项
+-- @treturn table, string 结果和错误信息
 function XiYuanKeyManager:auto_rotate_keys(days, options)
     local keys_to_rotate = self:check_keys_for_rotation(days)
     local results = {
@@ -654,6 +733,9 @@ end
 --- 保存到文件 @en Save
 -- @tparam string path 路径 @en Save
 -- @treturn boolean, string 是否成功和错误信息 @en Save
+--- 保存密钥库 @en Save key store
+-- @tparam string path 路径
+-- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:save(path)
     path = path or self._options.storage_path
 
@@ -681,6 +763,9 @@ end
 --- 从文件加载 @en Load
 -- @tparam string path 路径 @en Load
 -- @treturn boolean, string 是否成功和错误信息 @en Load
+--- 加载密钥库 @en Load key store
+-- @tparam string path 路径
+-- @treturn boolean, string 是否成功和错误信息
 function XiYuanKeyManager:load(path)
     path = path or self._options.storage_path
 
@@ -708,6 +793,10 @@ end
 -- @tparam string key_id 密钥 ID
 -- @tparam string format 格式 (pem, der, json)
 -- @treturn string, string 导出数据和错误信息
+--- 导出公钥 @en Export public key
+-- @tparam string key_id 密钥 ID
+-- @tparam[opt] string format 格式
+-- @treturn string|nil 公钥数据
 function XiYuanKeyManager:export_public_key(key_id, format)
     format = format or "json"
 
@@ -737,6 +826,11 @@ end
 -- @tparam string data 公钥数据
 -- @tparam string format 格式
 -- @tparam string user_id 用户 ID（可选）
+-- @treturn string, string 密钥 ID 和错误信息
+--- 导入公钥 @en Import public key
+-- @tparam string data 密钥数据
+-- @tparam[opt] string format 格式
+-- @tparam string user_id 用户 ID
 -- @treturn string, string 密钥 ID 和错误信息
 function XiYuanKeyManager:import_public_key(data, format, user_id)
     format = format or "json"
@@ -774,6 +868,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 生成随机字节
+--- 生成随机字节 @en Generate random bytes
+-- @tparam number size 大小
+-- @treturn string 随机字节
 function XiYuanKeyManager:_generate_random_bytes(size)
     local bytes = {}
     for i = 1, size do
@@ -783,6 +880,8 @@ function XiYuanKeyManager:_generate_random_bytes(size)
 end
 
 --- 生成密钥 ID
+--- 生成密钥 ID @en Generate key ID
+-- @treturn string 密钥 ID
 function XiYuanKeyManager:_generate_key_id()
     local chars = "0123456789ABCDEF"
     local id = {}
@@ -793,6 +892,8 @@ function XiYuanKeyManager:_generate_key_id()
 end
 
 --- 生成指纹
+--- 生成指纹 @en Generate fingerprint
+-- @treturn string 指纹
 function XiYuanKeyManager:_generate_fingerprint()
     local chars = "0123456789ABCDEF"
     local fp = {}
@@ -807,6 +908,10 @@ function XiYuanKeyManager:_generate_fingerprint()
 end
 
 --- XOR 加密（简化实现）
+--- XOR 加密 @en XOR encrypt
+-- @tparam string data 数据
+-- @tparam string key 密钥
+-- @treturn string 加密数据
 function XiYuanKeyManager:_xor_encrypt(data, key)
     local result = {}
     for i = 1, #data do
@@ -817,6 +922,9 @@ function XiYuanKeyManager:_xor_encrypt(data, key)
 end
 
 --- Base64 编码（简化实现）
+--- Base64 编码 @en Base64 encode
+-- @tparam string data 数据
+-- @treturn string 编码结果
 function XiYuanKeyManager:_base64_encode(data)
     local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
     local result = {}
@@ -840,6 +948,9 @@ function XiYuanKeyManager:_base64_encode(data)
 end
 
 --- Base64 解码（简化实现）
+--- Base64 解码 @en Base64 decode
+-- @tparam string data 数据
+-- @treturn string|nil 解码结果
 function XiYuanKeyManager:_base64_decode(data)
     local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
     local result = {}
@@ -869,6 +980,9 @@ function XiYuanKeyManager:_base64_decode(data)
 end
 
 --- 简单哈希（简化实现）
+--- 简单哈希 @en Simple hash
+-- @tparam string data 数据
+-- @treturn string 哈希值
 function XiYuanKeyManager:_simple_hash(data)
     local hash = 0
     for i = 1, #data do
@@ -878,6 +992,9 @@ function XiYuanKeyManager:_simple_hash(data)
 end
 
 --- 序列化（简化实现）
+--- 序列化数据 @en Serialize data
+-- @tparam table data 数据
+-- @treturn string 序列化字符串
 function XiYuanKeyManager:_serialize(data)
     local function serialize_value(v, indent)
         indent = indent or 0
@@ -913,6 +1030,9 @@ function XiYuanKeyManager:_serialize(data)
 end
 
 --- 反序列化（简化实现）
+--- 反序列化数据 @en Deserialize data
+-- @tparam string str 字符串
+-- @treturn table|nil 反序列化结果
 function XiYuanKeyManager:_deserialize(str)
     local fn, err = load("return " .. str)
     if not fn then
@@ -926,6 +1046,9 @@ function XiYuanKeyManager:_deserialize(str)
 end
 
 --- PEM 格式转换
+--- 转换为 PEM @en Convert to PEM
+-- @tparam string data 数据
+-- @treturn string PEM 格式
 function XiYuanKeyManager:_to_pem(data)
     local key_str = self:_serialize(data)
     local encoded = self:_base64_encode(key_str)
@@ -936,6 +1059,9 @@ function XiYuanKeyManager:_to_pem(data)
     return "-----BEGIN KEY-----\n" .. table.concat(lines, "\n") .. "\n-----END KEY-----"
 end
 
+--- 从 PEM 解析 @en Parse from PEM
+-- @tparam string pem PEM 字符串
+-- @treturn string|nil 原始数据
 function XiYuanKeyManager:_from_pem(pem)
     local content = pem:gsub("-----BEGIN KEY-----", ""):gsub("-----END KEY-----", ""):gsub("%s", "")
     local decoded = self:_base64_decode(content)
@@ -943,6 +1069,10 @@ function XiYuanKeyManager:_from_pem(pem)
 end
 
 --- 检查表是否包含值
+--- 检查表是否包含值 @en Check if table contains value
+-- @tparam table t 表
+-- @tparam string value 值
+-- @treturn boolean 是否包含
 function XiYuanKeyManager:_table_contains(t, value)
     for _, v in ipairs(t) do
         if v == value then

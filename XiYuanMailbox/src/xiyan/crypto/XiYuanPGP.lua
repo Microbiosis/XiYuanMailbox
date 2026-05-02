@@ -107,7 +107,7 @@ function XiYuanPGP.new(options)
     return self
 end
 
---- 检查是否支持
+--- 检查是否支持 @en Check if PGP is supported
 -- @function is_supported
 -- @treturn boolean 是否支持
 function XiYuanPGP.is_supported()
@@ -118,7 +118,7 @@ end
 -- 密钥操作
 ------------------------------------------------------------------------------
 
---- 生成密钥
+--- 生成密钥 @en Generate PGP key
 -- @function generate_key
 -- @tparam string user_id 用户 ID (格式: "Name <email>")
 -- @tparam string passphrase 密码短语
@@ -175,6 +175,11 @@ end
 -- @tparam[opt] string pattern 匹配模式
 -- @tparam[opt] boolean secret_only 仅私钥
 -- @treturn table 密钥列表
+--- 列出密钥 @en List PGP keys
+-- @function list_keys
+-- @tparam[opt] string pattern 匹配模式
+-- @tparam[opt] boolean secret_only 仅私钥
+-- @treturn table 密钥列表
 function XiYuanPGP:list_keys(pattern, secret_only)
     if not self._loaded then
         return {}
@@ -223,6 +228,10 @@ end
 -- @function get_public_key
 -- @tparam string fingerprint 指纹
 -- @treturn table|nil 密钥信息
+--- 获取公钥 @en Get public key
+-- @function get_public_key
+-- @tparam string fingerprint 指纹
+-- @treturn string|nil 公钥
 function XiYuanPGP:get_public_key(fingerprint)
     if not self._loaded then
         return nil
@@ -262,6 +271,10 @@ end
 -- @function get_secret_key
 -- @tparam string fingerprint 指纹
 -- @treturn table|nil 密钥信息
+--- 获取私钥 @en Get secret key
+-- @function get_secret_key
+-- @tparam string fingerprint 指纹
+-- @treturn string|nil 私钥
 function XiYuanPGP:get_secret_key(fingerprint)
     if not self._loaded then
         return nil
@@ -301,6 +314,11 @@ end
 -- @tparam string fingerprint 指纹
 -- @tparam[opt] boolean secret 删除私钥
 -- @treturn boolean 是否成功
+--- 删除密钥 @en Delete key
+-- @function delete_key
+-- @tparam string fingerprint 指纹
+-- @tparam boolean secret 是否删除私钥
+-- @treturn boolean 是否成功
 function XiYuanPGP:delete_key(fingerprint, secret)
     if not self._loaded then
         return false
@@ -333,6 +351,11 @@ end
 -- @tparam string fingerprint 指纹
 -- @tparam[opt] boolean armor ASCII 装甲
 -- @treturn string|nil 公钥数据
+--- 导出密钥 @en Export key
+-- @function export_key
+-- @tparam string fingerprint 指纹
+-- @tparam[opt] boolean armor ASCII 封装
+-- @treturn string|nil 密钥数据
 function XiYuanPGP:export_key(fingerprint, armor)
     if not self._loaded then
         return nil
@@ -359,6 +382,10 @@ end
 --- 导入公钥
 -- @function import_key
 -- @tparam string key_data 公钥数据
+-- @treturn table|nil 导入结果
+--- 导入密钥 @en Import key
+-- @function import_key
+-- @tparam string key_data 密钥数据
 -- @treturn table|nil 导入结果
 function XiYuanPGP:import_key(key_data)
     if not self._loaded then
@@ -395,13 +422,13 @@ end
 -- 加密操作
 ------------------------------------------------------------------------------
 
---- 加密
+--- 加密 @en Encrypt plaintext
 -- @function encrypt
--- @tparam string plaintext 明文 @en Encrypt
--- @tparam table recipients 收件人指纹列表 @en Encrypt
--- @tparam[opt] table options 选项 @en Encrypt
--- @treturn string|nil 密文 @en Encrypt
--- @treturn string|nil 错误信息 @en Encrypt
+-- @tparam string plaintext 明文
+-- @tparam table recipients 收件人指纹列表
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 密文
+-- @treturn string|nil 错误信息
 function XiYuanPGP:encrypt(plaintext, recipients, options)
     if not self._loaded then
         return nil, "GPGME not available"
@@ -446,6 +473,12 @@ end
 -- @treturn string|nil 明文 @en Decrypt
 -- @treturn table|nil 验证信息 @en Decrypt
 -- @treturn string|nil 错误信息 @en Decrypt
+--- 解密 @en Decrypt ciphertext
+-- @function decrypt
+-- @tparam string ciphertext 密文
+-- @tparam[opt] string passphrase 密码短语
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 明文
 function XiYuanPGP:decrypt(ciphertext, passphrase, options)
     if not self._loaded then
         return nil, nil, "GPGME not available"
@@ -499,6 +532,14 @@ end
 -- @tparam[opt] table options 选项 @en Sign
 -- @treturn string|nil 签名数据
 -- @treturn string|nil 错误信息
+--- 签名 @en Sign plaintext
+-- @function sign
+-- @tparam string plaintext 明文
+-- @tparam string signer_fingerprint 签名者指纹
+-- @tparam[opt] string passphrase 密码短语
+-- @tparam[opt] string sig_type 签名类型
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 签名数据
 function XiYuanPGP:sign(plaintext, signer_fingerprint, passphrase, sig_type, options)
     if not self._loaded then
         return nil, "GPGME not available"
@@ -547,6 +588,12 @@ end
 -- @tparam[opt] table options 选项 @en Verify
 -- @treturn table|nil 验证结果 @en Verify
 -- @treturn string|nil 错误信息 @en Verify
+--- 验证签名 @en Verify signature
+-- @function verify
+-- @tparam string signed_data 签名数据
+-- @tparam[opt] string detached_signature 分离签名
+-- @tparam[opt] table options 选项
+-- @treturn table|nil 验证结果
 function XiYuanPGP:verify(signed_data, detached_signature, options)
     if not self._loaded then
         return nil, "GPGME not available"
@@ -606,6 +653,14 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn string|nil 结果
 -- @treturn string|nil 错误信息
+--- 签名并加密 @en Sign and encrypt
+-- @function sign_encrypt
+-- @tparam string plaintext 明文
+-- @tparam string signer_fingerprint 签名者指纹
+-- @tparam[opt] string passphrase 密码短语
+-- @tparam table recipients 收件人指纹列表
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 加密数据
 function XiYuanPGP:sign_encrypt(plaintext, signer_fingerprint, passphrase, recipients, options)
     if not self._loaded then
         return nil, "GPGME not available"
@@ -647,6 +702,12 @@ end
 -- @treturn string|nil 明文
 -- @treturn table|nil 验证结果
 -- @treturn string|nil 错误信息
+--- 解密并验证 @en Decrypt and verify
+-- @function decrypt_verify
+-- @tparam string ciphertext 密文
+-- @tparam[opt] string passphrase 密码短语
+-- @tparam[opt] table options 选项
+-- @treturn string, table|nil 明文和验证结果
 function XiYuanPGP:decrypt_verify(ciphertext, passphrase, options)
     if not self._loaded then
         return nil, nil, "GPGME not available"
@@ -698,6 +759,9 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取密钥 UID
+--- 获取密钥用户 ID @en Get key user IDs
+-- @tparam table key 密钥对象
+-- @treturn table 用户 ID 列表
 function XiYuanPGP:_get_key_uids(key)
     local uids = {}
     local uid = key:uid()
@@ -715,6 +779,9 @@ function XiYuanPGP:_get_key_uids(key)
 end
 
 --- 获取密钥子钥
+--- 获取密钥子钥 @en Get key subkeys
+-- @tparam table key 密钥对象
+-- @treturn table 子钥列表
 function XiYuanPGP:_get_key_subkeys(key)
     local subkeys = {}
     local subkey = key:subkey()
@@ -738,6 +805,9 @@ function XiYuanPGP:_get_key_subkeys(key)
 end
 
 --- 解析收件人
+--- 解析收件人列表 @en Parse recipients list
+-- @tparam table recipients 收件人列表
+-- @treturn table 解析后的列表
 function XiYuanPGP:_parse_recipients(recipients)
     local result = {}
     local recipient = recipients
@@ -752,6 +822,8 @@ function XiYuanPGP:_parse_recipients(recipients)
 end
 
 --- 加载后端
+--- 加载后端 @en Load GPGME backend
+-- @treturn boolean 是否加载成功
 function XiYuanPGP:_load_backend()
     local ok = pcall(require, "gpgme")
     return ok
@@ -764,6 +836,8 @@ end
 --- 创建纯 Lua 实现
 -- @function create_fallback
 -- @treturn XiYuanPGP
+--- 创建降级实现 @en Create fallback implementation
+-- @treturn XiYuanPGP PGP 实例
 function XiYuanPGP.create_fallback()
     local self = setmetatable({}, XiYuanPGP)
     self._options = {}
@@ -779,6 +853,9 @@ end
 -- @function execute_gpg
 -- @tparam string... args 参数
 -- @treturn string|nil 输出
+--- 执行 GPG 命令 @en Execute GPG command
+-- @tparam ... string 命令参数
+-- @treturn string, number 标准输出和退出码
 function XiYuanPGP:execute_gpg(...)
     local args = {...}
     local cmd = "gpg"

@@ -98,6 +98,19 @@ XiYuanMailbox/
 | 最低版本 | 5.4 | 兼容 Lua 5.4+ |
 | 最高版本 | 5.6 | 不兼容 Lua 5.6+ |
 | 包管理器 | LuaRocks | 依赖管理工具 |
+| 支持平台 | Linux, macOS, Windows 10/11 | 跨平台支持 |
+
+### 2.3 Windows 平台支持
+
+| 功能 | 状态 | 说明 |
+|------|------|------|
+| XiYuanPlatformWindows | ✅ | Windows 平台实现 |
+| Windows 通知 | ✅ | Toast 通知支持 |
+| 注册表操作 | ✅ | 注册表读写 |
+| PowerShell 集成 | ✅ | 命令执行 |
+| 快捷方式 | ✅ | 桌面快捷方式 |
+
+详见 [docs/WINDOWS.md](docs/WINDOWS.md)
 
 ### 2.3 文件约束
 

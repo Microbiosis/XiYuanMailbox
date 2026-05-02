@@ -1,6 +1,7 @@
 # XiYuan Mailbox v3.3.0 "Tide"
 
 > 汐源邮箱 - 潮汐之源，连接无限
+> **平台**: Linux | macOS | Windows 10/11 | **语言**: Lua 5.5
 
 ```
          ✨
@@ -106,6 +107,21 @@ git clone <repository>
 cd xiyuan-mailbox
 make install
 ```
+
+### Windows 安装
+
+详见 [Windows 使用指南](docs/WINDOWS.md)
+
+快速启动：
+```batch
+# 设置路径
+set LUA_PATH=src\?.lua;src\?\init.lua;;
+
+# 启动 TUI
+lua src\xiyan\init.lua --ui=tui
+```
+
+---
 
 ### 构建
 

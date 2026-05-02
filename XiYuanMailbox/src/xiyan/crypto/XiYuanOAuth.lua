@@ -114,7 +114,7 @@ end
 -- 认证 URL 生成
 ------------------------------------------------------------------------------
 
---- 生成授权 URL
+--- 生成授权 URL @en Generate authorization URL
 -- @tparam table options 选项
 -- @treturn string 授权 URL
 function XiYuanOAuth:get_authorization_url(options)
@@ -140,6 +140,8 @@ function XiYuanOAuth:get_authorization_url(options)
 end
 
 --- 生成状态参数
+--- 生成状态参数 @en Generate state parameter
+-- @treturn string 状态参数
 function XiYuanOAuth:_generate_state()
     local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
     local state = {}
@@ -150,6 +152,9 @@ function XiYuanOAuth:_generate_state()
 end
 
 --- 编码参数
+--- 编码参数 @en Encode parameters
+-- @tparam table params 参数
+-- @treturn string 编码后的参数字符串
 function XiYuanOAuth:_encode_params(params)
     local parts = {}
     for key, value in pairs(params) do
@@ -165,6 +170,9 @@ function XiYuanOAuth:_encode_params(params)
 end
 
 --- URL 编码
+--- URL 编码 @en URL encode
+-- @tparam string str 字符串
+-- @treturn string 编码后的字符串
 function XiYuanOAuth:_url_encode(str)
     local str = str:gsub("\n", "\r\n")
     local str = str:gsub("([^%w%-%_%.%~])", function(c)
@@ -174,6 +182,9 @@ function XiYuanOAuth:_url_encode(str)
 end
 
 --- URL 解码
+--- URL 解码 @en URL decode
+-- @tparam string str 字符串
+-- @treturn string 解码后的字符串
 function XiYuanOAuth:_url_decode(str)
     local str = str:gsub("+", " ")
     local str = str:gsub("%%(%x%x)", function(h)
@@ -190,6 +201,9 @@ end
 -- @tparam string code 授权码
 -- @tparam function callback 回调函数
 -- @treturn table, string 令牌信息和错误信息
+--- 交换授权码 @en Exchange authorization code
+-- @tparam string code 授权码
+-- @treturn table, string 令牌或错误
 function XiYuanOAuth:exchange_code(code)
     local provider = self._options.provider
     if not provider then
@@ -231,8 +245,8 @@ function XiYuanOAuth:exchange_code(code)
     return self._token, nil
 end
 
---- 使用刷新令牌获取新令牌
--- @tparam string refresh_token 刷新令牌 @en Refresh
+--- 使用刷新令牌获取新令牌 @en Refresh access token
+-- @tparam string refresh_token 刷新令牌
 -- @tparam function callback 回调函数
 -- @treturn table, string 令牌信息和错误信息
 function XiYuanOAuth:refresh(refresh_token)
@@ -284,6 +298,10 @@ function XiYuanOAuth:refresh(refresh_token)
 end
 
 --- 规范化令牌数据
+--- 规范化令牌 @en Normalize token
+-- @tparam table new_token 新令牌
+-- @tparam table old_token 旧令牌
+-- @treturn table 规范化后的令牌
 function XiYuanOAuth:_normalize_token(new_token, old_token)
     old_token = old_token or {}
 
@@ -305,6 +323,8 @@ end
 --- 获取访问令牌
 -- @tparam function callback 回调函数
 -- @treturn string, string 访问令牌和错误信息
+--- 获取访问令牌 @en Get access token
+-- @treturn string, number 访问令牌和过期时间
 function XiYuanOAuth:get_access_token()
     if not self._token then
         return nil, "No token available"
@@ -325,6 +345,8 @@ end
 --- 获取授权头
 -- @tparam function callback 回调函数
 -- @treturn string, string 授权头和错误信息
+--- 获取授权头 @en Get authorization header
+-- @treturn string 授权头
 function XiYuanOAuth:get_authorization_header()
     local access_token, err = self:get_access_token()
     if not access_token then
@@ -335,6 +357,8 @@ function XiYuanOAuth:get_authorization_header()
 end
 
 --- 检查令牌是否有效
+-- @treturn boolean 是否有效
+--- 检查令牌是否有效 @en Check if token is valid
 -- @treturn boolean 是否有效
 function XiYuanOAuth:is_token_valid()
     if not self._token then
@@ -353,6 +377,8 @@ function XiYuanOAuth:is_token_valid()
 end
 
 --- 检查是否需要刷新
+-- @treturn boolean 是否需要刷新
+--- 检查是否需要刷新 @en Check if token needs refresh
 -- @treturn boolean 是否需要刷新
 function XiYuanOAuth:needs_refresh()
     if not self._token then
@@ -374,6 +400,9 @@ end
 -- @tparam string token 令牌（可选） @en Revoke permission
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 撤销令牌 @en Revoke token
+-- @tparam string token 要撤销的令牌
+-- @treturn boolean, string 是否成功和错误
 function XiYuanOAuth:revoke(token)
     local provider = self._options.provider
     if not provider then
@@ -411,6 +440,9 @@ end
 -- @tparam string path 文件路径
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 保存令牌 @en Save token to file
+-- @tparam string path 保存路径
+-- @treturn boolean, string 是否成功和错误
 function XiYuanOAuth:save_token(path)
     if not self._token then
         return false, "No token to save"
@@ -432,6 +464,9 @@ end
 -- @tparam string path 文件路径
 -- @tparam function callback 回调函数
 -- @treturn boolean, string 是否成功和错误信息
+--- 加载令牌 @en Load token from file
+-- @tparam string path 文件路径
+-- @treturn table, string 令牌或错误
 function XiYuanOAuth:load_token(path)
     local file, err = io.open(path, "r")
     if not file then
@@ -459,6 +494,9 @@ end
 -- @tparam string email 邮箱地址
 -- @tparam function callback 回调函数
 -- @treturn string, string OAuth 字符串和错误信息
+--- 获取 Gmail XOAUTH2 字符串 @en Get Gmail XOAUTH2 string
+-- @tparam string email 邮箱地址
+-- @treturn string XOAUTH2 认证字符串
 function XiYuanOAuth:get_gmail_xoauth2_string(email)
     local access_token, err = self:get_access_token()
     if not access_token then
@@ -473,6 +511,9 @@ end
 -- @tparam string email 邮箱地址
 -- @tparam function callback 回调函数
 -- @treturn string, string OAuth 字符串和错误信息
+--- 获取 Outlook XOAUTH2 字符串 @en Get Outlook XOAUTH2 string
+-- @tparam string email 邮箱地址
+-- @treturn string XOAUTH2 认证字符串
 function XiYuanOAuth:get_outlook_xoauth2_string(email)
     local access_token, err = self:get_access_token()
     if not access_token then
@@ -488,6 +529,11 @@ end
 ------------------------------------------------------------------------------
 
 --- HTTP POST 请求（模拟实现）
+--- HTTP POST 请求 @en HTTP POST request
+-- @tparam string url URL
+-- @tparam table body 请求体
+-- @tparam table headers 请求头
+-- @treturn table, string 响应或错误
 function XiYuanOAuth:_http_post(url, body, headers)
     -- 模拟实现，实际应使用真实的 HTTP 请求
     -- 这里返回一个成功响应的模拟数据
@@ -495,11 +541,18 @@ function XiYuanOAuth:_http_post(url, body, headers)
 end
 
 --- HTTP GET 请求（模拟实现）
+--- HTTP GET 请求 @en HTTP GET request
+-- @tparam string url URL
+-- @tparam table headers 请求头
+-- @treturn table, string 响应或错误
 function XiYuanOAuth:_http_get(url, headers)
     return '{"id":"12345","email":"user@example.com","name":"User"}', nil
 end
 
 --- 解析 JSON（简化实现）
+--- 解析 JSON @en Parse JSON string
+-- @tparam string str JSON 字符串
+-- @treturn table, string 解析结果或错误
 function XiYuanOAuth:_parse_json(str)
     if not str or str == "" then
         return nil
@@ -533,6 +586,9 @@ function XiYuanOAuth:_parse_json(str)
 end
 
 --- JSON 序列化（简化实现）
+--- 序列化为 JSON @en Serialize to JSON string
+-- @tparam table obj 对象
+-- @treturn string JSON 字符串
 function XiYuanOAuth:_stringify_json(obj)
     if type(obj) == "string" then
         return '"' .. obj:gsub('"', '\\"') .. '"'

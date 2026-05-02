@@ -108,13 +108,13 @@ end
 -- 视图管理
 ------------------------------------------------------------------------------
 
---- 获取当前视图
+--- 获取当前视图 @en Get current view
 -- @treturn string 当前视图类型
 function XiYuanPluginStore:get_view()
     return self._current_view
 end
 
---- 切换视图
+--- 切换视图 @en Set view
 -- @tparam string view 视图类型
 -- @tparam table options 视图选项
 function XiYuanPluginStore:set_view(view, options)
@@ -134,6 +134,8 @@ end
 
 --- 获取视图标题
 -- @treturn string 视图标题
+--- 获取视图标题 @en Get view title
+-- @treturn string 视图标题
 function XiYuanPluginStore:get_view_title()
     local titles = {
         [XiYuanPluginStore.VIEW.BROWSE] = "插件市场",
@@ -147,6 +149,8 @@ end
 
 --- 获取视图内容
 -- @treturn table, string 视图内容和错误信息
+--- 获取视图内容 @en Get view content
+-- @treturn table 视图内容
 function XiYuanPluginStore:get_view_content()
     local view = self._current_view
 
@@ -171,6 +175,8 @@ end
 
 --- 获取浏览视图内容
 -- @treturn table, string 内容和错误信息
+--- 获取浏览视图内容 @en Get browse view content
+-- @treturn table 视图内容
 function XiYuanPluginStore:_get_browse_content()
     if not self._market then
         return {}, "Market not set"
@@ -194,6 +200,8 @@ end
 
 --- 获取已安装视图内容
 -- @treturn table, string 内容和错误信息
+--- 获取已安装视图内容 @en Get installed view content
+-- @treturn table 视图内容
 function XiYuanPluginStore:_get_installed_content()
     if not self._registry then
         return {}, "Registry not set"
@@ -220,6 +228,8 @@ end
 
 --- 获取更新视图内容
 -- @treturn table, string 内容和错误信息
+--- 获取更新视图内容 @en Get updates view content
+-- @treturn table 视图内容
 function XiYuanPluginStore:_get_updates_content()
     if not self._market then
         return {}, "Market not set"
@@ -234,6 +244,8 @@ end
 
 --- 获取搜索视图内容
 -- @treturn table, string 内容和错误信息
+--- 获取搜索视图内容 @en Get search view content
+-- @treturn table 视图内容
 function XiYuanPluginStore:_get_search_content()
     if not self._market then
         return {}, "Market not set"
@@ -258,6 +270,8 @@ end
 
 --- 获取详情视图内容
 -- @treturn table, string 内容和错误信息
+--- 获取详情视图内容 @en Get detail view content
+-- @treturn table 视图内容
 function XiYuanPluginStore:_get_detail_content()
     if not self._state.selected_plugin then
         return {}, "No plugin selected"
@@ -290,6 +304,8 @@ end
 
 --- 下一页
 -- @treturn boolean 是否有下一页
+--- 下一页 @en Next page
+-- @treturn boolean 是否成功
 function XiYuanPluginStore:next_page()
     local content, _ = self:get_view_content()
     if content.has_more then
@@ -301,6 +317,8 @@ end
 
 --- 上一页
 -- @treturn boolean 是否有上一页
+--- 上一页 @en Previous page
+-- @treturn boolean 是否成功
 function XiYuanPluginStore:prev_page()
     if self._state.page > 1 then
         self._state.page = self._state.page - 1
@@ -311,11 +329,16 @@ end
 
 --- 跳转到页
 -- @tparam integer page 页码
+--- 跳转到页面 @en Go to page
+-- @tparam number page 页码
+-- @treturn boolean 是否成功
 function XiYuanPluginStore:go_to_page(page)
     self._state.page = math.max(1, page)
 end
 
 --- 获取分页信息
+-- @treturn table 分页信息
+--- 获取分页信息 @en Get pagination info
 -- @treturn table 分页信息
 function XiYuanPluginStore:get_pagination()
     local content, _ = self:get_view_content()
@@ -339,6 +362,7 @@ function XiYuanPluginStore:search(query)
 end
 
 --- 清除搜索
+--- 清除搜索 @en Clear search
 function XiYuanPluginStore:clear_search()
     self._state.search_query = ""
     self._state.page = 1
@@ -350,6 +374,8 @@ end
 
 --- 选择插件
 -- @tparam string plugin_id 插件 ID
+--- 选择插件 @en Select plugin
+-- @tparam string plugin_id 插件 ID
 function XiYuanPluginStore:select_plugin(plugin_id)
     self._state.selected_plugin = plugin_id
     self:set_view(XiYuanPluginStore.VIEW.DETAIL)
@@ -357,6 +383,7 @@ function XiYuanPluginStore:select_plugin(plugin_id)
 end
 
 --- 取消选择
+--- 取消选择插件 @en Deselect plugin
 function XiYuanPluginStore:deselect_plugin()
     self._state.selected_plugin = nil
     self:set_view(XiYuanPluginStore.VIEW.BROWSE)
@@ -364,6 +391,8 @@ end
 
 --- 获取选中的插件
 -- @treturn string|nil 插件 ID
+--- 获取选中的插件 @en Get selected plugin
+-- @treturn table 选中的插件
 function XiYuanPluginStore:get_selected_plugin()
     return self._state.selected_plugin
 end
@@ -375,6 +404,9 @@ end
 --- 安装插件 @en Install
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 是否成功和错误信息
+--- 安装插件 @en Install plugin
+-- @tparam string plugin_id 插件 ID
+-- @treturn boolean, string 是否成功和错误
 function XiYuanPluginStore:install(plugin_id)
     if not self._market then
         return false, "Market not set"
@@ -394,6 +426,10 @@ end
 -- @tparam string plugin_id 插件 ID @en Uninstall
 -- @tparam boolean force 强制卸载
 -- @treturn boolean, string 是否成功和错误信息
+--- 卸载插件 @en Uninstall plugin
+-- @tparam string plugin_id 插件 ID
+-- @tparam[opt] boolean force 强制卸载
+-- @treturn boolean, string 是否成功和错误
 function XiYuanPluginStore:uninstall(plugin_id, force)
     if not self._market then
         return false, "Market not set"
@@ -412,6 +448,9 @@ end
 --- 更新插件 @en Update
 -- @tparam string plugin_id 插件 ID @en Update
 -- @treturn boolean, string 是否成功和错误信息 @en Update
+--- 更新插件 @en Update plugin
+-- @tparam string plugin_id 插件 ID
+-- @treturn boolean, string 是否成功和错误
 function XiYuanPluginStore:update(plugin_id)
     if not self._market then
         return false, "Market not set"
@@ -429,6 +468,8 @@ end
 
 --- 更新所有插件
 -- @treturn boolean, string 是否成功和错误信息
+--- 全部更新 @en Update all plugins
+-- @treturn table, table 更新结果和错误
 function XiYuanPluginStore:update_all()
     if not self._market then
         return false, "Market not set"
@@ -454,6 +495,9 @@ end
 --- 启用插件 @en Enable
 -- @tparam string plugin_id 插件 ID @en Enable
 -- @treturn boolean, string 是否成功和错误信息 @en Enable
+--- 启用插件 @en Enable plugin
+-- @tparam string plugin_id 插件 ID
+-- @treturn boolean, string 是否成功和错误
 function XiYuanPluginStore:enable(plugin_id)
     if not self._registry then
         return false, "Registry not set"
@@ -465,6 +509,9 @@ end
 --- 禁用插件 @en Disable
 -- @tparam string plugin_id 插件 ID @en Disable
 -- @treturn boolean, string 是否成功和错误信息 @en Disable
+--- 禁用插件 @en Disable plugin
+-- @tparam string plugin_id 插件 ID
+-- @treturn boolean, string 是否成功和错误
 function XiYuanPluginStore:disable(plugin_id)
     if not self._registry then
         return false, "Registry not set"
@@ -479,6 +526,8 @@ end
 
 --- 设置排序方式
 -- @tparam string sort_by 排序方式
+--- 设置排序 @en Set sort option
+-- @tparam string sort_by 排序字段
 function XiYuanPluginStore:set_sort(sort_by)
     self._state.sort_by = sort_by
     self._state.page = 1
@@ -486,6 +535,8 @@ end
 
 --- 设置过滤器
 -- @tparam string filter 过滤器
+--- 设置过滤器 @en Set filter option
+-- @tparam table filter 过滤器
 function XiYuanPluginStore:set_filter(filter)
     self._state.filter = filter
     self._state.page = 1
@@ -493,6 +544,8 @@ end
 
 --- 设置分类
 -- @tparam string|nil category 分类 ID
+--- 设置分类 @en Set category
+-- @tparam string category 分类
 function XiYuanPluginStore:set_category(category)
     self._state.category = category
     self._state.page = 1
@@ -500,6 +553,8 @@ end
 
 --- 获取当前状态
 -- @treturn table 当前状态
+--- 获取状态 @en Get state
+-- @treturn table 状态
 function XiYuanPluginStore:get_state()
     return {
         view = self._current_view,
@@ -518,6 +573,8 @@ end
 
 --- 获取分类列表
 -- @treturn table, string 分类列表和错误信息
+--- 获取分类列表 @en Get categories
+-- @treturn table 分类列表
 function XiYuanPluginStore:get_categories()
     if not self._market then
         return {}, "Market not set"
@@ -533,6 +590,9 @@ end
 --- 注册事件处理器 @en Register listener
 -- @tparam string event 事件名称 @en Register listener
 -- @tparam function handler 事件处理器 @en Register listener
+--- 注册事件 @en Register event handler
+-- @tparam string event 事件名
+-- @tparam function handler 处理函数
 function XiYuanPluginStore:on(event, handler)
     if self._event_handlers[event] then
         table.insert(self._event_handlers[event], handler)
@@ -542,6 +602,9 @@ end
 --- 移除事件处理器 @en Remove listener
 -- @tparam string event 事件名称 @en Remove listener
 -- @tparam function handler 事件处理器 @en Remove listener
+--- 注销事件 @en Unregister event handler
+-- @tparam string event 事件名
+-- @tparam[opt] function handler 处理函数
 function XiYuanPluginStore:off(event, handler)
     if self._event_handlers[event] then
         for i, h in ipairs(self._event_handlers[event]) do
@@ -556,6 +619,9 @@ end
 --- 触发事件
 -- @tparam string event 事件名称
 -- @param ... 事件参数
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名
+-- @param ... 参数
 function XiYuanPluginStore:_emit(event, ...)
     if self._event_handlers[event] then
         for _, handler in ipairs(self._event_handlers[event]) do
@@ -569,6 +635,8 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取统计信息
+-- @treturn table 统计信息
+--- 获取统计信息 @en Get statistics
 -- @treturn table 统计信息
 function XiYuanPluginStore:get_stats()
     local stats = {

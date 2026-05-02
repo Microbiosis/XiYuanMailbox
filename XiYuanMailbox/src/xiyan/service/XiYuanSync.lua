@@ -479,6 +479,9 @@ end
 -- @local
 -- @tparam string folder 文件夹名
 -- @tparam number uid 邮件 UID
+--- 处理删除 @en Handle message deletion
+-- @tparam string folder 文件夹名
+-- @tparam number uid 邮件UID
 function XiYuanSync:_handle_delete(folder, uid)
     if self._options.delete_policy == "move_to_trash" then
         -- 移动到本地垃圾箱
@@ -505,6 +508,9 @@ end
 -- @local
 -- @tparam string folder 文件夹名
 -- @treturn table|nil 状态
+--- 获取本地文件夹状态 @en Get local folder status
+-- @tparam string folder 文件夹名
+-- @treturn table 状态
 function XiYuanSync:_get_local_folder_status(folder)
     if not self._storage then
         return nil
@@ -517,6 +523,9 @@ end
 --- 更新本地文件夹状态
 -- @function _update_local_folder_status
 -- @local
+-- @tparam string folder 文件夹名
+-- @tparam table server_status 服务器状态
+--- 更新本地文件夹状态 @en Update local folder status
 -- @tparam string folder 文件夹名
 -- @tparam table server_status 服务器状态
 function XiYuanSync:_update_local_folder_status(folder, server_status)
@@ -538,6 +547,9 @@ end
 -- @local
 -- @tparam string folder 文件夹名
 -- @treturn table uid -> true
+--- 获取本地 UID 列表 @en Get local UIDs
+-- @tparam string folder 文件夹名
+-- @treturn table UID 列表
 function XiYuanSync:_get_local_uids(folder)
     if not self._storage then
         return {}
@@ -560,6 +572,8 @@ end
 --- 获取状态
 -- @function get_state
 -- @treturn string 状态
+--- 获取同步状态 @en Get sync state
+-- @treturn table 同步状态
 function XiYuanSync:get_state()
     return self._state
 end
@@ -567,6 +581,8 @@ end
 --- 获取进度
 -- @function get_progress
 -- @treturn number,number 当前进度和总数
+--- 获取进度 @en Get sync progress
+-- @treturn table 进度信息
 function XiYuanSync:get_progress()
     return self._progress, self._total
 end
@@ -574,6 +590,8 @@ end
 --- 获取当前文件夹
 -- @function get_current_folder
 -- @treturn string|nil 当前文件夹
+--- 获取当前同步文件夹 @en Get current syncing folder
+-- @treturn string 文件夹名
 function XiYuanSync:get_current_folder()
     return self._current_folder
 end
@@ -582,6 +600,9 @@ end
 -- @function get_last_sync
 -- @tparam[opt] string folder 文件夹名
 -- @treturn number|nil 时间戳
+--- 获取最后同步时间 @en Get last sync time
+-- @tparam[opt] string folder 文件夹名
+-- @treturn number 时间戳
 function XiYuanSync:get_last_sync(folder)
     if folder then
         return self._last_sync[folder]
@@ -592,6 +613,8 @@ end
 --- 是否正在同步
 -- @function is_syncing
 -- @treturn boolean 是否正在同步
+--- 是否正在同步 @en Check if syncing
+-- @treturn boolean 是否同步中
 function XiYuanSync:is_syncing()
     return self._state == SYNC_STATE.SYNCING or self._state == SYNC_STATE.PREPARING
 end
@@ -652,6 +675,12 @@ end
 -- @tparam table local_msg 本地邮件
 -- @tparam table server_msg 服务器邮件
 -- @treturn string|nil 冲突类型 ("local_newer", "server_newer", "both_modified")
+--- 检测冲突 @en Detect sync conflict
+-- @tparam string folder 文件夹名
+-- @tparam number uid 邮件UID
+-- @tparam table local_msg 本地邮件
+-- @tparam table server_msg 服务器邮件
+-- @treturn table 冲突信息
 function XiYuanSync:detect_conflict(folder, uid, local_msg, server_msg)
     if not local_msg then
         return "server_only"
@@ -694,6 +723,13 @@ end
 -- @tparam table server_msg 服务器邮件
 -- @tparam[opt] string strategy 解决策略
 -- @treturn string|nil 选择的版本
+--- 解决冲突 @en Resolve sync conflict
+-- @tparam string folder 文件夹名
+-- @tparam number uid 邮件UID
+-- @tparam table local_msg 本地邮件
+-- @tparam table server_msg 服务器邮件
+-- @tparam string strategy 解决策略
+-- @treturn table 解决后的邮件
 function XiYuanSync:resolve_conflict(folder, uid, local_msg, server_msg, strategy)
     strategy = strategy or self._options.conflict_resolution
 

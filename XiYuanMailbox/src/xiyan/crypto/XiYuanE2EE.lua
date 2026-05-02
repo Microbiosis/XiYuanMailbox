@@ -112,14 +112,13 @@ end
 -- 密钥管理
 ------------------------------------------------------------------------------
 
---- 创建新会话
+--- 创建新会话 @en Create new session
 -- @function create_session
 -- @tparam string peer_id 对端 ID
 -- @tparam[opt] string algorithm 加密算法
 -- @tparam[opt] table options 选项
 -- @treturn E2EESession|nil 会话
 -- @treturn string|nil 错误信息
---- 创建会话 @en Create session
 function XiYuanE2EE:create_session(peer_id, algorithm, options)
     options = options or {}
     algorithm = algorithm or self._options.default_algorithm
@@ -162,6 +161,10 @@ end
 -- @tparam string session_id 会话 ID
 -- @treturn E2EESession|nil 会话
 --- 获取会话 @en Get session
+--- 获取会话 @en Get session by ID
+-- @function get_session
+-- @tparam string session_id 会话 ID
+-- @treturn E2EESession|nil 会话
 function XiYuanE2EE:get_session(session_id)
     local session = self._sessions[session_id]
     if not session then
@@ -178,6 +181,10 @@ function XiYuanE2EE:get_session(session_id)
 end
 
 --- 获取对端的会话
+-- @function get_session_by_peer
+-- @tparam string peer_id 对端 ID
+-- @treturn E2EESession|nil 会话
+--- 获取对端会话 @en Get session by peer ID
 -- @function get_session_by_peer
 -- @tparam string peer_id 对端 ID
 -- @treturn E2EESession|nil 会话
@@ -203,6 +210,11 @@ end
 -- @tparam string session_id 会话 ID
 -- @tparam table updates 更新内容
 -- @treturn boolean 是否成功
+--- 更新会话 @en Update session
+-- @function update_session
+-- @tparam string session_id 会话 ID
+-- @tparam table updates 更新内容
+-- @treturn E2EESession|nil 更新后的会话
 function XiYuanE2EE:update_session(session_id, updates)
     local session = self._sessions[session_id]
     if not session then
@@ -218,6 +230,10 @@ function XiYuanE2EE:update_session(session_id, updates)
 end
 
 --- 销毁会话
+-- @function destroy_session
+-- @tparam string session_id 会话 ID
+-- @treturn boolean 是否成功
+--- 销毁会话 @en Destroy session
 -- @function destroy_session
 -- @tparam string session_id 会话 ID
 -- @treturn boolean 是否成功
@@ -256,6 +272,11 @@ end
 -- @tparam[opt] string peer_id 对端 ID
 -- @tparam[opt] boolean active_only 仅活跃会话
 -- @treturn table 会话列表
+--- 列出会话 @en List sessions
+-- @function list_sessions
+-- @tparam[opt] string peer_id 对端 ID
+-- @tparam[opt] boolean active_only 仅活跃
+-- @treturn table 会话列表
 function XiYuanE2EE:list_sessions(peer_id, active_only)
     local result = {}
 
@@ -292,6 +313,13 @@ end
 -- @tparam[opt] table options 选项 @en Encrypt
 -- @treturn string|nil 加密消息 @en Encrypt
 -- @treturn string|nil 错误信息 @en Encrypt
+--- 加密消息 @en Encrypt message
+-- @function encrypt
+-- @tparam string message 消息
+-- @tparam string session_id 会话 ID
+-- @tparam table recipient_key 收件人密钥
+-- @tparam[opt] table options 选项
+-- @treturn table|nil 加密结果
 function XiYuanE2EE:encrypt(message, session_id, recipient_key, options)
     options = options or {}
 
@@ -337,6 +365,12 @@ end
 -- @tparam[opt] table options 选项 @en Decrypt
 -- @treturn string|nil 原始消息 @en Decrypt
 -- @treturn string|nil 错误信息 @en Decrypt
+--- 解密消息 @en Decrypt message
+-- @function decrypt
+-- @tparam table encrypted_message 加密消息
+-- @tparam string session_id 会话 ID
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 解密后的消息
 function XiYuanE2EE:decrypt(encrypted_message, session_id, options)
     options = options or {}
 
@@ -389,6 +423,14 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn string|nil 加密消息
 -- @treturn string|nil 错误信息
+--- PGP 加密 @en Encrypt with PGP
+-- @function pgp_encrypt
+-- @tparam string message 消息
+-- @tparam table recipients 收件人列表
+-- @tparam[opt] string signer_fingerprint 签名者指纹
+-- @tparam[opt] string passphrase 密码
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 加密结果
 function XiYuanE2EE:pgp_encrypt(message, recipients, signer_fingerprint, passphrase, options)
     if not self._options.pgp then
         return nil, "PGP not configured"
@@ -411,6 +453,12 @@ end
 -- @treturn string|nil 原始消息
 -- @treturn table|nil 验证信息
 -- @treturn string|nil 错误信息
+--- PGP 解密 @en Decrypt with PGP
+-- @function pgp_decrypt
+-- @tparam string encrypted_message 加密消息
+-- @tparam[opt] string passphrase 密码
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 解密结果
 function XiYuanE2EE:pgp_decrypt(encrypted_message, passphrase, options)
     if not self._options.pgp then
         return nil, nil, "PGP not configured"
@@ -428,6 +476,14 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn string|nil 签名消息
 -- @treturn string|nil 错误信息
+--- PGP 签名 @en Sign with PGP
+-- @function pgp_sign
+-- @tparam string message 消息
+-- @tparam string signer_fingerprint 签名者指纹
+-- @tparam[opt] string passphrase 密码
+-- @tparam[opt] string sig_type 签名类型
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 签名结果
 function XiYuanE2EE:pgp_sign(message, signer_fingerprint, passphrase, sig_type, options)
     if not self._options.pgp then
         return nil, "PGP not configured"
@@ -443,6 +499,12 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn table|nil 验证结果
 -- @treturn string|nil 错误信息
+--- PGP 验证 @en Verify PGP signature
+-- @function pgp_verify
+-- @tparam string signed_message 签名消息
+-- @tparam[opt] string detached_signature 分离签名
+-- @tparam[opt] table options 选项
+-- @treturn table|nil 验证结果
 function XiYuanE2EE:pgp_verify(signed_message, detached_signature, options)
     if not self._options.pgp then
         return nil, "PGP not configured"
@@ -463,6 +525,14 @@ end
 -- @tparam[opt] number ttl 有效期 (秒)
 -- @tparam[opt] table metadata 元数据
 -- @treturn E2EETicket 票据
+--- 创建票据 @en Create ticket
+-- @function create_ticket
+-- @tparam string ticket_type 票据类型
+-- @tparam string session_id 会话 ID
+-- @tparam string encrypted_key 加密密钥
+-- @tparam number ttl 生存时间
+-- @tparam[opt] table metadata 元数据
+-- @treturn table|nil 票据
 function XiYuanE2EE:create_ticket(ticket_type, session_id, encrypted_key, ttl, metadata)
     local ticket_id = self:_generate_ticket_id()
     local now = os.time()
@@ -492,6 +562,10 @@ end
 -- @function verify_ticket
 -- @tparam E2EETicket ticket 票据
 -- @treturn boolean,string 是否有效和错误信息
+--- 验证票据 @en Verify ticket
+-- @function verify_ticket
+-- @tparam table ticket 票据
+-- @treturn boolean, string 是否有效
 function XiYuanE2EE:verify_ticket(ticket)
     -- 检查过期
     if ticket.expires_at > 0 and ticket.expires_at < os.time() then
@@ -523,6 +597,11 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn string|nil 解密的密钥
 -- @treturn string|nil 错误信息
+--- 兑换票据 @en Redeem ticket
+-- @function redeem_ticket
+-- @tparam table ticket 票据
+-- @tparam[opt] table options 选项
+-- @treturn table|nil 会话信息
 function XiYuanE2EE:redeem_ticket(ticket, options)
     options = options or {}
 
@@ -553,11 +632,19 @@ end
 -- @function get_ticket
 -- @tparam string ticket_id 票据 ID
 -- @treturn E2EETicket|nil 票据
+--- 获取票据 @en Get ticket by ID
+-- @function get_ticket
+-- @tparam string ticket_id 票据 ID
+-- @treturn table|nil 票据
 function XiYuanE2EE:get_ticket(ticket_id)
     return self._tickets[ticket_id]
 end
 
 --- 删除票据
+-- @function delete_ticket
+-- @tparam string ticket_id 票据 ID
+-- @treturn boolean 是否成功
+--- 删除票据 @en Delete ticket
 -- @function delete_ticket
 -- @tparam string ticket_id 票据 ID
 -- @treturn boolean 是否成功
@@ -577,6 +664,9 @@ end
 -- @function ecdh_init
 -- @tparam[opt] string curve 曲线 (默认 X25519)
 -- @treturn table 公钥和参数
+--- ECDH 初始化 @en Initialize ECDH
+-- @tparam string curve 曲线
+-- @treturn table|nil 初始化参数
 function XiYuanE2EE:ecdh_init(curve)
     curve = curve or "X25519"
 
@@ -598,6 +688,11 @@ end
 -- @tparam string algorithm 对称加密算法
 -- @treturn string|nil 会话密钥
 -- @treturn string|nil 错误信息
+--- ECDH 完成 @en Complete ECDH
+-- @tparam table init_params 初始化参数
+-- @tparam string peer_public_key 对端公钥
+-- @tparam[opt] string algorithm 算法
+-- @treturn table|nil 共享密钥
 function XiYuanE2EE:ecdh_complete(init_params, peer_public_key, algorithm)
     local shared_secret, err = self:_compute_ecdh_shared_secret(
         init_params.private_key,
@@ -618,6 +713,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 生成会话 ID
+--- 生成会话 ID @en Generate session ID
 function XiYuanE2EE:_generate_session_id()
     local time = string.format("%08x", os.time())
     local counter = (self._session_counter or 0) + 1
@@ -627,6 +723,9 @@ function XiYuanE2EE:_generate_session_id()
 end
 
 --- 生成会话密钥
+--- 生成会话密钥 @en Generate session key
+-- @tparam string algorithm 算法
+-- @treturn string|nil 密钥
 function XiYuanE2EE:_generate_session_key(algorithm)
     local key_sizes = {
         ["aes-128-gcm"] = 16,
@@ -640,6 +739,10 @@ function XiYuanE2EE:_generate_session_key(algorithm)
 end
 
 --- 生成 nonce
+--- 生成随机数 @en Generate nonce
+-- @tparam number counter 计数器
+-- @tparam string algorithm 算法
+-- @treturn string|nil 随机数
 function XiYuanE2EE:_generate_nonce(counter, algorithm)
     -- 根据算法生成合适的 nonce
     local nonce_sizes = {
@@ -662,6 +765,12 @@ function XiYuanE2EE:_generate_nonce(counter, algorithm)
 end
 
 --- 使用密钥加密
+--- 使用密钥加密 @en Encrypt with key
+-- @tparam string plaintext 明文
+-- @tparam string key 密钥
+-- @tparam string nonce 随机数
+-- @tparam string algorithm 算法
+-- @treturn string|nil 密文
 function XiYuanE2EE:_encrypt_with_key(plaintext, key, nonce, algorithm)
     -- 这是简化实现
     -- 实际需要调用 crypto 库
@@ -678,6 +787,12 @@ function XiYuanE2EE:_encrypt_with_key(plaintext, key, nonce, algorithm)
 end
 
 --- 使用密钥解密
+--- 使用密钥解密 @en Decrypt with key
+-- @tparam string ciphertext 密文
+-- @tparam string key 密钥
+-- @tparam string nonce 随机数
+-- @tparam string algorithm 算法
+-- @treturn string|nil 明文
 function XiYuanE2EE:_decrypt_with_key(ciphertext, key, nonce, algorithm)
     -- 这是简化实现
     -- 实际需要调用 crypto 库
@@ -692,6 +807,10 @@ function XiYuanE2EE:_decrypt_with_key(ciphertext, key, nonce, algorithm)
 end
 
 --- XOR 加密 (简化)
+--- XOR 加密 @en XOR encrypt
+-- @tparam string plaintext 明文
+-- @tparam string key 密钥
+-- @treturn string 密文
 function XiYuanE2EE:_xor_encrypt(plaintext, key)
     local result = {}
     local key_len = #key
@@ -704,32 +823,59 @@ function XiYuanE2EE:_xor_encrypt(plaintext, key)
 end
 
 --- XOR 解密
+--- XOR 解密 @en XOR decrypt
+-- @tparam string ciphertext 密文
+-- @tparam string key 密钥
+-- @treturn string 明文
 function XiYuanE2EE:_xor_decrypt(ciphertext, key)
     return self:_xor_encrypt(ciphertext, key)  -- XOR 是对称的
 end
 
 --- AES-GCM 加密 (占位)
+--- AES-GCM 加密 @en AES-GCM encrypt
+-- @tparam string plaintext 明文
+-- @tparam string key 密钥
+-- @tparam string nonce 随机数
+-- @treturn string 密文
 function XiYuanE2EE:_aes_gcm_encrypt(plaintext, key, nonce)
     -- 需要 crypto 库实现
     return self:_xor_encrypt(plaintext, key)
 end
 
 --- AES-GCM 解密 (占位)
+--- AES-GCM 解密 @en AES-GCM decrypt
+-- @tparam string ciphertext 密文
+-- @tparam string key 密钥
+-- @tparam string nonce 随机数
+-- @treturn string 明文
 function XiYuanE2EE:_aes_gcm_decrypt(ciphertext, key, nonce)
     return self:_xor_decrypt(ciphertext, key)
 end
 
 --- ChaCha20 加密 (占位)
+--- ChaCha20 加密 @en ChaCha20 encrypt
+-- @tparam string plaintext 明文
+-- @tparam string key 密钥
+-- @tparam string nonce 随机数
+-- @treturn string 密文
 function XiYuanE2EE:_chacha20_encrypt(plaintext, key, nonce)
     return self:_xor_encrypt(plaintext, key)
 end
 
 --- ChaCha20 解密 (占位)
+--- ChaCha20 解密 @en ChaCha20 decrypt
+-- @tparam string ciphertext 密文
+-- @tparam string key 密钥
+-- @tparam string nonce 随机数
+-- @treturn string 明文
 function XiYuanE2EE:_chacha20_decrypt(ciphertext, key, nonce)
     return self:_xor_decrypt(ciphertext, key)
 end
 
 --- 生成随机字节
+--- 生成随机字节 @en Generate random bytes
+-- @tparam number size 大小
+-- @treturn string 随机字节
 function XiYuanE2EE:_random_bytes(size)
     local result = {}
     math.randomseed(os.time() + size)
@@ -740,11 +886,17 @@ function XiYuanE2EE:_random_bytes(size)
 end
 
 --- 生成随机十六进制
+--- 生成随机十六进制 @en Generate random hex
+-- @tparam number size 大小
+-- @treturn string 十六进制字符串
 function XiYuanE2EE:_random_hex(size)
     return self:_to_hex(self:_random_bytes(size / 2))
 end
 
 --- 转十六进制
+--- 转换为十六进制 @en Convert to hex
+-- @tparam string data 数据
+-- @treturn string 十六进制字符串
 function XiYuanE2EE:_to_hex(data)
     local hex = {}
     for i = 1, #data do
@@ -754,6 +906,7 @@ function XiYuanE2EE:_to_hex(data)
 end
 
 --- 生成票据 ID
+--- 生成票据 ID @en Generate ticket ID
 function XiYuanE2EE:_generate_ticket_id()
     local time = string.format("%08x", os.time())
     local rand = self:_random_hex(12)
@@ -761,6 +914,9 @@ function XiYuanE2EE:_generate_ticket_id()
 end
 
 --- 会话信息
+--- 获取会话信息 @en Get session info
+-- @tparam table session 会话
+-- @treturn table 会话信息
 function XiYuanE2EE:_session_info(session)
     return {
         id = session.id,
@@ -773,6 +929,9 @@ function XiYuanE2EE:_session_info(session)
 end
 
 --- 会话是否过期
+--- 检查会话是否过期 @en Check if session expired
+-- @tparam table session 会话
+-- @treturn boolean 是否过期
 function XiYuanE2EE:_is_session_expired(session)
     if session.metadata and session.metadata.expires_at then
         return session.metadata.expires_at < os.time()
@@ -781,6 +940,9 @@ function XiYuanE2EE:_is_session_expired(session)
 end
 
 --- 打包信封
+--- 打包信封 @en Pack envelope
+-- @tparam table envelope 信封
+-- @treturn string 打包后的数据
 function XiYuanE2EE:_pack_envelope(envelope)
     -- 简单 JSON 格式
     local json = require("cjson")
@@ -789,6 +951,9 @@ function XiYuanE2EE:_pack_envelope(envelope)
 end
 
 --- 解包信封
+--- 解包信封 @en Unpack envelope
+-- @tparam string data 数据
+-- @treturn table|nil 信封
 function XiYuanE2EE:_unpack_envelope(data)
     local ok, json = pcall(require, "cjson")
     if not ok then
@@ -804,6 +969,9 @@ function XiYuanE2EE:_unpack_envelope(data)
 end
 
 --- 签名票据
+--- 签名票据 @en Sign ticket
+-- @tparam table ticket 票据
+-- @treturn table 签名后的票据
 function XiYuanE2EE:_sign_ticket(ticket)
     -- 简化签名
     local content = ticket.id .. ticket.type .. ticket.session_id .. tostring(ticket.created_at)
@@ -811,12 +979,19 @@ function XiYuanE2EE:_sign_ticket(ticket)
 end
 
 --- 验证票据签名
+--- 验证票据签名 @en Verify ticket signature
+-- @tparam table ticket 票据
+-- @treturn boolean 是否有效
 function XiYuanE2EE:_verify_ticket_signature(ticket)
     local expected = self:_sign_ticket(ticket)
     return ticket.signature == expected
 end
 
 --- 解密加密的密钥
+--- 解密加密密钥 @en Decrypt encrypted key
+-- @tparam string encrypted_key 加密的密钥
+-- @tparam[opt] table options 选项
+-- @treturn string|nil 解密后的密钥
 function XiYuanE2EE:_decrypt_encrypted_key(encrypted_key, options)
     -- 需要密钥管理器
     if self._options.key_manager then
@@ -826,6 +1001,9 @@ function XiYuanE2EE:_decrypt_encrypted_key(encrypted_key, options)
 end
 
 --- SHA-256
+--- SHA256 哈希 @en SHA256 hash
+-- @tparam string data 数据
+-- @treturn string 哈希值
 function XiYuanE2EE:_sha256(data)
     -- 简化实现
     local hash = 0
@@ -836,22 +1014,38 @@ function XiYuanE2EE:_sha256(data)
 end
 
 --- 生成 ECC 私钥
+--- 生成 ECC 私钥 @en Generate ECC private key
+-- @tparam string curve 曲线
+-- @treturn string|nil 私钥
 function XiYuanE2EE:_generate_ecc_private_key(curve)
     return self:_random_bytes(32)  -- 简化
 end
 
 --- 派生 ECC 公钥
+--- 导出 ECC 公钥 @en Derive ECC public key
+-- @tparam string private_key 私钥
+-- @tparam string curve 曲线
+-- @treturn string|nil 公钥
 function XiYuanE2EE:_derive_ecc_public_key(private_key, curve)
     return self:_random_bytes(32)  -- 简化
 end
 
 --- 计算 ECDH 共享密钥
+--- 计算 ECDH 共享密钥 @en Compute ECDH shared secret
+-- @tparam string private_key 私钥
+-- @tparam string peer_public_key 对端公钥
+-- @tparam string curve 曲线
+-- @treturn string|nil 共享密钥
 function XiYuanE2EE:_compute_ecdh_shared_secret(private_key, peer_public_key, curve)
     -- 简化实现
     return self:_sha256(private_key .. peer_public_key)
 end
 
 --- 派生会话密钥
+--- 派生会话密钥 @en Derive session key
+-- @tparam string shared_secret 共享密钥
+-- @tparam string algorithm 算法
+-- @treturn string|nil 会话密钥
 function XiYuanE2EE:_derive_session_key(shared_secret, algorithm)
     return self:_sha256(shared_secret .. algorithm)
 end

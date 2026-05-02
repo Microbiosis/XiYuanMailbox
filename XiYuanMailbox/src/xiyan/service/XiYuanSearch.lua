@@ -113,8 +113,7 @@ end
 -- 基础配置
 ------------------------------------------------------------------------------
 
---- 设置账户
--- @function set_account
+--- 设置账户 @en Set account
 -- @tparam XiYuanAccount account 账户
 -- @treturn XiYuanSearch 自身
 function XiYuanSearch:set_account(account)
@@ -122,8 +121,7 @@ function XiYuanSearch:set_account(account)
     return self
 end
 
---- 设置索引引擎
--- @function set_index
+--- 设置索引引擎 @en Set search index engine
 -- @tparam table index XiYuanIndex 实例
 -- @treturn XiYuanSearch 自身
 function XiYuanSearch:set_index(index)
@@ -131,8 +129,7 @@ function XiYuanSearch:set_index(index)
     return self
 end
 
---- 获取配置
--- @function get_options
+--- 获取配置 @en Get search options
 -- @treturn table 配置
 function XiYuanSearch:get_options()
     return self._options
@@ -142,11 +139,10 @@ end
 -- 搜索操作
 ------------------------------------------------------------------------------
 
---- 搜索邮件
--- @function search
+--- 搜索邮件 @en Search emails
 -- @tparam table query 搜索查询
 -- @tparam[opt] table options 搜索选项
--- @tparam[opt] function callback 回调函数 @en Search
+-- @tparam[opt] function callback 回调函数
 -- @treturn table|nil 搜索结果
 -- @treturn string|nil 错误信息
 function XiYuanSearch:search(query, options, callback)
@@ -170,6 +166,10 @@ end
 -- @tparam table options 搜索选项
 -- @treturn table|nil 搜索结果
 -- @treturn string|nil 错误信息
+--- 执行搜索 @en Perform search operation
+-- @tparam table query 查询
+-- @tparam table options 选项
+-- @treturn table 结果
 function XiYuanSearch:_do_search(query, options)
     if not self._account then
         return nil, "account not set"
@@ -221,6 +221,10 @@ end
 -- @tparam table query 搜索查询
 -- @tparam table options 搜索选项
 -- @treturn table|nil 搜索结果
+--- IMAP 搜索 @en Search via IMAP
+-- @tparam table query 查询
+-- @tparam table options 选项
+-- @treturn table 结果
 function XiYuanSearch:_search_imap(query, options)
     local folder = options.folder or self._options.default_folder
 
@@ -260,6 +264,10 @@ end
 -- @tparam table query 搜索查询
 -- @tparam table options 搜索选项
 -- @treturn table|nil 搜索结果
+--- 索引搜索 @en Search via index
+-- @tparam table query 查询
+-- @tparam table options 选项
+-- @treturn table 结果
 function XiYuanSearch:_search_index(query, options)
     local folder = options.folder or nil
 
@@ -302,6 +310,9 @@ end
 -- @local
 -- @tparam table query 搜索查询
 -- @treturn string 搜索条件
+--- 构建搜索条件 @en Build search criteria
+-- @tparam table query 查询
+-- @treturn table 搜索条件
 function XiYuanSearch:_build_criteria(query)
     local criteria = {}
 
@@ -408,6 +419,9 @@ function XiYuanSearch:_build_criteria(query)
 end
 
 --- 转义搜索文本
+--- 转义文本 @en Escape text for search
+-- @tparam string text 文本
+-- @treturn string 转义后的文本
 function XiYuanSearch:_escape_text(text)
     -- IMAP 搜索需要转义特殊字符
     text = text:gsub("[\\()\"]", function(c)
@@ -417,6 +431,9 @@ function XiYuanSearch:_escape_text(text)
 end
 
 --- 格式化日期
+--- 格式化日期 @en Format date for search
+-- @tparam table date 日期
+-- @treturn string 格式化后的日期
 function XiYuanSearch:_format_date(date)
     if type(date) == "number" then
         -- 时间戳
@@ -445,6 +462,10 @@ end
 -- @tparam string query 搜索文本
 -- @tparam[opt] number limit 最大建议数
 -- @treturn table 建议列表
+--- 搜索建议 @en Get search suggestions
+-- @tparam string query 查询
+-- @tparam number limit 限制
+-- @treturn table 建议
 function XiYuanSearch:suggest(query, limit)
     limit = limit or 5
     local suggestions = {}
@@ -485,6 +506,9 @@ end
 -- @function get_history
 -- @tparam[opt] number limit 最大条目数
 -- @treturn table 历史列表
+--- 获取搜索历史 @en Get search history
+-- @tparam number limit 限制
+-- @treturn table 历史记录
 function XiYuanSearch:get_history(limit)
     limit = limit or self._max_history
     return {unpack(self._history, 1, math.min(#self._history, limit))}
@@ -492,11 +516,14 @@ end
 
 --- 清空搜索历史
 -- @function clear_history
+--- 清空历史 @en Clear search history
 function XiYuanSearch:clear_history()
     self._history = {}
 end
 
 --- 添加到历史
+--- 添加到历史 @en Add query to history
+-- @tparam string query 查询
 function XiYuanSearch:_add_to_history(query)
     local item = {
         type = query.type or "simple",
@@ -535,6 +562,10 @@ end
 -- @tparam string search_string IMAP 搜索字符串
 -- @tparam[opt] table options 搜索选项
 -- @treturn table|nil 搜索结果
+--- 高级搜索 @en Advanced search
+-- @tparam string search_string 搜索字符串
+-- @tparam table options 选项
+-- @treturn table 结果
 function XiYuanSearch:search_advanced(search_string, options)
     options = options or {}
     options.folder = options.folder or self._options.default_folder
@@ -575,6 +606,11 @@ end
 -- @tparam table folders 文件夹列表
 -- @tparam[opt] table options 搜索选项
 -- @treturn table 搜索结果
+--- 多文件夹搜索 @en Search multiple folders
+-- @tparam table query 查询
+-- @tparam table folders 文件夹列表
+-- @tparam table options 选项
+-- @treturn table 结果
 function XiYuanSearch:search_multi_folder(query, folders, options)
     options = options or {}
     local all_results = {}
@@ -602,6 +638,11 @@ end
 ------------------------------------------------------------------------------
 
 --- 排序结果
+--- 排序结果 @en Sort search results
+-- @tparam table results 结果
+-- @tparam string sort_by 排序字段
+-- @tparam string direction 方向
+-- @treturn table 排序后的结果
 function XiYuanSearch:_sort_results(results, sort_by, direction)
     direction = direction or DIRECTION.DESC
 
@@ -644,6 +685,9 @@ function XiYuanSearch:_sort_results(results, sort_by, direction)
 end
 
 --- 添加摘要
+--- 添加摘要 @en Add search snippets
+-- @tparam table results 结果
+-- @tparam string query 查询
 function XiYuanSearch:_add_snippets(results, query)
     local query_text = query.text or ""
 
@@ -657,6 +701,10 @@ function XiYuanSearch:_add_snippets(results, query)
 end
 
 --- 创建摘要
+--- 创建摘要 @en Create search snippet
+-- @tparam table message 邮件
+-- @tparam string query 查询
+-- @treturn table 摘要
 function XiYuanSearch:_create_snippet(message, query)
     -- 如果有完整内容，从内容中提取摘要
     local content = message.body or message.text or ""
@@ -706,6 +754,10 @@ end
 -- @tparam table query 搜索查询
 -- @tparam[opt] table options 搜索选项
 -- @treturn string 搜索 ID
+--- 保存搜索 @en Save search query
+-- @tparam string name 名称
+-- @tparam string query 查询
+-- @tparam table options 选项
 function XiYuanSearch:save_search(name, query, options)
     local id = "search_" .. os.time() .. "_" .. math.random(1000, 9999)
 
@@ -729,12 +781,17 @@ end
 -- @function get_saved_search
 -- @tparam string id 搜索 ID
 -- @treturn table|nil 搜索定义
+--- 获取保存的搜索 @en Get saved search
+-- @tparam string id ID
+-- @treturn table 保存的搜索
 function XiYuanSearch:get_saved_search(id)
     return self._saved_searches and self._saved_searches[id]
 end
 
 --- 列出保存的搜索
 -- @function list_saved_searches
+-- @treturn table 搜索列表
+--- 列出保存的搜索 @en List saved searches
 -- @treturn table 搜索列表
 function XiYuanSearch:list_saved_searches()
     local searches = {}
@@ -753,6 +810,8 @@ end
 -- @function delete_saved_search
 -- @tparam string id 搜索 ID
 -- @treturn boolean 是否成功
+--- 删除保存的搜索 @en Delete saved search
+-- @tparam string id ID
 function XiYuanSearch:delete_saved_search(id)
     if self._saved_searches and self._saved_searches[id] then
         self._saved_searches[id] = nil

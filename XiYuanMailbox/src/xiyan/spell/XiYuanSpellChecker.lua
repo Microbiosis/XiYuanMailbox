@@ -26,6 +26,7 @@ XiYuanSpellChecker.MODE = {
 --- 创建拼写检查器实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanSpellChecker 检查器实例 @en Create new instance
+--- 初始化拼写检查器 @en Initialize spell checker
 function XiYuanSpellChecker.new(options)
     local self = setmetatable({}, XiYuanSpellChecker)
 
@@ -73,6 +74,7 @@ end
 
 --- 初始化拼写检查器 @en Initialize
 -- @treturn boolean, string 初始化结果和错误信息 @en Initialize
+--- 初始化 @en Initialize
 function XiYuanSpellChecker:init()
     -- 初始化已在新函数中完成
     return true
@@ -84,6 +86,7 @@ end
 
 --- 加载默认忽略模式
 -- @local
+--- 加载默认忽略模式 @en Load default ignore patterns
 function XiYuanSpellChecker:_load_default_ignore_patterns()
     -- 忽略常见模式
     self:add_ignore_pattern("%d+")  -- 数字
@@ -96,11 +99,13 @@ end
 
 --- 添加忽略模式
 -- @tparam string pattern Lua 模式
+--- 添加忽略模式 @en Add ignore pattern
 function XiYuanSpellChecker:add_ignore_pattern(pattern)
     table.insert(self._ignore_patterns, pattern)
 end
 
 --- 清除忽略模式
+--- 清除忽略模式 @en Clear ignore patterns
 function XiYuanSpellChecker:clear_ignore_patterns()
     self._ignore_patterns = {}
 end
@@ -113,6 +118,7 @@ end
 -- @tparam string word 单词
 -- @tparam string mode 检查模式
 -- @treturn boolean, string|nil 是否正确，错误信息
+--- 检查单词拼写 @en Check word spelling
 function XiYuanSpellChecker:check_word(word, mode)
     mode = mode or self._mode
     return self:_check_word(word, mode)
@@ -123,6 +129,7 @@ end
 -- @tparam string text 文本
 -- @tparam table options 选项
 -- @treturn table 检查结果
+--- 检查文本拼写 @en Check text spelling
 function XiYuanSpellChecker:check_text(text, options)
     options = options or {}
     local mode = options.mode or self._mode
@@ -176,6 +183,7 @@ end
 -- @tparam string word 单词 @en Get suggestions
 -- @tparam table options 选项
 -- @treturn table 建议列表
+--- 获取建议 @en Get spelling suggestions
 function XiYuanSpellChecker:get_suggestions(word, options)
     options = options or {}
 
@@ -214,6 +222,7 @@ end
 -- @tparam string word 单词
 -- @tparam string mode 模式
 -- @treturn boolean, string|nil 是否正确和错误信息
+--- 内部检查单词 @en Internal check word
 function XiYuanSpellChecker:_check_word(word, mode)
     mode = mode or self._mode
 
@@ -256,6 +265,7 @@ end
 -- @local
 -- @tparam string word 单词
 -- @treturn boolean 是否跳过
+--- 检查是否应跳过 @en Check if should skip
 function XiYuanSpellChecker:_should_skip(word)
     -- 太短
     if #word < self._min_word_length then
@@ -284,6 +294,7 @@ end
 -- @local
 -- @tparam string word 单词
 -- @treturn boolean 是否匹配
+--- 匹配忽略模式 @en Match ignore pattern
 function XiYuanSpellChecker:_matches_ignore_pattern(word)
     for _, pattern in ipairs(self._ignore_patterns) do
         -- 检查整个单词是否完全匹配模式
@@ -303,6 +314,7 @@ end
 -- @tparam string text 文本
 -- @tparam table options 选项
 -- @treturn table 单词信息列表
+--- 提取单词 @en Extract words from text
 function XiYuanSpellChecker:_extract_words(text, options)
     local words = {}
 
@@ -343,6 +355,7 @@ end
 -- @local
 -- @tparam string word 单词
 -- @treturn string 标准化后的单词
+--- 规范化单词 @en Normalize word
 function XiYuanSpellChecker:_normalize_word(word)
     -- 移除首尾符号
     word = word:gsub("^[%p_]+", "")
@@ -415,6 +428,7 @@ end
 -- @local
 -- @tparam string word 单词
 -- @treturn table 建议列表
+--- 获取常见拼写错误 @en Get common misspellings
 function XiYuanSpellChecker:_get_common_misspellings(word)
     -- 常见的英语拼写错误映射
     local misspellings = {
@@ -479,6 +493,7 @@ end
 -- @tparam string s1 字符串1
 -- @tparam string s2 字符串2
 -- @treturn number 编辑距离
+--- 计算编辑距离 @en Calculate Levenshtein distance
 function XiYuanSpellChecker:_levenshtein_distance(s1, s2)
     s1 = s1 or ""
     s2 = s2 or ""
@@ -525,6 +540,7 @@ end
 -- @tparam string text 文本
 -- @tparam table replacements 替换映射
 -- @treturn string 修复后的文本
+--- 自动修复拼写错误 @en Auto fix spelling errors
 function XiYuanSpellChecker:auto_fix(text, replacements)
     replacements = replacements or {}
 
@@ -542,6 +558,7 @@ end
 --- 从检查结果生成替换映射
 -- @tparam table check_result 检查结果
 -- @treturn table 替换映射
+--- 生成修复建议 @en Generate fix suggestions
 function XiYuanSpellChecker:generate_fixes(check_result)
     local fixes = {}
 
@@ -561,6 +578,7 @@ end
 
 --- 获取词典
 -- @treturn XiYuanDictionary 词典
+--- 获取词典 @en Get dictionary
 function XiYuanSpellChecker:get_dictionary()
     return self._dictionary
 end
@@ -568,6 +586,7 @@ end
 --- 添加词到用户词典
 -- @tparam string word 词
 -- @treturn boolean 是否成功
+--- 添加到词典 @en Add word to dictionary
 function XiYuanSpellChecker:add_to_dictionary(word)
     return self._dictionary:add_word(word)
 end

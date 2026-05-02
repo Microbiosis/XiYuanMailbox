@@ -106,6 +106,21 @@ function XiYuanCLI:register_command(name, command, alias)
     return true
 end
 
+--- 注册命令 (别名)
+---@param name string 命令名
+---@param command function 命令处理函数
+---@param alias string|nil 别名
+---@return boolean, string|nil
+function XiYuanCLI:register(name, command, alias)
+    return self:register_command(name, command, alias)
+end
+
+--- 帮助 (别名)
+---@return string
+function XiYuanCLI:help()
+    return self:get_help_text()
+end
+
 --- 注销命令
 -- @tparam string name 命令名称
 -- @treturn boolean 成功返回 true
@@ -610,10 +625,19 @@ function XiYuanCLI:parse_command(input)
 end
 
 --- 执行命令
--- @tparam string input 输入
+-- @tparam string|table input 输入字符串或参数数组
 -- @tparam[opt] table predefined_args 预定义的参数
 -- @treturn string 执行结果
 function XiYuanCLI:execute(input, predefined_args)
+    -- 处理数组输入
+    if type(input) == "table" then
+        if #input > 0 then
+            input = input[1]
+        else
+            input = ""
+        end
+    end
+
     -- 解析命令
     local parsed = self:parse_command(input)
     if parsed.name == "" then

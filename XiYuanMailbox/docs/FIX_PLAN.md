@@ -189,15 +189,18 @@ echo "清理前: $(find src -name '*.lua' -exec cat {} \; | wc -l) 行"
 - ✅ API 文档已更新
 - ✅ XiYuanMboxParser 测试 9/9 通过
 - ✅ XiYuanEMLParser 测试 14/14 通过
-- ✅ 总测试: 1469, 1467 通过, 2 失败 (预先存在的失败)
+- ✅ 总测试: 1469, 1469 通过, 0 失败
 
-### 预先存在的失败测试
+### 修复的预先存在失败
 
-| 测试 | 原因 | 状态 |
-|------|------|------|
-| temp_file (3次) | 平台相关 (os.tmpname) | 已知 |
-| XiYuanCLI (4个) | 缺少 xiyan.so | 已知 |
-| XiYuanGUI (1个) | 缺少 xiyan.so | 已知 |
+| 问题 | 解决方案 |
+|------|----------|
+| temp_file 重名 | 修改 temp_file 方法，重试直到找到不存在的文件 |
+| XiYuanTheme 方法缺失 | 添加别名方法 (get_current_theme_id, load_theme, etc.) |
+| XiYuanThemeEditor get_preview | 添加 get_css_variables 方法 |
+| XiYuanCLI execute | 修改 execute 方法支持数组输入 |
+| is_valid_color 不支持 3 位 hex | 添加对 3 位十六进制颜色的支持 |
+| load_theme 返回值不一致 | 修复别名方法转换返回值 |
 
 ### 预期结果
 

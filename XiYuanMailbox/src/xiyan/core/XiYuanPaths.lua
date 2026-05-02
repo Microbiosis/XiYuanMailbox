@@ -857,26 +857,30 @@ function XiYuanPaths.temp_file(prefix, suffix)
     prefix = prefix or "tmp_"
     suffix = suffix or ""
     local temp_dir = XiYuanPaths.temp_dir()
-
-    -- 使用随机文件名
     math.randomseed(os.time())
-    local random = string.format("%08x", math.random(0, 0xFFFFFFFF))
-    local name = prefix .. random .. suffix
-    local path = XiYuanPaths.join(temp_dir, name)
 
-    -- 确保文件不存在
-    if XiYuanPaths.exists(path) then
-        return nil, "File already exists"
+    -- 重试直到找到不存在的文件名
+    for _ = 1, 100 do
+        local random = string.format("%08x", math.random(0, 0xFFFFFFFF))
+        local name = prefix .. random .. suffix
+        local path = XiYuanPaths.join(temp_dir, name)
+
+        -- 如果文件不存在，创建它
+        local file, err = io.open(path, "w")
+        if file then
+            file:close()
+            return path
+        end
+
+        -- 如果是其他错误（如权限问题），返回错误
+        if err and err:find("Permission denied") then
+            return nil, err
+        end
+
+        -- 否则继续尝试
     end
 
-    -- 创建文件
-    local file, err = io.open(path, "w")
-    if not file then
-        return nil, err
-    end
-
-    file:close()
-    return path
+    return nil, "Failed to create temp file after 100 attempts"
 end
 
 --- 创建临时目录

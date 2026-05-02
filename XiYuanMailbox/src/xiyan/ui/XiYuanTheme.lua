@@ -738,6 +738,156 @@ function XiYuanTheme:input_style(options)
 end
 
 ------------------------------------------------------------------------------
+-- 别名方法 (兼容测试)
+------------------------------------------------------------------------------
+
+--- 获取当前主题 ID (别名)
+---@return string
+function XiYuanTheme:get_current_theme_id()
+    local theme = self:get_active_theme()
+    if not theme then
+        return nil
+    end
+    -- 尝试多种可能的 ID 字段
+    return theme.id or theme.name:lower() or nil
+end
+
+--- 加载主题 (别名)
+---@param name string 主题名称
+---@return table|nil, string|nil
+function XiYuanTheme:load_theme(name)
+    -- load 方法返回 (boolean, err)，需要转换为 (theme|nil, err)
+    local ok, err = self:load(name)
+    if ok then
+        return self:get_active_theme(), nil
+    else
+        return nil, err
+    end
+end
+
+--- 获取当前主题 (别名)
+---@return table|nil
+function XiYuanTheme:get_current_theme()
+    return self:get_active_theme()
+end
+
+--- 应用主题
+---@param name string 主题名称
+---@return boolean, string|nil
+function XiYuanTheme:apply_theme(name)
+    local theme, err = self:load(name)
+    if not theme then
+        return false, err
+    end
+    self:_update_theme(theme)
+    return true
+end
+
+--- 更新主题
+---@param theme table 主题对象
+function XiYuanTheme:_update_theme(theme)
+    self._current_theme = theme
+    self:_update_variables()
+end
+
+--- 检查主题是否存在
+---@param name string 主题名称
+---@return boolean
+function XiYuanTheme:theme_exists(name)
+    local themes = self:list_themes()
+    for _, t in ipairs(themes) do
+        if t.id == name or t.name == name then
+            return true
+        end
+    end
+    return false
+end
+
+--- 验证颜色格式
+---@param color string 颜色值
+---@return boolean
+function XiYuanTheme:is_valid_color(color)
+    if not color then
+        return false
+    end
+    -- 十六进制颜色 (3位或6位)
+    if color:match("^#%x%x%x$") or color:match("^#%x%x%x%x%x%x$") or color:match("^#%x%x%x%x%x%x%x%x$") then
+        return true
+    end
+    -- RGB/RGBA
+    if color:match("^rgba?%(%d+%s*,%s*%d+%s*,%s*%d+%s*[,)]") then
+        return true
+    end
+    -- 命名颜色
+    local named = {
+        black = true, white = true, red = true, green = true, blue = true,
+        yellow = true, cyan = true, magenta = true, transparent = true,
+    }
+    return named[color:lower()] == true
+end
+
+--- 获取所有主题 (别名)
+---@return table[]
+function XiYuanTheme:get_all_themes()
+    return self:list_themes()
+end
+
+--- 获取主题路径
+---@param name string 主题名称
+---@return string
+function XiYuanTheme:get_theme_path(name)
+    local theme_dir = self._theme_dir or (self._options and self._options.theme_dir) or "./themes"
+    return theme_dir .. "/" .. name
+end
+
+--- 验证主题
+---@param theme table 主题对象
+---@return boolean, string|nil
+function XiYuanTheme:validate_theme(theme)
+    if not theme then
+        return false, "Theme is nil"
+    end
+
+    if not theme.id or type(theme.id) ~= "string" then
+        return false, "Theme must have a valid id"
+    end
+
+    if not theme.name or type(theme.name) ~= "string" then
+        return false, "Theme must have a valid name"
+    end
+
+    -- 验证颜色
+    if theme.colors then
+        for key, value in pairs(theme.colors) do
+            if not self:is_valid_color(value) then
+                return false, "Invalid color value for " .. key
+            end
+        end
+    end
+
+    return true
+end
+
+--- 设置主题目录
+---@param dir string 主题目录路径
+function XiYuanTheme:set_theme_dir(dir)
+    self._theme_dir = dir
+    if self._options then
+        self._options.theme_dir = dir
+    end
+end
+
+--- 获取 CSS 变量
+---@return table
+function XiYuanTheme:get_css_variables()
+    local vars = {}
+    for key, value in pairs(self._variables or {}) do
+        vars[key] = value
+    end
+    return vars
+end
+
+------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 

@@ -1,45 +1,38 @@
-# XiYuan Mailbox Windows 快速参考
+# XiYuan Mailbox Windows Quick Reference
 
-**版本**: v3.3.0 "Tide"
-**适用系统**: Windows 10 / Windows 11
+**Version**: v3.3.0 "Tide"
 
 ---
 
-## 快速启动
-
-### 使用启动脚本
+## Quick Start
 
 ```batch
-# 进入项目目录
 cd XiYuanMailbox
-
-# 双击或命令行运行
 run.bat
 ```
 
-### 模式选择
+---
+
+## Modes
 
 ```batch
-run.bat --tui    # 终端界面（默认）
-run.bat --cli    # 命令行模式
-run.bat --gui    # 图形界面
+run.bat --tui    (default, terminal UI)
+run.bat --cli    (command line)
+run.bat --gui    (graphical UI)
 ```
 
 ---
 
-## 手动启动
+## Manual Start
 
 ```batch
-# 设置路径
 set LUA_PATH=src\?.lua;src\?\init.lua;
-
-# 启动
 lua src\xiyan.lua --tui
 ```
 
 ---
 
-## 测试
+## Test
 
 ```batch
 test.bat
@@ -47,22 +40,21 @@ test.bat
 
 ---
 
-## 常见错误
+## Common Errors
 
-| 错误 | 解决 |
-|------|------|
-| `lua: not found` | 安装 Lua 5.5 |
-| `module not found` | 设置 LUA_PATH |
-| 中文乱码 | `chcp 65001` |
-
----
-
-## 入口文件
-
-- **主入口**: `src\xiyan.lua`
-- **模块**: `src\xiyan\init.lua`
-- **测试**: `tests\run.lua`
+| Error | Solution |
+|-------|----------|
+| `lua: not found` | Install Lua 5.5 |
+| `module not found` | Set LUA_PATH |
+| Garbled text | `chcp 65001` |
 
 ---
 
-*详见 [WINDOWS.md](WINDOWS.md)*
+## Entry Points
+
+- `src\xiyan.lua` - Main entry
+- `tests\run.lua` - Test
+
+---
+
+See [WINDOWS.md](WINDOWS.md) for details.

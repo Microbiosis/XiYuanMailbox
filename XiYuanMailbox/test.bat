@@ -1,17 +1,15 @@
 @echo off
-REM
-REM XiYuan Mailbox Windows 测试脚本
-REM
+REM XiYuan Mailbox Test Script
 
-setlocal EnableDelayedExpansion
+setlocal
 
 set PROJECT_ROOT=%~dp0
 cd /d "%PROJECT_ROOT%"
 
-set LUA_PATH=%PROJECT_ROOT%src\?.lua;%PROJECT_ROOT%src\?\init.lua;;
+set LUA_PATH=%PROJECT_ROOT%src\?.lua;%PROJECT_ROOT%src\?\init.lua;
 
 echo ========================================
-echo   XiYuan Mailbox 测试
+echo   XiYuan Mailbox Test
 echo ========================================
 echo.
 
@@ -21,7 +19,7 @@ lua tests\run.lua
 
 if errorlevel 1 (
     echo.
-    echo [错误] 测试失败
+    echo [ERROR] Test failed
     pause
 )
 

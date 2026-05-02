@@ -108,22 +108,18 @@ cd xiyuan-mailbox
 make install
 ```
 
-### Windows 安装
+### Windows Install
 
-详见 [Windows 使用指南](docs/WINDOWS.md)
+See [Windows Guide](docs/WINDOWS.md)
 
-快速启动：
+Quick start:
 ```batch
-# 使用启动脚本（推荐）
 run.bat
-
-# 或手动启动
-lua src\xiyan.lua --tui
 ```
 
 ---
 
-### 构建
+### Build
 
 ```bash
 # 克隆项目

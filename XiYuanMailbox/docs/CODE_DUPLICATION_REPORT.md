@@ -10,18 +10,18 @@
 
 | 类别 | 数量 |
 |------|------|
-| 高度重复模块 | 5 组 |
+| 高度重复模块 | 5 组 (1 已修复) |
 | 中度重复模块 | 3 组 |
 | 疑似重复函数 | 40+ |
 
 ---
 
-## 严重重复 (High Priority)
+## 严重重复 (High Priority) - 已修复
 
 ### 1. XiYuanStrings vs XiYuanStringsUtils
 
-**严重程度**: 🔴 严重
-**重复率**: ~95%
+**状态**: ✅ 已修复
+**处理**: 已删除 tools/XiYuanStringsUtils.lua，已将代理函数合并到 core/XiYuanStrings.lua
 
 | 文件 | 路径 | 行数 |
 |------|------|------|
@@ -48,6 +48,7 @@
 | uuid | ✅ | ✅ |
 
 **建议**: 合并 XiYuanStringsUtils 到 XiYuanStrings，删除 tools/XiYuanStringsUtils.lua
+**修复状态**: ✅ 已完成 - XiYuanStringsUtils.lua 已删除，代理函数已替换为实际实现
 
 ---
 
@@ -98,9 +99,11 @@
 | `_base64_encode` | ✅ | ✅ |
 | `_base64_decode` | ✅ | ✅ |
 | `_to_hex` | ✅ | ✅ |
-| `_hex_to_bytes` | ✅ | ✅ (定义两次!) |
+| `_hex_to_bytes` | ✅ | ✅ (重复定义已修复) |
 
 #### 重大 Bug
+**Bug**: `_hex_to_bytes` 在 XiYuanKey.lua 中定义了两次 (行 788 和 875)
+**修复状态**: ✅ 已修复 - 已删除行 874-881 的重复定义
 
 `XiYuanKey.lua` 中 `_hex_to_bytes` 函数定义了**两次** (行 788 和 875)！
 

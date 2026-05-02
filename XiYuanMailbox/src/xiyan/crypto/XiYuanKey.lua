@@ -871,15 +871,6 @@ function XiYuanKey:_deserialize_key(data, password)
     return key
 end
 
---- 十六进制转字节
-function XiYuanKey:_hex_to_bytes(hex)
-    local bytes = {}
-    for i = 1, #hex, 2 do
-        table.insert(bytes, string.char(tonumber(hex:sub(i, i + 1), 16)))
-    end
-    return table.concat(bytes)
-end
-
 --- 密钥路径
 function XiYuanKey:_key_path(key_id)
     return self:_join(self._options.key_dir, key_id .. ".key")

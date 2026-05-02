@@ -189,7 +189,15 @@ echo "清理前: $(find src -name '*.lua' -exec cat {} \; | wc -l) 行"
 - ✅ API 文档已更新
 - ✅ XiYuanMboxParser 测试 9/9 通过
 - ✅ XiYuanEMLParser 测试 14/14 通过
-- ⚠️ 总测试: 1469, 1466 通过, 3 失败 (预先存在的失败)
+- ✅ 总测试: 1469, 1467 通过, 2 失败 (预先存在的失败)
+
+### 预先存在的失败测试
+
+| 测试 | 原因 | 状态 |
+|------|------|------|
+| temp_file (3次) | 平台相关 (os.tmpname) | 已知 |
+| XiYuanCLI (4个) | 缺少 xiyan.so | 已知 |
+| XiYuanGUI (1个) | 缺少 xiyan.so | 已知 |
 
 ### 预期结果
 

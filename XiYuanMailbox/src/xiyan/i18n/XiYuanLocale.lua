@@ -190,11 +190,11 @@ XiYuanLocale.LANG_TO_REGION = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建本地化工具实例
--- @tparam table options 配置选项
--- @treturn XiYuanLocale 本地化工具实例
+--- 创建本地化工具实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanLocale 本地化工具实例 @en Create new instance
 function XiYuanLocale.new(options)
     local self = setmetatable({}, XiYuanLocale)
 

@@ -31,10 +31,10 @@ XiYuanSearchIndex.TOKENIZERS = {
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建搜索索引实例
--- @tparam table options 配置选项
--- @tparam string options.db_path 数据库路径
--- @treturn XiYuanSearchIndex 索引实例
+--- 创建搜索索引实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @tparam string options.db_path 数据库路径 @en Create new instance
+-- @treturn XiYuanSearchIndex 索引实例 @en Create new instance
 function XiYuanSearchIndex.new(options)
     local self = setmetatable({}, XiYuanSearchIndex)
 
@@ -65,11 +65,11 @@ function XiYuanSearchIndex.new(options)
 end
 
 ------------------------------------------------------------------------------
--- 索引管理
-------------------------------------------------------------------------------
+-- 索引管理 @en Initialize
+------------------------------------------------------------------------------ @en Initialize
 
---- 初始化索引
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 初始化索引 @en Initialize
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Initialize
 function XiYuanSearchIndex:init()
     self._status = XiYuanSearchIndex.STATUS.IDLE
 
@@ -80,7 +80,7 @@ function XiYuanSearchIndex:init()
     return true
 end
 
---- 重建索引
+--- 重建索引 @en Rebuild
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanSearchIndex:rebuild()
     self._status = XiYuanSearchIndex.STATUS.INDEXING
@@ -96,7 +96,7 @@ function XiYuanSearchIndex:rebuild()
 end
 
 --- 添加文档到索引
--- @tparam string doc_id 文档 ID
+-- @tparam string doc_id 文档 ID @en Add document
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanSearchIndex:add_document(doc_id, document)
@@ -167,7 +167,7 @@ function XiYuanSearchIndex:remove_document(doc_id)
 end
 
 --- 更新文档索引
--- @tparam string doc_id 文档 ID
+-- @tparam string doc_id 文档 ID @en Update document
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanSearchIndex:update_document(doc_id, document)
@@ -183,7 +183,7 @@ end
 -- @tparam string query 查询字符串
 -- @tparam table options 搜索选项
 -- @tparam number options.limit 结果数量限制
--- @tparam number options.offset 结果偏移
+-- @tparam number options.offset 结果偏移 @en Search
 -- @tparam boolean options.fuzzy 是否模糊搜索
 -- @treturn table 搜索结果
 function XiYuanSearchIndex:search(query, options)
@@ -428,7 +428,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取搜索建议
--- @tparam string prefix 前缀
+-- @tparam string prefix 前缀 @en Suggest
 -- @tparam number limit 数量限制
 -- @treturn table 建议列表
 function XiYuanSearchIndex:suggest(prefix, limit)
@@ -489,11 +489,11 @@ function XiYuanSearchIndex:get_popular_terms(limit)
 end
 
 ------------------------------------------------------------------------------
--- 持久化
-------------------------------------------------------------------------------
+-- 持久化 @en Save
+------------------------------------------------------------------------------ @en Save
 
---- 保存索引到磁盘
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 保存索引到磁盘 @en Save
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Save
 function XiYuanSearchIndex:save()
     -- 简化实现：序列化为 Lua 表
     local data = {
@@ -516,8 +516,8 @@ function XiYuanSearchIndex:save()
     return true
 end
 
---- 加载索引
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 加载索引 @en Load
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Load
 function XiYuanSearchIndex:load()
     local path = self._index_path .. ".lua"
 

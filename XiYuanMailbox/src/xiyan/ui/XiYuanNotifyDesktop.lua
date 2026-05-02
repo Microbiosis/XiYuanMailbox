@@ -27,9 +27,9 @@ local BACKEND_PRIORITY = {
     "kde_notify",
 }
 
---- 创建桌面通知管理器
----@param config table|nil 配置
----@return table
+--- 创建桌面通知管理器 @en Create new instance
+---@param config table|nil 配置 @en Create new instance
+---@return table @en Create new instance
 function XiYuanNotifyDesktop.new(config)
     local self = setmetatable({}, XiYuanNotifyDesktop)
 

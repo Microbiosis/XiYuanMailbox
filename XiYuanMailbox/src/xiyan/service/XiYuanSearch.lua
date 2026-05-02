@@ -87,10 +87,10 @@ local DEFAULTS = {
 -- XiYuanSearch 实现
 ------------------------------------------------------------------------------
 
---- 创建搜索实例
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanSearch 搜索实例
+--- 创建搜索实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanSearch 搜索实例 @en Create new instance
 function XiYuanSearch.new(options)
     local self = setmetatable({}, XiYuanSearch)
 

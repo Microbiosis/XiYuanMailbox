@@ -74,11 +74,11 @@ local VALUE_TYPES = {
 -- 辅助函数
 ------------------------------------------------------------------------------
 
---- 分割字符串
--- @local
--- @tparam string str 输入字符串
--- @tparam string delim 分隔符
--- @treturn table 分割后的数组
+--- 分割字符串 @en Split
+-- @local @en Split
+-- @tparam string str 输入字符串 @en Split
+-- @tparam string delim 分隔符 @en Split
+-- @treturn table 分割后的数组 @en Split
 local function split(str, delim)
     if str == "" then
         return {}
@@ -94,10 +94,10 @@ local function split(str, delim)
     return result
 end
 
---- 去除字符串首尾空白
--- @local
--- @tparam string str 输入字符串
--- @treturn string 处理后的字符串
+--- 去除字符串首尾空白 @en Trim whitespace
+-- @local @en Trim whitespace
+-- @tparam string str 输入字符串 @en Trim whitespace
+-- @treturn string 处理后的字符串 @en Trim whitespace
 local function trim(str)
     return string.match(str, "^%s*(.-)%s*$") or ""
 end
@@ -140,11 +140,11 @@ end
 
 ------------------------------------------------------------------------------
 -- XiYuanConfig 方法
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建配置实例
--- @function new
--- @treturn XiYuanConfig 配置实例
+--- 创建配置实例 @en Create new instance
+-- @function new @en Create new instance
+-- @treturn XiYuanConfig 配置实例 @en Create new instance
 function XiYuanConfig.new()
     local self = setmetatable({}, XiYuanConfig)
 
@@ -156,11 +156,11 @@ function XiYuanConfig.new()
     return self
 end
 
---- 加载配置文件 (TOML 简化版)
--- @function load
+--- 加载配置文件 (TOML 简化版) @en Load
+-- @function load @en Load
 -- @tparam string path 配置文件路径 @en Load configuration
--- @treturn boolean 成功返回 true
--- @treturn[opt] string 失败返回错误信息
+-- @treturn boolean 成功返回 true @en Load
+-- @treturn[opt] string 失败返回错误信息 @en Load
 function XiYuanConfig:load(path)
     path = path or "config/default.toml"
 
@@ -215,11 +215,11 @@ function XiYuanConfig:load(path)
     return true
 end
 
---- 保存配置文件
--- @function save
+--- 保存配置文件 @en Save
+-- @function save @en Save
 -- @tparam[opt] string path 保存路径 @en Save configuration
--- @treturn boolean 成功返回 true
--- @treturn[opt] string 失败返回错误信息
+-- @treturn boolean 成功返回 true @en Save
+-- @treturn[opt] string 失败返回错误信息 @en Save
 function XiYuanConfig:save(path)
     path = path or self._path or "config/default.toml"
 
@@ -275,11 +275,11 @@ function XiYuanConfig:save(path)
     return true
 end
 
---- 获取配置值
--- @function get
+--- 获取配置值 @en Get
+-- @function get @en Get
 -- @tparam string key 键路径 (如 "server.imap.host") @en Get configuration value
--- @tparam[opt] mixed default 默认值
--- @treturn mixed 配置值
+-- @tparam[opt] mixed default 默认值 @en Get
+-- @treturn mixed 配置值 @en Get
 function XiYuanConfig:get(key, default)
     local keys = split(key, ".")
     local value = self._config
@@ -294,11 +294,11 @@ function XiYuanConfig:get(key, default)
     return value ~= nil and value or default
 end
 
---- 设置配置值
--- @function set
+--- 设置配置值 @en Set
+-- @function set @en Set
 -- @tparam string key 键路径 @en Set configuration value
--- @tparam mixed value 值
--- @treturn XiYuanConfig self
+-- @tparam mixed value 值 @en Set
+-- @treturn XiYuanConfig self @en Set
 function XiYuanConfig:set(key, value)
     local keys = split(key, ".")
     local target = self._config
@@ -317,10 +317,10 @@ function XiYuanConfig:set(key, value)
     return self
 end
 
---- 检查配置键是否存在
+--- 检查配置键是否存在 @en Has
 -- @function has @en Check if config exists
--- @tparam string key 键路径
--- @treturn boolean 存在返回 true
+-- @tparam string key 键路径 @en Has
+-- @treturn boolean 存在返回 true @en Has
 function XiYuanConfig:has(key)
     local keys = split(key, ".")
     local value = self._config
@@ -343,8 +343,8 @@ function XiYuanConfig:all()
 end
 
 --- 重置为默认值 @en Reset to defaults
--- @function reset
--- @treturn XiYuanConfig self
+-- @function reset @en Reset
+-- @treturn XiYuanConfig self @en Reset
 function XiYuanConfig:reset()
     self._config = deep_copy(DEFAULTS)
     self._dirty = true
@@ -365,10 +365,10 @@ function XiYuanConfig:get_path()
     return self._path
 end
 
---- 删除配置项
+--- 删除配置项 @en Delete
 -- @function delete @en Delete
--- @tparam string key 键
--- @treturn boolean 成功返回 true
+-- @tparam string key 键 @en Delete
+-- @treturn boolean 成功返回 true @en Delete
 function XiYuanConfig:delete(key)
     local keys = split(key, ".")
     local current = self._config
@@ -412,9 +412,9 @@ function XiYuanConfig:get_many(keys)
     return result
 end
 
---- 转换为字符串
+--- 转换为字符串 @en Convert to string
 -- @function to_string @en Serialize
--- @treturn string 配置字符串
+-- @treturn string 配置字符串 @en Convert to string
 function XiYuanConfig:to_string()
     local function serialize(obj, indent)
         indent = indent or ""

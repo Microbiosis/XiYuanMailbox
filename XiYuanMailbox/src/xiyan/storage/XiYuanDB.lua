@@ -63,10 +63,10 @@ local SQL_TYPE_MAP = {
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建数据库实例
--- @function new
--- @tparam[opt] table config 配置
--- @treturn XiYuanDB 数据库实例
+--- 创建数据库实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table config 配置 @en Create new instance
+-- @treturn XiYuanDB 数据库实例 @en Create new instance
 function XiYuanDB.new(config)
     local self = setmetatable({}, XiYuanDB)
 
@@ -173,11 +173,11 @@ end
 -- 执行 SQL
 ------------------------------------------------------------------------------
 
---- 执行 SQL
--- @function execute
+--- 执行 SQL @en Execute
+-- @function execute @en Execute
 -- @tparam string sql SQL 语句 @en Execute
--- @tparam[opt] mixed ... 参数
--- @treturn boolean, table 是否成功, 结果
+-- @tparam[opt] mixed ... 参数 @en Execute
+-- @treturn boolean, table 是否成功, 结果 @en Execute
 function XiYuanDB:execute(sql, ...)
     if not self._connected then
         self:connect()
@@ -291,11 +291,11 @@ function XiYuanDB:insert(table_name, data)
 end
 
 --- 执行更新
--- @function update
--- @tparam string table 表名
+-- @function update @en Update
+-- @tparam string table 表名 @en Update
 -- @tparam table data 数据 @en Update
--- @tparam[opt] table where 条件
--- @treturn number 影响的行数
+-- @tparam[opt] table where 条件 @en Update
+-- @treturn number 影响的行数 @en Update
 function XiYuanDB:update(table_name, data, where)
     local set_parts = {}
     local values = {}
@@ -327,11 +327,11 @@ function XiYuanDB:update(table_name, data, where)
     return result.changes
 end
 
---- 执行删除
--- @function delete
+--- 执行删除 @en Delete
+-- @function delete @en Delete
 -- @tparam string table 表名 @en Delete
--- @tparam[opt] table where 条件
--- @treturn number 影响的行数
+-- @tparam[opt] table where 条件 @en Delete
+-- @treturn number 影响的行数 @en Delete
 function XiYuanDB:delete(table_name, where)
     local sql = "DELETE FROM " .. self:quote_identifier(table_name)
     local values = {}
@@ -361,7 +361,7 @@ function XiYuanDB:builder()
     return XiYuanQueryBuilder.new(self)
 end
 
---- 查询构建器
+--- 查询构建器 @en Create new instance
 XiYuanQueryBuilder = {}
 XiYuanQueryBuilder.__index = XiYuanQueryBuilder
 
@@ -619,7 +619,7 @@ function XiYuanDB:_ensure_migration_table()
 end
 
 --- 运行迁移
--- @function migrate
+-- @function migrate @en Migrate
 -- @tparam[opt] number target_version 目标版本
 -- @treturn table 迁移结果
 function XiYuanDB:migrate(target_version)

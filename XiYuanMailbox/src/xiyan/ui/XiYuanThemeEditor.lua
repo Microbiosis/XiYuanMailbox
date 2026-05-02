@@ -74,10 +74,10 @@ XiYuanThemeEditor.BORDER_RADIUS = {
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建主题编辑器实例
--- @tparam table options 配置选项
--- @tparam string options.theme_dir 主题目录
--- @treturn XiYuanThemeEditor 主题编辑器实例
+--- 创建主题编辑器实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @tparam string options.theme_dir 主题目录 @en Create new instance
+-- @treturn XiYuanThemeEditor 主题编辑器实例 @en Create new instance
 function XiYuanThemeEditor.new(options)
     local self = setmetatable({}, XiYuanThemeEditor)
 
@@ -560,11 +560,11 @@ function XiYuanThemeEditor:_to_json(obj)
 end
 
 ------------------------------------------------------------------------------
--- 主题验证
-------------------------------------------------------------------------------
+-- 主题验证 @en Validate
+------------------------------------------------------------------------------ @en Validate
 
 --- 验证编辑中的主题 @en Validate
--- @treturn boolean, string 验证结果和错误信息
+-- @treturn boolean, string 验证结果和错误信息 @en Validate
 function XiYuanThemeEditor:validate()
     if not self._editing_theme then
         return false, "No theme being edited"

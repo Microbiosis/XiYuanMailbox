@@ -38,10 +38,10 @@ local DEFAULT_THEME = "moonlight"
 -- XiYuanTheme 实现
 ------------------------------------------------------------------------------
 
---- 创建主题管理器
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanTheme 主题管理器
+--- 创建主题管理器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanTheme 主题管理器 @en Create new instance
 function XiYuanTheme.new(options)
     local self = setmetatable({}, XiYuanTheme)
 
@@ -66,10 +66,10 @@ end
 -- 主题加载
 ------------------------------------------------------------------------------
 
---- 加载主题
+--- 加载主题 @en Load
 -- @function load @en Load
--- @tparam string name 主题名
--- @treturn boolean 是否成功
+-- @tparam string name 主题名 @en Load
+-- @treturn boolean 是否成功 @en Load
 function XiYuanTheme:load(name)
     -- 检查缓存
     if self._options.cache_enabled and self._themes[name] then
@@ -426,10 +426,10 @@ end
 -- CSS 变量
 ------------------------------------------------------------------------------
 
---- 获取变量值
+--- 获取变量值 @en Get
 -- @function get @en Get
--- @tparam string path 变量路径 (如 "colors.primary")
--- @treturn any 变量值
+-- @tparam string path 变量路径 (如 "colors.primary") @en Get
+-- @treturn any 变量值 @en Get
 function XiYuanTheme:get(path)
     local keys = {}
     for key in path:gmatch("[^.]+") do
@@ -447,10 +447,10 @@ function XiYuanTheme:get(path)
     return value
 end
 
---- 设置变量值
+--- 设置变量值 @en Set
 -- @function set @en Set
--- @tparam string path 变量路径
--- @param value 变量值
+-- @tparam string path 变量路径 @en Set
+-- @param value 变量值 @en Set
 function XiYuanTheme:set(path, value)
     local keys = {}
     for key in path:gmatch("[^.]+") do

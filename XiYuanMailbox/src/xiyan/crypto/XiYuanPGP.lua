@@ -88,10 +88,10 @@ local DEFAULTS = {
 -- XiYuanPGP 实现
 ------------------------------------------------------------------------------
 
---- 创建 PGP 实例
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanPGP PGP 实例
+--- 创建 PGP 实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanPGP PGP 实例 @en Create new instance
 function XiYuanPGP.new(options)
     local self = setmetatable({}, XiYuanPGP)
 
@@ -397,11 +397,11 @@ end
 
 --- 加密
 -- @function encrypt
--- @tparam string plaintext 明文
--- @tparam table recipients 收件人指纹列表
+-- @tparam string plaintext 明文 @en Encrypt
+-- @tparam table recipients 收件人指纹列表 @en Encrypt
 -- @tparam[opt] table options 选项 @en Encrypt
--- @treturn string|nil 密文
--- @treturn string|nil 错误信息
+-- @treturn string|nil 密文 @en Encrypt
+-- @treturn string|nil 错误信息 @en Encrypt
 function XiYuanPGP:encrypt(plaintext, recipients, options)
     if not self._loaded then
         return nil, "GPGME not available"
@@ -441,11 +441,11 @@ end
 --- 解密
 -- @function decrypt
 -- @tparam string ciphertext 密文
--- @tparam[opt] string passphrase 密码短语
--- @tparam[opt] table options 选项
+-- @tparam[opt] string passphrase 密码短语 @en Decrypt
+-- @tparam[opt] table options 选项 @en Decrypt
 -- @treturn string|nil 明文 @en Decrypt
--- @treturn table|nil 验证信息
--- @treturn string|nil 错误信息
+-- @treturn table|nil 验证信息 @en Decrypt
+-- @treturn string|nil 错误信息 @en Decrypt
 function XiYuanPGP:decrypt(ciphertext, passphrase, options)
     if not self._loaded then
         return nil, nil, "GPGME not available"
@@ -542,11 +542,11 @@ end
 
 --- 验证签名
 -- @function verify
--- @tparam string signed_data 签名数据
--- @tparam[opt] string detached_signature 分离签名
+-- @tparam string signed_data 签名数据 @en Verify
+-- @tparam[opt] string detached_signature 分离签名 @en Verify
 -- @tparam[opt] table options 选项 @en Verify
--- @treturn table|nil 验证结果
--- @treturn string|nil 错误信息
+-- @treturn table|nil 验证结果 @en Verify
+-- @treturn string|nil 错误信息 @en Verify
 function XiYuanPGP:verify(signed_data, detached_signature, options)
     if not self._loaded then
         return nil, "GPGME not available"

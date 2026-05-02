@@ -76,7 +76,7 @@ function XiYuanNotifyTemplates.info(message)
     }
 end
 
---- 进度通知模板
+--- 进度通知模板 @en Progress
 function XiYuanNotifyTemplates.progress(task_id, progress, message)
     return {
         id = task_id,

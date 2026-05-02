@@ -96,9 +96,9 @@ XiYuanOffline.DEFAULTS = {
 ---@field last_check number 上次检测时间
 ---@field consecutive_failures number 连续失败次数
 
-------------------------------------------------------------------------------
--- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
+-- 构造函数 @en Create new instance
+------------------------------------------------------------------------------ @en Create new instance
 
 function XiYuanOffline.new(options)
     local self = setmetatable({}, XiYuanOffline)
@@ -152,7 +152,7 @@ function XiYuanOffline.new(options)
 end
 
 ------------------------------------------------------------------------------
--- 队列操作
+-- 队列操作 @en Enqueue
 ------------------------------------------------------------------------------
 
 function XiYuanOffline:enqueue(operation_type, params, options)
@@ -304,9 +304,9 @@ function XiYuanOffline:remove(operation_id)
     return true
 end
 
-------------------------------------------------------------------------------
--- 队列处理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Process queue
+-- 队列处理 @en Process queue
+------------------------------------------------------------------------------ @en Process queue
 
 function XiYuanOffline:process_queue(max_count)
     max_count = max_count or 10
@@ -575,9 +575,9 @@ function XiYuanOffline:clear_all()
     self:_mark_dirty()
 end
 
-------------------------------------------------------------------------------
--- 持久化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Save
+-- 持久化 @en Save
+------------------------------------------------------------------------------ @en Save
 
 function XiYuanOffline:save()
     if not self._options.persist_path then

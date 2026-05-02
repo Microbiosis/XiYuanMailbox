@@ -94,9 +94,9 @@ XiYuanBatchOp.DEFAULTS = {
 ---@field operation string 操作类型
 ---@field error string 错误信息
 
-------------------------------------------------------------------------------
--- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
+-- 构造函数 @en Create new instance
+------------------------------------------------------------------------------ @en Create new instance
 
 function XiYuanBatchOp.new(options)
     local self = setmetatable({}, XiYuanBatchOp)
@@ -322,9 +322,9 @@ function XiYuanBatchOp:move_selection(direction, count)
     end
 end
 
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Execute
 -- 操作执行 @en Execute
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Execute
 
 function XiYuanBatchOp:execute(action, progress_callback)
     local selected = self:get_mails(true)
@@ -759,10 +759,10 @@ default_batch:register_handler("mark_normal", function(mail)
     return true
 end)
 
--- 复制默认处理器到类
+-- 复制默认处理器到类 @en Create new instance
 XiYuanBatchOp._default_handlers = default_batch._handlers
 
--- 在 new 中复制默认处理器
+-- 在 new 中复制默认处理器 @en Create new instance
 local orig_new = XiYuanBatchOp.new
 function XiYuanBatchOp.new(options)
     local self = orig_new(options)

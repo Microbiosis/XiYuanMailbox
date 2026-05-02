@@ -19,10 +19,10 @@ XiYuanTUIApp.__index = XiYuanTUIApp
 -- XiYuanTUIApp 方法
 ------------------------------------------------------------------------------
 
---- 创建 TUI 应用实例
--- @function new
--- @tparam table options 配置选项
--- @treturn XiYuanTUIApp 应用实例
+--- 创建 TUI 应用实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanTUIApp 应用实例 @en Create new instance
 function XiYuanTUIApp.new(options)
     local self = setmetatable({}, XiYuanTUIApp)
     self._options = options or {}
@@ -31,17 +31,17 @@ function XiYuanTUIApp.new(options)
     return self
 end
 
---- 初始化 TUI 应用
--- @function init
--- @treturn boolean 成功返回 true
+--- 初始化 TUI 应用 @en Initialize
+-- @function init @en Initialize
+-- @treturn boolean 成功返回 true @en Initialize
 function XiYuanTUIApp:init()
     -- TODO: 初始化 CDK/TUI 框架
     return true
 end
 
 --- 运行 TUI 应用 @en Run
--- @function run
--- @treturn boolean 成功返回 true
+-- @function run @en Run
+-- @treturn boolean 成功返回 true @en Run
 function XiYuanTUIApp:run()
     self._running = true
     -- TODO: 启动 TUI 主循环
@@ -49,7 +49,7 @@ function XiYuanTUIApp:run()
 end
 
 --- 停止 TUI 应用 @en Stop
--- @function stop
+-- @function stop @en Stop
 function XiYuanTUIApp:stop()
     self._running = false
 end

@@ -53,11 +53,11 @@ XiYuanPluginRegistry.STATUS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建插件注册表实例
--- @tparam table options 配置选项
--- @treturn XiYuanPluginRegistry 注册表实例
+--- 创建插件注册表实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanPluginRegistry 注册表实例 @en Create new instance
 function XiYuanPluginRegistry.new(options)
     local self = setmetatable({}, XiYuanPluginRegistry)
 
@@ -99,7 +99,7 @@ end
 -- 基础方法
 ------------------------------------------------------------------------------
 
---- 获取注册表版本
+--- 获取注册表版本 @en Get version
 -- @treturn string 版本号
 function XiYuanPluginRegistry:get_version()
     return "3.1.0"
@@ -128,9 +128,9 @@ function XiYuanPluginRegistry:get_all()
     return result
 end
 
---- 获取插件信息
--- @tparam string plugin_id 插件 ID
--- @treturn table, string 插件信息和错误信息
+--- 获取插件信息 @en Get
+-- @tparam string plugin_id 插件 ID @en Get
+-- @treturn table, string 插件信息和错误信息 @en Get
 function XiYuanPluginRegistry:get(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -160,9 +160,9 @@ function XiYuanPluginRegistry:_create_plugin_info(info)
     }
 end
 
---- 检查插件是否存在
--- @tparam string plugin_id 插件 ID
--- @treturn boolean 是否存在
+--- 检查插件是否存在 @en Has
+-- @tparam string plugin_id 插件 ID @en Has
+-- @treturn boolean 是否存在 @en Has
 function XiYuanPluginRegistry:has(plugin_id)
     return self._plugins[plugin_id] ~= nil
 end
@@ -211,7 +211,7 @@ end
 -- 插件注册
 ------------------------------------------------------------------------------
 
---- 注册插件
+--- 注册插件 @en Register
 -- @tparam table plugin_info 插件信息
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginRegistry:register(plugin_info)
@@ -267,7 +267,7 @@ function XiYuanPluginRegistry:register(plugin_info)
 end
 
 --- 注销插件
--- @tparam string plugin_id 插件 ID
+-- @tparam string plugin_id 插件 ID @en Unregister
 -- @tparam boolean force 强制注销
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginRegistry:unregister(plugin_id, force)
@@ -319,21 +319,21 @@ function XiYuanPluginRegistry:unregister(plugin_id, force)
     return true, nil
 end
 
---- 移除插件（alias for unregister）
--- @tparam string plugin_id 插件 ID
--- @tparam boolean force 强制移除
--- @treturn boolean, string 是否成功和错误信息
+--- 移除插件（alias for unregister） @en Remove
+-- @tparam string plugin_id 插件 ID @en Remove
+-- @tparam boolean force 强制移除 @en Remove
+-- @treturn boolean, string 是否成功和错误信息 @en Remove
 function XiYuanPluginRegistry:remove(plugin_id, force)
     return self:unregister(plugin_id, force)
 end
 
 ------------------------------------------------------------------------------
 -- 插件启用/禁用
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Enable
 
---- 启用插件
--- @tparam string plugin_id 插件 ID
--- @treturn boolean, string 是否成功和错误信息
+--- 启用插件 @en Enable
+-- @tparam string plugin_id 插件 ID @en Enable
+-- @treturn boolean, string 是否成功和错误信息 @en Enable
 function XiYuanPluginRegistry:enable(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -362,9 +362,9 @@ function XiYuanPluginRegistry:enable(plugin_id)
     return true, nil
 end
 
---- 禁用插件
--- @tparam string plugin_id 插件 ID
--- @treturn boolean, string 是否成功和错误信息
+--- 禁用插件 @en Disable
+-- @tparam string plugin_id 插件 ID @en Disable
+-- @treturn boolean, string 是否成功和错误信息 @en Disable
 function XiYuanPluginRegistry:disable(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -428,11 +428,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 插件加载/卸载
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Load
 
---- 加载插件
--- @tparam string plugin_id 插件 ID
--- @treturn boolean, string 是否成功和错误信息
+--- 加载插件 @en Load
+-- @tparam string plugin_id 插件 ID @en Load
+-- @treturn boolean, string 是否成功和错误信息 @en Load
 function XiYuanPluginRegistry:load(plugin_id)
     local info = self._plugins[plugin_id]
     if not info then
@@ -481,7 +481,7 @@ function XiYuanPluginRegistry:_load_plugin_code(plugin_id)
     return true, nil
 end
 
---- 卸载插件
+--- 卸载插件 @en Unload
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginRegistry:unload(plugin_id)
@@ -655,20 +655,20 @@ end
 
 ------------------------------------------------------------------------------
 -- 事件处理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Register listener
 
---- 注册事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 事件处理器
+--- 注册事件处理器 @en Register listener
+-- @tparam string event 事件名称 @en Register listener
+-- @tparam function handler 事件处理器 @en Register listener
 function XiYuanPluginRegistry:on(event, handler)
     if self._event_handlers[event] then
         table.insert(self._event_handlers[event], handler)
     end
 end
 
---- 移除事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 事件处理器
+--- 移除事件处理器 @en Remove listener
+-- @tparam string event 事件名称 @en Remove listener
+-- @tparam function handler 事件处理器 @en Remove listener
 function XiYuanPluginRegistry:off(event, handler)
     if self._event_handlers[event] then
         for i, h in ipairs(self._event_handlers[event]) do
@@ -696,7 +696,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 搜索插件
--- @tparam string query 搜索关键词
+-- @tparam string query 搜索关键词 @en Search
 -- @tparam table options 搜索选项
 -- @treturn table 匹配的插件列表
 function XiYuanPluginRegistry:search(query, options)

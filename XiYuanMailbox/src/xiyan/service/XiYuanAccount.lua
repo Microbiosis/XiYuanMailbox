@@ -146,10 +146,10 @@ local DEFAULTS = {
 -- XiYuanAccount 实现
 ------------------------------------------------------------------------------
 
---- 创建账户实例
--- @function new
--- @tparam table config 账户配置
--- @treturn XiYuanAccount 账户实例
+--- 创建账户实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam table config 账户配置 @en Create new instance
+-- @treturn XiYuanAccount 账户实例 @en Create new instance
 function XiYuanAccount.new(config)
     local self = setmetatable({}, XiYuanAccount)
 
@@ -238,10 +238,10 @@ end
 -- 事件处理
 ------------------------------------------------------------------------------
 
---- 注册事件处理器
--- @function on
--- @tparam string event 事件名
--- @tparam function handler 处理函数
+--- 注册事件处理器 @en Register listener
+-- @function on @en Register listener
+-- @tparam string event 事件名 @en Register listener
+-- @tparam function handler 处理函数 @en Register listener
 function XiYuanAccount:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}
@@ -249,10 +249,10 @@ function XiYuanAccount:on(event, handler)
     table.insert(self._handlers[event], handler)
 end
 
---- 注销事件处理器
--- @function off
--- @tparam string event 事件名
--- @tparam[opt] function handler 处理函数
+--- 注销事件处理器 @en Remove listener
+-- @function off @en Remove listener
+-- @tparam string event 事件名 @en Remove listener
+-- @tparam[opt] function handler 处理函数 @en Remove listener
 function XiYuanAccount:off(event, handler)
     if not self._handlers[event] then
         return
@@ -937,8 +937,8 @@ function XiYuanAccount:apply_template(template)
 end
 
 --- 验证配置 @en Validate
--- @function validate
--- @treturn boolean,string 是否有效和错误信息
+-- @function validate @en Validate
+-- @treturn boolean,string 是否有效和错误信息 @en Validate
 function XiYuanAccount:validate()
     if not self._config.email then
         return false, "email is required"
@@ -967,10 +967,10 @@ function XiYuanAccount:validate()
     return true
 end
 
---- 导出为可序列化格式
+--- 导出为可序列化格式 @en Serialize
 -- @function serialize @en Serialize
--- @tparam[opt] boolean include_secrets 是否包含敏感信息
--- @treturn table 序列化数据
+-- @tparam[opt] boolean include_secrets 是否包含敏感信息 @en Serialize
+-- @treturn table 序列化数据 @en Serialize
 function XiYuanAccount:serialize(include_secrets)
     local data = {
         id = self.id,
@@ -1009,10 +1009,10 @@ function XiYuanAccount:serialize(include_secrets)
     return data
 end
 
---- 从序列化数据创建
+--- 从序列化数据创建 @en Deserialize
 -- @function deserialize @en Deserialize
--- @tparam table data 序列化数据
--- @treturn XiYuanAccount 账户实例
+-- @tparam table data 序列化数据 @en Deserialize
+-- @treturn XiYuanAccount 账户实例 @en Deserialize
 function XiYuanAccount.deserialize(data)
     local account = XiYuanAccount.new(data.config)
     account.id = data.id

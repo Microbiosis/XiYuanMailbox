@@ -48,11 +48,11 @@ local DEFAULTS = {
 ------------------------------------------------------------------------------
 
 --- 创建 Maildir 实例
--- @function new
--- @tparam string path Maildir 路径
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanMaildir Maildir 实例
--- @treturn string,nil 错误信息
+-- @function new @en Create new instance
+-- @tparam string path Maildir 路径 @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanMaildir Maildir 实例 @en Create new instance
+-- @treturn string,nil 错误信息 @en Create new instance
 function XiYuanMaildir.new(path, options)
     local self = setmetatable({}, XiYuanMaildir)
 
@@ -101,10 +101,10 @@ function XiYuanMaildir:path()
     return self._path
 end
 
---- 检查邮件是否存在
+--- 检查邮件是否存在 @en Check if exists
 -- @function exists @en Check if exists
--- @tparam string key 邮件唯一键 (文件名)
--- @treturn boolean 是否存在
+-- @tparam string key 邮件唯一键 (文件名) @en Check if exists
+-- @treturn boolean 是否存在 @en Check if exists
 function XiYuanMaildir:exists(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -112,11 +112,11 @@ function XiYuanMaildir:exists(key)
     return self:_exists(new_path) or self:_exists(cur_path)
 end
 
---- 获取邮件内容
--- @function get
+--- 获取邮件内容 @en Get
+-- @function get @en Get
 -- @tparam string key 邮件唯一键 @en Get
--- @treturn string|nil 邮件内容
--- @treturn string|nil 错误信息
+-- @treturn string|nil 邮件内容 @en Get
+-- @treturn string|nil 错误信息 @en Get
 function XiYuanMaildir:get(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -140,10 +140,10 @@ function XiYuanMaildir:get(key)
     return content
 end
 
---- 获取邮件元信息
+--- 获取邮件元信息 @en Log info
 -- @function info @en Log info
--- @tparam string key 邮件唯一键
--- @treturn table|nil 元信息
+-- @tparam string key 邮件唯一键 @en Log info
+-- @treturn table|nil 元信息 @en Log info
 function XiYuanMaildir:info(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)
@@ -198,11 +198,11 @@ function XiYuanMaildir:list(subdir, filter)
     return result
 end
 
---- 添加邮件
--- @function add
+--- 添加邮件 @en Add
+-- @function add @en Add
 -- @tparam string content 邮件内容 @en Add
--- @tparam[opt] table options 选项 {flags, subdir}
--- @treturn string,number 唯一键和唯一编号
+-- @tparam[opt] table options 选项 {flags, subdir} @en Add
+-- @treturn string,number 唯一键和唯一编号 @en Add
 function XiYuanMaildir:add(content, options)
     options = options or {}
 
@@ -246,10 +246,10 @@ function XiYuanMaildir:add(content, options)
     return key, uniq
 end
 
---- 删除邮件
+--- 删除邮件 @en Delete
 -- @function delete @en Delete
--- @tparam string key 邮件唯一键
--- @treturn boolean 是否成功
+-- @tparam string key 邮件唯一键 @en Delete
+-- @treturn boolean 是否成功 @en Delete
 function XiYuanMaildir:delete(key)
     local new_path = self:_mail_path(key, SUBDIRS.NEW)
     local cur_path = self:_mail_path(key, SUBDIRS.CUR)

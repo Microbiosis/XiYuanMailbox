@@ -81,11 +81,11 @@ end
 ------------------------------------------------------------------------------
 
 --- Base64 编码
--- @function encode
--- @tparam string data 输入数据
+-- @function encode @en Encode
+-- @tparam string data 输入数据 @en Encode
 -- @tparam[opt] boolean url_safe URL 安全模式 @en Encode
--- @tparam[opt] boolean no_padding 不添加填充
--- @treturn string 编码结果
+-- @tparam[opt] boolean no_padding 不添加填充 @en Encode
+-- @treturn string 编码结果 @en Encode
 function XiYuanBase64.encode(data, url_safe, no_padding)
     if not data or data == "" then
         return ""
@@ -137,11 +137,11 @@ function XiYuanBase64.encode(data, url_safe, no_padding)
 end
 
 --- Base64 解码
--- @function decode
--- @tparam string data 编码数据
+-- @function decode @en Decode
+-- @tparam string data 编码数据 @en Decode
 -- @tparam[opt] boolean url_safe URL 安全模式 @en Decode
--- @treturn string|nil 解码结果
--- @treturn string|nil 错误信息
+-- @treturn string|nil 解码结果 @en Decode
+-- @treturn string|nil 错误信息 @en Decode
 function XiYuanBase64.decode(data, url_safe)
     if not data or data == "" then
         return ""

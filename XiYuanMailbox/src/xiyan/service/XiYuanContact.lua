@@ -99,10 +99,10 @@ local DEFAULTS = {
 -- XiYuanContact 实现
 ------------------------------------------------------------------------------
 
---- 创建联系人管理器
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanContact 联系人管理器
+--- 创建联系人管理器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanContact 联系人管理器 @en Create new instance
 function XiYuanContact.new(options)
     local self = setmetatable({}, XiYuanContact)
 
@@ -135,11 +135,11 @@ end
 -- 联系人管理
 ------------------------------------------------------------------------------
 
---- 创建联系人
--- @function create
+--- 创建联系人 @en Create
+-- @function create @en Create
 -- @tparam table contact 联系人数据 @en Create
--- @treturn string 联系人 ID
--- @treturn string|nil 错误信息
+-- @treturn string 联系人 ID @en Create
+-- @treturn string|nil 错误信息 @en Create
 function XiYuanContact:create(contact)
     -- 检查数量限制
     if self._stats.total_contacts >= self._options.max_contacts then
@@ -205,10 +205,10 @@ function XiYuanContact:create(contact)
     return id
 end
 
---- 获取联系人
+--- 获取联系人 @en Get
 -- @function get @en GET request
--- @tparam string id 联系人 ID
--- @treturn table|nil 联系人
+-- @tparam string id 联系人 ID @en Get
+-- @treturn table|nil 联系人 @en Get
 function XiYuanContact:get(id)
     return self._contacts[id]
 end
@@ -226,11 +226,11 @@ function XiYuanContact:get_by_email(email)
     return nil
 end
 
---- 更新联系人
--- @function update
+--- 更新联系人 @en Update
+-- @function update @en Update
 -- @tparam string id 联系人 ID @en Update
--- @tparam table updates 更新内容
--- @treturn boolean 是否成功
+-- @tparam table updates 更新内容 @en Update
+-- @treturn boolean 是否成功 @en Update
 function XiYuanContact:update(id, updates)
     local contact = self._contacts[id]
     if not contact then
@@ -252,10 +252,10 @@ function XiYuanContact:update(id, updates)
     return true
 end
 
---- 删除联系人
+--- 删除联系人 @en Delete
 -- @function delete @en Delete mail
--- @tparam string id 联系人 ID
--- @treturn boolean 是否成功
+-- @tparam string id 联系人 ID @en Delete
+-- @treturn boolean 是否成功 @en Delete
 function XiYuanContact:delete(id)
     local contact = self._contacts[id]
     if not contact then

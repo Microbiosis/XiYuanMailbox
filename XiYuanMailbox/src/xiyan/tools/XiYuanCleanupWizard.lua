@@ -117,9 +117,9 @@ XiYuanCleanupWizard.DEFAULTS = {
 ---@field types string[] 清理类型
 ---@field options table 配置选项
 
-------------------------------------------------------------------------------
--- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
+-- 构造函数 @en Create new instance
+------------------------------------------------------------------------------ @en Create new instance
 
 function XiYuanCleanupWizard.new(options)
     local self = setmetatable({}, XiYuanCleanupWizard)

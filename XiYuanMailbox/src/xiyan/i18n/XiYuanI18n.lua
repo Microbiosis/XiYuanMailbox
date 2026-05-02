@@ -72,11 +72,11 @@ XiYuanI18n.LANG_FAMILIES = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建国际化实例
--- @tparam table options 配置选项
--- @treturn XiYuanI18n 国际化实例
+--- 创建国际化实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanI18n 国际化实例 @en Create new instance
 function XiYuanI18n.new(options)
     local self = setmetatable({}, XiYuanI18n)
 

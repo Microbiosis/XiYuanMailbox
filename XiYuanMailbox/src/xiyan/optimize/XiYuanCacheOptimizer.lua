@@ -41,11 +41,11 @@ XiYuanCacheOptimizer.METRICS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建缓存优化器实例
----@param config table 配置
----@return XiYuanCacheOptimizer
+--- 创建缓存优化器实例 @en Create new instance
+---@param config table 配置 @en Create new instance
+---@return XiYuanCacheOptimizer @en Create new instance
 function XiYuanCacheOptimizer.new(config)
     config = config or {}
 
@@ -211,7 +211,7 @@ end
 -- 压缩功能
 ------------------------------------------------------------------------------
 
---- 压缩数据
+--- 压缩数据 @en Compress
 ---@param data string 原始数据
 ---@return string 压缩后的数据
 function XiYuanCacheOptimizer:compress(data)
@@ -232,7 +232,7 @@ function XiYuanCacheOptimizer:compress(data)
 end
 
 --- 解压数据
----@param data string 压缩数据
+---@param data string 压缩数据 @en Decompress
 ---@param original_size number 原始大小
 ---@return string 解压后的数据
 function XiYuanCacheOptimizer:decompress(data, original_size)

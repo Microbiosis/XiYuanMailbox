@@ -25,11 +25,11 @@ local error = error
 
 ------------------------------------------------------------------------------
 -- XiYuanEvent 方法
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建事件总线实例
--- @function new
--- @treturn XiYuanEvent 事件总线实例
+--- 创建事件总线实例 @en Create new instance
+-- @function new @en Create new instance
+-- @treturn XiYuanEvent 事件总线实例 @en Create new instance
 function XiYuanEvent.new()
     local self = setmetatable({}, XiYuanEvent)
 
@@ -47,11 +47,11 @@ function XiYuanEvent.new()
     return self
 end
 
---- 注册事件处理器
--- @function on
+--- 注册事件处理器 @en Register listener
+-- @function on @en Register listener
 -- @tparam string event 事件名称 @en Register event listener
--- @tparam function handler 处理器函数
--- @treturn function 返回的处理器 ID
+-- @tparam function handler 处理器函数 @en Register listener
+-- @treturn function 返回的处理器 ID @en Register listener
 function XiYuanEvent:on(event, handler)
     if type(event) ~= "string" then
         error("事件名称必须是字符串")
@@ -83,10 +83,10 @@ function XiYuanEvent:once(event, handler)
     return id
 end
 
---- 注册全局事件处理器
--- @function on_any
--- @tparam function handler 处理器函数 (接收 event 和 data 参数)
--- @treturn function 处理器 ID
+--- 注册全局事件处理器 @en Listen to any
+-- @function on_any @en Listen to any
+-- @tparam function handler 处理器函数 (接收 event 和 data 参数) @en Listen to any
+-- @treturn function 处理器 ID @en Listen to any
 function XiYuanEvent:on_any(handler)
     if type(handler) ~= "function" then
         error("事件处理器必须是函数")
@@ -98,10 +98,10 @@ function XiYuanEvent:on_any(handler)
     return id
 end
 
---- 触发事件
+--- 触发事件 @en Emit event
 -- @function emit @en Emit event
--- @tparam string event 事件名称
--- @param ... 传递给处理器的事件数据
+-- @tparam string event 事件名称 @en Emit event
+-- @param ... 传递给处理器的事件数据 @en Emit event
 function XiYuanEvent:emit(event, ...)
     if type(event) ~= "string" then
         error("事件名称必须是字符串")
@@ -145,16 +145,16 @@ function XiYuanEvent:emit(event, ...)
     end
 end
 
---- 异步触发事件 (排队)
--- @function emit_async
--- @tparam string event 事件名称
--- @param ... 传递给处理器的事件数据
+--- 异步触发事件 (排队) @en Emit async
+-- @function emit_async @en Emit async
+-- @tparam string event 事件名称 @en Emit async
+-- @param ... 传递给处理器的事件数据 @en Emit async
 function XiYuanEvent:emit_async(event, ...)
     table.insert(self._queue, {event = event, args = {...}})
 end
 
---- 处理队列中的事件
--- @function process_queue
+--- 处理队列中的事件 @en Process queue
+-- @function process_queue @en Process queue
 function XiYuanEvent:process_queue()
     if self._processing then
         return
@@ -170,10 +170,10 @@ function XiYuanEvent:process_queue()
     self._processing = false
 end
 
---- 移除事件处理器
+--- 移除事件处理器 @en Remove listener
 -- @function off @en Remove event listener
--- @tparam[opt] string event 事件名称 (nil 表示全局)
--- @tparam[opt] string|function id_or_handler 处理器 ID 或函数
+-- @tparam[opt] string event 事件名称 (nil 表示全局) @en Remove listener
+-- @tparam[opt] string|function id_or_handler 处理器 ID 或函数 @en Remove listener
 function XiYuanEvent:off(event, id_or_handler)
     if event then
         -- 移除特定事件的处理器
@@ -221,21 +221,21 @@ function XiYuanEvent:off(event, id_or_handler)
 end
 
 --- 暂停事件处理 @en Pause
--- @function pause
+-- @function pause @en Pause
 function XiYuanEvent:pause()
     self._paused = true
 end
 
 --- 恢复事件处理 @en Resume
--- @function resume
+-- @function resume @en Resume
 function XiYuanEvent:resume()
     self._paused = false
 end
 
---- 检查是否有处理器
--- @function has_handler
--- @tparam[opt] string event 事件名称
--- @treturn boolean 有处理器返回 true
+--- 检查是否有处理器 @en Has handler
+-- @function has_handler @en Has handler
+-- @tparam[opt] string event 事件名称 @en Has handler
+-- @treturn boolean 有处理器返回 true @en Has handler
 function XiYuanEvent:has_handler(event)
     if event then
         local handlers = self._handlers[event]
@@ -245,10 +245,10 @@ function XiYuanEvent:has_handler(event)
     end
 end
 
---- 获取处理器数量
--- @function count_handlers
--- @tparam[opt] string event 事件名称
--- @treturn number 处理器数量
+--- 获取处理器数量 @en Count handlers
+-- @function count_handlers @en Count handlers
+-- @tparam[opt] string event 事件名称 @en Count handlers
+-- @treturn number 处理器数量 @en Count handlers
 function XiYuanEvent:count_handlers(event)
     if event then
         local handlers = self._handlers[event] or {}

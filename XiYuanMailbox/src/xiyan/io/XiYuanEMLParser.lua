@@ -55,11 +55,11 @@ XiYuanEMLParser.CONTENT_TRANSFER_ENCODING = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建 EML 解析器
----@param options table|nil 配置选项
----@return table
+--- 创建 EML 解析器 @en Create new instance
+---@param options table|nil 配置选项 @en Create new instance
+---@return table @en Create new instance
 function XiYuanEMLParser.new(options)
     local self = setmetatable({}, XiYuanEMLParser)
 

@@ -84,10 +84,10 @@ local DEFAULTS = {
 -- XiYuanKey 实现
 ------------------------------------------------------------------------------
 
---- 创建密钥管理器
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanKey 密钥管理器
+--- 创建密钥管理器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanKey 密钥管理器 @en Create new instance
 function XiYuanKey.new(options)
     local self = setmetatable({}, XiYuanKey)
 
@@ -329,11 +329,11 @@ end
 -- 密钥存储
 ------------------------------------------------------------------------------
 
---- 保存密钥到磁盘
--- @function save
+--- 保存密钥到磁盘 @en Save
+-- @function save @en Save
 -- @tparam string key_id 密钥 ID @en Save
--- @treturn boolean 是否成功
--- @treturn string|nil 错误信息
+-- @treturn boolean 是否成功 @en Save
+-- @treturn string|nil 错误信息 @en Save
 function XiYuanKey:save(key_id)
     local key = self._keys[key_id]
     if not key then
@@ -362,11 +362,11 @@ function XiYuanKey:save(key_id)
 end
 
 --- 从磁盘加载密钥
--- @function load
--- @tparam string key_id 密钥 ID
+-- @function load @en Load
+-- @tparam string key_id 密钥 ID @en Load
 -- @tparam[opt] string password 密码 @en Load
--- @treturn XiYuanKeyObject|nil 密钥对象
--- @treturn string|nil 错误信息
+-- @treturn XiYuanKeyObject|nil 密钥对象 @en Load
+-- @treturn string|nil 错误信息 @en Load
 function XiYuanKey:load(key_id, password)
     if not self._options.key_dir then
         return nil, "key_dir not configured"
@@ -397,11 +397,11 @@ function XiYuanKey:load(key_id, password)
     return key
 end
 
---- 删除密钥
--- @function delete
+--- 删除密钥 @en Delete
+-- @function delete @en Delete
 -- @tparam string key_id 密钥 ID @en Delete
--- @tparam[opt] boolean secure 安全删除 (覆写)
--- @treturn boolean 是否成功
+-- @tparam[opt] boolean secure 安全删除 (覆写) @en Delete
+-- @treturn boolean 是否成功 @en Delete
 function XiYuanKey:delete(key_id, secure)
     local key = self._keys[key_id]
     if not key then
@@ -431,10 +431,10 @@ end
 -- 密钥查询
 ------------------------------------------------------------------------------
 
---- 获取密钥
+--- 获取密钥 @en Get
 -- @function get @en Get
--- @tparam string key_id 密钥 ID
--- @treturn XiYuanKeyObject|nil 密钥对象
+-- @tparam string key_id 密钥 ID @en Get
+-- @treturn XiYuanKeyObject|nil 密钥对象 @en Get
 function XiYuanKey:get(key_id)
     return self._keys[key_id]
 end
@@ -477,10 +477,10 @@ function XiYuanKey:list(filter)
     return result
 end
 
---- 检查密钥是否存在
+--- 检查密钥是否存在 @en Check if exists
 -- @function exists @en Check if exists
--- @tparam string key_id 密钥 ID
--- @treturn boolean 是否存在
+-- @tparam string key_id 密钥 ID @en Check if exists
+-- @treturn boolean 是否存在 @en Check if exists
 function XiYuanKey:exists(key_id)
     return self._keys[key_id] ~= nil
 end

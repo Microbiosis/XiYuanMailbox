@@ -58,11 +58,11 @@ XiYuanPluginStore.FILTER = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建插件商店实例
--- @tparam table options 配置选项
--- @treturn XiYuanPluginStore 商店实例
+--- 创建插件商店实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanPluginStore 商店实例 @en Create new instance
 function XiYuanPluginStore.new(options)
     local self = setmetatable({}, XiYuanPluginStore)
 
@@ -330,7 +330,7 @@ end
 -- 搜索
 ------------------------------------------------------------------------------
 
---- 执行搜索
+--- 执行搜索 @en Search
 -- @tparam string query 搜索关键词
 function XiYuanPluginStore:search(query)
     self._state.search_query = query
@@ -372,7 +372,7 @@ end
 -- 插件操作
 ------------------------------------------------------------------------------
 
---- 安装插件
+--- 安装插件 @en Install
 -- @tparam string plugin_id 插件 ID
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginStore:install(plugin_id)
@@ -391,7 +391,7 @@ function XiYuanPluginStore:install(plugin_id)
 end
 
 --- 卸载插件
--- @tparam string plugin_id 插件 ID
+-- @tparam string plugin_id 插件 ID @en Uninstall
 -- @tparam boolean force 强制卸载
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginStore:uninstall(plugin_id, force)
@@ -409,9 +409,9 @@ function XiYuanPluginStore:uninstall(plugin_id, force)
     return ok, err
 end
 
---- 更新插件
--- @tparam string plugin_id 插件 ID
--- @treturn boolean, string 是否成功和错误信息
+--- 更新插件 @en Update
+-- @tparam string plugin_id 插件 ID @en Update
+-- @treturn boolean, string 是否成功和错误信息 @en Update
 function XiYuanPluginStore:update(plugin_id)
     if not self._market then
         return false, "Market not set"
@@ -451,9 +451,9 @@ function XiYuanPluginStore:update_all()
     return true, nil
 end
 
---- 启用插件
--- @tparam string plugin_id 插件 ID
--- @treturn boolean, string 是否成功和错误信息
+--- 启用插件 @en Enable
+-- @tparam string plugin_id 插件 ID @en Enable
+-- @treturn boolean, string 是否成功和错误信息 @en Enable
 function XiYuanPluginStore:enable(plugin_id)
     if not self._registry then
         return false, "Registry not set"
@@ -462,9 +462,9 @@ function XiYuanPluginStore:enable(plugin_id)
     return self._registry:enable(plugin_id)
 end
 
---- 禁用插件
--- @tparam string plugin_id 插件 ID
--- @treturn boolean, string 是否成功和错误信息
+--- 禁用插件 @en Disable
+-- @tparam string plugin_id 插件 ID @en Disable
+-- @treturn boolean, string 是否成功和错误信息 @en Disable
 function XiYuanPluginStore:disable(plugin_id)
     if not self._registry then
         return false, "Registry not set"
@@ -528,20 +528,20 @@ end
 
 ------------------------------------------------------------------------------
 -- 事件处理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Register listener
 
---- 注册事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 事件处理器
+--- 注册事件处理器 @en Register listener
+-- @tparam string event 事件名称 @en Register listener
+-- @tparam function handler 事件处理器 @en Register listener
 function XiYuanPluginStore:on(event, handler)
     if self._event_handlers[event] then
         table.insert(self._event_handlers[event], handler)
     end
 end
 
---- 移除事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 事件处理器
+--- 移除事件处理器 @en Remove listener
+-- @tparam string event 事件名称 @en Remove listener
+-- @tparam function handler 事件处理器 @en Remove listener
 function XiYuanPluginStore:off(event, handler)
     if self._event_handlers[event] then
         for i, h in ipairs(self._event_handlers[event]) do

@@ -51,11 +51,11 @@ local ALLOWED_ENV_VARS = {
 -- @tparam table options 沙箱选项
 -- @tparam string options.plugin_id 插件 ID
 -- @tparam number options.permission 权限级别
--- @tparam table options.allowed_modules 允许的模块
--- @tparam table options.allowed_paths 允许的路径
--- @tparam boolean options.allow_network 是否允许网络访问
--- @tparam boolean options.allow_file_write 是否允许写文件
--- @treturn XiYuanPluginSandbox 沙箱实例
+-- @tparam table options.allowed_modules 允许的模块 @en Create new instance
+-- @tparam table options.allowed_paths 允许的路径 @en Create new instance
+-- @tparam boolean options.allow_network 是否允许网络访问 @en Create new instance
+-- @tparam boolean options.allow_file_write 是否允许写文件 @en Create new instance
+-- @treturn XiYuanPluginSandbox 沙箱实例 @en Create new instance
 function XiYuanPluginSandbox.new(options)
     local self = setmetatable({}, XiYuanPluginSandbox)
 
@@ -475,11 +475,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 代码执行
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Execute
 
---- 在沙箱中执行代码
--- @tparam string code Lua 代码
--- @treturn boolean, any 成功返回 true 和结果，否则返回 false 和错误信息
+--- 在沙箱中执行代码 @en Execute
+-- @tparam string code Lua 代码 @en Execute
+-- @treturn boolean, any 成功返回 true 和结果，否则返回 false 和错误信息 @en Execute
 function XiYuanPluginSandbox:execute(code)
     local chunk, err = load(code, "plugin_code", "t", self._sandbox_env)
     if not chunk then
@@ -541,7 +541,7 @@ function XiYuanPluginSandbox:elevate_permission(level)
     return false
 end
 
---- 获取当前权限级别
+--- 获取当前权限级别 @en Get permission
 -- @treturn number 权限级别
 function XiYuanPluginSandbox:get_permission()
     return self._permission

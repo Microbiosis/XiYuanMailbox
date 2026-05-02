@@ -16,10 +16,10 @@ local _test_modules = {
 
 local _cache = {}
 
---- 加载模块
--- @function load
--- @tparam string name 模块名
--- @treturn any 模块
+--- 加载模块 @en Load
+-- @function load @en Load
+-- @tparam string name 模块名 @en Load
+-- @treturn any 模块 @en Load
 local function load(name)
     if _cache[name] then
         return _cache[name]

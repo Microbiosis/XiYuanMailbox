@@ -83,11 +83,11 @@ XiYuanOAuth.PROVIDER = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建 OAuth 实例
--- @tparam table options 配置选项
--- @treturn XiYuanOAuth OAuth 实例
+--- 创建 OAuth 实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanOAuth OAuth 实例 @en Create new instance
 function XiYuanOAuth.new(options)
     local self = setmetatable({}, XiYuanOAuth)
 

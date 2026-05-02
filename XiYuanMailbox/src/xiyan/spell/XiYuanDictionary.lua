@@ -38,11 +38,11 @@ XiYuanDictionary.LANGUAGES = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建词典实例
--- @tparam table|string options 配置选项或语言代码
--- @treturn XiYuanDictionary 词典实例
+--- 创建词典实例 @en Create new instance
+-- @tparam table|string options 配置选项或语言代码 @en Create new instance
+-- @treturn XiYuanDictionary 词典实例 @en Create new instance
 function XiYuanDictionary.new(options)
     local self = setmetatable({}, XiYuanDictionary)
 
@@ -297,7 +297,7 @@ end
 -- 词典操作
 ------------------------------------------------------------------------------
 
---- 添加词到用户词典
+--- 添加词到用户词典 @en Add word
 -- @tparam string word 词
 -- @treturn boolean 是否成功
 function XiYuanDictionary:add_word(word)
@@ -311,7 +311,7 @@ function XiYuanDictionary:add_word(word)
     return true
 end
 
---- 从用户词典移除词
+--- 从用户词典移除词 @en Remove word
 -- @tparam string word 词
 -- @treturn boolean 是否成功
 function XiYuanDictionary:remove_word(word)
@@ -489,7 +489,7 @@ function XiYuanDictionary:get_user_word_count()
 end
 
 --- 添加词
--- @tparam string word 词
+-- @tparam string word 词 @en Add word
 -- @tparam string dict_type 词典类型
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanDictionary:add_word(word, dict_type)
@@ -760,7 +760,7 @@ function XiYuanDictionary:clear_ignore_list()
     self._ignored_words = {}
 end
 
---- 清理资源
+--- 清理资源 @en Cleanup
 function XiYuanDictionary:cleanup()
     -- 清理用户词典
     if self._user_words then

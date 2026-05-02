@@ -59,11 +59,11 @@ XiYuanPluginMarket.RATING = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建插件市场实例
--- @tparam table options 配置选项
--- @treturn XiYuanPluginMarket 市场实例
+--- 创建插件市场实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanPluginMarket 市场实例 @en Create new instance
 function XiYuanPluginMarket.new(options)
     local self = setmetatable({}, XiYuanPluginMarket)
 
@@ -101,7 +101,7 @@ end
 -- 基础方法
 ------------------------------------------------------------------------------
 
---- 获取市场版本
+--- 获取市场版本 @en Get version
 -- @treturn string 版本号
 function XiYuanPluginMarket:get_version()
     return "3.1.0"
@@ -264,7 +264,7 @@ function XiYuanPluginMarket:_fetch_remote_plugin(plugin_id)
 end
 
 --- 搜索插件
--- @tparam string query 搜索关键词
+-- @tparam string query 搜索关键词 @en Search
 -- @tparam table options 搜索选项
 -- @treturn table, string 搜索结果和错误信息
 function XiYuanPluginMarket:search(query, options)
@@ -305,7 +305,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 安装插件
--- @tparam string plugin_id 插件 ID
+-- @tparam string plugin_id 插件 ID @en Install
 -- @tparam table options 安装选项
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginMarket:install(plugin_id, options)
@@ -363,7 +363,7 @@ function XiYuanPluginMarket:_install_plugin(plugin_id, package_path)
 end
 
 --- 卸载插件
--- @tparam string plugin_id 插件 ID
+-- @tparam string plugin_id 插件 ID @en Uninstall
 -- @tparam table options 卸载选项
 -- @treturn boolean, string 是否成功和错误信息
 function XiYuanPluginMarket:uninstall(plugin_id, options)
@@ -406,10 +406,10 @@ function XiYuanPluginMarket:_uninstall_plugin(plugin_id, force)
     return self._registry:remove(plugin_id)
 end
 
---- 更新插件
--- @tparam string plugin_id 插件 ID
--- @tparam table options 更新选项
--- @treturn boolean, string 是否成功和错误信息
+--- 更新插件 @en Update
+-- @tparam string plugin_id 插件 ID @en Update
+-- @tparam table options 更新选项 @en Update
+-- @treturn boolean, string 是否成功和错误信息 @en Update
 function XiYuanPluginMarket:update(plugin_id, options)
     options = options or {}
 
@@ -536,20 +536,20 @@ end
 
 ------------------------------------------------------------------------------
 -- 事件处理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Register listener
 
---- 注册事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 事件处理器
+--- 注册事件处理器 @en Register listener
+-- @tparam string event 事件名称 @en Register listener
+-- @tparam function handler 事件处理器 @en Register listener
 function XiYuanPluginMarket:on(event, handler)
     if self._event_handlers[event] then
         table.insert(self._event_handlers[event], handler)
     end
 end
 
---- 移除事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 事件处理器
+--- 移除事件处理器 @en Remove listener
+-- @tparam string event 事件名称 @en Remove listener
+-- @tparam function handler 事件处理器 @en Remove listener
 function XiYuanPluginMarket:off(event, handler)
     if self._event_handlers[event] then
         for i, h in ipairs(self._event_handlers[event]) do

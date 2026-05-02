@@ -82,10 +82,10 @@ local DEFAULTS = {
 -- XiYuanE2EE 实现
 ------------------------------------------------------------------------------
 
---- 创建 E2EE 实例
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanE2EE E2EE 实例
+--- 创建 E2EE 实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanE2EE E2EE 实例 @en Create new instance
 function XiYuanE2EE.new(options)
     local self = setmetatable({}, XiYuanE2EE)
 
@@ -284,11 +284,11 @@ end
 --- 加密消息
 -- @function encrypt
 -- @tparam string message 消息
--- @tparam string session_id 会话 ID
--- @tparam[opt] string recipient_key 收件人公钥
+-- @tparam string session_id 会话 ID @en Encrypt
+-- @tparam[opt] string recipient_key 收件人公钥 @en Encrypt
 -- @tparam[opt] table options 选项 @en Encrypt
--- @treturn string|nil 加密消息
--- @treturn string|nil 错误信息
+-- @treturn string|nil 加密消息 @en Encrypt
+-- @treturn string|nil 错误信息 @en Encrypt
 function XiYuanE2EE:encrypt(message, session_id, recipient_key, options)
     options = options or {}
 
@@ -329,11 +329,11 @@ end
 
 --- 解密消息
 -- @function decrypt
--- @tparam string encrypted_message 加密消息
--- @tparam[opt] string session_id 会话 ID (信封中包含则可选)
+-- @tparam string encrypted_message 加密消息 @en Decrypt
+-- @tparam[opt] string session_id 会话 ID (信封中包含则可选) @en Decrypt
 -- @tparam[opt] table options 选项 @en Decrypt
--- @treturn string|nil 原始消息
--- @treturn string|nil 错误信息
+-- @treturn string|nil 原始消息 @en Decrypt
+-- @treturn string|nil 错误信息 @en Decrypt
 function XiYuanE2EE:decrypt(encrypted_message, session_id, options)
     options = options or {}
 

@@ -68,11 +68,11 @@ XiYuanSearchParser.LOGICAL = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建搜索解析器实例
--- @tparam table options 配置选项
--- @treturn XiYuanSearchParser 解析器实例
+--- 创建搜索解析器实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanSearchParser 解析器实例 @en Create new instance
 function XiYuanSearchParser.new(options)
     local self = setmetatable({}, XiYuanSearchParser)
 
@@ -91,11 +91,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 核心解析
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Parse
 
---- 解析搜索字符串
--- @tparam string query 搜索查询字符串
--- @treturn table, string 查询对象和错误信息
+--- 解析搜索字符串 @en Parse
+-- @tparam string query 搜索查询字符串 @en Parse
+-- @treturn table, string 查询对象和错误信息 @en Parse
 function XiYuanSearchParser:parse(query)
     if not query or query == "" then
         return { type = "all", conditions = {} }, nil
@@ -494,11 +494,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 工具方法
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Validate
 
---- 验证查询字符串
--- @tparam string query 搜索查询
--- @treturn boolean, string 是否有效和错误信息
+--- 验证查询字符串 @en Validate
+-- @tparam string query 搜索查询 @en Validate
+-- @treturn boolean, string 是否有效和错误信息 @en Validate
 function XiYuanSearchParser:validate(query)
     local ast, err = self:parse(query)
     if not ast then
@@ -513,7 +513,7 @@ function XiYuanSearchParser:get_operators()
     return XiYuanSearchParser.OPERATORS
 end
 
---- 生成人类可读的查询描述
+--- 生成人类可读的查询描述 @en Describe
 -- @tparam table query 查询对象
 -- @treturn string 描述
 function XiYuanSearchParser:describe(query)

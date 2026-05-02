@@ -67,10 +67,10 @@ local DEFAULT_PORTS = {
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建新的协议客户端
--- @function new
--- @tparam table options 连接选项
--- @treturn XiYuanProtocol 协议客户端实例
+--- 创建新的协议客户端 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam table options 连接选项 @en Create new instance
+-- @treturn XiYuanProtocol 协议客户端实例 @en Create new instance
 function XiYuanProtocol.new(options)
     local self = setmetatable({}, XiYuanProtocol)
 
@@ -197,11 +197,11 @@ end
 -- 事件系统
 ------------------------------------------------------------------------------
 
---- 注册事件处理器
--- @function on
--- @tparam string event 事件名
--- @tparam function handler 处理器
--- @treturn function 取消函数
+--- 注册事件处理器 @en Register listener
+-- @function on @en Register listener
+-- @tparam string event 事件名 @en Register listener
+-- @tparam function handler 处理器 @en Register listener
+-- @treturn function 取消函数 @en Register listener
 function XiYuanProtocol:on(event, handler)
     if not self._event_handlers[event] then
         self._event_handlers[event] = {}
@@ -227,10 +227,10 @@ function XiYuanProtocol:once(event, handler)
     self:on(event, wrapper)
 end
 
---- 取消事件处理器
--- @function off
--- @tparam string event 事件名
--- @tparam[opt] function handler 处理器 (nil 则取消所有)
+--- 取消事件处理器 @en Remove listener
+-- @function off @en Remove listener
+-- @tparam string event 事件名 @en Remove listener
+-- @tparam[opt] function handler 处理器 (nil 则取消所有) @en Remove listener
 function XiYuanProtocol:off(event, handler)
     if not self._event_handlers[event] then
         return

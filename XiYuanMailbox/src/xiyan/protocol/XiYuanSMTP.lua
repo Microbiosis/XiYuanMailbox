@@ -66,11 +66,11 @@ XiYuanSMTP.RESPONSE = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建 SMTP 客户端
--- @tparam table options 配置选项
--- @treturn XiYuanSMTP SMTP 客户端实例
+--- 创建 SMTP 客户端 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanSMTP SMTP 客户端实例 @en Create new instance
 function XiYuanSMTP.new(options)
     local self = setmetatable({}, XiYuanSMTP)
 
@@ -686,7 +686,7 @@ function XiYuanSMTP:verify(address)
     return false, response and response.message or "VRFY failed"
 end
 
---- 扩展列表
+--- 扩展列表 @en Expand path
 function XiYuanSMTP:expand(mailing_list)
     if not self:is_connected() then
         return {}, "Not connected"

@@ -12,9 +12,9 @@ local ipairs = ipairs
 local XiYuanIMAPResponse = {}
 XiYuanIMAPResponse.__index = XiYuanIMAPResponse
 
---- 创建响应解析模块
--- @tparam XiYuanIMAP imap IMAP 客户端实例
--- @treturn XiYuanIMAPResponse 响应解析模块实例
+--- 创建响应解析模块 @en Create new instance
+-- @tparam XiYuanIMAP imap IMAP 客户端实例 @en Create new instance
+-- @treturn XiYuanIMAPResponse 响应解析模块实例 @en Create new instance
 function XiYuanIMAPResponse.new(imap)
     local self = setmetatable({}, XiYuanIMAPResponse)
     self._imap = imap

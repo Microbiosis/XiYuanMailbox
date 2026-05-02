@@ -32,11 +32,11 @@ XiYuanTemplate.STATUS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建模板实例
--- @tparam table data 模板数据
--- @treturn XiYuanTemplate 模板实例
+--- 创建模板实例 @en Create new instance
+-- @tparam table data 模板数据 @en Create new instance
+-- @treturn XiYuanTemplate 模板实例 @en Create new instance
 function XiYuanTemplate.new(data)
     local self = setmetatable({}, XiYuanTemplate)
 
@@ -94,8 +94,8 @@ function XiYuanTemplate:set_name(name)
     self._updated_at = os.time()
 end
 
---- 获取模板类型
--- @treturn string 模板类型
+--- 获取模板类型 @en Get error type
+-- @treturn string 模板类型 @en Get error type
 function XiYuanTemplate:get_type()
     return self._type
 end
@@ -113,8 +113,8 @@ function XiYuanTemplate:set_category(category)
     self._updated_at = os.time()
 end
 
---- 获取描述
--- @treturn string 描述
+--- 获取描述 @en Get description
+-- @treturn string 描述 @en Get description
 function XiYuanTemplate:get_description()
     return self._description
 end
@@ -467,7 +467,7 @@ function XiYuanTemplate:get_size()
     return #self._subject + #self._body + (#self._html_body or 0)
 end
 
---- 预览模板 (不替换变量)
+--- 预览模板 (不替换变量) @en Preview
 -- @treturn table 预览内容
 function XiYuanTemplate:preview()
     return {

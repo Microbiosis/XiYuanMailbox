@@ -15,9 +15,9 @@ local XiYuanNotifyCore = XiYuanNotifyCoreModule._class
 local XiYuanNotify = setmetatable({}, {__index = XiYuanNotifyCore})
 XiYuanNotify.__index = XiYuanNotify
 
---- 创建通知系统实例
----@param options table|nil 配置选项
----@return table
+--- 创建通知系统实例 @en Create new instance
+---@param options table|nil 配置选项 @en Create new instance
+---@return table @en Create new instance
 function XiYuanNotify.new(options)
     -- 使用核心类创建实例，但将其元表设为 XiYuanNotify
     local self = XiYuanNotifyCore.new(options)

@@ -30,11 +30,11 @@ XiYuanTemplateEngine.SYNTAX = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建模板引擎实例
--- @tparam table options 配置选项
--- @treturn XiYuanTemplateEngine 引擎实例
+--- 创建模板引擎实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanTemplateEngine 引擎实例 @en Create new instance
 function XiYuanTemplateEngine.new(options)
     local self = setmetatable({}, XiYuanTemplateEngine)
 
@@ -67,7 +67,7 @@ end
 
 --- 渲染模板
 -- @tparam string template 模板字符串
--- @tparam table data 数据
+-- @tparam table data 数据 @en Render
 -- @tparam table options 选项
 -- @treturn string, string|nil 渲染结果和错误信息
 function XiYuanTemplateEngine:render(template, data, options)
@@ -133,7 +133,7 @@ end
 -- 编译优化
 ------------------------------------------------------------------------------
 
---- 编译模板 (缓存优化)
+--- 编译模板 (缓存优化) @en Compile
 -- @tparam string template 模板
 -- @treturn function 编译后的函数
 function XiYuanTemplateEngine:compile(template)
@@ -142,9 +142,9 @@ function XiYuanTemplateEngine:compile(template)
     end
 end
 
---- 解析模板（语法检查）
--- @tparam string template 模板
--- @treturn table|nil, string|nil AST 或错误信息
+--- 解析模板（语法检查） @en Parse
+-- @tparam string template 模板 @en Parse
+-- @treturn table|nil, string|nil AST 或错误信息 @en Parse
 function XiYuanTemplateEngine:parse(template)
     return XiYuanTemplateUtils.parse_syntax(template)
 end
@@ -164,9 +164,9 @@ function XiYuanTemplateEngine:get_cache_size()
     return count
 end
 
---- 验证模板语法
--- @tparam string template 模板
--- @treturn boolean, string|nil 验证结果和错误信息
+--- 验证模板语法 @en Validate
+-- @tparam string template 模板 @en Validate
+-- @treturn boolean, string|nil 验证结果和错误信息 @en Validate
 function XiYuanTemplateEngine:validate(template)
     local ast, err = self:parse(template)
     return ast ~= nil, err

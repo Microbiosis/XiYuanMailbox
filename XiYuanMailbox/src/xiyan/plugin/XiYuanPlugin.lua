@@ -32,10 +32,10 @@ XiYuanPlugin.TYPE = {
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建新插件实例
--- @tparam table manifest 插件清单
--- @tparam table context 插件上下文
--- @treturn XiYuanPlugin 插件实例
+--- 创建新插件实例 @en Create new instance
+-- @tparam table manifest 插件清单 @en Create new instance
+-- @tparam table context 插件上下文 @en Create new instance
+-- @treturn XiYuanPlugin 插件实例 @en Create new instance
 function XiYuanPlugin.new(manifest, context)
     local self = setmetatable({}, XiYuanPlugin)
 
@@ -103,20 +103,20 @@ function XiYuanPlugin:get_name()
     return self._name
 end
 
---- 获取插件版本
+--- 获取插件版本 @en Get version
 -- @treturn string 插件版本
 function XiYuanPlugin:get_version()
     return self._version
 end
 
---- 获取插件类型
--- @treturn string 插件类型
+--- 获取插件类型 @en Get error type
+-- @treturn string 插件类型 @en Get error type
 function XiYuanPlugin:get_type()
     return self._type
 end
 
---- 获取插件描述
--- @treturn string 插件描述
+--- 获取插件描述 @en Get description
+-- @treturn string 插件描述 @en Get description
 function XiYuanPlugin:get_description()
     return self._description
 end
@@ -152,11 +152,11 @@ function XiYuanPlugin:get_manifest()
 end
 
 ------------------------------------------------------------------------------
--- 生命周期管理
-------------------------------------------------------------------------------
+-- 生命周期管理 @en Load
+------------------------------------------------------------------------------ @en Load
 
---- 加载插件
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 加载插件 @en Load
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Load
 function XiYuanPlugin:load()
     if self._status == XiYuanPlugin.STATUS.LOADING then
         return false, "Plugin is already loading"
@@ -180,8 +180,8 @@ function XiYuanPlugin:load()
     return true
 end
 
---- 启用插件
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 启用插件 @en Enable
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Enable
 function XiYuanPlugin:enable()
     if self._enabled then
         return true
@@ -210,8 +210,8 @@ function XiYuanPlugin:enable()
     return true
 end
 
---- 禁用插件
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 禁用插件 @en Disable
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Disable
 function XiYuanPlugin:disable()
     if not self._enabled then
         return true
@@ -236,7 +236,7 @@ function XiYuanPlugin:disable()
     return true
 end
 
---- 卸载插件
+--- 卸载插件 @en Uninstall
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanPlugin:uninstall()
     -- 先禁用
@@ -288,10 +288,10 @@ end
 -- 事件处理
 ------------------------------------------------------------------------------
 
---- 注册事件处理器
--- @tparam string event 事件名称
--- @tparam function handler 处理器函数
--- @tparam[opt] number priority 优先级 (越高越先执行)
+--- 注册事件处理器 @en Register listener
+-- @tparam string event 事件名称 @en Register listener
+-- @tparam function handler 处理器函数 @en Register listener
+-- @tparam[opt] number priority 优先级 (越高越先执行) @en Register listener
 function XiYuanPlugin:on(event, handler, priority)
     if not self._event_handlers[event] then
         self._event_handlers[event] = {}
@@ -334,10 +334,10 @@ function XiYuanPlugin:remove_all_handlers()
     self._event_handlers = {}
 end
 
---- 触发事件
--- @tparam string event 事件名称
--- @param ... 事件参数
--- @treturn boolean 是否有处理器处理了该事件
+--- 触发事件 @en Emit event
+-- @tparam string event 事件名称 @en Emit event
+-- @param ... 事件参数 @en Emit event
+-- @treturn boolean 是否有处理器处理了该事件 @en Emit event
 function XiYuanPlugin:emit(event, ...)
     local handlers = self._event_handlers[event]
     if not handlers then
@@ -396,36 +396,36 @@ end
 
 ------------------------------------------------------------------------------
 -- 日志
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Log message
 
---- 记录日志
--- @tparam string level 日志级别
--- @tparam string message 日志消息
+--- 记录日志 @en Log message
+-- @tparam string level 日志级别 @en Log message
+-- @tparam string message 日志消息 @en Log message
 function XiYuanPlugin:log(level, message)
     local prefix = string.format("[%s] [%s]", self._id, level)
     print(prefix .. " " .. message)
 end
 
---- 信息日志
--- @tparam string message 日志消息
+--- 信息日志 @en Log info
+-- @tparam string message 日志消息 @en Log info
 function XiYuanPlugin:info(message)
     self:log("INFO", message)
 end
 
---- 警告日志
--- @tparam string message 日志消息
+--- 警告日志 @en Log warning
+-- @tparam string message 日志消息 @en Log warning
 function XiYuanPlugin:warn(message)
     self:log("WARN", message)
 end
 
---- 错误日志
--- @tparam string message 日志消息
+--- 错误日志 @en Log error
+-- @tparam string message 日志消息 @en Log error
 function XiYuanPlugin:error(message)
     self:log("ERROR", message)
 end
 
---- 调试日志
--- @tparam string message 日志消息
+--- 调试日志 @en Log debug
+-- @tparam string message 日志消息 @en Log debug
 function XiYuanPlugin:debug(message)
     self:log("DEBUG", message)
 end

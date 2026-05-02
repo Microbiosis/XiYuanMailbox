@@ -26,10 +26,10 @@ local type = type
 -- XiYuanGUIApp 方法
 ------------------------------------------------------------------------------
 
---- 创建 GUI 应用实例
--- @function new
--- @tparam table options 配置选项
--- @treturn XiYuanGUIApp 应用实例
+--- 创建 GUI 应用实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanGUIApp 应用实例 @en Create new instance
 function XiYuanGUIApp.new(options)
     local self = setmetatable({}, XiYuanGUIApp)
     self._options = options or {}
@@ -38,17 +38,17 @@ function XiYuanGUIApp.new(options)
     return self
 end
 
---- 初始化 GUI 应用
--- @function init
--- @treturn boolean 成功返回 true
+--- 初始化 GUI 应用 @en Initialize
+-- @function init @en Initialize
+-- @treturn boolean 成功返回 true @en Initialize
 function XiYuanGUIApp:init()
     -- TODO: 初始化 GUI 框架 (GTK/Qt/Cocoa)
     return true
 end
 
 --- 运行 GUI 应用 @en Run
--- @function run
--- @treturn boolean 成功返回 true
+-- @function run @en Run
+-- @treturn boolean 成功返回 true @en Run
 function XiYuanGUIApp:run()
     self._running = true
     -- TODO: 启动主循环
@@ -56,7 +56,7 @@ function XiYuanGUIApp:run()
 end
 
 --- 停止 GUI 应用 @en Stop
--- @function stop
+-- @function stop @en Stop
 function XiYuanGUIApp:stop()
     self._running = false
 end

@@ -84,10 +84,10 @@ local DEFAULTS = {
 -- XiYuanEditor 实现
 ------------------------------------------------------------------------------
 
---- 创建编辑器
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanEditor 编辑器
+--- 创建编辑器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanEditor 编辑器 @en Create new instance
 function XiYuanEditor.new(options)
     local self = setmetatable({}, XiYuanEditor)
 
@@ -122,10 +122,10 @@ end
 -- 编辑器创建
 ------------------------------------------------------------------------------
 
---- 创建新编辑器
+--- 创建新编辑器 @en Create
 -- @function create @en Create
--- @tparam[opt] table options 选项
--- @treturn string 编辑器 ID
+-- @tparam[opt] table options 选项 @en Create
+-- @treturn string 编辑器 ID @en Create
 function XiYuanEditor:create(options)
     options = options or {}
 
@@ -300,19 +300,19 @@ end
 -- 编辑器操作
 ------------------------------------------------------------------------------
 
---- 获取编辑器
+--- 获取编辑器 @en Get
 -- @function get @en Get
--- @tparam string id 编辑器 ID
--- @treturn table|nil 编辑器
+-- @tparam string id 编辑器 ID @en Get
+-- @treturn table|nil 编辑器 @en Get
 function XiYuanEditor:get(id)
     return self._editors[id]
 end
 
---- 关闭编辑器
--- @function close
+--- 关闭编辑器 @en Close
+-- @function close @en Close
 -- @tparam string id 编辑器 ID @en Close
--- @tparam[opt] boolean save_draft 是否保存草稿
--- @treturn boolean 是否成功
+-- @tparam[opt] boolean save_draft 是否保存草稿 @en Close
+-- @treturn boolean 是否成功 @en Close
 function XiYuanEditor:close(id, save_draft)
     local editor = self._editors[id]
     if not editor then
@@ -781,10 +781,10 @@ end
 -- 事件系统
 ------------------------------------------------------------------------------
 
---- 注册事件
--- @function on
--- @tparam string event 事件名
--- @tparam function callback 回调
+--- 注册事件 @en Register listener
+-- @function on @en Register listener
+-- @tparam string event 事件名 @en Register listener
+-- @tparam function callback 回调 @en Register listener
 function XiYuanEditor:on(event, callback)
     if not self._callbacks[event] then
         self._callbacks[event] = {}

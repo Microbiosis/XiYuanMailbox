@@ -62,11 +62,11 @@ XiYuanPlatform.EOL = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建平台实例
--- @tparam table options 配置选项
--- @treturn XiYuanPlatform 平台实例
+--- 创建平台实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanPlatform 平台实例 @en Create new instance
 function XiYuanPlatform.new(options)
     local self = setmetatable({}, XiYuanPlatform)
 
@@ -260,19 +260,19 @@ function XiYuanPlatform:is_platform(platform)
 end
 
 --- 检查是否为 Linux @en Is Linux
--- @treturn boolean 是否为 Linux
+-- @treturn boolean 是否为 Linux @en Is Linux
 function XiYuanPlatform:is_linux()
     return self._platform == XiYuanPlatform.PLATFORM.LINUX
 end
 
 --- 检查是否为 Windows @en Is Windows
--- @treturn boolean 是否为 Windows
+-- @treturn boolean 是否为 Windows @en Is Windows
 function XiYuanPlatform:is_windows()
     return self._platform == XiYuanPlatform.PLATFORM.WINDOWS
 end
 
 --- 检查是否为 macOS @en Is macOS
--- @treturn boolean 是否为 macOS
+-- @treturn boolean 是否为 macOS @en Is macOS
 function XiYuanPlatform:is_macos()
     return self._platform == XiYuanPlatform.PLATFORM.MACOS
 end
@@ -364,18 +364,18 @@ function XiYuanPlatform:join_path(...)
     return result
 end
 
---- 获取目录部分
--- @tparam string path 路径
--- @treturn string 目录部分
+--- 获取目录部分 @en Get directory name
+-- @tparam string path 路径 @en Get directory name
+-- @treturn string 目录部分 @en Get directory name
 function XiYuanPlatform:dirname(path)
     path = self:normalize_path(path)
     local dir = path:match("^(.+)/[^/]+$")
     return dir or "."
 end
 
---- 获取文件名部分
--- @tparam string path 路径
--- @treturn string 文件名部分
+--- 获取文件名部分 @en Get basename
+-- @tparam string path 路径 @en Get basename
+-- @treturn string 文件名部分 @en Get basename
 function XiYuanPlatform:basename(path)
     path = self:normalize_path(path)
     return path:match("([^/]+)$") or path
@@ -498,11 +498,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 文件操作
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Check if exists
 
 --- 检查路径是否存在 @en Check if exists
--- @tparam string path 路径
--- @treturn boolean 是否存在
+-- @tparam string path 路径 @en Check if exists
+-- @treturn boolean 是否存在 @en Check if exists
 function XiYuanPlatform:exists(path)
     local file = io.open(path, "r")
     if file then
@@ -591,8 +591,8 @@ function XiYuanPlatform:mkdir(path, recursive)
 end
 
 --- 删除文件 @en Remove
--- @tparam string path 文件路径
--- @treturn boolean, string 是否成功和错误信息
+-- @tparam string path 文件路径 @en Remove
+-- @treturn boolean, string 是否成功和错误信息 @en Remove
 function XiYuanPlatform:remove(path)
     local cmd
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then

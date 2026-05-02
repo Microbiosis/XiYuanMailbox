@@ -138,10 +138,10 @@ local function format_message(fmt, vars)
     return result
 end
 
---- 序列化值为字符串
+--- 序列化值为字符串 @en Serialize
 -- @local @en Serialize
--- @tparam mixed value 值
--- @treturn string 字符串表示
+-- @tparam mixed value 值 @en Serialize
+-- @treturn string 字符串表示 @en Serialize
 local function serialize(value)
     if value == nil then
         return "nil"
@@ -207,10 +207,10 @@ end
 -- XiYuanLog 方法
 ------------------------------------------------------------------------------
 
---- 创建日志实例
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanLog 日志实例
+--- 创建日志实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanLog 日志实例 @en Create new instance
 function XiYuanLog.new(options)
     local self = setmetatable({}, XiYuanLog)
 
@@ -237,11 +237,11 @@ function XiYuanLog.new(options)
     return self
 end
 
---- 记录日志
--- @function log
+--- 记录日志 @en Log message
+-- @function log @en Log message
 -- @tparam number level 日志级别 @en Write log
--- @tparam string message 消息
--- @tparam[opt] table vars 变量
+-- @tparam string message 消息 @en Log message
+-- @tparam[opt] table vars 变量 @en Log message
 function XiYuanLog:log(level, message, vars)
     -- 检查日志级别
     if level < self._level then
@@ -296,34 +296,34 @@ function XiYuanLog:trace(message, ...)
     self:log(XiYuanLog.LEVEL.TRACE, message, {...})
 end
 
---- 记录 DEBUG 级别日志
+--- 记录 DEBUG 级别日志 @en Log debug
 -- @function debug @en Log debug message
--- @tparam string message 消息
--- @param ... 可选参数
+-- @tparam string message 消息 @en Log debug
+-- @param ... 可选参数 @en Log debug
 function XiYuanLog:debug(message, ...)
     self:log(XiYuanLog.LEVEL.DEBUG, message, {...})
 end
 
---- 记录 INFO 级别日志
+--- 记录 INFO 级别日志 @en Log info
 -- @function info @en Log info message
--- @tparam string message 消息
--- @param ... 可选参数
+-- @tparam string message 消息 @en Log info
+-- @param ... 可选参数 @en Log info
 function XiYuanLog:info(message, ...)
     self:log(XiYuanLog.LEVEL.INFO, message, {...})
 end
 
---- 记录 WARN 级别日志
+--- 记录 WARN 级别日志 @en Log warning
 -- @function warn @en Log warning message
--- @tparam string message 消息
--- @param ... 可选参数
+-- @tparam string message 消息 @en Log warning
+-- @param ... 可选参数 @en Log warning
 function XiYuanLog:warn(message, ...)
     self:log(XiYuanLog.LEVEL.WARN, message, {...})
 end
 
---- 记录 ERROR 级别日志
+--- 记录 ERROR 级别日志 @en Log error
 -- @function error @en Log error message
--- @tparam string message 消息
--- @param ... 可选参数
+-- @tparam string message 消息 @en Log error
+-- @param ... 可选参数 @en Log error
 function XiYuanLog:error(message, ...)
     self:log(XiYuanLog.LEVEL.ERROR, message, {...})
 end
@@ -354,7 +354,7 @@ function XiYuanLog:get_level()
 end
 
 --- 关闭日志系统 @en Close
--- @function close
+-- @function close @en Close
 function XiYuanLog:close()
     if self._file then
         self._file:close()

@@ -132,11 +132,11 @@ XiYuanIMAP.SYSTEM_FLAG = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建 IMAP 客户端
--- @tparam table options 配置选项
--- @treturn XiYuanIMAP IMAP 客户端实例
+--- 创建 IMAP 客户端 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanIMAP IMAP 客户端实例 @en Create new instance
 function XiYuanIMAP.new(options)
     local self = setmetatable({}, XiYuanIMAP)
 

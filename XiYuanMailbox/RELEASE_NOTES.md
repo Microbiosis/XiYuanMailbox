@@ -1,8 +1,8 @@
-# XiYuan Mailbox v3.2.0 "Stellar" 发布说明
+# XiYuan Mailbox v3.3.0 "Tide" 发布说明
 
 **发布日期**: 2026-05-01  
-**代号**: Stellar (星辰)  
-**版本**: 3.2.0
+**代号**: Tide (潮汐)  
+**版本**: 3.3.0
 
 ---
 

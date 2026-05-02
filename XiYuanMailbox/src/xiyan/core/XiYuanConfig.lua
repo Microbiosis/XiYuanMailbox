@@ -145,6 +145,7 @@ end
 --- 创建配置实例 @en Create new instance
 -- @function new @en Create new instance
 -- @treturn XiYuanConfig 配置实例 @en Create new instance
+--- 初始化配置 @en Initialize config
 function XiYuanConfig.new()
     local self = setmetatable({}, XiYuanConfig)
 
@@ -161,6 +162,7 @@ end
 -- @tparam string path 配置文件路径 @en Load configuration
 -- @treturn boolean 成功返回 true @en Load
 -- @treturn[opt] string 失败返回错误信息 @en Load
+--- 加载配置 @en Load config
 function XiYuanConfig:load(path)
     path = path or "config/default.toml"
 
@@ -220,6 +222,7 @@ end
 -- @tparam[opt] string path 保存路径 @en Save configuration
 -- @treturn boolean 成功返回 true @en Save
 -- @treturn[opt] string 失败返回错误信息 @en Save
+--- 保存配置 @en Save config
 function XiYuanConfig:save(path)
     path = path or self._path or "config/default.toml"
 
@@ -280,6 +283,7 @@ end
 -- @tparam string key 键路径 (如 "server.imap.host") @en Get configuration value
 -- @tparam[opt] mixed default 默认值 @en Get
 -- @treturn mixed 配置值 @en Get
+--- 获取配置 @en Get config value
 function XiYuanConfig:get(key, default)
     local keys = split(key, ".")
     local value = self._config
@@ -299,6 +303,7 @@ end
 -- @tparam string key 键路径 @en Set configuration value
 -- @tparam mixed value 值 @en Set
 -- @treturn XiYuanConfig self @en Set
+--- 设置配置 @en Set config value
 function XiYuanConfig:set(key, value)
     local keys = split(key, ".")
     local target = self._config
@@ -321,6 +326,7 @@ end
 -- @function has @en Check if config exists
 -- @tparam string key 键路径 @en Has
 -- @treturn boolean 存在返回 true @en Has
+--- 检查配置存在 @en Check if key exists
 function XiYuanConfig:has(key)
     local keys = split(key, ".")
     local value = self._config
@@ -338,6 +344,7 @@ end
 --- 获取所有配置
 -- @function all
 -- @treturn table 完整配置
+--- 获取所有配置 @en Get all config
 function XiYuanConfig:all()
     return deep_copy(self._config)
 end
@@ -345,6 +352,7 @@ end
 --- 重置为默认值 @en Reset to defaults
 -- @function reset @en Reset
 -- @treturn XiYuanConfig self @en Reset
+--- 重置配置 @en Reset config
 function XiYuanConfig:reset()
     self._config = deep_copy(DEFAULTS)
     self._dirty = true
@@ -354,6 +362,7 @@ end
 --- 检查是否已修改
 -- @function is_dirty
 -- @treturn boolean 已修改返回 true
+--- 检查是否脏 @en Check if dirty
 function XiYuanConfig:is_dirty()
     return self._dirty
 end
@@ -361,6 +370,7 @@ end
 --- 获取配置文件路径
 -- @function get_path
 -- @treturn string 配置文件路径
+--- 获取配置路径 @en Get config path
 function XiYuanConfig:get_path()
     return self._path
 end
@@ -369,6 +379,7 @@ end
 -- @function delete @en Delete
 -- @tparam string key 键 @en Delete
 -- @treturn boolean 成功返回 true @en Delete
+--- 删除配置 @en Delete config key
 function XiYuanConfig:delete(key)
     local keys = split(key, ".")
     local current = self._config
@@ -394,6 +405,7 @@ end
 --- 批量设置配置
 -- @function set_many
 -- @tparam table items 配置项数组 [{key, value}, ...]
+--- 批量设置 @en Set many values
 function XiYuanConfig:set_many(items)
     for _, item in ipairs(items) do
         self:set(item[1], item[2])
@@ -404,6 +416,7 @@ end
 -- @function get_many
 -- @tparam table keys 键数组
 -- @treturn table 结果数组
+--- 批量获取 @en Get many values
 function XiYuanConfig:get_many(keys)
     local result = {}
     for _, key in ipairs(keys) do
@@ -415,6 +428,7 @@ end
 --- 转换为字符串 @en Convert to string
 -- @function to_string @en Serialize
 -- @treturn string 配置字符串 @en Convert to string
+--- 转为字符串 @en Convert to string
 function XiYuanConfig:to_string()
     local function serialize(obj, indent)
         indent = indent or ""
@@ -443,6 +457,7 @@ end
 --- 合并配置 @en Merge configurations
 -- @function merge
 -- @tparam table override 覆盖配置
+--- 合并配置 @en Merge config
 function XiYuanConfig:merge(override)
     -- 如果是 Config 对象，获取其内部配置
     local override_config = override._config or override

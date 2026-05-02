@@ -64,6 +64,7 @@ XiYuanPluginMarket.RATING = {
 --- 创建插件市场实例 @en Create new instance
 -- @tparam table options 配置选项 @en Create new instance
 -- @treturn XiYuanPluginMarket 市场实例 @en Create new instance
+--- 初始化插件市场 @en Initialize plugin market
 function XiYuanPluginMarket.new(options)
     local self = setmetatable({}, XiYuanPluginMarket)
 
@@ -228,6 +229,7 @@ end
 --- 获取插件详情
 -- @tparam string plugin_id 插件 ID
 -- @treturn table, string 插件详情和错误信息
+--- 获取插件详情 @en Get plugin details
 function XiYuanPluginMarket:get_plugin(plugin_id)
     -- 先检查本地
     if self._registry then
@@ -267,6 +269,7 @@ end
 -- @tparam string query 搜索关键词 @en Search
 -- @tparam table options 搜索选项
 -- @treturn table, string 搜索结果和错误信息
+--- 搜索插件 @en Search plugins
 function XiYuanPluginMarket:search(query, options)
     options = options or {}
     options.search = query

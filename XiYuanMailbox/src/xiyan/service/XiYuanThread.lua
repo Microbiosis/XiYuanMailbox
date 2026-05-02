@@ -89,6 +89,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanThread 线程管理器 @en Create new instance
+--- 初始化线程 @en Initialize thread
 function XiYuanThread.new(options)
     local self = setmetatable({}, XiYuanThread)
 
@@ -120,6 +121,7 @@ end
 -- @tparam table messages 邮件列表
 -- @tparam[opt] table options 构建选项
 -- @treturn table 线程列表
+--- 构建线程 @en Build thread
 function XiYuanThread:build(messages, options)
     options = options or {}
 
@@ -159,6 +161,7 @@ end
 -- @function _add_to_subject_index
 -- @local
 -- @tparam table message 邮件
+--- 添加到主题索引 @en Add to subject index
 function XiYuanThread:_add_to_subject_index(message)
     local subject = self:_normalize_subject(message.subject or "")
     if not subject or subject == "" then
@@ -179,6 +182,7 @@ end
 -- @tparam table messages 邮件列表
 -- @tparam table options 选项
 -- @treturn table|nil 线程
+--- 构建线程 @en Build thread from subject
 function XiYuanThread:_build_thread(subject, messages, options)
     local subject_uids = self._by_subject[subject]
     if not subject_uids or #subject_uids == 0 then
@@ -238,6 +242,7 @@ end
 -- @local
 -- @tparam table messages 邮件列表
 -- @treturn table 树结构
+--- 构建消息树 @en Build message tree
 function XiYuanThread:_build_message_tree(messages)
     -- 按时间排序
     table.sort(messages, function(a, b)
@@ -279,6 +284,7 @@ end
 -- @tparam table node 节点
 -- @tparam number depth 深度
 -- @treturn table 展平后的消息列表
+--- 扁平化树 @en Flatten tree
 function XiYuanThread:_flatten_tree(node, depth)
     if not node then
         return {}
@@ -323,6 +329,7 @@ end
 -- @tparam table message 当前邮件
 -- @tparam table messages 所有邮件
 -- @treturn table|nil 父邮件
+--- 查找父消息 @en Find parent message
 function XiYuanThread:_find_parent(message, messages)
     -- 检查 In-Reply-To
     local in_reply_to = message.headers and message.headers["In-Reply-To"]
@@ -367,6 +374,7 @@ function XiYuanThread:_find_parent(message, messages)
 end
 
 --- 标准化主题
+--- 规范化主题 @en Normalize subject
 function XiYuanThread:_normalize_subject(subject)
     -- 移除 Re:, Fwd: 等前缀
     subject = subject:gsub("^[Rr][Ee]:%s*", "")
@@ -378,6 +386,7 @@ function XiYuanThread:_normalize_subject(subject)
 end
 
 --- 查找邮件
+--- 查找消息 @en Find message
 function XiYuanThread:_find_message(uid, messages)
     for _, msg in ipairs(messages) do
         if msg.uid == uid then
@@ -395,6 +404,7 @@ end
 -- @function get_thread
 -- @tparam string thread_id 线程 ID
 -- @treturn table|nil 线程
+--- 获取线程 @en Get thread
 function XiYuanThread:get_thread(thread_id)
     return self._threads[thread_id]
 end
@@ -403,6 +413,7 @@ end
 -- @function get_thread_by_message
 -- @tparam number uid 邮件 UID
 -- @treturn table|nil 线程
+--- 按消息获取线程 @en Get thread by message
 function XiYuanThread:get_thread_by_message(uid)
     local msg = self._messages[uid]
     if msg then
@@ -415,6 +426,7 @@ end
 -- @function get_message
 -- @tparam number uid 邮件 UID
 -- @treturn table|nil 消息
+--- 获取消息 @en Get message
 function XiYuanThread:get_message(uid)
     return self._messages[uid]
 end
@@ -424,6 +436,7 @@ end
 -- @tparam string thread_id 线程 ID
 -- @tparam[opt] boolean flat 是否展平
 -- @treturn table 消息列表
+--- 获取线程消息 @en Get thread messages
 function XiYuanThread:get_thread_messages(thread_id, flat)
     local thread = self._threads[thread_id]
     if not thread then
@@ -442,6 +455,7 @@ end
 -- @function list_threads
 -- @tparam[opt] table options 选项
 -- @treturn table 线程列表
+--- 列出线程 @en List threads
 function XiYuanThread:list_threads(options)
     options = options or {}
 
@@ -475,6 +489,7 @@ end
 -- @function get_stats
 -- @tparam[opt] string thread_id 线程 ID
 -- @treturn table 统计信息
+--- 获取统计 @en Get statistics
 function XiYuanThread:get_stats(thread_id)
     if thread_id then
         local thread = self._threads[thread_id]

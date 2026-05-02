@@ -33,11 +33,11 @@ XiYuanCoverage.FORMAT = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建覆盖率工具实例
----@param config table 配置
----@return XiYuanCoverage
+--- 创建覆盖率工具实例 @en Create new instance
+---@param config table 配置 @en Create new instance
+---@return XiYuanCoverage @en Create new instance
 function XiYuanCoverage.new(config)
     local self = setmetatable({}, XiYuanCoverage)
 
@@ -76,11 +76,11 @@ function XiYuanCoverage.new(config)
     return self
 end
 
-------------------------------------------------------------------------------
--- 覆盖率跟踪
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Start
+-- 覆盖率跟踪 @en Start
+------------------------------------------------------------------------------ @en Start
 
---- 开始跟踪
+--- 开始跟踪 @en Start
 function XiYuanCoverage:start()
     -- 安装调试钩子
     self._old_hook = debug.gethook()
@@ -88,7 +88,7 @@ function XiYuanCoverage:start()
     debug.sethook(self:_create_hook(), "l", 1)
 end
 
---- 停止跟踪
+--- 停止跟踪 @en Stop
 function XiYuanCoverage:stop()
     debug.sethook()
     if self._old_hook then
@@ -607,9 +607,9 @@ function XiYuanCoverage:_report_cobertura()
     return table.concat(lines, "\n")
 end
 
---- 保存报告到文件
----@param file string 文件路径
----@param format string 报告格式
+--- 保存报告到文件 @en Save
+---@param file string 文件路径 @en Save
+---@param format string 报告格式 @en Save
 function XiYuanCoverage:save(file, format)
     local content = self:report(format)
 
@@ -623,11 +623,11 @@ function XiYuanCoverage:save(file, format)
     return false
 end
 
-------------------------------------------------------------------------------
--- 辅助方法
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Reset
+-- 辅助方法 @en Reset
+------------------------------------------------------------------------------ @en Reset
 
---- 重置覆盖率数据
+--- 重置覆盖率数据 @en Reset
 function XiYuanCoverage:reset()
     self._data = {
         files = {},

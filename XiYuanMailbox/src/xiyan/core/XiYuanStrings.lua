@@ -91,10 +91,10 @@ end
 ------------------------------------------------------------------------------
 
 --- 去除首尾空白字符 @en Trim whitespace from both ends
--- @function trim
--- @tparam string str 字符串
--- @tparam[opt] string charset 自定义字符集
--- @treturn string 处理后的字符串
+-- @function trim @en Trim whitespace
+-- @tparam string str 字符串 @en Trim whitespace
+-- @tparam[opt] string charset 自定义字符集 @en Trim whitespace
+-- @treturn string 处理后的字符串 @en Trim whitespace
 function XiYuanStrings.trim(str, charset)
     if str == nil or str == "" then
         return ""
@@ -270,11 +270,11 @@ end
 
 --- 分割字符串 @en Split string by delimiter
 -- @function split
--- @tparam string str 字符串
--- @tparam[opt] string delim 分隔符 (支持正则)
--- @tparam[opt] boolean keep_empty 保留空部分
--- @tparam[opt] number limit 最大分割数
--- @treturn table 分割后的数组
+-- @tparam string str 字符串 @en Split
+-- @tparam[opt] string delim 分隔符 (支持正则) @en Split
+-- @tparam[opt] boolean keep_empty 保留空部分 @en Split
+-- @tparam[opt] number limit 最大分割数 @en Split
+-- @treturn table 分割后的数组 @en Split
 function XiYuanStrings.split(str, delim, keep_empty, limit)
     if str == nil then
         return {}
@@ -319,11 +319,11 @@ end
 
 --- 连接字符串数组 @en Join string array
 -- @function join
--- @tparam table arr 字符串数组
--- @tparam[opt] string sep 分隔符
+-- @tparam table arr 字符串数组 @en Join path
+-- @tparam[opt] string sep 分隔符 @en Join path
 -- @tparam[opt] number start_idx 起始索引 @en Join thread
--- @tparam[opt] number end_idx 结束索引
--- @treturn string 连接后的字符串
+-- @tparam[opt] number end_idx 结束索引 @en Join path
+-- @treturn string 连接后的字符串 @en Join path
 function XiYuanStrings.join(arr, sep, start_idx, end_idx)
     if arr == nil or #arr == 0 then
         return ""
@@ -650,11 +650,11 @@ end
 -- 格式化
 ------------------------------------------------------------------------------
 
---- 字符串格式化
--- @function format
+--- 字符串格式化 @en Format
+-- @function format @en Format
 -- @tparam string fmt 格式字符串 @en Format
--- @tparam mixed ... 参数
--- @treturn string 格式化后的字符串
+-- @tparam mixed ... 参数 @en Format
+-- @treturn string 格式化后的字符串 @en Format
 function XiYuanStrings.format(fmt, ...)
     if fmt == nil then
         return ""

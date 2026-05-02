@@ -40,11 +40,11 @@ XiYuanTestRunner.STATUS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建测试运行器实例
----@param config table 配置
----@return XiYuanTestRunner
+--- 创建测试运行器实例 @en Create new instance
+---@param config table 配置 @en Create new instance
+---@return XiYuanTestRunner @en Create new instance
 function XiYuanTestRunner.new(config)
     local self = setmetatable({}, XiYuanTestRunner)
 
@@ -444,9 +444,9 @@ function XiYuanTestRunner:_create_test_env(suite_result)
     return env
 end
 
---- 运行所有测试
----@param paths string[] 测试路径
----@return table 测试结果
+--- 运行所有测试 @en Run
+---@param paths string[] 测试路径 @en Run
+---@return table 测试结果 @en Run
 function XiYuanTestRunner:run(paths)
     self._start_time = os.time()
     local run_start = os.clock()

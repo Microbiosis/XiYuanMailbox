@@ -56,10 +56,10 @@ XiYuanMIME.DEFAULT_MIME_TYPE = XiYuanMIME.CONTENT_TYPE.TEXT_PLAIN
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建 MIME 处理实例
--- @function new
--- @tparam[opt] table options 选项
--- @treturn XiYuanMIME 实例
+--- 创建 MIME 处理实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 选项 @en Create new instance
+-- @treturn XiYuanMIME 实例 @en Create new instance
 function XiYuanMIME.new(options)
     local self = setmetatable({}, XiYuanMIME)
 
@@ -74,10 +74,10 @@ end
 -- 解析
 ------------------------------------------------------------------------------
 
---- 解析原始邮件
+--- 解析原始邮件 @en Parse
 -- @function parse @en Parse MIME
--- @tparam string raw 原始邮件内容
--- @treturn table 解析后的邮件对象
+-- @tparam string raw 原始邮件内容 @en Parse
+-- @treturn table 解析后的邮件对象 @en Parse
 function XiYuanMIME:parse(raw)
     if not raw or raw == "" then
         return self:_create_empty_message()

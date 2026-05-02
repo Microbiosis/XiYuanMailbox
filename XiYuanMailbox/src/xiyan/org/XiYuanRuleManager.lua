@@ -39,11 +39,11 @@ XiYuanRuleManager.FORMAT = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建规则管理器
--- @tparam[opt] table options 配置
--- @treturn XiYuanRuleManager 管理器实例
+--- 创建规则管理器 @en Create new instance
+-- @tparam[opt] table options 配置 @en Create new instance
+-- @treturn XiYuanRuleManager 管理器实例 @en Create new instance
 function XiYuanRuleManager.new(options)
     local self = setmetatable({}, XiYuanRuleManager)
 
@@ -676,11 +676,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 保存加载
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Save
 
---- 保存规则到文件
--- @tparam[opt] string path 保存路径
--- @treturn boolean 是否成功
+--- 保存规则到文件 @en Save
+-- @tparam[opt] string path 保存路径 @en Save
+-- @treturn boolean 是否成功 @en Save
 function XiYuanRuleManager:save(path)
     -- 使用简单 JSON 保存
     local rules = self:get_rules()
@@ -701,9 +701,9 @@ function XiYuanRuleManager:save(path)
     return true
 end
 
---- 从文件加载规则
--- @tparam[opt] string path 加载路径
--- @treturn boolean 是否成功
+--- 从文件加载规则 @en Load
+-- @tparam[opt] string path 加载路径 @en Load
+-- @treturn boolean 是否成功 @en Load
 function XiYuanRuleManager:load(path)
     -- 这里简化处理，实际应该从文件读取
     -- local json_str = read_file(path)
@@ -906,9 +906,9 @@ function XiYuanRuleManager:_parse_data(str, format)
     return nil
 end
 
-------------------------------------------------------------------------------
--- 重置
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Reset
+-- 重置 @en Reset
+------------------------------------------------------------------------------ @en Reset
 
 function XiYuanRuleManager:reset()
     self._rules = {}

@@ -193,11 +193,11 @@ XiYuanRule.DEFAULTS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建规则实例
--- @tparam[opt] table options 配置
--- @treturn XiYuanRule 规则实例
+--- 创建规则实例 @en Create new instance
+-- @tparam[opt] table options 配置 @en Create new instance
+-- @treturn XiYuanRule 规则实例 @en Create new instance
 function XiYuanRule.new(options)
     local self = setmetatable({}, XiYuanRule)
 
@@ -643,9 +643,9 @@ function XiYuanRule:reset_stats()
     self._last_run_at = 0
 end
 
-------------------------------------------------------------------------------
--- 序列化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
+-- 序列化 @en Serialize
+------------------------------------------------------------------------------ @en Serialize
 
 function XiYuanRule:serialize()
     return {
@@ -678,9 +678,9 @@ function XiYuanRule.deserialize(data)
     return XiYuanRule.new(data)
 end
 
-------------------------------------------------------------------------------
--- 比较
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Check equality
+-- 比较 @en Check equality
+------------------------------------------------------------------------------ @en Check equality
 
 function XiYuanRule:equals(other)
     if getmetatable(other) ~= XiYuanRule then

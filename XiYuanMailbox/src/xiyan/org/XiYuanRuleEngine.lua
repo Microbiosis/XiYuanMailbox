@@ -71,11 +71,11 @@ XiYuanRuleEngine.DEFAULTS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建规则引擎
--- @tparam[opt] table options 配置
--- @treturn XiYuanRuleEngine 引擎实例
+--- 创建规则引擎 @en Create new instance
+-- @tparam[opt] table options 配置 @en Create new instance
+-- @treturn XiYuanRuleEngine 引擎实例 @en Create new instance
 function XiYuanRuleEngine.new(options)
     local self = setmetatable({}, XiYuanRuleEngine)
 
@@ -232,11 +232,11 @@ end
 -- 规则执行
 ------------------------------------------------------------------------------
 
---- 执行所有规则
--- @tparam table mail 邮件对象
--- @tparam[opt] string folder 当前文件夹
--- @tparam[opt] table options 执行选项
--- @treturn RuleResult[] 执行结果
+--- 执行所有规则 @en Execute
+-- @tparam table mail 邮件对象 @en Execute
+-- @tparam[opt] string folder 当前文件夹 @en Execute
+-- @tparam[opt] table options 执行选项 @en Execute
+-- @treturn RuleResult[] 执行结果 @en Execute
 function XiYuanRuleEngine:execute(mail, folder, options)
     options = options or {}
 
@@ -925,9 +925,9 @@ function XiYuanRuleEngine:get_option(key)
     return self._options[key]
 end
 
-------------------------------------------------------------------------------
--- 序列化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
+-- 序列化 @en Serialize
+------------------------------------------------------------------------------ @en Serialize
 
 function XiYuanRuleEngine:serialize()
     local rules = {}

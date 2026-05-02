@@ -69,11 +69,11 @@ XiYuanBatchOptimizer.STATUS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建批处理优化器实例
----@param config BatchConfig 配置
----@return XiYuanBatchOptimizer
+--- 创建批处理优化器实例 @en Create new instance
+---@param config BatchConfig 配置 @en Create new instance
+---@return XiYuanBatchOptimizer @en Create new instance
 function XiYuanBatchOptimizer.new(config)
     local self = setmetatable({}, XiYuanBatchOptimizer)
 
@@ -119,11 +119,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 操作管理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Add
 
---- 添加操作
----@param operation BatchOperation 操作
----@return string 操作ID
+--- 添加操作 @en Add
+---@param operation BatchOperation 操作 @en Add
+---@return string 操作ID @en Add
 function XiYuanBatchOptimizer:add(operation)
     self._operation_counter = self._operation_counter + 1
     operation.id = tostring(self._operation_counter)
@@ -446,16 +446,16 @@ function XiYuanBatchOptimizer:record_latency(latency)
     end
 end
 
-------------------------------------------------------------------------------
--- 状态管理
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Pause
+-- 状态管理 @en Pause
+------------------------------------------------------------------------------ @en Pause
 
---- 暂停批处理
+--- 暂停批处理 @en Pause
 function XiYuanBatchOptimizer:pause()
     self._status = XiYuanBatchOptimizer.STATUS.PAUSED
 end
 
---- 恢复批处理
+--- 恢复批处理 @en Resume
 function XiYuanBatchOptimizer:resume()
     if self._status == XiYuanBatchOptimizer.STATUS.PAUSED then
         self._status = XiYuanBatchOptimizer.STATUS.IDLE
@@ -463,7 +463,7 @@ function XiYuanBatchOptimizer:resume()
     end
 end
 
---- 清空待处理操作
+--- 清空待处理操作 @en Clear
 ---@return number 清空的操作数
 function XiYuanBatchOptimizer:clear()
     local count = #self._pending_operations
@@ -471,9 +471,9 @@ function XiYuanBatchOptimizer:clear()
     return count
 end
 
---- 取消操作
----@param operation_id string 操作ID
----@return boolean 是否成功
+--- 取消操作 @en Cancel
+---@param operation_id string 操作ID @en Cancel
+---@return boolean 是否成功 @en Cancel
 function XiYuanBatchOptimizer:cancel(operation_id)
     for i, op in ipairs(self._pending_operations) do
         if op.id == operation_id then

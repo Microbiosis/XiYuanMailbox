@@ -220,8 +220,8 @@ function XiYuanTLS:readline(delim)
 end
 
 --- 关闭连接 @en Close
--- @function close
--- @treturn boolean 是否成功
+-- @function close @en Close
+-- @treturn boolean 是否成功 @en Close
 function XiYuanTLS:close()
     if not self._connected then
         return true
@@ -260,8 +260,8 @@ function XiYuanTLS:get_peer_cert()
 end
 
 --- 验证证书 @en Verify
--- @function verify
--- @treturn boolean,string 验证结果和错误信息
+-- @function verify @en Verify
+-- @treturn boolean,string 验证结果和错误信息 @en Verify
 function XiYuanTLS:verify()
     if not self._connected then
         return false, "not connected"

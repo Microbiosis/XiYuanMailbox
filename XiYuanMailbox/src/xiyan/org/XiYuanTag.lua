@@ -101,11 +101,11 @@ XiYuanTag.BUILT_IN_TAGS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建标签实例
--- @tparam table options 配置选项
--- @treturn XiYuanTag 标签实例
+--- 创建标签实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanTag 标签实例 @en Create new instance
 function XiYuanTag.new(options)
     local self = setmetatable({}, XiYuanTag)
 
@@ -216,7 +216,7 @@ function XiYuanTag:set_icon(icon)
     end
 end
 
---- 获取描述
+--- 获取描述 @en Get description
 function XiYuanTag:get_description()
     return self._options.description
 end
@@ -389,11 +389,11 @@ function XiYuanTag:darken(amount)
     return self:rgb_to_hex(r, g, b)
 end
 
-------------------------------------------------------------------------------
--- 比较和匹配
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Check equality
+-- 比较和匹配 @en Check equality
+------------------------------------------------------------------------------ @en Check equality
 
---- 比较两个标签是否相同
+--- 比较两个标签是否相同 @en Check equality
 function XiYuanTag:equals(other)
     if not other then
         return false
@@ -423,11 +423,11 @@ function XiYuanTag:matches_name(pattern)
     return false
 end
 
-------------------------------------------------------------------------------
--- 序列化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
+-- 序列化 @en Serialize
+------------------------------------------------------------------------------ @en Serialize
 
---- 获取序列化数据
+--- 获取序列化数据 @en Serialize
 function XiYuanTag:serialize()
     return {
         id = self._options.id,
@@ -445,7 +445,7 @@ function XiYuanTag:serialize()
     }
 end
 
---- 从序列化数据创建
+--- 从序列化数据创建 @en Deserialize
 function XiYuanTag.deserialize(data)
     return XiYuanTag.new(data)
 end

@@ -96,10 +96,10 @@ XiYuanOAuth2.ERROR = {
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建 OAuth2 客户端
--- @function new
--- @tparam[opt] table config 配置
--- @treturn XiYuanOAuth2 OAuth2 客户端
+--- 创建 OAuth2 客户端 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table config 配置 @en Create new instance
+-- @treturn XiYuanOAuth2 OAuth2 客户端 @en Create new instance
 function XiYuanOAuth2.new(config)
     local self = setmetatable({}, XiYuanOAuth2)
 

@@ -61,11 +61,11 @@ XiYuanPOP3.RESPONSE = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建 POP3 客户端
--- @tparam table options 配置选项
--- @treturn XiYuanPOP3 POP3 客户端实例
+--- 创建 POP3 客户端 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanPOP3 POP3 客户端实例 @en Create new instance
 function XiYuanPOP3.new(options)
     local self = setmetatable({}, XiYuanPOP3)
 

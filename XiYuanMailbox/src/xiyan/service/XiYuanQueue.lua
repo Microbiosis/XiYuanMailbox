@@ -81,11 +81,11 @@ XiYuanQueue.DEFAULTS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建队列管理器
--- @tparam[opt] table options 配置
--- @treturn XiYuanQueue 队列管理器
+--- 创建队列管理器 @en Create new instance
+-- @tparam[opt] table options 配置 @en Create new instance
+-- @treturn XiYuanQueue 队列管理器 @en Create new instance
 function XiYuanQueue.new(options)
     local self = setmetatable({}, XiYuanQueue)
 
@@ -128,11 +128,11 @@ end
 -- 项目管理
 ------------------------------------------------------------------------------
 
---- 添加邮件到队列
--- @tparam table mail 邮件
+--- 添加邮件到队列 @en Add
+-- @tparam table mail 邮件 @en Add
 -- @tparam string queue_type 队列类型 @en Add
--- @tparam[opt] table options 选项
--- @treturn string 项目 ID
+-- @tparam[opt] table options 选项 @en Add
+-- @treturn string 项目 ID @en Add
 function XiYuanQueue:add(mail, queue_type, options)
     queue_type = queue_type or XiYuanQueue.TYPE.OUTBOX
     options = options or {}
@@ -199,10 +199,10 @@ function XiYuanQueue:_normalize_mail(mail)
     }
 end
 
---- 获取项目
+--- 获取项目 @en Get
 -- @tparam string item_id 项目 ID @en GET request
--- @tparam[opt] string queue_type 队列类型
--- @treturn QueueItem|nil 项目
+-- @tparam[opt] string queue_type 队列类型 @en Get
+-- @treturn QueueItem|nil 项目 @en Get
 function XiYuanQueue:get(item_id, queue_type)
     if queue_type then
         return self:_find_in_queue(item_id, queue_type)
@@ -276,10 +276,10 @@ function XiYuanQueue:_item_matches_filter(item, filter)
     return true
 end
 
---- 更新项目
+--- 更新项目 @en Update
 -- @tparam string item_id 项目 ID @en Update
--- @tparam table updates 更新内容
--- @treturn boolean 是否成功
+-- @tparam table updates 更新内容 @en Update
+-- @treturn boolean 是否成功 @en Update
 function XiYuanQueue:update(item_id, updates)
     local item = self:get(item_id)
 
@@ -322,10 +322,10 @@ function XiYuanQueue:update(item_id, updates)
     return true
 end
 
---- 删除项目
+--- 删除项目 @en Remove
 -- @tparam string item_id 项目 ID @en Remove
--- @tparam[opt] string queue_type 队列类型
--- @treturn boolean 是否成功
+-- @tparam[opt] string queue_type 队列类型 @en Remove
+-- @treturn boolean 是否成功 @en Remove
 function XiYuanQueue:remove(item_id, queue_type)
     if queue_type then
         return self:_remove_from_queue(item_id, queue_type)
@@ -469,8 +469,8 @@ function XiYuanQueue:_do_send(item)
 end
 
 --- 取消邮件 @en Cancel scheduled task
--- @tparam string item_id 项目 ID
--- @treturn boolean 是否成功
+-- @tparam string item_id 项目 ID @en Cancel
+-- @treturn boolean 是否成功 @en Cancel
 function XiYuanQueue:cancel(item_id)
     local item = self:get(item_id)
 
@@ -774,9 +774,9 @@ function XiYuanQueue:get_option(key)
     return self._options[key]
 end
 
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
 -- 序列化 @en Serialize
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
 
 function XiYuanQueue:serialize()
     return {

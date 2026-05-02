@@ -12,9 +12,9 @@ local XiYuanTemplateUtils = require("xiyan.template.XiYuanTemplateUtils")
 local XiYuanTemplateRenderer = {}
 XiYuanTemplateRenderer.__index = XiYuanTemplateRenderer
 
---- 创建渲染器实例
--- @tparam XiYuanTemplateEngine engine 引擎实例
--- @treturn XiYuanTemplateRenderer 渲染器实例
+--- 创建渲染器实例 @en Create new instance
+-- @tparam XiYuanTemplateEngine engine 引擎实例 @en Create new instance
+-- @treturn XiYuanTemplateRenderer 渲染器实例 @en Create new instance
 function XiYuanTemplateRenderer.new(engine)
     local self = setmetatable({}, XiYuanTemplateRenderer)
     self._engine = engine
@@ -23,7 +23,7 @@ end
 
 --- 渲染模板
 -- @tparam string template 模板字符串
--- @tparam table data 数据
+-- @tparam table data 数据 @en Render
 -- @tparam table options 选项
 -- @treturn string, string|nil 渲染结果和错误信息
 function XiYuanTemplateRenderer:render(template, data, options)

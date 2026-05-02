@@ -60,10 +60,10 @@ local DEFAULTS = {
 -- XiYuanMail 实现
 ------------------------------------------------------------------------------
 
---- 创建邮件处理实例
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanMail 邮件处理实例
+--- 创建邮件处理实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanMail 邮件处理实例 @en Create new instance
 function XiYuanMail.new(options)
     local self = setmetatable({}, XiYuanMail)
 
@@ -83,11 +83,11 @@ end
 ------------------------------------------------------------------------------
 
 --- 解析邮件
--- @function parse
--- @tparam string raw 原始邮件
+-- @function parse @en Parse
+-- @tparam string raw 原始邮件 @en Parse
 -- @tparam[opt] table options 解析选项 @en Parse
--- @treturn table|nil 解析后的邮件对象
--- @treturn string|nil 错误信息
+-- @treturn table|nil 解析后的邮件对象 @en Parse
+-- @treturn string|nil 错误信息 @en Parse
 function XiYuanMail:parse(raw, options)
     options = options or {}
 
@@ -582,10 +582,10 @@ function XiYuanMail:_calculate_checksum(content)
     return string.format("%08x", hash)
 end
 
---- 验证邮件
+--- 验证邮件 @en Validate
 -- @function validate @en Validate
--- @tparam table message 邮件对象
--- @treturn boolean,string|nil 是否有效和错误信息
+-- @tparam table message 邮件对象 @en Validate
+-- @treturn boolean,string|nil 是否有效和错误信息 @en Validate
 function XiYuanMail:validate(message)
     if not message.from then
         return false, "from address is required"

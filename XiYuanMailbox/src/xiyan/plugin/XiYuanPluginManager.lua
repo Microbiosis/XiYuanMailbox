@@ -24,11 +24,11 @@ local DEFAULT_DATA_DIR = "./plugins/data"
 ------------------------------------------------------------------------------
 
 --- 创建插件管理器实例
--- @tparam table options 配置选项
--- @tparam string options.plugin_dir 插件目录
--- @tparam string options.config_dir 配置目录
--- @tparam string options.data_dir 数据目录
--- @treturn XiYuanPluginManager 插件管理器实例
+-- @tparam table options 配置选项 @en Create new instance
+-- @tparam string options.plugin_dir 插件目录 @en Create new instance
+-- @tparam string options.config_dir 配置目录 @en Create new instance
+-- @tparam string options.data_dir 数据目录 @en Create new instance
+-- @treturn XiYuanPluginManager 插件管理器实例 @en Create new instance
 function XiYuanPluginManager.new(options)
     local self = setmetatable({}, XiYuanPluginManager)
 
@@ -64,11 +64,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 初始化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Initialize
 
---- 初始化插件管理器
--- @tparam table api 系统 API
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
+--- 初始化插件管理器 @en Initialize
+-- @tparam table api 系统 API @en Initialize
+-- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息 @en Initialize
 function XiYuanPluginManager:init(api)
     if not api then
         return false, "System API is required"

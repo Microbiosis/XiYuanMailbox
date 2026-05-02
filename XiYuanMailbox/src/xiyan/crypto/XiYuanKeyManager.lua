@@ -71,11 +71,11 @@ XiYuanKeyManager.KEY_ALGORITHM = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建密钥管理器
--- @tparam table options 配置选项
--- @treturn XiYuanKeyManager 密钥管理器实例
+--- 创建密钥管理器 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanKeyManager 密钥管理器实例 @en Create new instance
 function XiYuanKeyManager.new(options)
     local self = setmetatable({}, XiYuanKeyManager)
 
@@ -395,11 +395,11 @@ end
 -- 密钥操作
 ------------------------------------------------------------------------------
 
---- 加密数据
--- @tparam string key_id 密钥 ID
+--- 加密数据 @en Encrypt
+-- @tparam string key_id 密钥 ID @en Encrypt
 -- @tparam string data 数据 @en Encrypt
--- @tparam table options 选项
--- @treturn string, string 加密结果和错误信息
+-- @tparam table options 选项 @en Encrypt
+-- @treturn string, string 加密结果和错误信息 @en Encrypt
 function XiYuanKeyManager:encrypt(key_id, data, options)
     local key_info, err = self:get_key(key_id)
     if not key_info then
@@ -415,11 +415,11 @@ function XiYuanKeyManager:encrypt(key_id, data, options)
     return self:_base64_encode(encrypted), nil
 end
 
---- 解密数据
--- @tparam string key_id 密钥 ID
+--- 解密数据 @en Decrypt
+-- @tparam string key_id 密钥 ID @en Decrypt
 -- @tparam string encrypted_data 加密数据 @en Decrypt
--- @tparam table options 选项
--- @treturn string, string 解密结果和错误信息
+-- @tparam table options 选项 @en Decrypt
+-- @treturn string, string 解密结果和错误信息 @en Decrypt
 function XiYuanKeyManager:decrypt(key_id, encrypted_data, options)
     local key_info, err = self:get_key(key_id)
     if not key_info then
@@ -456,11 +456,11 @@ function XiYuanKeyManager:sign(key_id, data, options)
 end
 
 --- 验证签名
--- @tparam string key_id 密钥 ID
--- @tparam string data 数据
+-- @tparam string key_id 密钥 ID @en Verify
+-- @tparam string data 数据 @en Verify
 -- @tparam string signature 签名 @en Verify signature
--- @tparam table options 选项
--- @treturn boolean, string 是否有效和错误信息
+-- @tparam table options 选项 @en Verify
+-- @treturn boolean, string 是否有效和错误信息 @en Verify
 function XiYuanKeyManager:verify(key_id, data, signature, options)
     local key_info, err = self:get_key(key_id)
     if not key_info then
@@ -649,11 +649,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 持久化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Save
 
 --- 保存到文件 @en Save
--- @tparam string path 路径
--- @treturn boolean, string 是否成功和错误信息
+-- @tparam string path 路径 @en Save
+-- @treturn boolean, string 是否成功和错误信息 @en Save
 function XiYuanKeyManager:save(path)
     path = path or self._options.storage_path
 
@@ -679,8 +679,8 @@ function XiYuanKeyManager:save(path)
 end
 
 --- 从文件加载 @en Load
--- @tparam string path 路径
--- @treturn boolean, string 是否成功和错误信息
+-- @tparam string path 路径 @en Load
+-- @treturn boolean, string 是否成功和错误信息 @en Load
 function XiYuanKeyManager:load(path)
     path = path or self._options.storage_path
 

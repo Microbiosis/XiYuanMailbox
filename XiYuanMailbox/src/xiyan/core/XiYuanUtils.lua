@@ -503,11 +503,11 @@ end
 --- 安全调用
 -- @function safe_call
 -- @tparam function fn 函数
--- @param ... 函数参数
--- @treturn[1] boolean true
--- @treturn[1] mixed 返回值
--- @treturn[2] boolean false
--- @treturn[2] string 错误信息
+-- @param ... 函数参数 @en Safe call
+-- @treturn[1] boolean true @en Safe call
+-- @treturn[1] mixed 返回值 @en Safe call
+-- @treturn[2] boolean false @en Safe call
+-- @treturn[2] string 错误信息 @en Safe call
 function XiYuanUtils.safe_call(fn, ...)
     local ok, result = pcall(fn, ...)
     if ok then

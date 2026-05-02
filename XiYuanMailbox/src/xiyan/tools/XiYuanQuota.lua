@@ -79,9 +79,9 @@ XiYuanQuota.DEFAULT_FOLDER_LIMITS = {
 ---@field used number 已用空间
 ---@field available number 可用空间
 
-------------------------------------------------------------------------------
--- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
+-- 构造函数 @en Create new instance
+------------------------------------------------------------------------------ @en Create new instance
 
 function XiYuanQuota.new(options)
     local self = setmetatable({}, XiYuanQuota)

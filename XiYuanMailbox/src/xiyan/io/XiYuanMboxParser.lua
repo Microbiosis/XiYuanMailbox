@@ -34,11 +34,11 @@ XiYuanMboxParser.ERROR = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建 MBOX 解析器
----@param options table|nil 配置选项
----@return table
+--- 创建 MBOX 解析器 @en Create new instance
+---@param options table|nil 配置选项 @en Create new instance
+---@return table @en Create new instance
 function XiYuanMboxParser.new(options)
     local self = setmetatable({}, XiYuanMboxParser)
 
@@ -67,11 +67,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 文件操作
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Open
 
---- 打开 MBOX 文件
----@param filepath string 文件路径
----@return boolean, string|nil
+--- 打开 MBOX 文件 @en Open
+---@param filepath string 文件路径 @en Open
+---@return boolean, string|nil @en Open
 function XiYuanMboxParser:open(filepath)
     local file, err = io.open(filepath, "rb")
     if not file then
@@ -95,7 +95,7 @@ function XiYuanMboxParser:open(filepath)
     return true
 end
 
---- 关闭文件
+--- 关闭文件 @en Close
 function XiYuanMboxParser:close()
     if self._file then
         self._file:close()

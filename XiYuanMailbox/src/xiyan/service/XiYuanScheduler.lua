@@ -85,11 +85,11 @@ XiYuanScheduler.DEFAULTS = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建调度器
--- @tparam[opt] table options 配置
--- @treturn XiYuanScheduler 调度器实例
+--- 创建调度器 @en Create new instance
+-- @tparam[opt] table options 配置 @en Create new instance
+-- @treturn XiYuanScheduler 调度器实例 @en Create new instance
 function XiYuanScheduler.new(options)
     local self = setmetatable({}, XiYuanScheduler)
 
@@ -737,9 +737,9 @@ function XiYuanScheduler:get_option(key)
     return self._options[key]
 end
 
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Reset
 -- 重置 @en Reset
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Reset
 
 function XiYuanScheduler:reset()
     self._tasks = {}
@@ -751,9 +751,9 @@ function XiYuanScheduler:reset()
     }
 end
 
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
 -- 序列化 @en Serialize
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Serialize
 
 function XiYuanScheduler:serialize()
     local tasks = {}

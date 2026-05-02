@@ -64,11 +64,11 @@ XiYuanConnectionPool.BALANCE = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建连接池实例
----@param config PoolConfig 配置
----@return XiYuanConnectionPool
+--- 创建连接池实例 @en Create new instance
+---@param config PoolConfig 配置 @en Create new instance
+---@return XiYuanConnectionPool @en Create new instance
 function XiYuanConnectionPool.new(config)
     if not config.on_create then
         error("XiYuanConnectionPool: on_create is required")
@@ -401,11 +401,11 @@ function XiYuanConnectionPool:cleanup_idle()
     return cleaned
 end
 
-------------------------------------------------------------------------------
--- 连接池控制
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Close
+-- 连接池控制 @en Close
+------------------------------------------------------------------------------ @en Close
 
---- 关闭连接池
+--- 关闭连接池 @en Close
 function XiYuanConnectionPool:close()
     if self._closed then
         return

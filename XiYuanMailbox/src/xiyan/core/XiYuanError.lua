@@ -87,11 +87,11 @@ XiYuanError.CODE = {
 ------------------------------------------------------------------------------
 
 --- 创建错误实例
--- @function new
--- @tparam string|number err_type_or_code 错误类型或错误码
+-- @function new @en Create new instance
+-- @tparam string|number err_type_or_code 错误类型或错误码 @en Create new instance
 -- @tparam[opt] string message 错误消息 @en Create error
--- @tparam[opt] table context 错误上下文
--- @treturn XiYuanError 错误实例
+-- @tparam[opt] table context 错误上下文 @en Create new instance
+-- @treturn XiYuanError 错误实例 @en Create new instance
 function XiYuanError.new(err_type_or_code, message, context)
     local self = setmetatable({}, XiYuanError)
 
@@ -115,11 +115,11 @@ function XiYuanError.new(err_type_or_code, message, context)
     return self
 end
 
---- 从已有错误创建 (包装)
--- @function from
--- @tparam string|table err 原始错误
--- @tparam[opt] string context 上下文描述
--- @treturn XiYuanError 错误实例
+--- 从已有错误创建 (包装) @en Create from error
+-- @function from @en Create from error
+-- @tparam string|table err 原始错误 @en Create from error
+-- @tparam[opt] string context 上下文描述 @en Create from error
+-- @treturn XiYuanError 错误实例 @en Create from error
 function XiYuanError.from(err, context)
     if XiYuanError.is(err) then
         return err
@@ -163,35 +163,35 @@ function XiYuanError:_generate_description()
     self._description = table.concat(parts, " ")
 end
 
---- 添加上下文信息
--- @function with_context
--- @tparam string key 上下文键
--- @tparam mixed value 上下文值
--- @treturn XiYuanError self
+--- 添加上下文信息 @en Add context
+-- @function with_context @en Add context
+-- @tparam string key 上下文键 @en Add context
+-- @tparam mixed value 上下文值 @en Add context
+-- @treturn XiYuanError self @en Add context
 function XiYuanError:with_context(key, value)
     self._context[key] = value
     return self
 end
 
---- 添加调用栈跟踪
--- @function add_trace
--- @tparam string info 跟踪信息
--- @treturn XiYuanError self
+--- 添加调用栈跟踪 @en Add trace
+-- @function add_trace @en Add trace
+-- @tparam string info 跟踪信息 @en Add trace
+-- @treturn XiYuanError self @en Add trace
 function XiYuanError:add_trace(info)
     table.insert(self._trace, info)
     return self
 end
 
---- 获取错误码
--- @function get_code
--- @treturn number 错误码
+--- 获取错误码 @en Get error code
+-- @function get_code @en Get error code
+-- @treturn number 错误码 @en Get error code
 function XiYuanError:get_code()
     return self._code
 end
 
---- 获取错误类型
--- @function get_type
--- @treturn string 错误类型
+--- 获取错误类型 @en Get error type
+-- @function get_type @en Get error type
+-- @treturn string 错误类型 @en Get error type
 function XiYuanError:get_type()
     return self._type
 end
@@ -203,23 +203,23 @@ function XiYuanError:get_message()
     return self._message
 end
 
---- 获取错误描述
--- @function get_description
--- @treturn string 错误描述
+--- 获取错误描述 @en Get description
+-- @function get_description @en Get description
+-- @treturn string 错误描述 @en Get description
 function XiYuanError:get_description()
     return self._description
 end
 
---- 获取上下文
--- @function get_context
--- @treturn table 错误上下文
+--- 获取上下文 @en Get context
+-- @function get_context @en Get context
+-- @treturn table 错误上下文 @en Get context
 function XiYuanError:get_context()
     return self._context
 end
 
---- 获取原始错误
--- @function get_cause
--- @treturn mixed 原始错误
+--- 获取原始错误 @en Get cause
+-- @function get_cause @en Get cause
+-- @treturn mixed 原始错误 @en Get cause
 function XiYuanError:get_cause()
     return self._cause
 end
@@ -231,9 +231,9 @@ function XiYuanError:get_trace()
     return self._trace
 end
 
---- 转换为字符串
--- @function to_string
--- @treturn string 字符串表示
+--- 转换为字符串 @en Convert to string
+-- @function to_string @en Convert to string
+-- @treturn string 字符串表示 @en Convert to string
 function XiYuanError:to_string()
     local parts = {self._description}
 
@@ -254,10 +254,10 @@ function XiYuanError:to_string()
     return table.concat(parts, " ")
 end
 
---- 检查是否为 XiYuanError
--- @function is
--- @tparam mixed value 值
--- @treturn boolean 是 XiYuanError 返回 true
+--- 检查是否为 XiYuanError @en Check if is
+-- @function is @en Check if is
+-- @tparam mixed value 值 @en Check if is
+-- @treturn boolean 是 XiYuanError 返回 true @en Check if is
 function XiYuanError.is(value)
     return type(value) == "table" and getmetatable(value) == XiYuanError
 end
@@ -304,11 +304,11 @@ end
 --- 安全调用函数
 -- @function safe_call
 -- @tparam function fn 函数
--- @param ... 函数参数
--- @treturn[1] boolean true
--- @treturn[1] mixed 函数返回值
--- @treturn[2] boolean false
--- @treturn[2] XiYuanError 错误对象
+-- @param ... 函数参数 @en Safe call
+-- @treturn[1] boolean true @en Safe call
+-- @treturn[1] mixed 函数返回值 @en Safe call
+-- @treturn[2] boolean false @en Safe call
+-- @treturn[2] XiYuanError 错误对象 @en Safe call
 function XiYuanError.safe_call(fn, ...)
     local ok, result = pcall(fn, ...)
     if ok then

@@ -21,11 +21,11 @@ XiYuanSpellChecker.MODE = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建拼写检查器实例
--- @tparam table options 配置选项
--- @treturn XiYuanSpellChecker 检查器实例
+--- 创建拼写检查器实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanSpellChecker 检查器实例 @en Create new instance
 function XiYuanSpellChecker.new(options)
     local self = setmetatable({}, XiYuanSpellChecker)
 
@@ -71,8 +71,8 @@ function XiYuanSpellChecker.new(options)
     return self
 end
 
---- 初始化拼写检查器
--- @treturn boolean, string 初始化结果和错误信息
+--- 初始化拼写检查器 @en Initialize
+-- @treturn boolean, string 初始化结果和错误信息 @en Initialize
 function XiYuanSpellChecker:init()
     -- 初始化已在新函数中完成
     return true
@@ -173,7 +173,7 @@ function XiYuanSpellChecker:check_text(text, options)
 end
 
 --- 获取建议
--- @tparam string word 单词
+-- @tparam string word 单词 @en Get suggestions
 -- @tparam table options 选项
 -- @treturn table 建议列表
 function XiYuanSpellChecker:get_suggestions(word, options)
@@ -365,7 +365,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取建议
--- @tparam string word 单词
+-- @tparam string word 单词 @en Get suggestions
 -- @tparam table options 选项
 -- @treturn table 建议列表
 function XiYuanSpellChecker:get_suggestions(word, options)
@@ -847,7 +847,7 @@ function XiYuanSpellChecker:get_suggestion_count(word)
     return #suggestions
 end
 
---- 获取版本
+--- 获取版本 @en Get version
 -- @treturn string 版本
 function XiYuanSpellChecker:get_version()
     return "1.0.0"
@@ -904,7 +904,7 @@ function XiYuanSpellChecker:import_settings(settings)
     return true
 end
 
---- 重置检查器
+--- 重置检查器 @en Reset
 function XiYuanSpellChecker:reset()
     self._stats = { words_checked = 0, errors_found = 0, suggestions_generated = 0 }
     self._history = {}

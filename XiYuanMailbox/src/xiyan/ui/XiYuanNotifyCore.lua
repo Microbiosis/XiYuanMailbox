@@ -17,11 +17,11 @@ local _id_counter = 0
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建通知管理器
----@param options table|nil 配置选项
----@return table
+--- 创建通知管理器 @en Create new instance
+---@param options table|nil 配置选项 @en Create new instance
+---@return table @en Create new instance
 function XiYuanNotifyCore.new(options)
     local self = setmetatable({}, XiYuanNotifyCore)
 
@@ -605,7 +605,7 @@ function XiYuanNotifyCore:clear_all()
 end
 
 --- 删除通知 @en Delete
----@param id string
+---@param id string @en Delete
 function XiYuanNotifyCore:delete(id)
     local notif = self._notifications[id]
     if notif then
@@ -787,11 +787,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 事件系统
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Register listener
 
---- 注册事件
----@param event string
----@param callback function
+--- 注册事件 @en Register listener
+---@param event string @en Register listener
+---@param callback function @en Register listener
 function XiYuanNotifyCore:on(event, callback)
     if not self._callbacks[event] then
         self._callbacks[event] = {}
@@ -931,11 +931,11 @@ function XiYuanNotifyCore:get_desktop_backend()
     return self._desktop:get_backend_info()
 end
 
-------------------------------------------------------------------------------
--- 运行状态
+------------------------------------------------------------------------------ @en Start
+-- 运行状态 @en Start
 ------------------------------------------------------------------------------ @en Start
 
---- 启动
+--- 启动 @en Start
 function XiYuanNotifyCore:start()
     self._running = true
     self:_emit("started")

@@ -25,11 +25,11 @@ XiYuanTagManager.__name = "XiYuanTagManager"
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建标签管理器实例
--- @tparam table options 配置选项
--- @treturn XiYuanTagManager 标签管理器实例
+--- 创建标签管理器实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanTagManager 标签管理器实例 @en Create new instance
 function XiYuanTagManager.new(options)
     local self = setmetatable({}, XiYuanTagManager)
 
@@ -564,11 +564,11 @@ function XiYuanTagManager:get_most_used_tags(limit)
     return results
 end
 
-------------------------------------------------------------------------------
--- 持久化
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Save
+-- 持久化 @en Save
+------------------------------------------------------------------------------ @en Save
 
---- 保存到存储
+--- 保存到存储 @en Save
 function XiYuanTagManager:save()
     local data = {
         tags = {},
@@ -591,7 +591,7 @@ function XiYuanTagManager:save()
     return true
 end
 
---- 从存储加载
+--- 从存储加载 @en Load
 function XiYuanTagManager:load()
     -- TODO: 实现实际的文件读取
     -- local file = io.open(self._options.storage_path, "r")
@@ -655,7 +655,7 @@ function XiYuanTagManager:import(data)
     return true
 end
 
---- 重置为默认状态
+--- 重置为默认状态 @en Reset
 function XiYuanTagManager:reset()
     self._tags = {}
     self._mail_tags = {}

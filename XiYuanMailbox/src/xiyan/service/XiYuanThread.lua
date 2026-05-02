@@ -85,10 +85,10 @@ local DEFAULTS = {
 -- XiYuanThread 实现
 ------------------------------------------------------------------------------
 
---- 创建线程管理器
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanThread 线程管理器
+--- 创建线程管理器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanThread 线程管理器 @en Create new instance
 function XiYuanThread.new(options)
     local self = setmetatable({}, XiYuanThread)
 
@@ -598,8 +598,8 @@ function XiYuanThread:archive(thread_id)
 end
 
 --- 删除线程 @en Delete mail
--- @function delete
--- @tparam string thread_id 线程 ID
+-- @function delete @en Delete
+-- @tparam string thread_id 线程 ID @en Delete
 function XiYuanThread:delete(thread_id)
     local thread = self._threads[thread_id]
     if thread then

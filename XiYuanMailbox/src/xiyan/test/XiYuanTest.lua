@@ -77,10 +77,10 @@ local DEFAULTS = {
 -- XiYuanTest 实现
 ------------------------------------------------------------------------------
 
---- 创建测试框架
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanTest 测试框架
+--- 创建测试框架 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanTest 测试框架 @en Create new instance
 function XiYuanTest.new(options)
     local self = setmetatable({}, XiYuanTest)
 
@@ -152,7 +152,7 @@ end
 
 --- 添加测试
 -- @function test
--- @tparam string name 测试名称
+-- @tparam string name 测试名称 @en Test
 -- @tparam function fn 测试函数
 -- @tparam[opt] table options 选项
 function XiYuanTest:test(name, fn, options)
@@ -182,7 +182,7 @@ function XiYuanTest:before_all(fn)
     end
 end
 
---- 设置每个测试前置钩子
+--- 设置每个测试前置钩子 @en Before each
 -- @function before_each
 -- @tparam function fn 钩子函数
 function XiYuanTest:before_each(fn)
@@ -200,7 +200,7 @@ function XiYuanTest:after_all(fn)
     end
 end
 
---- 设置每个测试后置钩子
+--- 设置每个测试后置钩子 @en After each
 -- @function after_each
 -- @tparam function fn 钩子函数
 function XiYuanTest:after_each(fn)
@@ -213,10 +213,10 @@ end
 -- 运行测试
 ------------------------------------------------------------------------------
 
---- 运行所有测试
--- @function run
--- @tparam[opt] table options 运行选项
--- @treturn table 测试结果
+--- 运行所有测试 @en Run
+-- @function run @en Run
+-- @tparam[opt] table options 运行选项 @en Run
+-- @treturn table 测试结果 @en Run
 function XiYuanTest:run(options)
     options = options or {}
 

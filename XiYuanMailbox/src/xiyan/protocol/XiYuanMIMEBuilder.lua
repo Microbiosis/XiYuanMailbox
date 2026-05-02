@@ -27,10 +27,10 @@ local TRANSFER_ENCODING = {
     BASE64 = "base64",
 }
 
---- 创建构建器
--- @function new
--- @tparam table mime MIME 实例或编码函数
--- @treturn XiYuanMIMEBuilder 构建器
+--- 创建构建器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam table mime MIME 实例或编码函数 @en Create new instance
+-- @treturn XiYuanMIMEBuilder 构建器 @en Create new instance
 function XiYuanMIMEBuilder.new(mime)
     local self = setmetatable({}, XiYuanMIMEBuilder)
     self._mime = mime

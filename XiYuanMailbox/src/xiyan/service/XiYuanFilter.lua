@@ -125,10 +125,10 @@ local DEFAULTS = {
 -- XiYuanFilter 实现
 ------------------------------------------------------------------------------
 
---- 创建过滤器管理器
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanFilter 过滤器管理器
+--- 创建过滤器管理器 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanFilter 过滤器管理器 @en Create new instance
 function XiYuanFilter.new(options)
     local self = setmetatable({}, XiYuanFilter)
 
@@ -718,10 +718,10 @@ end
 -- 事件处理
 ------------------------------------------------------------------------------
 
---- 注册事件处理器
--- @function on
--- @tparam string event 事件名
--- @tparam function handler 处理函数
+--- 注册事件处理器 @en Register listener
+-- @function on @en Register listener
+-- @tparam string event 事件名 @en Register listener
+-- @tparam function handler 处理函数 @en Register listener
 function XiYuanFilter:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}

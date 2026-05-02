@@ -30,11 +30,11 @@ XiYuanSearchEngine.SORT = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建搜索引擎实例
--- @tparam table options 配置选项
--- @treturn XiYuanSearchEngine 搜索引擎实例
+--- 创建搜索引擎实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanSearchEngine 搜索引擎实例 @en Create new instance
 function XiYuanSearchEngine.new(options)
     local self = setmetatable({}, XiYuanSearchEngine)
 
@@ -67,7 +67,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 执行搜索
--- @tparam string query 搜索查询
+-- @tparam string query 搜索查询 @en Search
 -- @tparam table options 搜索选项
 -- @treturn table, string 搜索结果和错误信息
 function XiYuanSearchEngine:search(query, options)
@@ -227,7 +227,7 @@ function XiYuanSearchEngine:remove_document(doc_id)
 end
 
 --- 更新文档索引
--- @tparam string doc_id 文档 ID
+-- @tparam string doc_id 文档 ID @en Update document
 -- @tparam table document 文档内容
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanSearchEngine:update_document(doc_id, document)
@@ -326,7 +326,7 @@ end
 ------------------------------------------------------------------------------
 
 --- 获取搜索建议
--- @tparam string prefix 前缀
+-- @tparam string prefix 前缀 @en Suggest
 -- @tparam number limit 数量限制
 -- @treturn table 建议列表
 function XiYuanSearchEngine:suggest(prefix, limit)
@@ -452,11 +452,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 验证
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Validate
 
---- 验证查询
--- @tparam string query 查询
--- @treturn boolean, string 是否有效和错误信息
+--- 验证查询 @en Validate
+-- @tparam string query 查询 @en Validate
+-- @treturn boolean, string 是否有效和错误信息 @en Validate
 function XiYuanSearchEngine:validate(query)
     return self._parser:validate(query)
 end

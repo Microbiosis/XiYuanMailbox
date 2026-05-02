@@ -37,11 +37,11 @@ XiYuanNetClient.STATE = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建网络客户端
--- @tparam table options 配置选项
--- @treturn XiYuanNetClient 网络客户端实例
+--- 创建网络客户端 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanNetClient 网络客户端实例 @en Create new instance
 function XiYuanNetClient.new(options)
     local self = setmetatable({}, XiYuanNetClient)
 

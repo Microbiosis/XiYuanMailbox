@@ -17,7 +17,7 @@ local XiYuanStringsUtils = {}
 --- 去除首尾空白 @en Trim whitespace
 -- @param str string 输入字符串 @en input string
 -- @return string 去除空白后的字符串 @en trimmed string
--- @local
+-- @local @en Trim whitespace
 local function trim(str)
     if str == nil then return "" end
     return string.match(str, "^%s*(.-)%s*$") or ""

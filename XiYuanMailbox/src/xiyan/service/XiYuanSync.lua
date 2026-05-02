@@ -62,10 +62,10 @@ local DEFAULTS = {
 -- XiYuanSync 实现
 ------------------------------------------------------------------------------
 
---- 创建同步实例
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanSync 同步实例
+--- 创建同步实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanSync 同步实例 @en Create new instance
 function XiYuanSync.new(options)
     local self = setmetatable({}, XiYuanSync)
 
@@ -142,10 +142,10 @@ end
 -- 事件处理
 ------------------------------------------------------------------------------
 
---- 注册事件处理器
--- @function on
--- @tparam string event 事件名
--- @tparam function handler 处理函数
+--- 注册事件处理器 @en Register listener
+-- @function on @en Register listener
+-- @tparam string event 事件名 @en Register listener
+-- @tparam function handler 处理函数 @en Register listener
 function XiYuanSync:on(event, handler)
     if not self._handlers[event] then
         self._handlers[event] = {}
@@ -153,10 +153,10 @@ function XiYuanSync:on(event, handler)
     table.insert(self._handlers[event], handler)
 end
 
---- 注销事件处理器
--- @function off
--- @tparam string event 事件名
--- @tparam[opt] function handler 处理函数
+--- 注销事件处理器 @en Remove listener
+-- @function off @en Remove listener
+-- @tparam string event 事件名 @en Remove listener
+-- @tparam[opt] function handler 处理函数 @en Remove listener
 function XiYuanSync:off(event, handler)
     if not self._handlers[event] then
         return
@@ -582,11 +582,11 @@ function XiYuanSync:is_syncing()
 end
 
 ------------------------------------------------------------------------------
--- 同步控制
-------------------------------------------------------------------------------
+-- 同步控制 @en Pause
+------------------------------------------------------------------------------ @en Pause
 
 --- 暂停同步 @en Pause
--- @function pause
+-- @function pause @en Pause
 function XiYuanSync:pause()
     if self._state == SYNC_STATE.SYNCING then
         self._state = SYNC_STATE.PAUSED
@@ -595,7 +595,7 @@ function XiYuanSync:pause()
 end
 
 --- 恢复同步 @en Resume
--- @function resume
+-- @function resume @en Resume
 function XiYuanSync:resume()
     if self._state == SYNC_STATE.PAUSED then
         self._state = SYNC_STATE.SYNCING
@@ -604,15 +604,15 @@ function XiYuanSync:resume()
 end
 
 --- 取消同步 @en Cancel scheduled task
--- @function cancel
+-- @function cancel @en Cancel
 function XiYuanSync:cancel()
     self._state = SYNC_STATE.IDLE
     self:_emit("sync_cancelled", self)
 end
 
 --- 重置同步状态 @en Reset
--- @function reset
--- @tparam[opt] string folder 文件夹名 (为空则重置所有)
+-- @function reset @en Reset
+-- @tparam[opt] string folder 文件夹名 (为空则重置所有) @en Reset
 function XiYuanSync:reset(folder)
     if folder then
         self._last_sync[folder] = nil

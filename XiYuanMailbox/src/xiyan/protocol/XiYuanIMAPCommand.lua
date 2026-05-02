@@ -13,9 +13,9 @@ local ipairs = ipairs
 local XiYuanIMAPCommand = {}
 XiYuanIMAPCommand.__index = XiYuanIMAPCommand
 
---- 创建命令模块
--- @tparam XiYuanIMAP imap IMAP 客户端实例
--- @treturn XiYuanIMAPCommand 命令模块实例
+--- 创建命令模块 @en Create new instance
+-- @tparam XiYuanIMAP imap IMAP 客户端实例 @en Create new instance
+-- @treturn XiYuanIMAPCommand 命令模块实例 @en Create new instance
 function XiYuanIMAPCommand.new(imap)
     local self = setmetatable({}, XiYuanIMAPCommand)
     self._imap = imap

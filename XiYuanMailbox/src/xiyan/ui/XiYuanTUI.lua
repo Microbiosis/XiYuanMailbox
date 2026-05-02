@@ -106,10 +106,10 @@ local DEFAULTS = {
 -- XiYuanTUI 实现
 ------------------------------------------------------------------------------
 
---- 创建 TUI 应用
--- @function new
--- @tparam[opt] table options 配置选项
--- @treturn XiYuanTUI TUI 应用
+--- 创建 TUI 应用 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table options 配置选项 @en Create new instance
+-- @treturn XiYuanTUI TUI 应用 @en Create new instance
 function XiYuanTUI.new(options)
     local self = setmetatable({}, XiYuanTUI)
 
@@ -155,10 +155,10 @@ end
 -- 初始化
 ------------------------------------------------------------------------------
 
---- 初始化 TUI
--- @function init
--- @tparam table app 主应用实例
--- @treturn boolean 是否成功
+--- 初始化 TUI @en Initialize
+-- @function init @en Initialize
+-- @tparam table app 主应用实例 @en Initialize
+-- @treturn boolean 是否成功 @en Initialize
 function XiYuanTUI:init(app)
     self._app = app
 
@@ -917,9 +917,9 @@ function XiYuanTUI:read_selection(items, x, y)
     end
 end
 
-------------------------------------------------------------------------------
--- 事件
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Register listener
+-- 事件 @en Register listener
+------------------------------------------------------------------------------ @en Register listener
 
 function XiYuanTUI:on(event, callback)
     if not self._callbacks[event] then
@@ -965,11 +965,11 @@ function XiYuanTUI:_default_key_bindings()
 end
 
 ------------------------------------------------------------------------------
--- 运行循环
-------------------------------------------------------------------------------
+-- 运行循环 @en Run
+------------------------------------------------------------------------------ @en Run
 
 --- 运行 @en Run
--- @function run
+-- @function run @en Run
 function XiYuanTUI:run()
     self._running = true
     self:_emit("started")
@@ -1026,7 +1026,7 @@ function XiYuanTUI:_cleanup()
 end
 
 --- 停止 @en Stop
--- @function stop
+-- @function stop @en Stop
 function XiYuanTUI:stop()
     self._running = false
 end

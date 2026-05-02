@@ -81,10 +81,10 @@ local FTS5_TEMPLATE = [[
 -- 构造函数
 ------------------------------------------------------------------------------
 
---- 创建索引实例
--- @function new
--- @tparam[opt] table config 配置
--- @treturn XiYuanIndex 索引实例
+--- 创建索引实例 @en Create new instance
+-- @function new @en Create new instance
+-- @tparam[opt] table config 配置 @en Create new instance
+-- @treturn XiYuanIndex 索引实例 @en Create new instance
 function XiYuanIndex.new(config)
     local self = setmetatable({}, XiYuanIndex)
 
@@ -109,11 +109,11 @@ end
 -- 初始化
 ------------------------------------------------------------------------------
 
---- 初始化索引
--- @function init
--- @tparam[opt] table db 数据库实例
--- @tparam[opt] table config 配置
--- @treturn boolean 是否成功
+--- 初始化索引 @en Initialize
+-- @function init @en Initialize
+-- @tparam[opt] table db 数据库实例 @en Initialize
+-- @tparam[opt] table config 配置 @en Initialize
+-- @treturn boolean 是否成功 @en Initialize
 function XiYuanIndex:init(db, config)
     if config then
         for key, value in pairs(config) do
@@ -167,7 +167,7 @@ function XiYuanIndex:is_initialized()
 end
 
 --- 关闭索引 @en Close
--- @function close
+-- @function close @en Close
 function XiYuanIndex:close()
     if self._db then
         self._db:disconnect()
@@ -259,10 +259,10 @@ function XiYuanIndex:index_batch(mails, progress)
     return results
 end
 
---- 移除索引
+--- 移除索引 @en Remove
 -- @function remove @en Remove
--- @tparam string message_id 消息 ID
--- @treturn boolean 是否成功
+-- @tparam string message_id 消息 ID @en Remove
+-- @treturn boolean 是否成功 @en Remove
 function XiYuanIndex:remove(message_id)
     if not self._initialized then
         return false
@@ -638,7 +638,7 @@ function XiYuanIndex:optimize()
     return ok
 end
 
---- 检查索引完整性
+--- 检查索引完整性 @en Check integrity
 -- @function check_integrity
 -- @treturn boolean, table 是否完整, 错误列表
 function XiYuanIndex:check_integrity()

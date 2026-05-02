@@ -172,11 +172,11 @@ XiYuanSmartFolder.LOGIC = {
 
 ------------------------------------------------------------------------------
 -- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
 
---- 创建智能文件夹实例
--- @tparam table options 配置选项
--- @treturn XiYuanSmartFolder 智能文件夹实例
+--- 创建智能文件夹实例 @en Create new instance
+-- @tparam table options 配置选项 @en Create new instance
+-- @treturn XiYuanSmartFolder 智能文件夹实例 @en Create new instance
 function XiYuanSmartFolder.new(options)
     local self = setmetatable({}, XiYuanSmartFolder)
 
@@ -630,7 +630,7 @@ function XiYuanSmartFolder:set_sort_config(config)
     end
 end
 
---- 获取序列化数据
+--- 获取序列化数据 @en Serialize
 function XiYuanSmartFolder:serialize()
     return {
         id = self._options.id,
@@ -652,7 +652,7 @@ function XiYuanSmartFolder:serialize()
     }
 end
 
---- 从序列化数据创建
+--- 从序列化数据创建 @en Deserialize
 function XiYuanSmartFolder.deserialize(data)
     return XiYuanSmartFolder.new(data)
 end

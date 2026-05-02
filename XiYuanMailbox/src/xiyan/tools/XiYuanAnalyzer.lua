@@ -79,9 +79,9 @@ XiYuanAnalyzer.DEFAULTS = {
 ---@field count number 数量
 ---@field size number 总大小
 
-------------------------------------------------------------------------------
--- 构造函数
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Create new instance
+-- 构造函数 @en Create new instance
+------------------------------------------------------------------------------ @en Create new instance
 
 function XiYuanAnalyzer.new(options)
     local self = setmetatable({}, XiYuanAnalyzer)

@@ -37,11 +37,11 @@ local math = math
 
 ------------------------------------------------------------------------------
 -- 平台检测
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Get OS
 
---- 获取当前操作系统
--- @function get_os
--- @treturn string windows|macos|linux|unix|unknown
+--- 获取当前操作系统 @en Get OS
+-- @function get_os @en Get OS
+-- @treturn string windows|macos|linux|unix|unknown @en Get OS
 function XiYuanPaths.get_os()
     local platform = io.popen("uname -s 2>/dev/null"):read("*l")
     if platform then
@@ -59,30 +59,30 @@ function XiYuanPaths.get_os()
     return "unknown"
 end
 
---- 检查是否为 Windows
--- @function is_windows
--- @treturn boolean 是否为 Windows
+--- 检查是否为 Windows @en Is Windows
+-- @function is_windows @en Is Windows
+-- @treturn boolean 是否为 Windows @en Is Windows
 function XiYuanPaths.is_windows()
     return XiYuanPaths.get_os() == "windows"
 end
 
---- 检查是否为 macOS
--- @function is_macos
--- @treturn boolean 是否为 macOS
+--- 检查是否为 macOS @en Is macOS
+-- @function is_macos @en Is macOS
+-- @treturn boolean 是否为 macOS @en Is macOS
 function XiYuanPaths.is_macos()
     return XiYuanPaths.get_os() == "macos"
 end
 
---- 检查是否为 Linux
--- @function is_linux
--- @treturn boolean 是否为 Linux
+--- 检查是否为 Linux @en Is Linux
+-- @function is_linux @en Is Linux
+-- @treturn boolean 是否为 Linux @en Is Linux
 function XiYuanPaths.is_linux()
     return XiYuanPaths.get_os() == "linux"
 end
 
---- 检查是否为 Unix 系统
--- @function is_unix
--- @treturn boolean 是否为 Unix 系统
+--- 检查是否为 Unix 系统 @en Is Unix
+-- @function is_unix @en Is Unix
+-- @treturn boolean 是否为 Unix 系统 @en Is Unix
 function XiYuanPaths.is_unix()
     local os_name = XiYuanPaths.get_os()
     return os_name == "linux" or os_name == "macos" or os_name == "unix"
@@ -150,10 +150,10 @@ end
 -- 基础路径操作
 ------------------------------------------------------------------------------
 
---- 规范化路径
+--- 规范化路径 @en Normalize path
 -- @function normalize @en Normalize path
--- @tparam string path 路径
--- @treturn string 规范化后的路径
+-- @tparam string path 路径 @en Normalize path
+-- @treturn string 规范化后的路径 @en Normalize path
 function XiYuanPaths.normalize(path)
     if path == nil then
         return ""
@@ -179,10 +179,10 @@ function XiYuanPaths.normalize(path)
     return (drive or "") .. path
 end
 
---- 获取目录部分
--- @function dirname
--- @tparam string path 路径
--- @treturn string 目录部分
+--- 获取目录部分 @en Get directory name
+-- @function dirname @en Get directory name
+-- @tparam string path 路径 @en Get directory name
+-- @treturn string 目录部分 @en Get directory name
 function XiYuanPaths.dirname(path)
     if path == nil or path == "" then
         return "."
@@ -199,11 +199,11 @@ function XiYuanPaths.dirname(path)
     return dir or "."
 end
 
---- 获取文件名部分
--- @function basename
+--- 获取文件名部分 @en Get basename
+-- @function basename @en Get basename
 -- @tparam string path 路径 @en Get file basename
--- @tparam[opt] string ext 扩展名 (用于去除)
--- @treturn string 文件名部分
+-- @tparam[opt] string ext 扩展名 (用于去除) @en Get basename
+-- @treturn string 文件名部分 @en Get basename
 function XiYuanPaths.basename(path, ext)
     if path == nil or path == "" then
         return ""
@@ -224,10 +224,10 @@ function XiYuanPaths.basename(path, ext)
     return name
 end
 
---- 获取扩展名
--- @function extname
--- @tparam string path 路径
--- @treturn string 扩展名 (包含点)
+--- 获取扩展名 @en Get extension name
+-- @function extname @en Get extension name
+-- @tparam string path 路径 @en Get extension name
+-- @treturn string 扩展名 (包含点) @en Get extension name
 function XiYuanPaths.extname(path)
     if path == nil or path == "" then
         return ""
@@ -237,10 +237,10 @@ function XiYuanPaths.extname(path)
     return name:match("%.[^.]+$") or ""
 end
 
---- 连接路径
+--- 连接路径 @en Join path
 -- @function join @en Join path components
--- @tparam string ... 路径部分
--- @treturn string 连接的路径
+-- @tparam string ... 路径部分 @en Join path
+-- @treturn string 连接的路径 @en Join path
 function XiYuanPaths.join(...)
     local parts = {...}
 
@@ -410,11 +410,11 @@ function XiYuanPaths.expand_env(path, env)
     end))
 end
 
---- 完整展开路径
--- @function expand
+--- 完整展开路径 @en Expand path
+-- @function expand @en Expand path
 -- @tparam string path 路径 @en Expand path
--- @tparam[opt] string base 基准路径
--- @treturn string 展开后的路径
+-- @tparam[opt] string base 基准路径 @en Expand path
+-- @treturn string 展开后的路径 @en Expand path
 function XiYuanPaths.expand(path, base)
     if path == nil then
         return ""
@@ -436,10 +436,10 @@ end
 -- 目录操作
 ------------------------------------------------------------------------------
 
---- 分割路径为目录数组
+--- 分割路径为目录数组 @en Split
 -- @function split @en Split path
--- @tparam string path 路径
--- @treturn table 目录数组
+-- @tparam string path 路径 @en Split
+-- @treturn table 目录数组 @en Split
 function XiYuanPaths.split(path)
     if path == nil or path == "" then
         return {}
@@ -519,10 +519,10 @@ end
 -- 文件系统查询
 ------------------------------------------------------------------------------
 
---- 检查路径是否存在
+--- 检查路径是否存在 @en Check if exists
 -- @function exists @en Check if path exists
--- @tparam string path 路径
--- @treturn boolean 是否存在
+-- @tparam string path 路径 @en Check if exists
+-- @treturn boolean 是否存在 @en Check if exists
 function XiYuanPaths.exists(path)
     if path == nil then
         return false
@@ -748,11 +748,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 用户目录
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Get home directory
 
---- 获取用户目录
--- @function home
--- @treturn string 用户目录路径
+--- 获取用户目录 @en Get home directory
+-- @function home @en Get home directory
+-- @treturn string 用户目录路径 @en Get home directory
 function XiYuanPaths.home()
     local home = os.getenv("HOME") or os.getenv("USERPROFILE") or ""
     if home == "" then
@@ -761,9 +761,9 @@ function XiYuanPaths.home()
     return XiYuanPaths.normalize(home)
 end
 
---- 获取配置目录
--- @function config_dir
--- @treturn string 配置目录路径
+--- 获取配置目录 @en Get config directory
+-- @function config_dir @en Get config directory
+-- @treturn string 配置目录路径 @en Get config directory
 function XiYuanPaths.config_dir()
     if XiYuanPaths.is_windows() then
         return os.getenv("APPDATA") or XiYuanPaths.join(XiYuanPaths.home(), "AppData", "Roaming")
@@ -774,9 +774,9 @@ function XiYuanPaths.config_dir()
     end
 end
 
---- 获取数据目录
--- @function data_dir
--- @treturn string 数据目录路径
+--- 获取数据目录 @en Get data directory
+-- @function data_dir @en Get data directory
+-- @treturn string 数据目录路径 @en Get data directory
 function XiYuanPaths.data_dir()
     if XiYuanPaths.is_windows() then
         return os.getenv("LOCALAPPDATA") or XiYuanPaths.join(XiYuanPaths.home(), "AppData", "Local")
@@ -787,9 +787,9 @@ function XiYuanPaths.data_dir()
     end
 end
 
---- 获取缓存目录
--- @function cache_dir
--- @treturn string 缓存目录路径
+--- 获取缓存目录 @en Get cache directory
+-- @function cache_dir @en Get cache directory
+-- @treturn string 缓存目录路径 @en Get cache directory
 function XiYuanPaths.cache_dir()
     if XiYuanPaths.is_windows() then
         return os.getenv("LOCALAPPDATA") or XiYuanPaths.join(XiYuanPaths.home(), "AppData", "Local", "Cache")
@@ -800,9 +800,9 @@ function XiYuanPaths.cache_dir()
     end
 end
 
---- 获取临时目录
--- @function temp_dir
--- @treturn string 临时目录路径
+--- 获取临时目录 @en Get temp directory
+-- @function temp_dir @en Get temp directory
+-- @treturn string 临时目录路径 @en Get temp directory
 function XiYuanPaths.temp_dir()
     local tmp = os.getenv("TMPDIR") or os.getenv("TMP") or os.getenv("TEMP")
     if tmp then
@@ -816,10 +816,10 @@ function XiYuanPaths.temp_dir()
     end
 end
 
---- 获取应用程序数据目录
--- @function app_dir
--- @tparam[opt] string app_name 应用名称
--- @treturn string 应用数据目录路径
+--- 获取应用程序数据目录 @en Get app directory
+-- @function app_dir @en Get app directory
+-- @tparam[opt] string app_name 应用名称 @en Get app directory
+-- @treturn string 应用数据目录路径 @en Get app directory
 function XiYuanPaths.app_dir(app_name)
     app_name = app_name or "XiYuanMailbox"
     return XiYuanPaths.join(XiYuanPaths.data_dir(), app_name)
@@ -918,11 +918,11 @@ end
 
 ------------------------------------------------------------------------------
 -- 工作目录
-------------------------------------------------------------------------------
+------------------------------------------------------------------------------ @en Get current working directory
 
---- 获取当前工作目录
--- @function cwd
--- @treturn string 当前工作目录
+--- 获取当前工作目录 @en Get current working directory
+-- @function cwd @en Get current working directory
+-- @treturn string 当前工作目录 @en Get current working directory
 function XiYuanPaths.cwd()
     if XiYuanPaths.is_windows() then
         local handle = io.popen("cd 2>nul")
@@ -946,10 +946,10 @@ function XiYuanPaths.cwd()
     return "."
 end
 
---- 切换工作目录
--- @function chdir
--- @tparam string path 目标目录
--- @treturn boolean 是否成功
+--- 切换工作目录 @en Change directory
+-- @function chdir @en Change directory
+-- @tparam string path 目标目录 @en Change directory
+-- @treturn boolean 是否成功 @en Change directory
 function XiYuanPaths.chdir(path)
     if path == nil then
         return false
@@ -1008,7 +1008,7 @@ end
 
 --- 获取路径差异
 -- @function diff
--- @tparam string path1 路径1
+-- @tparam string path1 路径1 @en Diff
 -- @tparam string path2 路径2
 -- @treturn string 差异描述
 function XiYuanPaths.diff(path1, path2)

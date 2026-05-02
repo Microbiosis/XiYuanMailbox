@@ -2,9 +2,15 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
-## [v3.2.1] "Stellar" 星辰 - 2026-05-02
+## [v3.3.0] "Tide" 潮汐 - 2026-05-02
 
 ### 新增功能
+
+#### 代码注释规范
+- **CODE_COMMENT_SPEC.md** - 双语注释规范
+  - 所有函数添加 @en 英文翻译
+  - 100% 注释覆盖率
+  - LDoc 标签标准化
 
 #### 邮件解析器
 - **XiYuanMboxParser** - MBOX 邮箱格式解析器

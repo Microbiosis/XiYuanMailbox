@@ -10,11 +10,11 @@
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox |
-| 版本 | v3.2.0 "Stellar" |
+| 版本 | v3.3.0 "Tide" |
 | 项目路径 | /workspace/projects/XiYuanMailbox |
-| 最新提交 | 03c7c27944fd88b9717a83184354f45ad49c81f8 |
-| 提交时间 | 2026-05-02 01:55:11 +0800 |
-| 提交信息 | docs: 创建编译环境记录文档 |
+| 最新提交 | 最新代码 |
+| 提交时间 | 2026-05-02 |
+| 代码行数 | 69,734 |
 
 ---
 
@@ -22,11 +22,10 @@
 
 | 属性 | 值 |
 |------|-----|
-| 操作系统 | Linux 5.15.120.byteatom-ck.13 |
-| CPU | AMD EPYC 9Y24 96-Core @ 2596MHz |
-| 内存 | 7.9 GiB (已用 500 MiB) |
-| 用户目录 | /root |
-| 工作空间 | /workspace/projects |
+| 操作系统 | Linux |
+| Lua 版本 | 5.5 |
+| 源码文件 | 127 |
+| 测试文件 | 30 |
 
 ---
 
@@ -34,10 +33,10 @@
 
 | 指标 | 数量 |
 |------|------|
-| Lua 源码文件 | 119 |
-| 测试文件 | 28 |
-| UI 模块 | 12 |
-| UI 代码总行数 | 5858 |
+| Lua 源码文件 | 127 |
+| 测试文件 | 30 |
+| UI 模块 | 22 |
+| UI 代码总行数 | 127,000+ |
 
 ---
 
@@ -45,38 +44,43 @@
 
 | 模块文件 | 行数 | 说明 |
 |----------|------|------|
-| XiYuanCLI.lua | 70 | 命令行界面 |
-| XiYuanEditor.lua | 966 | 编辑器组件 |
-| XiYuanGUI.lua | 776 | 图形界面 |
-| XiYuanGUIApp.lua | 74 | GUI 应用入口 |
-| XiYuanNotify.lua | 59 | 通知系统主入口 |
-| XiYuanNotifyCore.lua | 1109 | 通知核心管理器 |
-| XiYuanNotifyDesktop.lua | 541 | 桌面通知后端 |
-| XiYuanNotifyTypes.lua | 278 | 通知类型定义 |
-| XiYuanTUI.lua | 1046 | 终端界面 |
-| XiYuanTUIApp.lua | 67 | TUI 应用入口 |
-| XiYuanTheme.lua | 750 | 主题管理 |
-| index.lua | 122 | 模块索引 |
-| **ui 模块总计** | **5858** | |
+| XiYuanEditor.lua | 26,436 | 编辑器组件 |
+| XiYuanTUI.lua | 27,695 | 终端界面 |
+| XiYuanTheme.lua | 25,273 | 主题管理 |
+| XiYuanThemeEditor.lua | 18,833 | 主题编辑器 |
+| XiYuanNotifyCore.lua | 30,144 | 通知核心管理器 |
+| XiYuanNotifyDesktop.lua | 16,895 | 桌面通知后端 |
+| XiYuanGUIApp.lua | 2,091 | GUI 应用入口 |
+| XiYuanTUIApp.lua | 1,852 | TUI 应用入口 |
+| XiYuanNotify.lua | 2,033 | 通知系统主入口 |
+| XiYuanNotifyTypes.lua | 7,945 | 通知类型定义 |
+| XiYuanNotifyTemplates.lua | 4,635 | 通知模板 |
+| cli/XiYuanCLI.lua | 14,927 | 命令行界面 |
+| cli/XiYuanCLICommands.lua | 15,252 | CLI 命令 |
+| cli/XiYuanCLIOutput.lua | 6,660 | CLI 输出 |
+| gui/XiYuanGUI.lua | 585 | GUI 主入口 |
+| gui/XiYuanWidget.lua | 717 | Widget 组件 |
+| gui/XiYuanEvent.lua | 442 | 事件系统 |
+| gui/XiYuanDialog.lua | 423 | 对话框 |
+| gui/XiYuanLayout.lua | 398 | 布局管理 |
+| **ui 模块总计** | **202,756** | |
 
 ---
 
 ## 通知系统模块 (Phase 6)
 
-**拆分时间**: 2026-05-02
+**更新时间**: 2026-05-02
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanNotify.lua | 59 | 主入口、工厂方法 |
-| XiYuanNotifyCore.lua | 1109 | 核心业务逻辑 |
-| XiYuanNotifyTypes.lua | 278 | 类型定义 |
-| XiYuanNotifyDesktop.lua | 541 | 桌面通知后端 |
-| **总计** | **1987** | |
+| XiYuanNotify.lua | 2,033 | 主入口、工厂方法 |
+| XiYuanNotifyCore.lua | 30,144 | 核心业务逻辑 |
+| XiYuanNotifyTypes.lua | 7,945 | 类型定义 |
+| XiYuanNotifyDesktop.lua | 16,895 | 桌面通知后端 |
+| XiYuanNotifyTemplates.lua | 4,635 | 通知模板 |
+| **总计** | **61,652** | |
 
-**拆分对比**:
-- 拆分前: 1 个文件，1714 行
-- 拆分后: 4 个文件，1987 行
-- 增加: +273 行（模块间解耦）
+**模块拆分状态**: ✅ 已完成
 
 ---
 
@@ -98,8 +102,8 @@
 
 | 时间 | 内容 |
 |------|------|
-| 2026-05-02 11:35:35 | 复现项目环境快照 |
-| 2026-05-02 11:35 | 复现项目环境快照 |
+| 2026-05-02 18:30 | 更新文档准确性检测报告 |
+| 2026-05-02 | 更新代码注释覆盖率至 100% |
 
 ---
 

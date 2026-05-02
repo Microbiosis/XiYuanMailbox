@@ -21,10 +21,8 @@ XiYuanStrings.lua - XiYuan Mailbox 字符串处理模块
     XiYuanStrings - 核心字符串工具模块
 
     拆分说明:
-    - XiYuanStringsUtils: 扩展功能（网络、HTML/XML、邮件、杂项）
+    - 扩展功能（网络、HTML/XML、邮件、杂项）现已内置
 ]]
-
-local XiYuanStringsUtils = require("xiyan.tools.XiYuanStringsUtils")
 
 local XiYuanStrings = {}
 XiYuanStrings.__index = XiYuanStrings
@@ -826,103 +824,417 @@ end
 
 
 ------------------------------------------------------------------------------
--- 网络相关 (代理到 XiYuanStringsUtils)
+-- 网络相关
 ------------------------------------------------------------------------------
 
 --- URL 编码 @en URL encode
---- URL 编码 @en URL encode
+-- @tparam string str 输入字符串
+-- @tparam[opt] boolean component 是否作为 URL 组件
+-- @treturn string 编码后的字符串
 function XiYuanStrings.url_encode(str, component)
-    return XiYuanStringsUtils.url_encode(str, component)
+    if str == nil or str == "" then
+        return ""
+    end
+    local s = string.gsub(str, "([^%w%-%.%~_])", function(c)
+        return string.format("%%%02X", string.byte(c))
+    end)
+    if not component then
+        s = s:gsub(" ", "+")
+    end
+    return s
 end
 
 --- URL 解码 @en URL decode
---- URL 解码 @en URL decode
+-- @tparam string str 编码字符串
+-- @tparam[opt] boolean component 是否作为 URL 组件
+-- @treturn string 解码后的字符串
 function XiYuanStrings.url_decode(str, component)
-    return XiYuanStringsUtils.url_decode(str, component)
+    if str == nil or str == "" then
+        return ""
+    end
+    local s = str:gsub("+", " ")
+    s = s:gsub("%%(%x%x)", function(h)
+        return string.char(tonumber(h, 16))
+    end)
+    return s
 end
 
 --- Base64 编码 @en Base64 encode
---- Base64 编码 @en Base64 encode
+-- @tparam string str 输入字符串
+-- @treturn string Base64 编码
 function XiYuanStrings.base64_encode(str)
-    return XiYuanStringsUtils.base64_encode(str)
+    if str == nil then
+        return ""
+    end
+    local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local result = {}
+    local i = 1
+    while i <= #str do
+        local b1 = string.byte(str, i)
+        local b2 = i + 1 <= #str and string.byte(str, i + 1) or 0
+        local b3 = i + 2 <= #str and string.byte(str, i + 2) or 0
+        local t1 = math.floor(b1 / 4)
+        local t2 = math.floor(b2 / 16) + (b1 % 4) * 16
+        local t3 = math.floor(b3 / 64) + (b2 % 16) * 4
+        local t4 = b3 % 64
+        table.insert(result, string.sub(b64chars, t1 + 1, t1 + 1))
+        table.insert(result, string.sub(b64chars, t2 + 1, t2 + 1))
+        if i + 1 <= #str then
+            table.insert(result, string.sub(b64chars, t3 + 1, t3 + 1))
+        else
+            table.insert(result, "=")
+        end
+        if i + 2 <= #str then
+            table.insert(result, string.sub(b64chars, t4 + 1, t4 + 1))
+        else
+            table.insert(result, "=")
+        end
+        i = i + 3
+    end
+    return table.concat(result)
 end
 
 --- Base64 解码 @en Base64 decode
---- Base64 解码 @en Base64 decode
+-- @tparam string str Base64 编码
+-- @treturn string 解码字符串
 function XiYuanStrings.base64_decode(str)
-    return XiYuanStringsUtils.base64_decode(str)
+    if str == nil or str == "" then
+        return ""
+    end
+    str = str:gsub("%s", ""):gsub("%z", "")
+    local b64chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local result = {}
+    local i = 1
+    while i <= #str do
+        local t1, t2, t3, t4 = 0, 0, 0, 0
+        local c1, c2, c3, c4 = string.sub(str, i, i), string.sub(str, i + 1, i + 1),
+                                  string.sub(str, i + 2, i + 2), string.sub(str, i + 3, i + 3)
+        if c1 == "=" then break end
+        t1 = string.find(b64chars, c1) - 1
+        if c2 and c2 ~= "=" then
+            t2 = string.find(b64chars, c2) - 1
+        end
+        if c3 and c3 ~= "=" then
+            t3 = string.find(b64chars, c3) - 1
+        end
+        if c4 and c4 ~= "=" then
+            t4 = string.find(b64chars, c4) - 1
+        end
+        local b1 = t1 * 4 + math.floor(t2 / 16)
+        local b2 = (t2 % 16) * 16 + math.floor(t3 / 4)
+        local b3 = (t3 % 4) * 64 + t4
+        table.insert(result, string.char(b1))
+        if c3 and c3 ~= "=" then
+            table.insert(result, string.char(b2))
+        end
+        if c4 and c4 ~= "=" then
+            table.insert(result, string.char(b3))
+        end
+        i = i + 4
+    end
+    return table.concat(result)
 end
 
-------------------------------------------------------------------------------
--- HTML/XML 处理 (代理到 XiYuanStringsUtils)
-------------------------------------------------------------------------------
-
 --- HTML 转义 @en HTML escape
---- HTML 转义 @en HTML escape
+-- @tparam string str 输入字符串
+-- @treturn string HTML 安全字符串
 function XiYuanStrings.html_escape(str)
-    return XiYuanStringsUtils.html_escape(str)
+    if str == nil then
+        return ""
+    end
+    return str
+        :gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+        :gsub('"', "&quot;")
+        :gsub("'", "&#39;")
 end
 
 --- HTML 反转义 @en HTML unescape
---- HTML 反转义 @en HTML unescape
+-- @tparam string str HTML 编码字符串
+-- @treturn string 原始字符串
 function XiYuanStrings.html_unescape(str)
-    return XiYuanStringsUtils.html_unescape(str)
+    if str == nil then
+        return ""
+    end
+    return str
+        :gsub("&amp;", "&")
+        :gsub("&lt;", "<")
+        :gsub("&gt;", ">")
+        :gsub("&quot;", '"')
+        :gsub("&#39;", "'")
+        :gsub("&#(%d+);", function(n)
+            return string.char(tonumber(n))
+        end)
+        :gsub("&#x([%x]+);", function(h)
+            return string.char(tonumber(h, 16))
+        end)
 end
 
 --- 移除 HTML 标签 @en Strip HTML tags
---- 移除 HTML 标签 @en Strip HTML tags
+-- @tparam string str HTML 字符串
+-- @treturn string 纯文本
 function XiYuanStrings.strip_tags(str)
-    return XiYuanStringsUtils.strip_tags(str)
+    if str == nil then
+        return ""
+    end
+    return str:gsub("<[^>]+>", ""):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
 end
 
-------------------------------------------------------------------------------
--- 邮件相关 (代理到 XiYuanStringsUtils)
-------------------------------------------------------------------------------
-
---- 邮箱地址验证
---- 验证邮箱格式 @en Validate email format
+--- 邮箱地址验证 @en Validate email format
+-- @tparam string email 邮箱地址
+-- @treturn boolean 是否有效
 function XiYuanStrings.is_valid_email(email)
-    return XiYuanStringsUtils.is_valid_email(email)
+    if email == nil or email == "" then
+        return false
+    end
+    local pattern = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+%.[a-zA-Z]{2,}$"
+    return email:match(pattern) ~= nil
 end
 
 --- 提取邮箱域名 @en Extract email domain
---- 提取邮箱域名 @en Extract email domain
+-- @tparam string email 邮箱地址
+-- @treturn string|nil 域名
 function XiYuanStrings.extract_email_domain(email)
-    return XiYuanStringsUtils.extract_email_domain(email)
+    if email == nil then
+        return nil
+    end
+    return email:match("@(.+)")
 end
 
---- 隐藏邮箱地址 @en Mask email address
 --- 掩码邮箱地址 @en Mask email address
+-- @tparam string email 邮箱地址
+-- @tparam[opt] number visible_chars 显示字符数
+-- @treturn string 掩码后的邮箱
 function XiYuanStrings.mask_email(email, visible_chars)
-    return XiYuanStringsUtils.mask_email(email, visible_chars)
+    visible_chars = visible_chars or 3
+    if email == nil or email == "" then
+        return ""
+    end
+    local user, domain = email:match("([^@]+)@(.+)")
+    if not user or not domain then
+        return email
+    end
+    if #user <= visible_chars then
+        return string.rep("*", #user) .. "@" .. domain
+    end
+    return user:sub(1, visible_chars) .. string.rep("*", #user - visible_chars) .. "@" .. domain
 end
 
---- 提取显示名称 @en Extract display name from address
 --- 提取显示名称 @en Extract display name
+-- @tparam string address 邮箱地址
+-- @treturn string 显示名称
 function XiYuanStrings.extract_display_name(address)
-    return XiYuanStringsUtils.extract_display_name(address)
+    if address == nil or address == "" then
+        return ""
+    end
+    local name = address:match("^%s*[\"']?(.+?)[\"']?%s*<")
+    if name then
+        return name:gsub("^[\"']+(.-)[\"']+$", "%1"):match("^%s*(.-)%s*$") or name
+    end
+    return address:match("^%s*(.-)%s*$") or ""
 end
 
-------------------------------------------------------------------------------
--- 杂项 (代理到 XiYuanStringsUtils)
-------------------------------------------------------------------------------
-
---- 创建随机字符串
 --- 生成随机字符串 @en Generate random string
+-- @tparam number length 长度
+-- @tparam[opt] string charset 字符集
+-- @treturn string 随机字符串
 function XiYuanStrings.random(length, charset)
-    return XiYuanStringsUtils.random(length, charset)
+    length = length or 16
+    charset = charset or "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    local result = {}
+    math.randomseed(os.time())
+    for i = 1, length do
+        local idx = math.random(1, #charset)
+        result[i] = charset:sub(idx, idx)
+    end
+    return table.concat(result)
 end
 
---- 字符串转换为布尔值 @en Convert to boolean
 --- 转为布尔值 @en Convert to boolean
+-- @tparam string str 字符串
+-- @tparam[opt] boolean default 默认值
+-- @treturn boolean 布尔值
 function XiYuanStrings.to_boolean(str, default)
-    return XiYuanStringsUtils.to_boolean(str, default)
+    if str == nil then
+        return default or false
+    end
+    local s = string.lower(tostring(str))
+    if s == "true" or s == "yes" or s == "1" or s == "on" then
+        return true
+    end
+    if s == "false" or s == "no" or s == "0" or s == "off" then
+        return false
+    end
+    return default or false
 end
 
 --- 生成 UUID v4 @en Generate UUID v4
---- 生成 UUID @en Generate UUID
+-- @treturn string UUID 字符串
 function XiYuanStrings.uuid()
-    return XiYuanStringsUtils.uuid()
+    math.randomseed(os.time())
+    local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+    return template:gsub("[xy]", function(c)
+        local v = (c == "x") and math.random(0, 15) or math.random(8, 11)
+        return string.format("%x", v)
+    end)
+end
+
+------------------------------------------------------------------------------
+-- HTML/XML 处理
+------------------------------------------------------------------------------
+
+--- HTML 转义 @en HTML escape
+-- @tparam string str 输入字符串
+-- @treturn string HTML 安全字符串
+function XiYuanStrings.html_escape(str)
+    if str == nil then
+        return ""
+    end
+    return str
+        :gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+        :gsub('"', "&quot;")
+        :gsub("'", "&#39;")
+end
+
+--- HTML 反转义 @en HTML unescape
+-- @tparam string str HTML 编码字符串
+-- @treturn string 原始字符串
+function XiYuanStrings.html_unescape(str)
+    if str == nil then
+        return ""
+    end
+    return str
+        :gsub("&amp;", "&")
+        :gsub("&lt;", "<")
+        :gsub("&gt;", ">")
+        :gsub("&quot;", '"')
+        :gsub("&#39;", "'")
+        :gsub("&#(%d+);", function(n)
+            return string.char(tonumber(n))
+        end)
+        :gsub("&#x([%x]+);", function(h)
+            return string.char(tonumber(h, 16))
+        end)
+end
+
+--- 移除 HTML 标签 @en Strip HTML tags
+-- @tparam string str HTML 字符串
+-- @treturn string 纯文本
+function XiYuanStrings.strip_tags(str)
+    if str == nil then
+        return ""
+    end
+    return str:gsub("<[^>]+>", ""):gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
+end
+
+------------------------------------------------------------------------------
+-- 邮件相关
+------------------------------------------------------------------------------
+
+--- 邮箱地址验证 @en Validate email format
+-- @tparam string email 邮箱地址
+-- @treturn boolean 是否有效
+function XiYuanStrings.is_valid_email(email)
+    if email == nil or email == "" then
+        return false
+    end
+    local pattern = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+%.[a-zA-Z]{2,}$"
+    return email:match(pattern) ~= nil
+end
+
+--- 提取邮箱域名 @en Extract email domain
+-- @tparam string email 邮箱地址
+-- @treturn string|nil 域名
+function XiYuanStrings.extract_email_domain(email)
+    if email == nil then
+        return nil
+    end
+    return email:match("@(.+)")
+end
+
+--- 掩码邮箱地址 @en Mask email address
+-- @tparam string email 邮箱地址
+-- @tparam[opt] number visible_chars 显示字符数
+-- @treturn string 掩码后的邮箱
+function XiYuanStrings.mask_email(email, visible_chars)
+    visible_chars = visible_chars or 3
+    if email == nil or email == "" then
+        return ""
+    end
+    local user, domain = email:match("([^@]+)@(.+)")
+    if not user or not domain then
+        return email
+    end
+    if #user <= visible_chars then
+        return string.rep("*", #user) .. "@" .. domain
+    end
+    return user:sub(1, visible_chars) .. string.rep("*", #user - visible_chars) .. "@" .. domain
+end
+
+--- 提取显示名称 @en Extract display name
+-- @tparam string address 邮箱地址
+-- @treturn string 显示名称
+function XiYuanStrings.extract_display_name(address)
+    if address == nil or address == "" then
+        return ""
+    end
+    local name = address:match("^%s*[\"']?(.+?)[\"']?%s*<")
+    if name then
+        return name:gsub("^[\"']+(.-)[\"']+$", "%1"):match("^%s*(.-)%s*$") or name
+    end
+    return address:match("^%s*(.-)%s*$") or ""
+end
+
+------------------------------------------------------------------------------
+-- 杂项
+------------------------------------------------------------------------------
+
+--- 生成随机字符串 @en Generate random string
+-- @tparam number length 长度
+-- @tparam[opt] string charset 字符集
+-- @treturn string 随机字符串
+function XiYuanStrings.random(length, charset)
+    length = length or 16
+    charset = charset or "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    local result = {}
+    math.randomseed(os.time())
+    for i = 1, length do
+        local idx = math.random(1, #charset)
+        result[i] = charset:sub(idx, idx)
+    end
+    return table.concat(result)
+end
+
+--- 转为布尔值 @en Convert to boolean
+-- @tparam string str 字符串
+-- @tparam[opt] boolean default 默认值
+-- @treturn boolean 布尔值
+function XiYuanStrings.to_boolean(str, default)
+    if str == nil then
+        return default or false
+    end
+    local s = string.lower(tostring(str))
+    if s == "true" or s == "yes" or s == "1" or s == "on" then
+        return true
+    end
+    if s == "false" or s == "no" or s == "0" or s == "off" then
+        return false
+    end
+    return default or false
+end
+
+--- 生成 UUID v4 @en Generate UUID v4
+-- @treturn string UUID 字符串
+function XiYuanStrings.uuid()
+    math.randomseed(os.time())
+    local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
+    return template:gsub("[xy]", function(c)
+        local v = (c == "x") and math.random(0, 15) or math.random(8, 11)
+        return string.format("%x", v)
+    end)
 end
 
 ------------------------------------------------------------------------------

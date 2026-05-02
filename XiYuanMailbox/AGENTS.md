@@ -393,6 +393,8 @@ docs/
 | XiYuanGUI | ui/XiYuanGUI.lua | ui/gui/XiYuanGUI.lua | ✅ 已清理 |
 | XiYuanTUI | ui/tui/XiYuanTUI.lua | ui/XiYuanTUI.lua | ✅ 已清理 |
 | XiYuanTheme | theme/XiYuanTheme.lua | ui/XiYuanTheme.lua | ✅ 已清理 |
+| XiYuanStringsUtils | tools/XiYuanStringsUtils.lua | core/XiYuanStrings.lua | ✅ 已清理 |
+| XiYuanKey._hex_to_bytes | (行 874-881) | (行 788-795) | ✅ 已去重 |
 
 **已完成**: 超大模块拆分 (XiYuanGUI, XiYuanTemplateEngine, XiYuanIMAP, XiYuanCLI)
 

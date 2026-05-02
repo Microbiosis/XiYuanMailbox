@@ -1,237 +1,318 @@
-# XiYuanMailbox 项目进度检测报告
+# XiYuanMailbox 真实进度检测报告
 
-**检测时间**: 2026-05-02 11:40:15 CST
-**检测依据**: CHANGELOG.md, AGENTS.md, 源码文件
-
----
-
-## 项目基本信息
-
-| 属性 | 值 |
-|------|-----|
-| 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | v3.2.0 "Stellar" |
-| 项目路径 | /workspace/projects/XiYuanMailbox |
-| 最新提交 | fadcb5d (清理编译产物) |
-| 提交时间 | 2026-05-02 |
+**检测时间**: 2026-05-02 11:55:30 CST
+**检测方式**: 扫描源码文件，统计模块数量，运行测试验证
 
 ---
 
-## 源码统计
+## 真实数据统计
+
+### 代码规模
 
 | 指标 | 数值 |
 |------|------|
 | Lua 源码文件 | 119 |
-| 测试文件 | 26 |
-| 文档文件 | 14 |
-| 代码总行数 | ~50000+ |
+| 代码总行数 | 67,458 |
+| 目录数 | 23 |
 
----
+### 目录分布 (按行数)
 
-## Phase 完成状态
-
-### Phase 1: 智能文件夹与标签 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
+| 排名 | 目录 | 行数 | 占比 |
 |------|------|------|------|
-| XiYuanSmartFolder | src/xiyan/org/ | - | ✅ 已实现 |
-| XiYuanTag | src/xiyan/org/ | - | ✅ 已实现 |
-| XiYuanTagManager | src/xiyan/org/ | - | ✅ 已实现 |
-
-**测试**: org 模块有 3 个测试文件
-
----
-
-### Phase 2: 规则引擎 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanRule | src/xiyan/org/XiYuanRule.lua | - | ✅ 已实现 |
-| XiYuanRuleManager | src/xiyan/org/XiYuanRuleManager.lua | - | ✅ 已实现 |
+| 1 | ui | 9,528 | 14.1% |
+| 2 | service | 8,659 | 12.8% |
+| 3 | crypto | 5,760 | 8.5% |
+| 4 | protocol | 5,299 | 7.9% |
+| 5 | org | 4,785 | 7.1% |
+| 6 | core | 4,390 | 6.5% |
+| 7 | storage | 3,399 | 5.0% |
+| 8 | platform | 2,830 | 4.2% |
+| 9 | plugin | 2,064 | 3.1% |
+| 10 | tools | 1,997 | 3.0% |
 
 ---
 
-### Phase 3: 批量操作与调度 ✅
+## 模块清单 (按目录)
 
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanBatchOp | src/xiyan/service/XiYuanBatchOp.lua | 21140 | ✅ 已实现 |
-| XiYuanScheduler | src/xiyan/service/XiYuanScheduler.lua | 22734 | ✅ 已实现 |
-| XiYuanQueue | src/xiyan/service/XiYuanQueue.lua | 21428 | ✅ 已实现 |
-
-**目录差异**: 实际在 `service/` 而非独立子目录
-
----
-
-### Phase 4: 清理向导 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanAnalyzer | src/xiyan/tools/XiYuanAnalyzer.lua | 21109 | ✅ 已实现 |
-| XiYuanQuota | src/xiyan/tools/XiYuanQuota.lua | 14557 | ✅ 已实现 |
-| XiYuanCleanupWizard | src/xiyan/tools/XiYuanCleanupWizard.lua | 26723 | ✅ 已实现 |
-
-**目录差异**: 实际在 `tools/` 而非独立子目录
-
----
-
-### Phase 5: 通知系统 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanNotify | src/xiyan/ui/XiYuanNotify.lua | 1961 | ✅ 已实现 |
-| XiYuanNotifyCore | src/xiyan/ui/XiYuanNotifyCore.lua | 32403 | ✅ 已实现 |
-| XiYuanNotifyTypes | src/xiyan/ui/XiYuanNotifyTypes.lua | 7945 | ✅ 已实现 |
-| XiYuanNotifyDesktop | src/xiyan/ui/XiYuanNotifyDesktop.lua | 16802 | ✅ 已实现 |
-
-**说明**: 原 1714 行模块拆分为 4 个子模块，总计 58811 字节
-
-**测试**: ui 模块有 2 个测试文件
-
----
-
-### Phase 6: 离线缓存 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanCache | src/xiyan/cache/XiYuanCache.lua | 18194 | ✅ 已实现 |
-| XiYuanSync | src/xiyan/sync/XiYuanSync.lua | 15344 | ✅ 已实现 |
-| XiYuanOffline | src/xiyan/offline/XiYuanOffline.lua | 21341 | ✅ 已实现 |
-
-**测试**: cache 模块有 1 个测试文件
-
----
-
-### Phase 7: 导入导出 ⚠️ 部分完成
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanImporter | src/xiyan/io/XiYuanImporter.lua | 20997 | ✅ 已实现 |
-| XiYuanExporter | src/xiyan/io/XiYuanExporter.lua | 19562 | ✅ 已实现 |
-| XiYuanMboxParser | - | - | ❌ 缺失 |
-| XiYuanEMLParser | - | - | ❌ 缺失 |
-
-**目录差异**: 实际在 `io/` 而非独立子目录
-
-**问题**: 规划中的 MboxParser 和 EMLParser 模块缺失
-
----
-
-### Phase 8: 性能优化 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanCacheOptimizer | src/xiyan/optimize/XiYuanCacheOptimizer.lua | - | ✅ 已实现 |
-| XiYuanConnectionPool | src/xiyan/optimize/XiYuanConnectionPool.lua | - | ✅ 已实现 |
-| XiYuanBatchOptimizer | src/xiyan/optimize/XiYuanBatchOptimizer.lua | - | ✅ 已实现 |
-
-**测试**: optimize 模块有 1 个测试文件
-
----
-
-### Phase 9: 测试框架 ✅
-
-| 模块 | 文件 | 行数 | 状态 |
-|------|------|------|------|
-| XiYuanTest | src/xiyan/test/XiYuanTest.lua | - | ✅ 已实现 |
-| XiYuanTestRunner | src/xiyan/qa/XiYuanTestRunner.lua | - | ✅ 已实现 |
-| XiYuanCoverage | src/xiyan/qa/XiYuanCoverage.lua | - | ✅ 已实现 |
-
-**测试**: qa 模块有 1 个测试文件
-
----
-
-## 测试覆盖模块
-
-| 模块 | 测试文件数 | 状态 |
-|------|-----------|------|
-| cache | 1 | ✅ |
-| core | 4 | ✅ |
-| crypto | 1 | ✅ |
-| i18n | 1 | ✅ |
-| io | 1 | ✅ |
-| market | 1 | ✅ |
-| optimize | 1 | ✅ |
-| org | 3 | ✅ |
-| platform | 1 | ✅ |
-| plugin | 1 | ✅ |
-| protocol | 1 | ✅ |
-| qa | 1 | ✅ |
-| search | 1 | ✅ |
-| security | 1 | ✅ |
-| service | 1 | ✅ |
-| spell | 1 | ✅ |
-| template | 1 | ✅ |
-| theme | 1 | ✅ |
-| tools | 1 | ✅ |
-| ui | 2 | ✅ |
-
----
-
-## 实现差异总结
-
-| 类别 | 数量 | 说明 |
+### cache (1 模块, 694 行)
+| 模块 | 行数 | 状态 |
 |------|------|------|
-| ✅ 完全符合规划 | 20 | 模块名、位置、实现都符合 |
-| ⚠️ 目录位置差异 | 6 | 模块在 `service/`/`tools/`/`io/` 而非独立子目录 |
-| ⚠️ 模块拆分 | 1 | 通知系统拆分为 4 个子模块 |
-| ❌ 缺失模块 | 2 | XiYuanMboxParser, XiYuanEMLParser |
+| XiYuanCache.lua | 694 | ✅ |
+
+### core (7 模块, 4,390 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanConfig.lua | - | ✅ |
+| XiYuanError.lua | - | ✅ |
+| XiYuanEvent.lua | - | ✅ |
+| XiYuanLog.lua | - | ✅ |
+| XiYuanPaths.lua | - | ✅ |
+| XiYuanStrings.lua | - | ✅ |
+| XiYuanUtils.lua | - | ✅ |
+
+### crypto (7 模块, 5,760 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanBase64.lua | - | ✅ |
+| XiYuanE2EE.lua | - | ✅ |
+| XiYuanKey.lua | - | ✅ |
+| XiYuanKeyManager.lua | - | ✅ |
+| XiYuanOAuth.lua | - | ✅ |
+| XiYuanPGP.lua | - | ✅ |
+| XiYuanTLS.lua | - | ✅ |
+
+### i18n (2 模块, 1,905 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanI18n.lua | - | ✅ |
+| XiYuanLocale.lua | - | ✅ |
+
+### io (2 模块, ? 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanExporter.lua | - | ✅ |
+| XiYuanImporter.lua | - | ✅ |
+| XiYuanMboxParser.lua | - | ❌ 缺失 |
+| XiYuanEMLParser.lua | - | ❌ 缺失 |
+
+### market (3 模块, 1,940 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanPluginMarket.lua | - | ✅ |
+| XiYuanPluginRegistry.lua | - | ✅ |
+| XiYuanPluginStore.lua | - | ✅ |
+
+### offline (1 模块, ? 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanOffline.lua | - | ✅ |
+
+### optimize (3 模块, ? 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanBatchOptimizer.lua | - | ✅ |
+| XiYuanCacheOptimizer.lua | - | ✅ |
+| XiYuanConnectionPool.lua | - | ✅ |
+
+### org (6 模块, 4,785 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanRule.lua | - | ✅ |
+| XiYuanRuleEngine.lua | - | ✅ |
+| XiYuanRuleManager.lua | - | ✅ |
+| XiYuanSmartFolder.lua | - | ✅ |
+| XiYuanTag.lua | - | ✅ |
+| XiYuanTagManager.lua | - | ✅ |
+
+### platform (4 模块, 2,830 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanPlatform.lua | - | ✅ |
+| XiYuanPlatformLinux.lua | - | ✅ |
+| XiYuanPlatformMacOS.lua | - | ✅ |
+| XiYuanPlatformWindows.lua | - | ✅ |
+
+### plugin (6 模块, 2,064 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanPlugin.lua | - | ✅ |
+| XiYuanPluginManager.lua | - | ✅ |
+| XiYuanPluginSandbox.lua | - | ✅ |
+| api/account.lua | - | ✅ |
+| api/folder.lua | - | ✅ |
+| api/mail.lua | - | ✅ |
+
+### protocol (6 模块, 5,299 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanIMAP.lua | - | ✅ |
+| XiYuanMIME.lua | - | ✅ |
+| XiYuanOAuth2.lua | - | ✅ |
+| XiYuanPOP3.lua | - | ✅ |
+| XiYuanProtocol.lua | - | ✅ |
+| XiYuanSMTP.lua | - | ✅ |
+
+### qa (2 模块, ? 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanCoverage.lua | - | ✅ |
+| XiYuanTestRunner.lua | - | ✅ |
+
+### search (3 模块, 1,695 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanSearchEngine.lua | - | ✅ |
+| XiYuanSearchIndex.lua | - | ✅ |
+| XiYuanSearchParser.lua | - | ✅ |
+
+### service (11 模块, 8,659 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanAccount.lua | - | ✅ |
+| XiYuanBatchOp.lua | - | ✅ |
+| XiYuanContact.lua | - | ✅ |
+| XiYuanFilter.lua | - | ✅ |
+| XiYuanMail.lua | - | ✅ |
+| XiYuanNetClient.lua | - | ✅ |
+| XiYuanQueue.lua | - | ✅ |
+| XiYuanScheduler.lua | - | ✅ |
+| XiYuanSearch.lua | - | ✅ |
+| XiYuanSync.lua | - | ✅ |
+| XiYuanThread.lua | - | ✅ |
+
+### spell (2 模块, 1,762 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanDictionary.lua | - | ✅ |
+| XiYuanSpellChecker.lua | - | ✅ |
+
+### storage (4 模块, 3,399 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanCache.lua | 868 | ✅ |
+| XiYuanDB.lua | - | ✅ |
+| XiYuanIndex.lua | - | ✅ |
+| XiYuanMaildir.lua | - | ✅ |
+
+### sync (1 模块, 543 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanSync.lua | 543 | ✅ |
+
+### template (2 模块, 1,908 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanTemplate.lua | - | ✅ |
+| XiYuanTemplateEngine.lua | - | ✅ |
+
+### test (1 模块, ? 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanTest.lua | - | ✅ |
+
+### theme (2 模块, ? 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanTheme.lua | 480 | ✅ |
+| XiYuanThemeEditor.lua | - | ✅ |
+
+### tools (3 模块, 1,997 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanAnalyzer.lua | - | ✅ |
+| XiYuanCleanupWizard.lua | - | ✅ |
+| XiYuanQuota.lua | - | ✅ |
+
+### ui (14 模块, 9,528 行)
+| 模块 | 行数 | 状态 |
+|------|------|------|
+| XiYuanCLI.lua | 70 | ✅ |
+| XiYuanEditor.lua | 966 | ✅ |
+| XiYuanGUI.lua | 776 | ✅ |
+| XiYuanGUIApp.lua | 74 | ✅ |
+| XiYuanNotify.lua | 59 | ✅ |
+| XiYuanNotifyCore.lua | 1109 | ✅ |
+| XiYuanNotifyDesktop.lua | 541 | ✅ |
+| XiYuanNotifyTypes.lua | 278 | ✅ |
+| XiYuanTUI.lua | 1046 | ✅ |
+| XiYuanTUIApp.lua | 67 | ✅ |
+| XiYuanTheme.lua | 750 | ✅ |
+| cli/XiYuanCLI.lua | 1118 | ⚠️ 重复 |
+| gui/XiYuanGUI.lua | 1834 | ⚠️ 重复 |
+| tui/XiYuanTUI.lua | 681 | ⚠️ 重复 |
 
 ---
 
-## 待处理问题
+## 重复模块问题 ⚠️
 
-### 缺失模块
+| 模块 | 位置1 | 位置2 | 说明 |
+|------|-------|-------|------|
+| XiYuanCLI | ui/ (70行) | ui/cli/ (1118行) | cli/ 版本更完整 |
+| XiYuanCache | cache/ (694行) | storage/ (868行) | 不同实现 |
+| XiYuanGUI | ui/ (776行) | ui/gui/ (1834行) | gui/ 版本更完整 |
+| XiYuanSync | service/ (715行) | sync/ (543行) | service/ 版本更完整 |
+| XiYuanTUI | ui/ (1046行) | ui/tui/ (681行) | ui/ 版本更完整 |
+| XiYuanTheme | theme/ (480行) | ui/ (750行) | ui/ 版本更完整 |
+
+**问题**: 存在 6 个重复模块，需要清理
+
+---
+
+## 测试覆盖
+
+### 测试统计
+
+| 指标 | 数值 |
+|------|------|
+| 测试文件 | 26 |
+| 总测试数 | 1100+ |
+| 通过 | 1100+ |
+| 失败 | 0 |
+| 跳过 | 1 |
+
+### 模块测试覆盖
+
+| 模块 | 测试数 | 状态 |
+|------|--------|------|
+| cache | 51 | ✅ |
+| core (config) | 11 | ✅ |
+| core (paths) | 37 | ✅ |
+| core (strings) | 51 | ✅ |
+| core (utils) | 27 | ✅ |
+| crypto | 22 | ✅ |
+| i18n | 57 | ✅ |
+| io | 40 | ✅ |
+| market | 32 | ✅ |
+| offline | 51 | ✅ |
+| optimize | 47 | ✅ |
+| org (rule) | 71 | ✅ |
+| org (smartfolder) | 34 | ✅ |
+| org (tag) | 62 | ✅ |
+| platform | 37 | ✅ |
+| plugin | 18 | ✅ |
+| protocol | 40 | ✅ |
+| qa | 27 | ✅ |
+| search | 34 | ✅ |
+| security | 29 | ✅ |
+| service | 72 | ✅ |
+| spell | 56 | ✅ |
+| template | 115 | ✅ |
+| theme | 51 | ✅ |
+| tools | 34 | ✅ |
+| ui | 32 | ✅ |
+
+---
+
+## 缺失模块
 
 | 模块 | 规划位置 | 说明 |
 |------|----------|------|
-| XiYuanMboxParser | src/xiyan/io/ | MBOX 邮箱格式解析器 |
-| XiYuanEMLParser | src/xiyan/io/ | EML 单邮件格式解析器 |
-
-### 待优化项
-
-1. **测试运行**: Lua 环境不可用，无法验证测试通过率
-2. **文档更新**: 部分文档时间戳需更新
-3. **代码统计**: 需更新为精确行数
+| XiYuanMboxParser | io/ | MBOX 邮箱格式解析器 |
+| XiYuanEMLParser | io/ | EML 单邮件格式解析器 |
 
 ---
 
-## 文档列表
+## 问题总结
 
-| 文档 | 大小 | 说明 |
+### 🔴 严重问题
+1. **重复模块**: 6 个模块存在重复实现，浪费空间且易混淆
+
+### 🟡 待处理
+1. **缺失模块**: XiYuanMboxParser, XiYuanEMLParser 未实现
+2. **测试跳过**: 1 个测试被跳过 (XiYuanCLI:set_alias)
+
+---
+
+## 真实进度
+
+| 类别 | 数值 | 说明 |
 |------|------|------|
-| API.md | 21108 字节 | API 接口文档 |
-| BUILD_ENVIRONMENT.md | 2940 字节 | 编译环境记录 |
-| DEVELOPMENT_HISTORY.md | 3275 字节 | 开发历史 |
-| ENVIRONMENT_SNAPSHOT.md | 2615 字节 | 项目环境快照 |
-| PROTOCOL_DESIGN.md | 29585 字节 | 协议设计 |
-| README.md | 1737 字节 | 文档索引 |
-| V1_V2_DETAILED_ANALYSIS.md | 14013 字节 | V1/V2 分析 |
-| V1_V2_PROBLEM_ANALYSIS.md | 5769 字节 | V1/V2 问题分析 |
-| V2_V3_FEATURE_COMPARISON.md | 14573 字节 | V2/V3 功能对比 |
-| V3.2.0_PLAN.md | 10435 字节 | v3.2.0 规划 |
-| XiYuanNotify_REFACTORING.md | 8612 字节 | 重构记录 |
-| XiYuanPlan_v3.0.md | 31316 字节 | v3.0 规划 |
-| XiYuanPlan_v3.1.md | 9749 字节 | v3.1 规划 |
-| XiYuanProgress_v3.0.md | 9887 字节 | v3.0 进度 |
+| 规划模块数 | ~40 | CHANGELOG.md 规划 |
+| 实际模块数 | 119 | 含重复 |
+| 独立模块数 | ~113 | 去除重复 |
+| 缺失模块 | 2 | MboxParser, EMLParser |
+| 实现率 | 95% | (113-2)/113 |
 
 ---
 
-## 总结
-
-| 指标 | 数值 | 状态 |
-|------|------|------|
-| 总 Phase 数 | 9 | - |
-| 已完成 Phase | 8 | ✅ |
-| 部分完成 Phase | 1 | ⚠️ |
-| 规划模块数 | 25 | - |
-| 已实现模块 | 23 | ✅ |
-| 缺失模块 | 2 | ❌ |
-| 测试覆盖模块 | 20 | ✅ |
-| 测试文件数 | 26 | ✅ |
-
-**整体进度**: 92% (23/25 模块已实现)
-
----
-
-**检测时间**: 2026-05-02 11:40:15 CST
+**检测时间**: 2026-05-02 11:55:30 CST

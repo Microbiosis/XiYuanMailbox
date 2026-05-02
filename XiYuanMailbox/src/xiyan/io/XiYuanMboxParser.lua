@@ -39,6 +39,7 @@ XiYuanMboxParser.ERROR = {
 --- 创建 MBOX 解析器 @en Create new instance
 ---@param options table|nil 配置选项 @en Create new instance
 ---@return table @en Create new instance
+--- 初始化 MBOX 解析器 @en Initialize MBOX parser
 function XiYuanMboxParser.new(options)
     local self = setmetatable({}, XiYuanMboxParser)
 
@@ -138,6 +139,7 @@ end
 
 --- 解析单封邮件
 ---@return table|nil, string|nil
+--- 解析下一封邮件 @en Parse next mail
 function XiYuanMboxParser:parse_next()
     if self._state == self.STATE.FINISHED then
         return nil
@@ -159,6 +161,7 @@ end
 
 --- 解析所有邮件
 ---@return table[], string[]|nil
+--- 解析所有邮件 @en Parse all mails
 function XiYuanMboxParser:parse_all()
     local mails = {}
     local errors = {}
@@ -186,6 +189,7 @@ end
 
 --- 增量解析（生成器风格）
 ---@return function
+--- 创建迭代器 @en Create iterator
 function XiYuanMboxParser:iter()
     return function()
         return self:parse_next()
@@ -198,6 +202,7 @@ end
 
 --- 读取单封邮件
 ---@return table|nil, string|nil
+--- 读取邮件 @en Read mail
 function XiYuanMboxParser:_read_mail()
     -- 跳过空白行，找到 From 行
     local from_line = self:_find_from_line()
@@ -230,6 +235,7 @@ end
 
 --- 查找下一条 From 行
 ---@return string|nil
+--- 查找 From 行 @en Find From line
 function XiYuanMboxParser:_find_from_line()
     while true do
         local line = self:_read_line()
@@ -246,6 +252,7 @@ end
 --- 解析 From 行
 ---@param from_line string From 行内容
 ---@return table
+--- 解析 From 行 @en Parse From line
 function XiYuanMboxParser:_parse_from_line(from_line)
     -- From 行格式: "From sender@domain Wed May  1 12:34:56 2024"
     -- 或: "From \"Display Name\" <sender@domain>"
@@ -286,6 +293,7 @@ end
 --- 解析 From 行时间戳
 ---@param from_line string
 ---@return string|nil
+--- 解析时间戳 @en Parse timestamp
 function XiYuanMboxParser:_parse_from_timestamp(from_line)
     local timestamp = from_line:match("From%s+%S+%s+(%w+%s+%d+%s+%d+:%d+:%d+%s+%d+)")
     if timestamp then
@@ -297,6 +305,7 @@ end
 --- 解析时间戳字符串
 ---@param str string
 ---@return string|nil
+--- 解析日期字符串 @en Parse date string
 function XiYuanMboxParser:_parse_timestamp(str)
     -- 尝试多种时间格式
     local patterns = {
@@ -324,6 +333,7 @@ end
 
 --- 读取邮件头
 ---@return table, number
+--- 读取头部 @en Read headers
 function XiYuanMboxParser:_read_headers()
     local headers = {}
     local header_end_pos = self._position
@@ -366,6 +376,7 @@ end
 --- 规范化邮件头键名
 ---@param key string
 ---@return string
+--- 规范化头部键 @en Normalize header key
 function XiYuanMboxParser:_normalize_header_key(key)
     return key:gsub("%s+", "-"):lower()
 end
@@ -373,6 +384,7 @@ end
 --- 读取邮件正文
 ---@param header_end_pos number 邮件头结束位置
 ---@return string, number|nil
+--- 读取正文 @en Read body
 function XiYuanMboxParser:_read_body(header_end_pos)
     local body_lines = {}
     local start_pos = self._position
@@ -411,6 +423,7 @@ end
 
 --- 读取一行
 ---@return string|nil
+--- 读取一行 @en Read line
 function XiYuanMboxParser:_read_line()
     -- 从缓冲区读取
     local newline = self._buffer:find("\n")
@@ -445,6 +458,7 @@ end
 
 --- 预读一行（不消费）
 ---@return string|nil
+--- 预览一行 @en Peek line
 function XiYuanMboxParser:_peek_line()
     local saved_buffer = self._buffer
     local saved_pos = self._position
@@ -463,6 +477,7 @@ end
 --- 获取指定行的位置
 ---@param from_line string
 ---@return number
+--- 获取 From 位置 @en Get From position
 function XiYuanMboxParser:_get_from_position(from_line)
     return self._position - #from_line - 1
 end
@@ -474,6 +489,7 @@ end
 --- 设置错误
 ---@param code string
 ---@param message string
+--- 设置错误 @en Set error
 function XiYuanMboxParser:_set_error(code, message)
     self._state = self.STATE.ERROR
     self._last_error = {
@@ -487,6 +503,7 @@ end
 
 --- 获取最后错误
 ---@return table|nil
+--- 获取最后错误 @en Get last error
 function XiYuanMboxParser:get_last_error()
     return self._last_error
 end
@@ -497,6 +514,7 @@ end
 
 --- 获取统计信息
 ---@return table
+--- 获取统计 @en Get statistics
 function XiYuanMboxParser:get_stats()
     return {
         total_size = self._stats.total_size,
@@ -516,6 +534,7 @@ end
 --- 检测文件是否为 MBOX 格式
 ---@param filepath string 文件路径
 ---@return boolean
+--- 检查是否为 MBOX 文件 @en Check if MBOX file
 function XiYuanMboxParser.is_mbox(filepath)
     local file = io.open(filepath, "rb")
     if not file then
@@ -535,6 +554,7 @@ end
 --- 提取邮件地址
 ---@param from_line string From 行
 ---@return string|nil
+--- 从 From 行提取地址 @en Extract address from From line
 function XiYuanMboxParser.extract_address(from_line)
     local addr = from_line:match("<([%w%._%-]+@[%w%._%-]+)>")
     if addr then
@@ -546,6 +566,7 @@ end
 --- 清理邮件正文（转换 UUCP-style From）
 ---@param body string
 ---@return string
+--- 清理正文 @en Clean body
 function XiYuanMboxParser.clean_body(body)
     return body:gsub("^>From ", "From ")
 end

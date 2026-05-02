@@ -110,6 +110,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanTUI TUI 应用 @en Create new instance
+--- 初始化 TUI @en Initialize TUI
 function XiYuanTUI.new(options)
     local self = setmetatable({}, XiYuanTUI)
 
@@ -159,6 +160,7 @@ end
 -- @function init @en Initialize
 -- @tparam table app 主应用实例 @en Initialize
 -- @treturn boolean 是否成功 @en Initialize
+--- 初始化应用 @en Initialize application
 function XiYuanTUI:init(app)
     self._app = app
 
@@ -177,6 +179,7 @@ function XiYuanTUI:init(app)
 end
 
 --- 检测颜色模式
+--- 检测颜色模式 @en Detect color mode
 function XiYuanTUI:_detect_color_mode()
     local mode = self._options.color_mode
     if mode ~= "auto" then
@@ -197,6 +200,7 @@ function XiYuanTUI:_detect_color_mode()
 end
 
 --- 检测终端大小
+--- 检测终端大小 @en Detect terminal size
 function XiYuanTUI:_detect_terminal_size()
     -- 尝试通过 stty 或 TIOCGWINSZ
     local ok, io = pcall(require, "io")
@@ -215,6 +219,7 @@ function XiYuanTUI:_detect_terminal_size()
 end
 
 --- 设置终端
+--- 设置终端 @en Setup terminal
 function XiYuanTUI:_setup_terminal()
     -- 启用原始模式
     self:_write_raw("\027[?1049h")  -- 切换到备用屏幕
@@ -228,6 +233,7 @@ function XiYuanTUI:_setup_terminal()
 end
 
 --- 注册清理
+--- 注册清理函数 @en Register cleanup
 function XiYuanTUI:_register_cleanup()
     -- atexit handler
 end
@@ -238,6 +244,7 @@ end
 
 --- 清屏 @en Clear
 -- @function clear
+--- 清屏 @en Clear screen
 function XiYuanTUI:clear()
     self:_write("\027[2J")
     self._screen = {}
@@ -252,6 +259,7 @@ end
 --- 清行
 -- @function clear_line
 -- @tparam[opt] number y 行号
+--- 清行 @en Clear line
 function XiYuanTUI:clear_line(y)
     y = y or self._cursor_y
     for x = 1, self._width do
@@ -267,6 +275,7 @@ end
 -- @tparam[opt] number fg 前景色
 -- @tparam[opt] number bg 背景色
 -- @tparam[opt] number style 样式
+--- 设置字符 @en Set character
 function XiYuanTUI:set_char(x, y, char, fg, bg, style)
     if x < 1 or x > self._width or y < 1 or y > self._height then
         return
@@ -285,6 +294,7 @@ end
 -- @tparam number x X 坐标
 -- @tparam number y Y 坐标
 -- @treturn table 字符信息
+--- 获取字符 @en Get character
 function XiYuanTUI:get_char(x, y)
     if x < 1 or x > self._width or y < 1 or y > self._height then
         return nil
@@ -294,6 +304,7 @@ end
 
 --- 刷新 @en Refresh UI
 -- @function refresh
+--- 刷新显示 @en Refresh display
 function XiYuanTUI:refresh()
     local cursor_x = self._cursor_x
     local cursor_y = self._cursor_y
@@ -345,6 +356,7 @@ function XiYuanTUI:refresh()
 end
 
 --- 格式化属性
+--- 格式化属性 @en Format attributes
 function XiYuanTUI:_format_attr(fg, bg, style)
     local codes = {}
 
@@ -383,12 +395,14 @@ end
 -- @function move @en Move
 -- @tparam number x X 坐标
 -- @tparam number y Y 坐标
+--- 移动光标 @en Move cursor
 function XiYuanTUI:move(x, y)
     self._cursor_x = x
     self._cursor_y = y
     self:_move_cursor(x, y)
 end
 
+--- 内部移动光标 @en Internal move cursor
 function XiYuanTUI:_move_cursor(x, y)
     self:_write(string.format("\027[%d;%dH", y, x))
 end
@@ -397,12 +411,14 @@ end
 -- @function move_relative
 -- @tparam number dx X 偏移
 -- @tparam number dy Y 偏移
+--- 相对移动 @en Move relative
 function XiYuanTUI:move_relative(dx, dy)
     self:move(self._cursor_x + dx, self._cursor_y + dy)
 end
 
 --- 显示光标
 -- @function show_cursor
+--- 显示光标 @en Show cursor
 function XiYuanTUI:show_cursor()
     self._cursor_visible = true
     self:_write("\027[?25h")
@@ -410,6 +426,7 @@ end
 
 --- 隐藏光标
 -- @function hide_cursor
+--- 隐藏光标 @en Hide cursor
 function XiYuanTUI:hide_cursor()
     self._cursor_visible = false
     self:_write("\027[?25l")
@@ -417,12 +434,14 @@ end
 
 --- 保存光标位置
 -- @function save_cursor
+--- 保存光标位置 @en Save cursor position
 function XiYuanTUI:save_cursor()
     self:_write("\027[s")
 end
 
 --- 恢复光标位置
 -- @function restore_cursor
+--- 恢复光标位置 @en Restore cursor position
 function XiYuanTUI:restore_cursor()
     self:_write("\027[u")
 end
@@ -437,6 +456,7 @@ end
 -- @tparam[opt] number fg 前景色
 -- @tparam[opt] number bg 背景色
 -- @tparam[opt] number style 样式
+--- 打印文本 @en Print text
 function XiYuanTUI:print(text, fg, bg, style)
     for i = 1, #text do
         local char = text:sub(i, i)

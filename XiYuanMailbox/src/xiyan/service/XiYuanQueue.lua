@@ -86,6 +86,7 @@ XiYuanQueue.DEFAULTS = {
 --- 创建队列管理器 @en Create new instance
 -- @tparam[opt] table options 配置 @en Create new instance
 -- @treturn XiYuanQueue 队列管理器 @en Create new instance
+--- 初始化队列 @en Initialize queue
 function XiYuanQueue.new(options)
     local self = setmetatable({}, XiYuanQueue)
 
@@ -133,6 +134,7 @@ end
 -- @tparam string queue_type 队列类型 @en Add
 -- @tparam[opt] table options 选项 @en Add
 -- @treturn string 项目 ID @en Add
+--- 添加到队列 @en Add to queue
 function XiYuanQueue:add(mail, queue_type, options)
     queue_type = queue_type or XiYuanQueue.TYPE.OUTBOX
     options = options or {}
@@ -181,6 +183,7 @@ function XiYuanQueue:add(mail, queue_type, options)
 end
 
 --- 规范化邮件格式
+--- 规范化邮件 @en Normalize mail
 function XiYuanQueue:_normalize_mail(mail)
     return {
         id = mail.id,
@@ -203,6 +206,7 @@ end
 -- @tparam string item_id 项目 ID @en GET request
 -- @tparam[opt] string queue_type 队列类型 @en Get
 -- @treturn QueueItem|nil 项目 @en Get
+--- 获取队列项 @en Get queue item
 function XiYuanQueue:get(item_id, queue_type)
     if queue_type then
         return self:_find_in_queue(item_id, queue_type)
@@ -219,6 +223,7 @@ function XiYuanQueue:get(item_id, queue_type)
     return nil
 end
 
+--- 在队列中查找 @en Find in queue
 function XiYuanQueue:_find_in_queue(item_id, queue_type)
     local queue = self._queues[queue_type]
     if not queue then
@@ -238,6 +243,7 @@ end
 -- @tparam string queue_type 队列类型
 -- @tparam[opt] table filter 过滤条件
 -- @treturn QueueItem[] 项目列表
+--- 获取队列 @en Get queue
 function XiYuanQueue:get_queue(queue_type, filter)
     filter = filter or {}
 
@@ -256,6 +262,7 @@ function XiYuanQueue:get_queue(queue_type, filter)
     return items
 end
 
+--- 检查过滤器匹配 @en Check filter match
 function XiYuanQueue:_item_matches_filter(item, filter)
     if filter.status and item.status ~= filter.status then
         return false
@@ -280,6 +287,7 @@ end
 -- @tparam string item_id 项目 ID @en Update
 -- @tparam table updates 更新内容 @en Update
 -- @treturn boolean 是否成功 @en Update
+--- 更新队列项 @en Update queue item
 function XiYuanQueue:update(item_id, updates)
     local item = self:get(item_id)
 
@@ -326,6 +334,7 @@ end
 -- @tparam string item_id 项目 ID @en Remove
 -- @tparam[opt] string queue_type 队列类型 @en Remove
 -- @treturn boolean 是否成功 @en Remove
+--- 从队列移除 @en Remove from queue
 function XiYuanQueue:remove(item_id, queue_type)
     if queue_type then
         return self:_remove_from_queue(item_id, queue_type)
@@ -359,6 +368,7 @@ end
 
 --- 清空队列 @en Clear queue
 -- @tparam string queue_type 队列类型
+--- 清空队列 @en Clear queue
 function XiYuanQueue:clear(queue_type)
     self._queues[queue_type] = {}
 end
@@ -371,6 +381,7 @@ end
 -- @tparam string item_id 项目 ID @en Send mail
 -- @tparam[opt] function callback 回调函数
 -- @treturn SendResult 发送结果
+--- 发送 @en Send item
 function XiYuanQueue:send(item_id, callback)
     local item = self:get(item_id)
 
@@ -440,6 +451,7 @@ function XiYuanQueue:send(item_id, callback)
 end
 
 --- 执行发送
+--- 执行发送 @en Execute send
 function XiYuanQueue:_do_send(item)
     local start_time = os.clock()
 
@@ -471,6 +483,7 @@ end
 --- 取消邮件 @en Cancel scheduled task
 -- @tparam string item_id 项目 ID @en Cancel
 -- @treturn boolean 是否成功 @en Cancel
+--- 取消 @en Cancel item
 function XiYuanQueue:cancel(item_id)
     local item = self:get(item_id)
 
@@ -498,6 +511,7 @@ end
 -- @tparam table mail 邮件
 -- @tparam[opt] table options 选项
 -- @treturn string 项目 ID
+--- 保存草稿 @en Save draft
 function XiYuanQueue:save_draft(mail, options)
     return self:add(mail, XiYuanQueue.TYPE.DRAFT, options)
 end
@@ -506,6 +520,7 @@ end
 -- @tparam string item_id 项目 ID
 -- @tparam table mail 邮件内容
 -- @treturn boolean 是否成功
+--- 更新草稿 @en Update draft
 function XiYuanQueue:update_draft(item_id, mail)
     return self:update(item_id, {mail = mail})
 end
@@ -515,6 +530,7 @@ end
 -- @tparam number send_at 发送时间
 -- @tparam[opt] table options 选项
 -- @treturn string 项目 ID
+--- 定时发送 @en Schedule send
 function XiYuanQueue:schedule_send(mail, send_at, options)
     options = options or {}
     options.scheduled_at = send_at
@@ -524,6 +540,7 @@ end
 --- 重试失败的项目
 -- @tparam string item_id 项目 ID
 -- @treturn boolean 是否成功
+--- 重试 @en Retry item
 function XiYuanQueue:retry(item_id)
     local item = self:get(item_id)
 

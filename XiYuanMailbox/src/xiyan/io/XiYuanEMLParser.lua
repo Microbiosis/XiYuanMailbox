@@ -60,6 +60,7 @@ XiYuanEMLParser.CONTENT_TRANSFER_ENCODING = {
 --- 创建 EML 解析器 @en Create new instance
 ---@param options table|nil 配置选项 @en Create new instance
 ---@return table @en Create new instance
+--- 初始化 EML 解析器 @en Initialize EML parser
 function XiYuanEMLParser.new(options)
     local self = setmetatable({}, XiYuanEMLParser)
 
@@ -90,6 +91,7 @@ end
 --- 从字符串解析 EML
 ---@param content string EML 内容
 ---@return boolean, string|nil
+--- 解析字符串 @en Parse string content
 function XiYuanEMLParser:parse_string(content)
     if not content then
         self._last_error = "内容为空"
@@ -106,6 +108,7 @@ end
 --- 从文件解析 EML
 ---@param filepath string 文件路径
 ---@return boolean, string|nil
+--- 解析文件 @en Parse file
 function XiYuanEMLParser:parse_file(filepath)
     local file, err = io.open(filepath, "rb")
     if not file then
@@ -131,6 +134,7 @@ end
 
 --- 执行解析
 ---@return boolean, string|nil
+--- 解析 EML 内容 @en Parse EML content
 function XiYuanEMLParser:_parse()
     self._state = self.STATE.PARSING_HEADERS
 
@@ -173,6 +177,7 @@ end
 --- 解析邮件头
 ---@param header_str string
 ---@return table
+--- 解析头部 @en Parse headers
 function XiYuanEMLParser:_parse_headers(header_str)
     local headers = {}
     local lines = {}
@@ -206,6 +211,7 @@ end
 --- 规范化头部键名
 ---@param key string
 ---@return string
+--- 规范化头部键 @en Normalize header key
 function XiYuanEMLParser:_normalize_header_key(key)
     return key:gsub("%s+", "-"):lower()
 end
@@ -213,6 +219,7 @@ end
 --- 解析邮件正文
 ---@param body_str string
 ---@return table
+--- 解析正文 @en Parse body
 function XiYuanEMLParser:_parse_body(body_str)
     local content_type = self._headers["content-type"] or ""
     local boundary = self:_extract_boundary(content_type)
@@ -227,6 +234,7 @@ end
 --- 提取 MIME boundary
 ---@param content_type string
 ---@return string|nil
+--- 提取边界 @en Extract boundary
 function XiYuanEMLParser:_extract_boundary(content_type)
     local boundary = content_type:match('boundary="([^"]+)"')
     if boundary then
@@ -238,6 +246,7 @@ end
 --- 解析简单正文（非 multipart）
 ---@param body_str string
 ---@return table
+--- 解析简单正文 @en Parse simple body
 function XiYuanEMLParser:_parse_simple_body(body_str)
     local content_type = self._headers["content-type"] or self.MIME_TYPE.TEXT_PLAIN
     local transfer_encoding = self._headers["content-transfer-encoding"] or ""
@@ -262,6 +271,7 @@ end
 ---@param body_str string
 ---@param boundary string
 ---@return table
+--- 解析多部分 @en Parse multipart body
 function XiYuanEMLParser:_parse_multipart(body_str, boundary)
     local parts = {}
     local attachments = {}
@@ -343,6 +353,7 @@ end
 --- 解析单个 MIME part
 ---@param part_str string
 ---@return table|nil
+--- 解析邮件部分 @en Parse mail part
 function XiYuanEMLParser:_parse_part(part_str)
     local part = {}
 
@@ -401,6 +412,7 @@ end
 --- 提取文件名
 ---@param headers table
 ---@return string|nil
+--- 提取文件名 @en Extract filename
 function XiYuanEMLParser:_extract_filename(headers)
     local disposition = headers["content-disposition"] or ""
     local filename = disposition:match('filename="([^"]+)"')
@@ -430,6 +442,7 @@ end
 ---@param content string
 ---@param encoding string
 ---@return string
+--- 解码正文 @en Decode body content
 function XiYuanEMLParser:_decode_body(content, encoding)
     encoding = encoding:lower()
 
@@ -446,6 +459,7 @@ end
 --- 解码 Quoted-Printable
 ---@param content string
 ---@return string
+--- 解码 Quoted-Printable @en Decode quoted-printable
 function XiYuanEMLParser:_decode_quoted_printable(content)
     -- 简单实现：处理 =XX 格式的十六进制编码
     local decoded = content:gsub("=(%x%x)", function(hex)
@@ -461,6 +475,7 @@ end
 --- 解码 Base64
 ---@param content string
 ---@return string
+--- 解码 Base64 @en Decode base64
 function XiYuanEMLParser:_decode_base64(content)
     -- 移除空白字符
     content = content:gsub("%s+", "")

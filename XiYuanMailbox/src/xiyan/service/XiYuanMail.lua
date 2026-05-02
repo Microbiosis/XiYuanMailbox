@@ -64,6 +64,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanMail 邮件处理实例 @en Create new instance
+--- 初始化邮件 @en Initialize mail
 function XiYuanMail.new(options)
     local self = setmetatable({}, XiYuanMail)
 
@@ -88,6 +89,7 @@ end
 -- @tparam[opt] table options 解析选项 @en Parse
 -- @treturn table|nil 解析后的邮件对象 @en Parse
 -- @treturn string|nil 错误信息 @en Parse
+--- 解析原始邮件 @en Parse raw mail
 function XiYuanMail:parse(raw, options)
     options = options or {}
 
@@ -99,6 +101,7 @@ end
 -- @function parse_headers
 -- @tparam string raw 原始邮件
 -- @treturn table 头部信息
+--- 解析邮件头部 @en Parse mail headers
 function XiYuanMail:parse_headers(raw)
     local headers = {}
 
@@ -136,6 +139,7 @@ end
 -- @function parse_address
 -- @tparam string address_str 地址字符串
 -- @treturn table 地址对象 {name, email, raw}
+--- 解析邮件地址 @en Parse mail address
 function XiYuanMail:parse_address(address_str)
     if not address_str or address_str == "" then
         return nil
@@ -170,6 +174,7 @@ end
 -- @function parse_address_list
 -- @tparam string list_str 地址列表字符串
 -- @treturn table 地址对象列表
+--- 解析地址列表 @en Parse address list
 function XiYuanMail:parse_address_list(list_str)
     if not list_str or list_str == "" then
         return {}
@@ -218,6 +223,7 @@ end
 -- @tparam table message 邮件对象
 -- @tparam[opt] table options 构建选项
 -- @treturn string 原始邮件
+--- 构建邮件 @en Build mail message
 function XiYuanMail:build(message, options)
     options = options or {}
     local MIME = require("xiyan.protocol.XiYuanMIME")
@@ -228,6 +234,7 @@ end
 -- @function build_simple
 -- @tparam table params 邮件参数
 -- @treturn string 原始邮件
+--- 构建简单邮件 @en Build simple mail
 function XiYuanMail:build_simple(params)
     local message = {
         from = params.from,
@@ -250,6 +257,7 @@ end
 -- @tparam string email 邮箱
 -- @tparam[opt] string name 显示名
 -- @treturn string 格式化的地址
+--- 格式化地址 @en Format address
 function XiYuanMail:format_address(email, name)
     if name and name ~= "" then
         -- 需要引号处理特殊字符
@@ -266,6 +274,7 @@ end
 -- @function format_address_list
 -- @tparam table addresses 地址列表
 -- @treturn string 格式化的地址列表
+--- 格式化地址列表 @en Format address list
 function XiYuanMail:format_address_list(addresses)
     local parts = {}
     for _, addr in ipairs(addresses) do
@@ -290,6 +299,7 @@ end
 -- @tparam string filepath 文件路径
 -- @tparam[opt] table options 选项
 -- @treturn table 附件信息
+--- 添加附件 @en Add attachment
 function XiYuanMail:add_attachment(message, filepath, options)
     options = options or {}
 
@@ -343,6 +353,7 @@ end
 -- @tparam table message 邮件对象
 -- @tparam number index 附件索引
 -- @treturn table|nil 附件信息
+--- 获取附件 @en Get attachment
 function XiYuanMail:get_attachment(message, index)
     if not message.attachments or not message.attachments[index] then
         return nil
@@ -366,6 +377,7 @@ end
 -- @tparam table message 邮件对象
 -- @tparam string dest_dir 目标目录
 -- @treturn table 提取的附件列表
+--- 提取附件 @en Extract attachments
 function XiYuanMail:extract_attachments(message, dest_dir)
     local extracted = {}
 
@@ -405,6 +417,7 @@ end
 -- @function count_attachments
 -- @tparam table message 邮件对象
 -- @treturn number 附件数量
+--- 统计附件数量 @en Count attachments
 function XiYuanMail:count_attachments(message)
     return message.attachments and #message.attachments or 0
 end
@@ -413,6 +426,7 @@ end
 -- @function attachments_size
 -- @tparam table message 邮件对象
 -- @treturn number 总大小 (字节)
+--- 计算附件大小 @en Calculate attachments size
 function XiYuanMail:attachments_size(message)
     local total = 0
     for _, attachment in ipairs(message.attachments or {}) do
@@ -429,6 +443,7 @@ end
 -- @function get_text_body
 -- @tparam table message 邮件对象
 -- @treturn string|nil 纯文本正文
+--- 获取纯文本正文 @en Get text body
 function XiYuanMail:get_text_body(message)
     if message.body then
         return message.body
@@ -449,6 +464,7 @@ end
 -- @function get_html_body
 -- @tparam table message 邮件对象
 -- @treturn string|nil HTML 正文
+--- 获取 HTML 正文 @en Get HTML body
 function XiYuanMail:get_html_body(message)
     if message.body_html then
         return message.body_html
@@ -469,6 +485,7 @@ end
 -- @function extract_inline_images
 -- @tparam table message 邮件对象
 -- @treturn table 图片列表
+--- 提取内嵌图片 @en Extract inline images
 function XiYuanMail:extract_inline_images(message)
     local images = {}
 
@@ -501,6 +518,7 @@ end
 -- @local
 -- @tparam table part MIME 部分
 -- @treturn string 解码后的内容
+--- 解码内容 @en Decode content
 function XiYuanMail:_decode_content(part)
     local content = part.content or ""
 
@@ -524,6 +542,7 @@ end
 -- @local
 -- @tparam string filename 文件名
 -- @treturn string MIME 类型
+--- 猜测 MIME 类型 @en Guess MIME type
 function XiYuanMail:_guess_mime_type(filename)
     local ext = filename:match("%.([^.]+)$")
     if not ext then
@@ -573,6 +592,7 @@ end
 -- @local
 -- @tparam string content 内容
 -- @treturn string 校验和 (MD5)
+--- 计算校验和 @en Calculate checksum
 function XiYuanMail:_calculate_checksum(content)
     -- 简化实现
     local hash = 0

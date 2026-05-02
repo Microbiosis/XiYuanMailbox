@@ -1,272 +1,329 @@
 # XiYuanMailbox 修复完善方案
 
-**制定时间**: 2026-05-02 12:05:30 CST
-**依据**: 真实进度检测报告
+**制定时间**: 2026-05-02 12:15:00 CST
+**依据**: AGENTS.md 项目规范、PROJECT_PROGRESS.md 真实进度
 
 ---
 
 ## 问题总览
 
-| 问题类型 | 数量 | 优先级 |
-|----------|------|--------|
-| 🔴 重复模块 | 6 | P0 |
-| ⚠️ 缺失模块 | 2 | P1 |
-| 🟡 废弃文件 | 2 | P2 |
+| 问题类型 | 数量 | 优先级 | 约束来源 |
+|----------|------|--------|----------|
+| 🔴 重复模块 | 6 | P0 | AGENTS.md 2.1.1 禁止重复 |
+| ⚠️ 缺失模块 | 2 | P1 | CHANGELOG.md 规划 |
+| 🟡 超大模块 | 0 | P2 | AGENTS.md 3.3 模块大小 |
+| ✅ 废弃文件 | 0 | P3 | 已清理 |
 
 ---
 
 ## P0: 重复模块清理
 
-### 问题分析
+### 约束依据
 
-6 个模块存在重复实现，导致：
-- 代码冗余 (~10,000 行)
-- 版本不一致
-- 维护困难
-- 混淆使用者
+> **AGENTS.md 2.1.1 模块命名约束**
+> - 禁止重复模块
+> - 禁止占位文件（<10行简化版）
+> - 模块名 basename 必须唯一
 
-### 详细对比
+### 详细分析
 
-#### 1. XiYuanCLI
+| 序号 | 模块 | 删除文件 | 保留文件 | 依据 |
+|------|------|----------|----------|------|
+| 1 | XiYuanCLI | ui/XiYuanCLI.lua (70行) | cli/XiYuanCLI.lua (1118行) | 行数多者保留 |
+| 2 | XiYuanCache | storage/XiYuanCache.lua (868行) | cache/XiYuanCache.lua (694行) | cache/ 版本更新 |
+| 3 | XiYuanGUI | ui/XiYuanGUI.lua (776行) | gui/XiYuanGUI.lua (1834行) | 行数多者保留 |
+| 4 | XiYuanSync | sync/XiYuanSync.lua (543行) | service/XiYuanSync.lua (715行) | service/ 版本更完整 |
+| 5 | XiYuanTUI | tui/XiYuanTUI.lua (681行) | ui/XiYuanTUI.lua (1046行) | 行数多者保留 |
+| 6 | XiYuanTheme | theme/XiYuanTheme.lua (480行) | ui/XiYuanTheme.lua (750行) | 行数多者保留 |
 
-| 位置 | 行数 | 版本 |
-|------|------|------|
-| src/xiyan/ui/XiYuanCLI.lua | 70 | 简化版 |
-| src/xiyan/ui/cli/XiYuanCLI.lua | 1118 | 完整版 |
-
-**分析**: ui/ 版本是早期占位符，cli/ 版本功能完整。
-
-**决策**: 删除 `src/xiyan/ui/XiYuanCLI.lua`，保留 `src/xiyan/ui/cli/XiYuanCLI.lua`
-
----
-
-#### 2. XiYuanCache
-
-| 位置 | 行数 | 版本 |
-|------|------|------|
-| src/xiyan/cache/XiYuanCache.lua | 694 | 完整版 |
-| src/xiyan/storage/XiYuanCache.lua | 868 | 早期版 |
-
-**分析**: cache/ 版本较新，storage/ 版本有残留的 `__name` 属性。
-
-**决策**: 删除 `src/xiyan/storage/XiYuanCache.lua`，保留 `src/xiyan/cache/XiYuanCache.lua`
-
----
-
-#### 3. XiYuanGUI
-
-| 位置 | 行数 | 版本 |
-|------|------|------|
-| src/xiyan/ui/XiYuanGUI.lua | 776 | 简化版 |
-| src/xiyan/ui/gui/XiYuanGUI.lua | 1834 | 完整版 |
-
-**分析**: gui/ 版本更完整，有视图系统和数据管理。
-
-**决策**: 删除 `src/xiyan/ui/XiYuanGUI.lua`，保留 `src/xiyan/ui/gui/XiYuanGUI.lua`
-
----
-
-#### 4. XiYuanSync
-
-| 位置 | 行数 | 版本 |
-|------|------|------|
-| src/xiyan/service/XiYuanSync.lua | 715 | 完整版 |
-| src/xiyan/sync/XiYuanSync.lua | 543 | 早期版 |
-
-**分析**: service/ 版本有 `__name` 属性和更多同步功能。
-
-**决策**: 删除 `src/xiyan/sync/XiYuanSync.lua`，保留 `src/xiyan/service/XiYuanSync.lua`
-
----
-
-#### 5. XiYuanTUI
-
-| 位置 | 行数 | 版本 |
-|------|------|------|
-| src/xiyan/ui/XiYuanTUI.lua | 1046 | 完整版 |
-| src/xiyan/ui/tui/XiYuanTUI.lua | 681 | 简化版 |
-
-**分析**: ui/ 版本更完整，有 `__index` 和更多常量定义。
-
-**决策**: 删除 `src/xiyan/ui/tui/XiYuanTUI.lua`，保留 `src/xiyan/ui/XiYuanTUI.lua`
-
----
-
-#### 6. XiYuanTheme
-
-| 位置 | 行数 | 版本 |
-|------|------|------|
-| src/xiyan/ui/XiYuanTheme.lua | 750 | 完整版 |
-| src/xiyan/theme/XiYuanTheme.lua | 480 | 简化版 |
-
-**分析**: ui/ 版本更完整，有更多主题类型和加载功能。
-
-**决策**: 删除 `src/xiyan/theme/XiYuanTheme.lua`，保留 `src/xiyan/ui/XiYuanTheme.lua`
-
----
-
-### 清理执行计划
+### 执行命令
 
 ```bash
-# P0 阶段: 删除重复模块
-rm src/xiyan/ui/XiYuanCLI.lua          # 保留 cli/XiYuanCLI.lua
-rm src/xiyan/storage/XiYuanCache.lua    # 保留 cache/XiYuanCache.lua
-rm src/xiyan/ui/XiYuanGUI.lua          # 保留 gui/XiYuanGUI.lua
-rm src/xiyan/sync/XiYuanSync.lua       # 保留 service/XiYuanSync.lua
-rm src/xiyan/ui/tui/XiYuanTUI.lua      # 保留 ui/XiYuanTUI.lua
-rm src/xiyan/theme/XiYuanTheme.lua     # 保留 ui/XiYuanTheme.lua
+# Step 1: 删除重复模块文件
+rm src/xiyan/ui/XiYuanCLI.lua
+rm src/xiyan/storage/XiYuanCache.lua
+rm src/xiyan/ui/XiYuanGUI.lua
+rm src/xiyan/sync/XiYuanSync.lua
+rm src/xiyan/ui/tui/XiYuanTUI.lua
+rm src/xiyan/theme/XiYuanTheme.lua
 
-# P0 阶段: 删除空目录
+# Step 2: 删除空目录（依据 AGENTS.md 2.3 禁止空目录）
 rmdir src/xiyan/ui/cli 2>/dev/null || true
 rmdir src/xiyan/ui/tui 2>/dev/null || true
 rmdir src/xiyan/ui/gui 2>/dev/null || true
 rmdir src/xiyan/sync 2>/dev/null || true
 rmdir src/xiyan/storage 2>/dev/null || true
 rmdir src/xiyan/theme 2>/dev/null || true
+
+# Step 3: 更新模块引用（如有引用需修改路径）
+# 检查: grep -r "require.*XiYuanCLI" src/
+# 检查: grep -r "require.*XiYuanCache" src/
+# 检查: grep -r "require.*XiYuanGUI" src/
+# 检查: grep -r "require.*XiYuanSync" src/
+# 检查: grep -r "require.*XiYuanTUI" src/
+# 检查: grep -r "require.*XiYuanTheme" src/
 ```
 
-**预计减少**: ~6,000 行重复代码
+### 验证检查
+
+```bash
+# 验证1: 检查模块唯一性（AGENTS.md 8.3 提交前检查）
+find src/xiyan -name "*.lua" ! -name "index.lua" -exec basename {} \; | sort | uniq -c | awk '$1 > 1'
+
+# 验证2: 检查空目录
+find src/xiyan -type d -empty
+
+# 验证3: 运行测试确认无错误
+make test
+
+# 验证4: 确认行数减少
+echo "清理前: $(find src -name '*.lua' -exec cat {} \; | wc -l) 行"
+```
+
+### 预期结果
+
+| 指标 | 清理前 | 清理后 | 变化 |
+|------|--------|--------|------|
+| Lua 文件数 | 119 | 113 | -6 |
+| 重复代码 | ~6000 行 | 0 | -100% |
+| 空目录 | 6 | 0 | -6 |
 
 ---
 
 ## P1: 缺失模块实现
 
-### 问题分析
+### 约束依据
 
-规划中的 2 个解析器模块缺失：
-- XiYuanMboxParser - MBOX 邮箱格式解析器
-- XiYuanEMLParser - EML 单邮件格式解析器
+> **AGENTS.md 3.3 模块大小规范**
+> - 推荐大小: < 1000 行
+> - 警告阈值: 1000-1500 行
+> - 必须拆分: > 1500 行
 
-### 实现计划
+### 模块设计
 
 #### XiYuanMboxParser
 
-**位置**: src/xiyan/io/XiYuanMboxParser.lua
-**行数预计**: ~800 行
-**功能**:
+**位置**: `src/xiyan/io/XiYuanMboxParser.lua`
+**行数预计**: 700-800 行
+**拆分设计**: 如超过 1000 行，拆分为：
+- `XiYuanMboxParser.lua` - 主解析器 (500行)
+- `XiYuanMboxReader.lua` - 流式读取 (300行)
+
+**功能范围**:
 - 解析 MBOX 格式邮箱文件
-- 提取邮件头信息
-- 支持增量解析
-- 错误恢复
+- 提取邮件头信息 (From/To/Subject/Date)
+- 支持增量解析（断点续传）
+- 错误恢复与日志
+
+**模块结构**:
+```lua
+--- XiYuanMboxParser.lua - MBOX 邮箱格式解析器
+-- @module XiYuanMboxParser
+
+local XiYuanMboxParser = {}
+XiYuanMboxParser.__index = XiYuanMboxParser
+
+-- 常量定义
+XiYuanMboxParser.FROM_LINE = "From "
+
+-- 解析方法
+function XiYuanMboxParser:parse()
+    -- 解析逻辑
+end
+
+return { new = XiYuanMboxParser.new }
+```
 
 #### XiYuanEMLParser
 
-**位置**: src/xiyan/io/XiYuanEMLParser.lua
-**行数预计**: ~600 行
-**功能**:
+**位置**: `src/xiyan/io/XiYuanEMLParser.lua`
+**行数预计**: 500-600 行
+**拆分设计**: 如超过 1000 行，拆分为：
+- `XiYuanEMLParser.lua` - 主解析器 (400行)
+- `XiYuanMIME.lua` - MIME 处理 (200行)
+
+**功能范围**:
 - 解析 EML 单邮件格式
 - 提取 MIME 多部分内容
-- 附件分离
-- 编码处理
+- 附件分离与 Base64 解码
+- 编码处理（UTF-8/GBK/Base64/Quoted-Printable）
 
-### 实现计划
+**模块结构**:
+```lua
+--- XiYuanEMLParser.lua - EML 单邮件格式解析器
+-- @module XiYuanEMLParser
 
+local XiYuanEMLParser = {}
+XiYuanEMLParser.__index = XiYuanEMLParser
+
+-- 常量定义
+XiYuanEMLParser.BOUNDARY_RE = "boundary=[\"']?([^\"']+)[\"']?"
+
+-- 解析方法
+function XiYuanEMLParser:parse()
+    -- 解析逻辑
+end
+
+return { new = XiYuanEMLParser.new }
 ```
-P1 阶段:
-1. 实现 XiYuanMboxParser (优先级: 高)
-2. 实现 XiYuanEMLParser (优先级: 中)
-3. 编写测试用例
-4. 更新文档
-```
-
----
-
-## P2: 废弃文件清理
-
-### 问题分析
-
-存在 2 个误创建的废弃文件：
-- nul - 命令错误输出 (22 字节) ✅ 已删除
-- luac.out - 编译产物 (623 字节) ✅ 已删除
 
 ### 执行计划
 
+```bash
+# Step 1: 实现 XiYuanMboxParser
+# - 按 AGENTS.md 3.1 模块结构规范编写
+# - 确保 < 1000 行
+
+# Step 2: 实现 XiYuanEMLParser
+# - 按 AGENTS.md 3.1 模块结构规范编写
+# - 确保 < 1000 行
+
+# Step 3: 编写测试用例
+# - tests/unit/io/test_mbox_parser.lua
+# - tests/unit/io/test_eml_parser.lua
+
+# Step 4: 更新文档
+# - docs/API.md - 添加解析器 API
+# - docs/CHANGELOG.md - 记录新增模块
 ```
-P2 阶段:
-1. 确认无其他废弃文件
-2. 添加 .gitignore 规则防止编译产物提交
+
+### 验证检查
+
+```bash
+# 验证1: 编译检查
+luac -p src/xiyan/io/XiYuanMboxParser.lua
+luac -p src/xiyan/io/XiYuanEMLParser.lua
+
+# 验证2: 行数检查
+wc -l src/xiyan/io/XiYuanMboxParser.lua  # 应 < 1000
+wc -l src/xiyan/io/XiYuanEMLParser.lua   # 应 < 1000
+
+# 验证3: 测试覆盖
+lua tests/unit/io/test_mbox_parser.lua
+lua tests/unit/io/test_eml_parser.lua
+```
+
+### 预期结果
+
+| 指标 | 实现前 | 实现后 | 变化 |
+|------|--------|--------|------|
+| 源码文件数 | 113 | 115 | +2 |
+| 实现率 | 95% | 100% | +5% |
+| 测试覆盖 | 24 模块 | 26 模块 | +2 |
+
+---
+
+## P2: 编译产物防护
+
+### 约束依据
+
+> **AGENTS.md 2.3 文件约束**
+> - 禁止编译产物提交 (*.luac, *.out)
+> - 禁止错误输出文件 (nul, error.log)
+
+### 执行计划
+
+```bash
+# Step 1: 检查是否已有 .gitignore
+cat .gitignore 2>/dev/null || echo "无 .gitignore"
+
+# Step 2: 添加编译产物规则
+cat >> .gitignore << 'EOF'
+
+# 编译产物 (AGENTS.md 2.3)
+*.luac
+*.out
+*.log
+nul
+
+# 临时文件
+*.tmp
+*.bak
+*~
+EOF
+
+# Step 3: 验证规则
+grep -E "(luac|out|log|nul)" .gitignore
 ```
 
 ---
 
 ## 执行时间表
 
-| 阶段 | 任务 | 预计时间 | 风险 |
-|------|------|----------|------|
-| P0 | 重复模块清理 | 30 分钟 | 低 |
-| P1 | XiYuanMboxParser | 2 小时 | 中 |
-| P1 | XiYuanEMLParser | 1.5 小时 | 中 |
-| P2 | 废弃文件清理 | 5 分钟 | 低 |
-
----
-
-## 预期结果
-
-### 清理前
-
-| 指标 | 数值 |
-|------|------|
-| Lua 文件数 | 119 |
-| 代码总行数 | 67,458 |
-| 重复代码 | ~6,000 行 |
-
-### 清理后
-
-| 指标 | 数值 |
-|------|------|
-| Lua 文件数 | 113 |
-| 代码总行数 | ~61,000 |
-| 重复代码 | 0 |
-
-### 完整实现后
-
-| 指标 | 数值 |
-|------|------|
-| Lua 文件数 | 115 |
-| 代码总行数 | ~63,000 |
-| 缺失模块 | 0 |
-| 实现率 | 100% |
-
----
-
-## 风险控制
-
-### 风险 1: 删除错误文件
-
-**措施**:
-- 执行前备份 git
-- 使用 diff 确认差异
-- 逐个删除并测试
-
-### 风险 2: 模块依赖断裂
-
-**措施**:
-- 删除前检查 require 引用
-- 更新所有引用路径
-- 运行完整测试套件
-
-### 风险 3: 新模块实现偏离规划
-
-**措施**:
-- 严格按 CHANGELOG.md 规划实现
-- 编写单元测试验证
-- 更新 API.md 文档
+| 阶段 | 任务 | 约束依据 | 预计时间 | 风险 |
+|------|------|----------|----------|------|
+| P0 | 重复模块清理 | 2.1.1 | 30 分钟 | 低 |
+| P0 | 更新模块引用 | - | 15 分钟 | 中 |
+| P0 | 验证测试 | 4.1 | 10 分钟 | 低 |
+| P1 | XiYuanMboxParser | 3.3 | 2 小时 | 中 |
+| P1 | XiYuanEMLParser | 3.3 | 1.5 小时 | 中 |
+| P1 | 编写测试 | 4.1 | 1 小时 | 低 |
+| P1 | 更新文档 | 5.3 | 30 分钟 | 低 |
+| P2 | .gitignore | 2.3 | 5 分钟 | 低 |
 
 ---
 
 ## 验证清单
 
-- [ ] P0: 删除 6 个重复模块文件
-- [ ] P0: 删除 6 个空目录
-- [ ] P0: 更新模块引用路径
-- [ ] P0: 运行测试验证无错误
-- [ ] P1: 实现 XiYuanMboxParser
-- [ ] P1: 实现 XiYuanEMLParser
-- [ ] P1: 编写解析器测试用例
-- [ ] P1: 更新 API.md 文档
-- [ ] P2: 确认无废弃文件
-- [ ] P2: 添加 .gitignore 规则
+### P0 阶段验证
+
+- [ ] `find src/xiyan -name "*.lua" ! -name "index.lua" -exec basename {} \; | sort | uniq -c | awk '$1 > 1'` 返回空
+- [ ] `find src/xiyan -type d -empty` 返回空
+- [ ] `make test` 全部通过
+- [ ] 无编译错误
+
+### P1 阶段验证
+
+- [ ] `luac -p src/xiyan/io/XiYuanMboxParser.lua` 通过
+- [ ] `luac -p src/xiyan/io/XiYuanEMLParser.lua` 通过
+- [ ] `wc -l src/xiyan/io/XiYuanMboxParser.lua` < 1000
+- [ ] `wc -l src/xiyan/io/XiYuanEMLParser.lua` < 1000
+- [ ] `lua tests/unit/io/test_mbox_parser.lua` 通过
+- [ ] `lua tests/unit/io/test_eml_parser.lua` 通过
+- [ ] docs/API.md 已更新
+
+### P2 阶段验证
+
+- [ ] `.gitignore` 包含编译产物规则
+- [ ] `grep -E "(luac|out|log|nul)" .gitignore` 有输出
 
 ---
 
-**方案制定**: 2026-05-02 12:05:30 CST
+## 预期最终结果
+
+| 指标 | 修复前 | 修复后 | 符合规范 |
+|------|--------|--------|----------|
+| Lua 文件数 | 119 | 115 | ✅ |
+| 代码总行数 | 67,458 | ~61,000 | ✅ |
+| 重复代码 | ~6,000 行 | 0 | ✅ 2.1.1 |
+| 空目录 | 6 | 0 | ✅ 2.3 |
+| 缺失模块 | 2 | 0 | ✅ |
+| 实现率 | 95% | 100% | ✅ |
+| .gitignore | 无 | 有 | ✅ 2.3 |
+
+---
+
+## 风险控制
+
+### 风险1: 删除错误文件
+
+**预防**: 
+- 使用 git 备份: `git checkout -b backup-before-fix`
+- diff 对比: `diff -u` 确认版本差异
+
+### 风险2: 模块引用断裂
+
+**预防**:
+- 删除前检查引用: `grep -r "require.*ModuleName" src/`
+- 逐个删除并运行测试
+
+### 风险3: 新模块超过行数限制
+
+**预防**:
+- 按拆分设计方案分文件实现
+- 每 500 行检查一次
+
+---
+
+**制定时间**: 2026-05-02 12:15:00 CST
+**依据文档**: AGENTS.md, PROJECT_PROGRESS.md

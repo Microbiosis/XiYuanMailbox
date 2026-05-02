@@ -86,6 +86,7 @@ end
 -- @tparam[opt] boolean url_safe URL 安全模式 @en Encode
 -- @tparam[opt] boolean no_padding 不添加填充 @en Encode
 -- @treturn string 编码结果 @en Encode
+--- Base64 编码 @en Base64 encode
 function XiYuanBase64.encode(data, url_safe, no_padding)
     if not data or data == "" then
         return ""
@@ -142,6 +143,7 @@ end
 -- @tparam[opt] boolean url_safe URL 安全模式 @en Decode
 -- @treturn string|nil 解码结果 @en Decode
 -- @treturn string|nil 错误信息 @en Decode
+--- Base64 解码 @en Base64 decode
 function XiYuanBase64.decode(data, url_safe)
     if not data or data == "" then
         return ""
@@ -221,6 +223,7 @@ end
 -- @tparam string data 输入数据
 -- @tparam[opt] boolean no_padding 不添加填充
 -- @treturn string 编码结果
+--- URL 安全编码 @en URL safe encode
 function XiYuanBase64.url_encode(data, no_padding)
     return XiYuanBase64.encode(data, true, no_padding)
 end
@@ -230,6 +233,7 @@ end
 -- @tparam string data 编码数据
 -- @treturn string|nil 解码结果
 -- @treturn string|nil 错误信息
+--- URL 安全解码 @en URL safe decode
 function XiYuanBase64.url_decode(data)
     return XiYuanBase64.decode(data, true)
 end
@@ -243,6 +247,7 @@ end
 -- @tparam string data 输入数据
 -- @tparam[opt] boolean no_padding 不添加填充
 -- @treturn string 编码结果
+--- Base32 编码 @en Base32 encode
 function XiYuanBase64.encode32(data, no_padding)
     if not data or data == "" then
         return ""
@@ -307,6 +312,7 @@ end
 -- @tparam string data 编码数据
 -- @treturn string|nil 解码结果
 -- @treturn string|nil 错误信息
+--- Base32 解码 @en Base32 decode
 function XiYuanBase64.decode32(data)
     if not data or data == "" then
         return ""
@@ -377,6 +383,7 @@ end
 -- @tparam string data 输入数据
 -- @tparam[opt] boolean upper 大写
 -- @treturn string 编码结果
+--- Base16 编码 @en Base16 encode
 function XiYuanBase64.encode16(data, upper)
     if not data or data == "" then
         return ""
@@ -402,6 +409,7 @@ end
 -- @tparam string data 编码数据
 -- @treturn string|nil 解码结果
 -- @treturn string|nil 错误信息
+--- Base16 解码 @en Base16 decode
 function XiYuanBase64.decode16(data)
     if not data or data == "" then
         return ""
@@ -459,6 +467,7 @@ end
 -- @function detect
 -- @tparam string data 数据
 -- @treturn string|nil 数据类型 ("base64", "base64url", "base32", "base16", "binary", nil)
+--- 检测编码类型 @en Detect encoding type
 function XiYuanBase64.detect(data)
     if not data or data == "" then
         return "binary"
@@ -502,6 +511,7 @@ end
 -- @tparam string data 数据
 -- @tparam[opt] boolean url_safe URL 安全模式
 -- @treturn boolean 是否有效
+--- 验证 Base64 @en Validate Base64
 function XiYuanBase64.is_valid_b64(data, url_safe)
     if not data or data == "" then
         return false
@@ -522,6 +532,7 @@ end
 -- @tparam number input_size 输入大小
 -- @tparam string encoding 编码类型 ("base64", "base32", "base16")
 -- @treturn number 编码后大小
+--- 计算编码后大小 @en Calculate encoded size
 function XiYuanBase64.encoded_size(input_size, encoding)
     encoding = encoding or "base64"
 
@@ -541,6 +552,7 @@ end
 -- @tparam number input_size 输入大小
 -- @tparam string encoding 编码类型
 -- @treturn number 解码后最大大小
+--- 计算解码后大小 @en Calculate decoded size
 function XiYuanBase64.decoded_size(input_size, encoding)
     encoding = encoding or "base64"
 

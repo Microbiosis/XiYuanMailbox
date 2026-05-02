@@ -86,6 +86,7 @@ local DEFAULTS = {
 -- @function new @en Create new instance
 -- @tparam[opt] table options 配置选项 @en Create new instance
 -- @treturn XiYuanE2EE E2EE 实例 @en Create new instance
+--- 初始化端到端加密 @en Initialize E2EE
 function XiYuanE2EE.new(options)
     local self = setmetatable({}, XiYuanE2EE)
 
@@ -118,6 +119,7 @@ end
 -- @tparam[opt] table options 选项
 -- @treturn E2EESession|nil 会话
 -- @treturn string|nil 错误信息
+--- 创建会话 @en Create session
 function XiYuanE2EE:create_session(peer_id, algorithm, options)
     options = options or {}
     algorithm = algorithm or self._options.default_algorithm
@@ -159,6 +161,7 @@ end
 -- @function get_session
 -- @tparam string session_id 会话 ID
 -- @treturn E2EESession|nil 会话
+--- 获取会话 @en Get session
 function XiYuanE2EE:get_session(session_id)
     local session = self._sessions[session_id]
     if not session then

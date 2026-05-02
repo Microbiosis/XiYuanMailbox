@@ -115,7 +115,8 @@
 | Lua 源码文件 | 119 |
 | 测试文件 | 28 |
 | UI 模块数 | 12 |
-| UI 代码总行数 | 5858 |
+| UI 代码总行数 | 202,756 |
+| 代码总行数 | 69,734 |
 
 ---
 
@@ -135,6 +136,33 @@
 | XiYuanTUIApp.lua | 67 | ✅ |
 | XiYuanTheme.lua | 750 | ✅ |
 | index.lua | 122 | ✅ |
+
+---
+
+## Windows 开发环境
+
+### 支持的 Windows 版本
+
+| 版本 | 状态 |
+|------|------|
+| Windows 10 (1809+) | ✅ 支持 |
+| Windows 11 | ✅ 支持 |
+| Windows Server 2019+ | ✅ 支持 |
+
+### Windows 特定功能
+
+| 功能 | 模块 | 说明 |
+|------|------|------|
+| 平台检测 | XiYuanPlatformWindows | Windows 版本/SKU 检测 |
+| 桌面通知 | XiYuanNotifyDesktop | Windows Toast 通知 |
+| 注册表 | XiYuanPlatformWindows | 注册表读写 |
+| PowerShell | XiYuanPlatformWindows | PowerShell 命令执行 |
+| 快捷方式 | XiYuanPlatformWindows | 创建 Windows 快捷方式 |
+| 路径处理 | XiYuanPaths | Windows 路径规范化 |
+
+### Windows 安装指南
+
+详见 [WINDOWS.md](./WINDOWS.md)
 
 ---
 

@@ -18,7 +18,7 @@
 
 ### 测试状态
 
-- 单元测试: 814+ 通过 (100%)
+- 单元测试: 1469 通过 (100%)
 - 集成测试: ✅ 完成
 - 兼容性测试: ✅ 完成 (Lua 5.1 - 5.4)
 
@@ -55,33 +55,33 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 ```
 XiYuanMailbox/
-├── src/xiyan/           # 核心代码
+├── src/xiyan/           # 核心代码 (127 个文件, 69,734 行)
+│   ├── cache/           # 缓存管理
 │   ├── core/            # 基础模块 (Config, Log, Event, Utils)
+│   ├── crypto/          # 加密层 (PGP, TLS, OAuth, E2EE)
+│   ├── i18n/            # 国际化
+│   ├── io/              # 导入导出 (Mbox, EML)
+│   ├── market/          # 插件市场
+│   ├── offline/         # 离线队列
+│   ├── optimize/        # 性能优化
+│   ├── org/             # 组织管理 (规则、联系人)
+│   ├── platform/       # 跨平台支持
+│   ├── plugin/          # 插件系统
 │   ├── protocol/        # 协议层 (IMAP, SMTP, POP3)
-│   ├── service/         # 业务服务
-│   ├── storage/         # 存储层
-│   ├── crypto/          # 加密层
-│   ├── ui/              # 界面层
-│   ├── batch/           # 批处理 (Phase 3)
-│   ├── schedule/        # 调度器 (Phase 3)
-│   ├── queue/           # 优先级队列 (Phase 3)
-│   ├── analyze/         # 数据分析 (Phase 4)
-│   ├── quota/           # 配额管理 (Phase 4)
-│   ├── cleanup/         # 清理向导 (Phase 4)
-│   ├── cache/           # 缓存管理 (Phase 5)
-│   ├── sync/            # 多端同步 (Phase 5)
-│   ├── offline/         # 离线队列 (Phase 5)
-│   ├── io/              # 导入导出 (Phase 7)
-│   ├── optimize/        # 性能优化 (Phase 8)
-│   ├── qa/              # 测试框架 (Phase 9)
-│   ├── plugin/          # 插件系统 (Phase 6)
-│   ├── i18n/            # 国际化 (Phase 11)
-│   └── platform/        # 跨平台 (Phase 12)
-├── ext/                 # C/C++ 扩展
+│   ├── qa/              # 测试框架
+│   ├── search/          # 搜索引擎
+│   ├── service/         # 业务服务 (Sync, Queue, Mail)
+│   ├── spell/           # 拼写检查
+│   ├── storage/         # 存储层 (DB, Index, Maildir)
+│   ├── template/        # 模板引擎
+│   ├── test/            # 测试框架
+│   ├── theme/           # 主题管理
+│   ├── tools/           # 开发工具
+│   └── ui/              # 界面层 (GUI, TUI, CLI, Editor)
 ├── assets/              # 静态资源
 ├── config/              # 配置文件
 ├── docs/                # 文档
-├── tests/               # 测试
+├── tests/               # 测试 (30 个文件, 1469 测试用例)
 ├── tools/               # 开发工具
 ├── plugins/             # 插件
 └── locales/             # 语言文件

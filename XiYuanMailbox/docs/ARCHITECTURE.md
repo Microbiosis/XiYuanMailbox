@@ -34,7 +34,6 @@ XiYuanMailbox/
 │   ├── storage/            # 存储模块
 │   ├── template/            # 模板模块
 │   ├── test/               # 测试框架
-│   ├── theme/              # 主题模块
 │   ├── tools/              # 工具模块
 │   └── ui/                 # 用户界面
 │       ├── cli/            # CLI 界面
@@ -55,9 +54,9 @@ XiYuanMailbox/
 | L5 Crypto | crypto/ | 7 | 6,256 | 加密功能 |
 | L6 Foundation | core/, io/, tools/ | 18 | 11,554 | 基础设施 |
 | L7 Extension | (预留) | 0 | 0 | C/C++ 扩展 |
-| **总计** | | **95** | **69,720** | |
+| **总计** | | **123** | **69,292** | |
 
-**其他支持目录**: org/, platform/, i18n/, spell/, market/, search/, qa/, optimize/, offline/, test/, template/, theme/
+**其他支持目录**: org/, platform/, i18n/, spell/, market/, search/, qa/, optimize/, offline/, test/, template/
 
 ---
 
@@ -448,9 +447,9 @@ XiYuanTemplateEngine
 | 版本号 | 3.3.0 |
 | 代号 | Tide (潮汐) |
 | 架构层级 | 7 层 |
-| 主模块目录 | 25 个 |
-| 代码文件 | 95 个 |
-| 总代码行 | 69,720 行 |
+| 主模块目录 | 21 个 |
+| 代码文件 | 123 个 |
+| 总代码行 | 69,292 行 |
 
 ---
 

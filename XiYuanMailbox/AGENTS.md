@@ -18,8 +18,8 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
 | 版本 | v3.3.0 "Tide" |
 | 编程语言 | Lua 5.5.0 |
-| 代码总行数 | 69,720 |
-| 源码文件数 | 126 |
+| 代码总行数 | 69,292 |
+| 源码文件数 | 123 |
 | 测试文件数 | 30 |
 | 测试用例数 | 1469 |
 | 文档目录数 | 2 |
@@ -48,7 +48,6 @@ XiYuanMailbox/
 │   ├── storage/        # 存储模块
 │   ├── template/       # 模板模块
 │   ├── test/          # 测试框架
-│   ├── theme/         # 主题模块
 │   ├── tools/         # 工具模块
 │   └── ui/            # 用户界面
 ├── tests/             # 测试目录
@@ -146,11 +145,22 @@ return {
 | UI 模块 | ui/ | XiYuanNotify, XiYuanTUI |
 | 服务模块 | service/ | XiYuanSync, XiYuanBatch |
 | 协议模块 | protocol/ | XiYuanIMAP, XiYuanSMTP |
-| 工具模块 | tools/ | XiYuanAnalyzer, XiYuanCleanup |
+| 加密模块 | crypto/ | XiYuanE2EE, XiYuanPGP |
 | 存储模块 | storage/ | XiYuanDB, XiYuanMaildir |
 | 缓存模块 | cache/ | XiYuanCache |
-| 同步模块 | sync/ | XiYuanOffline |
+| 离线模块 | offline/ | XiYuanOffline |
+| 搜索模块 | search/ | XiYuanSearchEngine |
 | 组织模块 | org/ | XiYuanSmartFolder, XiYuanTag |
+| 国际化 | i18n/ | XiYuanI18n |
+| 输入输出 | io/ | XiYuanImporter, XiYuanExporter |
+| 平台适配 | platform/ | XiYuanPlatform |
+| 插件系统 | plugin/ | XiYuanPluginManager |
+| 插件市场 | market/ | XiYuanPluginMarket |
+| 性能优化 | optimize/ | XiYuanBatchOptimizer |
+| 拼写检查 | spell/ | XiYuanSpellChecker |
+| 模板引擎 | template/ | XiYuanTemplateEngine |
+| 质量保证 | qa/ | XiYuanTestRunner |
+| 工具模块 | tools/ | XiYuanAnalyzer, XiYuanCleanup |
 | 测试框架 | test/ | XiYuanTest |
 
 ### 3.3 模块大小规范
@@ -469,12 +479,13 @@ docs/
 | A1-8 | bindings.lua socket_connect 返回布尔值 | 修正为返回 socket 对象 | ✅ 已修复 | 2026-05-03 |
 | A1-9 | C socket 扩展缺少 fileno() 方法 | 添加 fileno() C 函数 | ✅ 已修复 | 2026-05-03 |
 
-**架构修复后状态**:
-- 模块数: 123 (不变)
-- 代码行数: 68,990 → ~70,200 (NetClient 重写增加)
+**修复后项目状态**:
+- 模块数: 123
+- 代码行数: 69,292
 - XiYuanNetClient 现已接入真实 C socket/TLS 扩展
 - 协议层错误对象已统一为 XiYuanError 实例
 - EventBus pause/resume 现已生效
+- 文档统计数据已与代码实际情况对齐
 
 ---
 

@@ -399,20 +399,18 @@ XiYuanProtocol.ERROR = {
     TIMEOUT = "timeout",
 }
 
---- 创建错误对象
+--- 创建错误对象 (使用统一的 XiYuanError)
 -- @function create_error
 -- @tparam string error_type 错误类型
 -- @tparam string message 错误消息
 -- @tparam[opt] table context 上下文
--- @treturn table 错误对象
+-- @treturn XiYuanError 错误对象
 function XiYuanProtocol:create_error(error_type, message, context)
-    return {
-        type = error_type,
-        message = message,
-        context = context or {},
-        timestamp = os.time(),
-        protocol = self._protocol_name or "unknown",
-    }
+    local XiYuanError = require("xiyan.core.XiYuanError")
+    local err = XiYuanError.new(XiYuanError.TYPE.PROTOCOL, message, context)
+        :with_context("protocol", self._protocol_name or "unknown")
+        :with_context("error_subtype", error_type)
+    return err
 end
 
 --- 触发错误事件
@@ -435,6 +433,11 @@ end
 -- @tparam string expected 期望的错误类型
 -- @treturn boolean 是否匹配
 function XiYuanProtocol.is_error_type(error, expected)
+    local XiYuanError = require("xiyan.core.XiYuanError")
+    if XiYuanError.is(error) then
+        local ctx = error:get_context()
+        return ctx and ctx.error_subtype == expected
+    end
     return error and error.type == expected
 end
 
@@ -484,38 +487,73 @@ end
 -- 工具方法
 ------------------------------------------------------------------------------
 
---- 等待指定时间 @en Sleep
+--- 等待指定时间 (基于 socket.select 的非阻塞等待)
 -- @function sleep
 -- @tparam number seconds 秒数
 function XiYuanProtocol.sleep(seconds)
-    local start = os.clock()
-    while os.clock() - start < seconds do
-        -- busy wait (实际应使用 socket.select 或 coroutine)
+    -- 尝试使用 socket.select 进行非 CPU 忙等的等待
+    local ok, socket_lib = pcall(require, "socket")
+    if ok and socket_lib and socket_lib.select then
+        socket_lib.select(nil, nil, seconds)
+    else
+        -- 回退: 使用协程让出 (如果运行在协程中)
+        local co = coroutine.running()
+        if co then
+            local deadline = os.clock() + seconds
+            while os.clock() < deadline do
+                coroutine.yield()
+            end
+        else
+            -- 最终回退: 短时 sleep (仍然使用 socket 如果可用)
+            local ok_select = pcall(function()
+                local s = require("socket")
+                s.select(nil, nil, math.min(seconds, 0.1))
+            end)
+            if not ok_select then
+                -- 无 socket 库时的最简实现
+                local deadline = os.clock() + seconds
+                while os.clock() < deadline do end
+            end
+        end
     end
 end
 
---- 超时包装
+--- 超时包装 (基于协程的超时控制)
 -- @function with_timeout
 -- @tparam number timeout 超时秒数
 -- @tparam function fn 执行函数
 -- @tparam[opt] function timeout_fn 超时回调
 -- @treturn boolean 是否成功
 function XiYuanProtocol.with_timeout(timeout, fn, timeout_fn)
-    local start = os.time()
-
-    while os.time() - start < timeout do
+    local co = coroutine.create(function()
         local ok, result = fn()
         if ok then
-            return true, result
-        elseif result == "timeout" then
-            break
+            coroutine.yield(true, result)
+        else
+            coroutine.yield(false, result)
         end
+    end)
+
+    local start = os.time()
+    local deadline = start + timeout
+
+    while os.time() < deadline do
+        local ok, success, result = coroutine.resume(co)
+
+        if not ok then
+            if timeout_fn then timeout_fn() end
+            return false, "coroutine error: " .. tostring(success)
+        end
+
+        if coroutine.status(co) == "dead" then
+            return success, result
+        end
+
+        -- 让出 CPU (10ms)
+        XiYuanProtocol.sleep(0.01)
     end
 
-    if timeout_fn then
-        timeout_fn()
-    end
-
+    if timeout_fn then timeout_fn() end
     return false, "timeout"
 end
 

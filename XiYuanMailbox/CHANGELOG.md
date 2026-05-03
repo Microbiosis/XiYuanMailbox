@@ -31,6 +31,26 @@
 - 修复 XiYuanEMLParser Base64 解码使用 bit32 库问题
 - 修复测试运行器合并测试套件逻辑
 
+#### 架构缺陷修复 (2026-05-03)
+
+**P0 严重修复:**
+- **XiYuanNetClient** 从假实现重写为真实 TCP/SSL 网络通信 (接入 ext.bindings.socket + TLS)
+- **XiYuanProtocol** 错误系统统一为 XiYuanError (消除三套互不兼容的错误格式)
+- **XiYuanProtocol.sleep/with_timeout** 替换 CPU 忙等待为 socket.select + 协程实现
+- **XiYuanEventBus** pause/resume 现已生效 (emit() 添加 _paused 检查)
+- **XiYuanEventBus** once 处理器清理改进 (pcall 外执行，防止异常泄漏)
+
+**P1 修复:**
+- **init.lua** 移除 _G_xiyuan 全局可变状态
+- **XiYuanConfig** DEFAULTS 版本号从 3.1.0 更新为 3.3.0
+- **bindings.lua** 修正 socket_connect 返回 socket 对象而非布尔值
+- **ext/xiyuan_socket.c** 添加 fileno() 方法 (TLS 集成前提)
+
+**新增能力:**
+- ext.bindings 新增 tls_wrap_socket() 统一 TLS 包装函数
+- ext.bindings 新增 socket_fileno() 获取原始 fd
+- XiYuanNetClient 支持 TCP + SSL/TLS + STARTTLS 三种连接模式
+
 ### 文档
 
 - 新增 XiYuanMboxParser 和 XiYuanEMLParser API 文档

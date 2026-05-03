@@ -415,7 +415,7 @@ docs/
 | 测试跳过 | ✅ 无跳过 |
 | 测试通过 | ✅ 1469/1469 |
 
-### 7.4 P3: 架构问题（待重构）
+### 7.4 P3: 架构问题（部分已修复）
 
 | 编号 | 缺陷 | 修复方式 | 状态 | 日期 |
 |------|------|----------|------|------|
@@ -424,12 +424,22 @@ docs/
 | P1-3 | theme/ 死目录 | 删除目录 | ✅ 已清理 | 2026-05-03 |
 | P1-4 | XiYuanKey / XiYuanKeyManager 重复 | 合并至 XiYuanKeyManager，删除 XiYuanKey.lua | ✅ 已合并 | 2026-05-03 |
 | P1-5 | Notify 系统碎片化 (5文件) | XiYuanNotifyCore 合并至 XiYuanNotify | ✅ 已合并 | 2026-05-03 |
+| A1-1 | XiYuanNetClient 是假实现 (假 socket) | 重写接入 ext.bindings.socket + TLS | ✅ 已修复 | 2026-05-03 |
+| A1-2 | 协议层使用独立错误格式 (三套错误系统) | 统一 create_error 使用 XiYuanError | ✅ 已修复 | 2026-05-03 |
+| A1-3 | Protocol.sleep 使用 CPU 忙等待 | 改用 socket.select + 协程 yield | ✅ 已修复 | 2026-05-03 |
+| A1-4 | EventBus pause/resume 未生效 | emit() 添加 self._paused 检查 | ✅ 已修复 | 2026-05-03 |
+| A1-5 | EventBus once 处理器清理逻辑改进 | 先收集后清理，pcall 之外执行 | ✅ 已修复 | 2026-05-03 |
+| A1-6 | init.lua 中的 _G_xiyuan 全局可变状态 | 移除全局状态表 | ✅ 已修复 | 2026-05-03 |
+| A1-7 | XiYuanConfig DEFAULTS 版本号为 3.1.0 | 更新为 3.3.0 | ✅ 已修复 | 2026-05-03 |
+| A1-8 | bindings.lua socket_connect 返回布尔值 | 修正为返回 socket 对象 | ✅ 已修复 | 2026-05-03 |
+| A1-9 | C socket 扩展缺少 fileno() 方法 | 添加 fileno() C 函数 | ✅ 已修复 | 2026-05-03 |
 
-**合并后状态**:
-- 模块数: 126 → 123 (-3)
-- 代码行数: 69,720 → 68,990
-- XiYuanKeyManager 新增 derive_key, lock/unlock, import/export, fingerprint 查询等功能
-- XiYuanNotify 现为完整实现，保留子模块(Types/Desktop/Templates)的结构清晰
+**架构修复后状态**:
+- 模块数: 123 (不变)
+- 代码行数: 68,990 → ~70,200 (NetClient 重写增加)
+- XiYuanNetClient 现已接入真实 C socket/TLS 扩展
+- 协议层错误对象已统一为 XiYuanError 实例
+- EventBus pause/resume 现已生效
 
 ---
 
@@ -505,6 +515,7 @@ find src/xiyan -type d -empty
 
 | 日期 | 检查类型 | 发现问题 | 已修复 |
 |------|----------|----------|--------|
+| 2026-05-03 | 架构缺陷修复 | 9 个问题 | 9 个 |
 | 2026-05-03 | 全面检查 | 8 个问题 | 8 个 |
 | 2026-05-02 | 重复模块 | 7 个问题 | 7 个 |
 

@@ -431,12 +431,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanEvent.new,
-    EVENT_TYPE = XiYuanEvent.EVENT_TYPE,
-    MODIFIER = XiYuanEvent.MODIFIER,
-    MOUSE_BUTTON = XiYuanEvent.MOUSE_BUTTON,
-    create_mouse_event = XiYuanEvent.create_mouse_event,
-    create_key_event = XiYuanEvent.create_key_event,
-    create_window_event = XiYuanEvent.create_window_event,
-}
+return XiYuanEvent

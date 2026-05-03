@@ -7,6 +7,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
 **v3.3.0 开发规划**: [docs/V3.3.0_PLAN.md](./docs/V3.3.0_PLAN.md)
 **架构优化方案**: [docs/OPTIMIZATION_PLAN.md](./docs/OPTIMIZATION_PLAN.md)
+**跨平台兼容性方案**: [docs/CROSS_PLATFORM_PLAN.md](./docs/CROSS_PLATFORM_PLAN.md)
 
 ---
 
@@ -22,7 +23,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 代码总行数 | 69,292 |
 | 源码文件数 | 123 |
 | 测试文件数 | 30 |
-| 测试用例数 | 1244 |
+| 测试用例数 | 1274 |
 | 文档目录数 | 2 |
 
 ### 1.2 项目结构
@@ -119,6 +120,18 @@ XiYuanMailbox/
 | 禁止编译产物提交 | *.luac, *.out 等编译产物不得提交到仓库 |
 | 禁止错误输出文件 | nul, error.log 等错误输出文件必须删除 |
 | 禁止空目录 | 已删除模块的目录必须同步删除 |
+
+### 2.5 跨平台约束
+
+| 约束 | 说明 | 违规示例 | 正确示例 |
+|------|------|----------|----------|
+| 禁止裸 os.execute | 文件系统操作必须通过 `package.config` 或 `XiYuanPaths` 分支 | `os.execute("mkdir -p /tmp/x")` | `if sep == "\\" then os.execute('mkdir ...') else os.execute('mkdir -p ...') end` |
+| 禁止裸 io.popen("uname") | OS 检测必须委托 `XiYuanPlatform._detect_platform()` 或添加 nil 保护 | `io.popen("uname"):read("*l")` | `local h = io.popen("uname"); if h then ... end` |
+| 禁止硬编码平台路径 | 系统路径（临时目录、配置目录等）必须通过 `XiYuanPaths` 获取 | `"C:\\Windows\\Temp"` | `XiYuanPaths.temp_dir()` |
+| 禁止 Unix 重定向在 Windows 命令上 | `2>/dev/null` 在 Windows cmd.exe 中无效 | `os.execute(cmd .. " 2>/dev/null")` | 根据 `package.config` 选择 `2>/dev/null` 或 `2>NUL` |
+| 禁止 `MACOS = "\r"` | macOS (OS X+) 换行符是 `\n` | `EOL.MACOS = "\r"` | `EOL.MACOS = "\n"` |
+
+> **参考**: [跨平台兼容性方案](docs/CROSS_PLATFORM_PLAN.md) | [平台支持矩阵](docs/PLATFORM_MATRIX.md)
 
 ---
 
@@ -424,7 +437,7 @@ docs/
 |------|------|
 | 测试失败 | ✅ 全部修复 |
 | 测试跳过 | ✅ 无跳过 |
-| 测试通过 | ✅ 1244/1244 |
+| 测试通过 | ✅ 1274/1274 |
 
 ### 7.4 架构分层（7层设计）
 <<<<<<<<< Temporary merge branch 1

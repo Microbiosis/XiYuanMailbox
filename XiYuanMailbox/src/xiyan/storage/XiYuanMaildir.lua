@@ -822,31 +822,38 @@ function XiYuanMaildir:_join(...)
     return table.concat(parts, "/")
 end
 
---- 创建目录
+--- 创建目录（跨平台）
 function XiYuanMaildir:_mkdir(path)
-    os.execute(string.format("mkdir -p %q", path))
+    if package.config:sub(1,1) == "\\" then
+        os.execute(string.format('mkdir "%s" 2>nul', path))
+    else
+        os.execute(string.format("mkdir -p '%s' 2>/dev/null", path))
+    end
 end
 
---- 删除目录树
+--- 删除目录树（跨平台）
 function XiYuanMaildir:_rmrf(path)
-    os.execute(string.format("rm -rf %q", path))
+    if package.config:sub(1,1) == "\\" then
+        os.execute(string.format('rmdir /s /q "%s" 2>nul', path))
+    else
+        os.execute(string.format("rm -rf '%s' 2>/dev/null", path))
+    end
     return not self:_exists(path)
 end
 
---- fsync
+--- fsync（Windows 上为空操作）
 function XiYuanMaildir:_fsync(path)
-    -- 尝试调用 fsync
-    os.execute(string.format("sync -f %q", path))
+    if package.config:sub(1,1) == "\\" then
+        return true  -- Windows 不需要显式 sync
+    end
+    os.execute(string.format("sync -f '%s' 2>/dev/null", path))
 end
 
 ------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanMaildir.new,
+XiYuanMaildir.SUBDIRS = SUBDIRS
+XiYuanMaildir.FLAGS = FLAGS
 
-    -- 常量
-    SUBDIRS = SUBDIRS,
-    FLAGS = FLAGS,
-}
+return XiYuanMaildir

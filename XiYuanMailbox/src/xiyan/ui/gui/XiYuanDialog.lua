@@ -414,10 +414,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanDialog.new,
-    TYPE = XiYuanDialog.TYPE,
-    MESSAGE_TYPE = XiYuanDialog.MESSAGE_TYPE,
-    BUTTON = XiYuanDialog.BUTTON,
-    DEFAULT_BUTTONS = XiYuanDialog.DEFAULT_BUTTONS,
-}
+return XiYuanDialog

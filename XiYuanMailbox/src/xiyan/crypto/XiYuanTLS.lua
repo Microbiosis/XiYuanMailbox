@@ -804,19 +804,10 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanTLS.new,
-    config = XiYuanTLS.new,  -- 向后兼容别名
-    connect = XiYuanTLS.connect,
-    wrap = XiYuanTLS.wrap,
+XiYuanTLS.VERSION = TLS_VERSION
+XiYuanTLS.VERIFY = VERIFY_MODE
+XiYuanTLS.PROTOCOL = PROTOCOL
+-- 向后兼容别名
+XiYuanTLS.config = XiYuanTLS.new
 
-    -- 快捷方法
-    https_get = XiYuanTLS.https_get,
-    imaps_connect = XiYuanTLS.imaps_connect,
-    smtps_connect = XiYuanTLS.smtps_connect,
-
-    -- 常量
-    VERSION = TLS_VERSION,
-    VERIFY = VERIFY_MODE,
-    PROTOCOL = PROTOCOL,
-}
+return XiYuanTLS

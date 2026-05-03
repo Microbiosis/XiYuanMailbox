@@ -136,10 +136,10 @@ function XiYuanI18n:detect_language()
         end
     end
 
-    -- Windows 语言设置
+    -- Windows 语言设置（仅在 Windows 上尝试注册表查询）
     lang = os.getenv("LANG") or os.getenv("LC_MESSAGES")
-    if not lang then
-        -- 尝试读取 Windows 注册表（简化实现）
+    if not lang and package.config:sub(1,1) == "\\" then
+        -- 读取 Windows 注册表
         local handle = io.popen("reg query \"HKCU\\Control Panel\\International\" /v LocaleName 2>nul")
         if handle then
             local result = handle:read("*a")

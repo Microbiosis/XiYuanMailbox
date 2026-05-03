@@ -1054,40 +1054,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanE2EE.new,
+XiYuanE2EE.MODE = ENCRYPT_MODE
+XiYuanE2EE.KEY_EXCHANGE = KEY_EXCHANGE
+XiYuanE2EE.TICKET_TYPE = TICKET_TYPE
 
-    -- 会话管理
-    create_session = XiYuanE2EE.create_session,
-    get_session = XiYuanE2EE.get_session,
-    get_session_by_peer = XiYuanE2EE.get_session_by_peer,
-    update_session = XiYuanE2EE.update_session,
-    destroy_session = XiYuanE2EE.destroy_session,
-    list_sessions = XiYuanE2EE.list_sessions,
-
-    -- 加密操作
-    encrypt = XiYuanE2EE.encrypt,
-    decrypt = XiYuanE2EE.decrypt,
-
-    -- PGP 操作
-    pgp_encrypt = XiYuanE2EE.pgp_encrypt,
-    pgp_decrypt = XiYuanE2EE.pgp_decrypt,
-    pgp_sign = XiYuanE2EE.pgp_sign,
-    pgp_verify = XiYuanE2EE.pgp_verify,
-
-    -- 票据操作
-    create_ticket = XiYuanE2EE.create_ticket,
-    verify_ticket = XiYuanE2EE.verify_ticket,
-    redeem_ticket = XiYuanE2EE.redeem_ticket,
-    get_ticket = XiYuanE2EE.get_ticket,
-    delete_ticket = XiYuanE2EE.delete_ticket,
-
-    -- 密钥交换
-    ecdh_init = XiYuanE2EE.ecdh_init,
-    ecdh_complete = XiYuanE2EE.ecdh_complete,
-
-    -- 常量
-    MODE = ENCRYPT_MODE,
-    KEY_EXCHANGE = KEY_EXCHANGE,
-    TICKET_TYPE = TICKET_TYPE,
-}
+return XiYuanE2EE

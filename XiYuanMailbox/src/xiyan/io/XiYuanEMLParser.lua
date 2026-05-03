@@ -703,12 +703,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanEMLParser.new,
-    is_eml = XiYuanEMLParser.is_eml,
-    summarize = XiYuanEMLParser.summarize,
-    STATE = XiYuanEMLParser.STATE,
-    ERROR = XiYuanEMLParser.ERROR,
-    MIME_TYPE = XiYuanEMLParser.MIME_TYPE,
-    CONTENT_TRANSFER_ENCODING = XiYuanEMLParser.CONTENT_TRANSFER_ENCODING,
-}
+return XiYuanEMLParser

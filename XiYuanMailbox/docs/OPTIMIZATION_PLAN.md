@@ -13,7 +13,7 @@
 | Phase | 任务数 | 预估工时 | 核心目标 |
 |-------|--------|----------|----------|
 | Phase 1: 关键修复 | 5 | 4h | ✅ 已完成 (2026-05-04) |
-| Phase 2: 测试补全 | 8 | 16h | ✅ 部分完成 (2026-05-04) — storage/ + service/ 核心路径 |
+| Phase 2: 测试补全 | 8 | 16h | ✅ 已完成 (2026-05-04) — storage/ + service/ + crypto/ 全部补全 |
 | Phase 3: API 规范化 | 6 | 8h | ✅ 已完成 (2026-05-04) |
 | Phase 4: 架构加固 | 4 | 6h | ✅ 已完成 (2026-05-04) |
 
@@ -97,10 +97,10 @@
 
 **新建文件**: `tests/unit/service/test_netclient.lua` 等 7 个文件
 
-### 2.3 crypto/ 缺失测试 ⏳ 待补
+### 2.3 crypto/ 缺失测试 ✅ 已补全
 
-**现状**: crypto/ 7 个模块中 OAuth 和 TLS 无测试。
-**待补**: `tests/unit/crypto/test_oauth.lua`、`tests/unit/crypto/test_tls.lua`
+**新建**: `tests/unit/crypto/test_oauth.lua` (16 用例)、`tests/unit/crypto/test_tls.lua` (14 用例)
+**覆盖**: OAuth 构造/常量/Provider/URL构建；TLS 构造/版本/验证/便捷方法
 
 ---
 

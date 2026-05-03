@@ -37,82 +37,46 @@ local os = os
 --- 路径分隔符
 XiYuanUtils.PATH_SEP = package.config:sub(1, 1)
 
---- 路径操作
+-- 委托给 XiYuanPaths（跨平台实现），保留向后兼容
+local function _paths()
+    return require("xiyan.core.XiYuanPaths")
+end
 
---- 规范化路径
--- @function path_normalize
--- @tparam string path 路径
--- @treturn string 规范化后的路径
+--- 路径操作（以下函数均委托给 XiYuanPaths）
+
+--- @deprecated 使用 XiYuanPaths.normalize()
 function XiYuanUtils.path_normalize(path)
-    -- 替换反斜杠为正斜杠
-    path = path:gsub("\\", "/")
-
-    -- 移除多余的分隔符
-    path = path:gsub("//+", "/")
-
-    -- 移除末尾的分隔符
-    path = path:gsub("/+$", "")
-
-    return path
+    return _paths().normalize(path)
 end
 
---- 获取目录部分
--- @function path_dirname
--- @tparam string path 路径
--- @treturn string 目录部分
+--- @deprecated 使用 XiYuanPaths.dirname()
 function XiYuanUtils.path_dirname(path)
-    path = XiYuanUtils.path_normalize(path)
-    return (path:match("^(.+)/") or ".")
+    return _paths().dirname(path)
 end
 
---- 获取文件名部分
--- @function path_basename
--- @tparam string path 路径
--- @treturn string 文件名部分
+--- @deprecated 使用 XiYuanPaths.basename()
 function XiYuanUtils.path_basename(path)
-    path = XiYuanUtils.path_normalize(path)
-    return (path:match("([^/]+)$") or path)
+    return _paths().basename(path)
 end
 
---- 获取文件扩展名
--- @function path_extname
--- @tparam string path 路径
--- @treturn string 扩展名 (包含点)
+--- @deprecated 使用 XiYuanPaths.extname()
 function XiYuanUtils.path_extname(path)
-    local name = XiYuanUtils.path_basename(path)
-    return (name:match("%.%w+$") or "")
+    return _paths().extname(path)
 end
 
---- 连接路径
--- @function path_join
--- @tparam string ... 路径部分
--- @treturn string 连接的路径
+--- @deprecated 使用 XiYuanPaths.join()
 function XiYuanUtils.path_join(...)
-    local parts = {...}
-    for i, part in ipairs(parts) do
-        parts[i] = XiYuanUtils.path_normalize(part)
-    end
-    return table.concat(parts, "/")
+    return _paths().join(...)
 end
 
---- 检查路径是否为绝对路径
--- @function path_is_absolute
--- @tparam string path 路径
--- @treturn boolean 是绝对路径返回 true
+--- @deprecated 使用 XiYuanPaths.is_absolute()
 function XiYuanUtils.path_is_absolute(path)
-    return path:match("^/") or path:match("^[A-Za-z]:")
+    return _paths().is_absolute(path)
 end
 
---- 展开用户目录
--- @function path_expand
--- @tparam string path 路径
--- @treturn string 展开后的路径
+--- @deprecated 使用 XiYuanPaths.expand_user()
 function XiYuanUtils.path_expand(path)
-    if path:match("^~") then
-        local home = os.getenv("HOME") or os.getenv("USERPROFILE") or ""
-        path = home .. path:sub(2)
-    end
-    return XiYuanUtils.path_normalize(path)
+    return _paths().expand_user(path)
 end
 
 ------------------------------------------------------------------------------

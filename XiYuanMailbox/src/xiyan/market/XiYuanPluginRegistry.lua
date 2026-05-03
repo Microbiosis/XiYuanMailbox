@@ -674,7 +674,11 @@ function XiYuanPluginRegistry:_save_registry()
     -- 确保目录存在
     local dir = config_path:match("^(.+)/[^/]+$")
     if dir then
-        os.execute("mkdir -p " .. dir)
+        if package.config:sub(1,1) == "\\" then
+            os.execute('mkdir "' .. dir .. '" 2>nul')
+        else
+            os.execute("mkdir -p '" .. dir .. "' 2>/dev/null")
+        end
     end
 
     local data = {

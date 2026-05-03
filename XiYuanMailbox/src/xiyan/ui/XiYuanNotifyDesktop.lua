@@ -93,27 +93,11 @@ function XiYuanNotifyDesktop:_detect_backend()
     return self.BACKEND.TERMINAL
 end
 
---- 检测操作系统
+--- 检测操作系统（委托给 XiYuanPlatform 作为唯一可信源）
 ---@return string
 function XiYuanNotifyDesktop:_detect_os()
-    local handle = io.popen("uname -s 2>/dev/null", "r")
-    if handle then
-        local result = handle:read("*a")
-        handle:close()
-
-        if result:find("Darwin") then
-            return "macos"
-        elseif result:find("MINGW") or result:find("CYGWIN") or result:find("MSYS") then
-            return "windows"
-        end
-    end
-
-    -- 检查 Windows 环境变量
-    if os.getenv("WINDIR") then
-        return "windows"
-    end
-
-    return "linux"
+    local Platform = require("xiyan.platform.XiYuanPlatform")
+    return Platform._detect_platform()
 end
 
 --- 检查命令是否存在
@@ -436,7 +420,13 @@ end
 ---@param cmd string
 ---@return boolean, string|nil
 function XiYuanNotifyDesktop:_execute_command(cmd)
-    local result = os.execute(cmd .. " 2>/dev/null")
+    local quiet_cmd
+    if self:_detect_os() == "windows" then
+        quiet_cmd = cmd .. " 2>NUL"
+    else
+        quiet_cmd = cmd .. " 2>/dev/null"
+    end
+    local result = os.execute(quiet_cmd)
     if result == 0 or result == true then
         return true
     end
@@ -535,7 +525,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanNotifyDesktop.new,
-    BACKEND = XiYuanNotifyDesktop.BACKEND,
-}
+return XiYuanNotifyDesktop

@@ -43,49 +43,69 @@ local math = math
 -- @function get_os @en Get OS
 -- @treturn string windows|macos|linux|unix|unknown @en Get OS
 function XiYuanPaths.get_os()
-    local platform = io.popen("uname -s 2>/dev/null"):read("*l")
-    if platform then
-        platform = string.lower(platform)
-        if platform == "darwin" then
-            return "macos"
-        elseif platform == "windows" or platform == "mingw" or platform == "msys" then
-            return "windows"
-        elseif platform == "linux" then
-            return "linux"
-        elseif platform == "freebsd" then
+    -- 尝试 uname（Unix-like 环境）
+    local handle = io.popen("uname -s 2>/dev/null")
+    if handle then
+        local platform = handle:read("*l")
+        handle:close()
+        if platform then
+            platform = string.lower(platform)
+            if platform == "darwin" then
+                return "macos"
+            elseif platform == "windows" or platform == "mingw" or platform == "msys" then
+                return "windows"
+            elseif platform == "linux" then
+                return "linux"
+            elseif platform == "freebsd" then
+                return "unix"
+            end
             return "unix"
         end
     end
-    return "unknown"
+    -- 回退：环境变量检测（零外部命令依赖）
+    if os.getenv("WINDIR") or os.getenv("SYSTEMROOT") then
+        return "windows"
+    end
+    local home = os.getenv("HOME") or ""
+    if home:match("^/Users/") then
+        return "macos"
+    end
+    return "linux"
 end
+
+-- 缓存 OS 检测结果（避免重复 io.popen）
+local _cached_os = nil
 
 --- 检查是否为 Windows @en Is Windows
 -- @function is_windows @en Is Windows
 -- @treturn boolean 是否为 Windows @en Is Windows
 function XiYuanPaths.is_windows()
-    return XiYuanPaths.get_os() == "windows"
+    if not _cached_os then _cached_os = XiYuanPaths.get_os() end
+    return _cached_os == "windows"
 end
 
 --- 检查是否为 macOS @en Is macOS
 -- @function is_macos @en Is macOS
 -- @treturn boolean 是否为 macOS @en Is macOS
 function XiYuanPaths.is_macos()
-    return XiYuanPaths.get_os() == "macos"
+    if not _cached_os then _cached_os = XiYuanPaths.get_os() end
+    return _cached_os == "macos"
 end
 
 --- 检查是否为 Linux @en Is Linux
 -- @function is_linux @en Is Linux
 -- @treturn boolean 是否为 Linux @en Is Linux
 function XiYuanPaths.is_linux()
-    return XiYuanPaths.get_os() == "linux"
+    if not _cached_os then _cached_os = XiYuanPaths.get_os() end
+    return _cached_os == "linux"
 end
 
 --- 检查是否为 Unix 系统 @en Is Unix
 -- @function is_unix @en Is Unix
 -- @treturn boolean 是否为 Unix 系统 @en Is Unix
 function XiYuanPaths.is_unix()
-    local os_name = XiYuanPaths.get_os()
-    return os_name == "linux" or os_name == "macos" or os_name == "unix"
+    if not _cached_os then _cached_os = XiYuanPaths.get_os() end
+    return _cached_os == "linux" or _cached_os == "macos" or _cached_os == "unix"
 end
 
 ------------------------------------------------------------------------------
@@ -634,9 +654,17 @@ function XiYuanPaths.mtime(path)
     if XiYuanPaths.is_windows() then
         local handle = io.popen('for %I in ("' .. path .. '") do @echo %~tI')
         if handle then
-            local result = handle:read("*l")
+            local datestr = handle:read("*l")
             handle:close()
-            -- 简化处理，返回当前时间
+            if datestr then
+                -- 解析 Windows dir 输出格式: "MM/DD/YYYY HH:MM" 或 "YYYY-MM-DD HH:MM"
+                local y, m, d, h, min = datestr:match("(%d+)[-/](%d+)[-/](%d+)%s+(%d+):(%d+)")
+                if y and m and d then
+                    y, m, d, h, min = tonumber(y), tonumber(m), tonumber(d), tonumber(h), tonumber(min)
+                    if y < 100 then y = y + 2000 end
+                    return os.time({ year = y, month = m, day = d, hour = h or 0, min = min or 0 })
+                end
+            end
             return os.time()
         end
     else
@@ -810,7 +838,8 @@ function XiYuanPaths.temp_dir()
     end
 
     if XiYuanPaths.is_windows() then
-        return "C:\\Windows\\Temp"
+        local sysroot = os.getenv("SYSTEMROOT")
+        return (sysroot and sysroot .. "\\Temp") or "C:\\Windows\\Temp"
     else
         return "/tmp"
     end

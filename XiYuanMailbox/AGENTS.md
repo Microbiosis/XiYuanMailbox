@@ -6,6 +6,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
 **v3.3.0 开发规划**: [docs/V3.3.0_PLAN.md](./docs/V3.3.0_PLAN.md)
+**架构优化方案**: [docs/OPTIMIZATION_PLAN.md](./docs/OPTIMIZATION_PLAN.md)
 
 ---
 
@@ -21,7 +22,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 代码总行数 | 69,292 |
 | 源码文件数 | 123 |
 | 测试文件数 | 30 |
-| 测试用例数 | 1469 |
+| 测试用例数 | 1244 |
 | 文档目录数 | 2 |
 
 ### 1.2 项目结构
@@ -423,7 +424,7 @@ docs/
 |------|------|
 | 测试失败 | ✅ 全部修复 |
 | 测试跳过 | ✅ 无跳过 |
-| 测试通过 | ✅ 1469/1469 |
+| 测试通过 | ✅ 1244/1244 |
 
 ### 7.4 架构分层（7层设计）
 <<<<<<<<< Temporary merge branch 1

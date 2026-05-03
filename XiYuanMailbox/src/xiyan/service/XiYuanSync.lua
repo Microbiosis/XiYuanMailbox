@@ -756,11 +756,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanSync.new,
+XiYuanSync.DIRECTION = SYNC_DIRECTION
+XiYuanSync.MODE = SYNC_MODE
+XiYuanSync.STATE = SYNC_STATE
 
-    -- 常量
-    DIRECTION = SYNC_DIRECTION,
-    MODE = SYNC_MODE,
-    STATE = SYNC_STATE,
-}
+return XiYuanSync

@@ -70,7 +70,7 @@ local DEFAULTS = {
 -- @function config
 -- @tparam[opt] table options 配置选项
 -- @treturn XiYuanTLS 配置实例
-function XiYuanTLS.config(options)
+function XiYuanTLS.new(options)
     local self = setmetatable({}, XiYuanTLS)
 
     self._options = {}
@@ -94,7 +94,7 @@ end
 -- @treturn XiYuanTLS|nil TLS 连接
 -- @treturn string|nil 错误信息
 function XiYuanTLS.connect(host, port, protocol)
-    local tls = XiYuanTLS.config()
+    local tls = XiYuanTLS.new()
 
     -- 保存连接参数
     tls._host = host
@@ -136,7 +136,7 @@ end
 -- @tparam string host 主机名
 -- @treturn XiYuanTLS|nil TLS 包装器
 function XiYuanTLS.wrap(socket, host)
-    local tls = XiYuanTLS.config({sni_host = host})
+    local tls = XiYuanTLS.new({sni_host = host})
 
     tls._socket = socket
     tls._host = host
@@ -805,7 +805,8 @@ end
 ------------------------------------------------------------------------------
 
 return {
-    config = XiYuanTLS.config,
+    new = XiYuanTLS.new,
+    config = XiYuanTLS.new,  -- 向后兼容别名
     connect = XiYuanTLS.connect,
     wrap = XiYuanTLS.wrap,
 

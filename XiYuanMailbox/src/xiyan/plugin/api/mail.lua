@@ -9,6 +9,17 @@ mail.lua - XiYuan Mailbox 邮件 API 接口
 local XiYuanMailAPI = {}
 XiYuanMailAPI.__index = XiYuanMailAPI
 
+--- 创建邮件 API 实例 (绑定到特定插件)
+-- @tparam string plugin_id 插件 ID
+-- @tparam table sandbox 插件沙箱
+-- @treturn XiYuanMailAPI
+function XiYuanMailAPI.new(plugin_id, sandbox)
+    local self = setmetatable({}, XiYuanMailAPI)
+    self._plugin_id = plugin_id
+    self._sandbox = sandbox
+    return self
+end
+
 ------------------------------------------------------------------------------
 -- 邮件 API
 ------------------------------------------------------------------------------

@@ -800,11 +800,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanThread.new,
+XiYuanThread.SORT_BY = SORT_BY
+XiYuanThread.SORT_DIR = SORT_DIR
+XiYuanThread.RELATION = RELATION
 
-    -- 常量
-    SORT_BY = SORT_BY,
-    SORT_DIR = SORT_DIR,
-    RELATION = RELATION,
-}
+return XiYuanThread

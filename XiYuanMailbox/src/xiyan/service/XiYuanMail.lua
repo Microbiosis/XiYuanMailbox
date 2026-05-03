@@ -13,6 +13,9 @@ XiYuanMail - XiYuan Mailbox 邮件处理
 local XiYuanMail = {}
 XiYuanMail.__index = XiYuanMail
 
+local Base64 = require("xiyan.crypto.XiYuanBase64")
+local MIME = require("xiyan.protocol.XiYuanMIME")
+
 ------------------------------------------------------------------------------
 -- 常量定义
 ------------------------------------------------------------------------------
@@ -93,7 +96,7 @@ end
 function XiYuanMail:parse(raw, options)
     options = options or {}
 
-    local MIME = require("xiyan.protocol.XiYuanMIME")
+
     return MIME.parse(raw, options)
 end
 
@@ -226,7 +229,7 @@ end
 --- 构建邮件 @en Build mail message
 function XiYuanMail:build(message, options)
     options = options or {}
-    local MIME = require("xiyan.protocol.XiYuanMIME")
+
     return MIME.build(message, options)
 end
 
@@ -334,7 +337,6 @@ function XiYuanMail:add_attachment(message, filepath, options)
     local encoded_content
 
     if encoding == TRANSFER_ENCODING.BASE64 then
-        local Base64 = require("xiyan.crypto.XiYuanBase64")
         encoded_content = Base64.encode(content)
     else
         encoded_content = content
@@ -378,7 +380,7 @@ function XiYuanMail:get_attachment(message, index)
 
     -- 解码内容
     if attachment.encoding == TRANSFER_ENCODING.BASE64 then
-        local Base64 = require("xiyan.crypto.XiYuanBase64")
+    
         attachment.decoded_content = Base64.decode(attachment.content)
     else
         attachment.decoded_content = attachment.content
@@ -410,7 +412,7 @@ function XiYuanMail:extract_attachments(message, dest_dir)
         -- 解码内容
         local content = attachment.content
         if attachment.encoding == TRANSFER_ENCODING.BASE64 then
-            local Base64 = require("xiyan.crypto.XiYuanBase64")
+        
             content = Base64.decode(attachment.content)
         end
 
@@ -560,10 +562,10 @@ function XiYuanMail:_decode_content(part)
     local content = part.content or ""
 
     if part.encoding == TRANSFER_ENCODING.BASE64 then
-        local Base64 = require("xiyan.crypto.XiYuanBase64")
+    
         content = Base64.decode(content)
     elseif part.encoding == TRANSFER_ENCODING.QUOTED_PRINTABLE then
-        local MIME = require("xiyan.protocol.XiYuanMIME")
+    
         content = MIME.quoted_printable_decode(content)
     end
 
@@ -786,13 +788,13 @@ function XiYuanMail:forward(message, params)
     }
 
     -- 添加原始邮件作为附件
-    local MIME = require("xiyan.protocol.XiYuanMIME")
+
     local raw = MIME.build(message)
     table.insert(forward.attachments or {}, {
         filename = "Forwarded_message.eml",
         content_type = CONTENT_TYPE.MESSAGE_RFC822,
         encoding = TRANSFER_ENCODING.BASE64,
-        content = require("xiyan.crypto.XiYuanBase64").encode(raw),
+        content = Base64.encode(raw),
     })
 
     return forward
@@ -830,11 +832,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanMail.new,
+XiYuanMail.FLAG = FLAG
+XiYuanMail.CONTENT_TYPE = CONTENT_TYPE
+XiYuanMail.TRANSFER_ENCODING = TRANSFER_ENCODING
 
-    -- 常量
-    FLAG = FLAG,
-    CONTENT_TYPE = CONTENT_TYPE,
-    TRANSFER_ENCODING = TRANSFER_ENCODING,
-}
+return XiYuanMail

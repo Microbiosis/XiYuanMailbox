@@ -16,10 +16,6 @@ end
 
 local XiYuanQuota = require("xiyan.tools.XiYuanQuota")
 
-local function get_batch_op()
-    return require("xiyan.service.XiYuanBatchOp")
-end
-
 ------------------------------------------------------------------------------
 -- 模块定义
 ------------------------------------------------------------------------------
@@ -654,10 +650,9 @@ function XiYuanCleanupWizard:execute(mail_lookup_callback)
         return result
     end
 
-    -- 确保有批量操作模块
+    -- 批量操作模块必须通过 set_batch_operation() 注入
     if not self._batch_op then
-        local XiYuanBatchOp = get_batch_op()
-        self._batch_op = XiYuanBatchOp.new()
+        return self:_make_error("Batch operation not set. Call set_batch_operation() first.")
     end
 
     self._batch_op:clear_mails()

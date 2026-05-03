@@ -9,6 +9,17 @@ folder.lua - XiYuan Mailbox 文件夹 API 接口
 local XiYuanFolderAPI = {}
 XiYuanFolderAPI.__index = XiYuanFolderAPI
 
+--- 创建文件夹 API 实例 (绑定到特定插件)
+-- @tparam string plugin_id 插件 ID
+-- @tparam table sandbox 插件沙箱
+-- @treturn XiYuanFolderAPI
+function XiYuanFolderAPI.new(plugin_id, sandbox)
+    local self = setmetatable({}, XiYuanFolderAPI)
+    self._plugin_id = plugin_id
+    self._sandbox = sandbox
+    return self
+end
+
 ------------------------------------------------------------------------------
 -- 文件夹 API
 ------------------------------------------------------------------------------

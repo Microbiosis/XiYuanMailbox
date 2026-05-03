@@ -9,6 +9,17 @@ account.lua - XiYuan Mailbox 账户 API 接口
 local XiYuanAccountAPI = {}
 XiYuanAccountAPI.__index = XiYuanAccountAPI
 
+--- 创建账户 API 实例 (绑定到特定插件)
+-- @tparam string plugin_id 插件 ID
+-- @tparam table sandbox 插件沙箱
+-- @treturn XiYuanAccountAPI
+function XiYuanAccountAPI.new(plugin_id, sandbox)
+    local self = setmetatable({}, XiYuanAccountAPI)
+    self._plugin_id = plugin_id
+    self._sandbox = sandbox
+    return self
+end
+
 ------------------------------------------------------------------------------
 -- 账户 API
 ------------------------------------------------------------------------------

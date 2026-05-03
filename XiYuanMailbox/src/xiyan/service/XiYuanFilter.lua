@@ -1002,29 +1002,12 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanFilter.new,
+-- 挂载常量到类表
+XiYuanFilter.OPERATOR = OPERATOR
+XiYuanFilter.FIELD = FIELD
+XiYuanFilter.ACTION = ACTION
+XiYuanFilter.RULE_TYPE = RULE_TYPE
+XiYuanFilter.MATCH_MODE = MATCH_MODE
+XiYuanFilter.PRIORITY = PRIORITY
 
-    -- 规则构建
-    create_rule = XiYuanFilter.create_rule,
-    condition = XiYuanFilter.condition,
-    action = XiYuanFilter.action,
-    action_move = XiYuanFilter.action_move,
-    action_mark_read = XiYuanFilter.action_mark_read,
-    action_mark_flagged = XiYuanFilter.action_mark_flagged,
-    action_delete = XiYuanFilter.action_delete,
-    action_forward = XiYuanFilter.action_forward,
-    action_stop = XiYuanFilter.action_stop,
-    action_label = XiYuanFilter.action_label,
-
-    -- 预设规则
-    create_preset_rules = XiYuanFilter.create_preset_rules,
-
-    -- 常量
-    OPERATOR = OPERATOR,
-    FIELD = FIELD,
-    ACTION = ACTION,
-    RULE_TYPE = RULE_TYPE,
-    MATCH_MODE = MATCH_MODE,
-    PRIORITY = PRIORITY,
-}
+return XiYuanFilter

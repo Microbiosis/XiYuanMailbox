@@ -56,7 +56,7 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 ```
 XiYuanMailbox/
-├── src/xiyan/           # 核心代码 (127 个文件, 69,734 行)
+├── src/xiyan/           # 核心代码 (123 个文件, 69,292 行)
 │   ├── cache/           # 缓存管理
 │   ├── core/            # 基础模块 (Config, Log, Event, Utils)
 │   ├── crypto/          # 加密层 (PGP, TLS, OAuth, E2EE)
@@ -76,7 +76,6 @@ XiYuanMailbox/
 │   ├── storage/         # 存储层 (DB, Index, Maildir)
 │   ├── template/        # 模板引擎
 │   ├── test/            # 测试框架
-│   ├── theme/           # 主题管理
 │   ├── tools/           # 开发工具
 │   └── ui/              # 界面层 (GUI, TUI, CLI, Editor)
 ├── assets/              # 静态资源

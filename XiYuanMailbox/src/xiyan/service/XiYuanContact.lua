@@ -1081,11 +1081,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanContact.new,
+XiYuanContact.TYPE = CONTACT_TYPE
+XiYuanContact.FIELD_TYPE = FIELD_TYPE
+XiYuanContact.SORT_BY = SORT_BY
 
-    -- 常量
-    TYPE = CONTACT_TYPE,
-    FIELD_TYPE = FIELD_TYPE,
-    SORT_BY = SORT_BY,
-}
+return XiYuanContact

@@ -824,12 +824,9 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanSearch.new,
+XiYuanSearch.OPERATOR = OPERATOR
+XiYuanSearch.FIELD = FIELD
+XiYuanSearch.SORT = SORT
+XiYuanSearch.DIRECTION = DIRECTION
 
-    -- 常量
-    OPERATOR = OPERATOR,
-    FIELD = FIELD,
-    SORT = SORT,
-    DIRECTION = DIRECTION,
-}
+return XiYuanSearch

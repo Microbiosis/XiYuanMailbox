@@ -1175,13 +1175,9 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanAccount.new,
-    deserialize = XiYuanAccount.deserialize,
+XiYuanAccount.TYPE = ACCOUNT_TYPE
+XiYuanAccount.STATE = ACCOUNT_STATE
+XiYuanAccount.AUTH = AUTH_TYPE
+XiYuanAccount.TEMPLATES = SERVER_TEMPLATES
 
-    -- 常量
-    TYPE = ACCOUNT_TYPE,
-    STATE = ACCOUNT_STATE,
-    AUTH = AUTH_TYPE,
-    TEMPLATES = SERVER_TEMPLATES,
-}
+return XiYuanAccount

@@ -14,7 +14,7 @@ NC := \033[0m # No Color
 
 # Help
 help:
-	@echo "$(GREEN)XiYuan Mailbox v3.2.0$(NC)"
+	@echo "$(GREEN)XiYuan Mailbox v3.3.0$(NC)"
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
@@ -23,7 +23,8 @@ help:
 	@echo "  $(YELLOW)test-unit$(NC)      Run unit tests"
 	@echo "  $(YELLOW)test-integration$(NC) Run integration tests"
 	@echo "  $(YELLOW)test-all$(NC)       Run all tests"
-	@echo "  $(YELLOW)lint$(NC)           Run linter"
+	@echo "  $(YELLOW)check$(NC)          Run architecture compliance checks"
+	@echo "  $(YELLOW)lint$(NC)           Run linter + compliance checks"
 	@echo "  $(YELLOW)format$(NC)         Format code"
 	@echo "  $(YELLOW)clean$(NC)          Clean build artifacts"
 	@echo "  $(YELLOW)install$(NC)        Install dependencies"
@@ -62,11 +63,22 @@ test-integration:
 	fi
 	@echo "$(GREEN)Integration tests passed!$(NC)"
 
-# Linting
-lint:
+# Linting + compliance checks
+lint: check
 	@echo "$(GREEN)Running linter...$(NC)"
 	@which luacheck > /dev/null 2>&1 && luacheck src/ tests/ --max-line-length 120 || echo "$(YELLOW)luacheck not installed, skipping...$(NC)"
 	@echo "$(GREEN)Lint check complete!$(NC)"
+
+# Architecture compliance checks
+check:
+	@echo "$(GREEN)Running architecture compliance checks...$(NC)"
+	@echo "$(YELLOW)[1/3] Module size check...$(NC)"
+	@$(LUA) scripts/check_module_sizes.lua || echo "$(RED)Module size violations found!$(NC)"
+	@echo "$(YELLOW)[2/3] Module uniqueness check...$(NC)"
+	@$(LUA) scripts/check_duplicates.lua || echo "$(RED)Duplicate modules found!$(NC)"
+	@echo "$(YELLOW)[3/3] Documentation consistency check...$(NC)"
+	@$(LUA) scripts/verify_docs.lua || echo "$(RED)Documentation inconsistencies found!$(NC)"
+	@echo "$(GREEN)Compliance checks complete!$(NC)"
 
 # Code formatting
 format:
@@ -170,5 +182,5 @@ release:
 
 # Version info
 version:
-	@echo "XiYuan Mailbox v3.2.0"
+	@echo "XiYuan Mailbox v3.3.0"
 	@$(LUA) -v

@@ -109,6 +109,17 @@ setmetatable(M, {
     end,
 })
 
+--- 列出所有已注册模块名
+-- @function list_modules
+-- @treturn table 模块名数组
+function M.list_modules()
+    local modules = {}
+    for k in pairs(M) do
+        if type(M[k]) == "table" then modules[#modules + 1] = k end
+    end
+    return modules
+end
+
 ------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------

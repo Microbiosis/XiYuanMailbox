@@ -127,8 +127,11 @@ function XiYuanBatchOp.new(options)
         end_time = 0,
     }
 
-    -- 操作处理器
+    -- 操作处理器 (从类默认处理器复制)
     self._handlers = {}
+    for k, v in pairs(XiYuanBatchOp._default_handlers) do
+        self._handlers[k] = v
+    end
 
     return self
 end
@@ -775,106 +778,81 @@ function XiYuanBatchOp.batch_move_to(mails, folder, progress_callback)
 end
 
 ------------------------------------------------------------------------------
--- 初始化默认处理器
+-- 默认操作处理器 (类级别，由 new() 复制到实例)
 ------------------------------------------------------------------------------
 
-local default_batch = XiYuanBatchOp.new()
-
-default_batch:register_handler("mark_read", function(mail)
-    mail.is_read = true
-    mail.read = true
-    mail.seen = true
-    return true
-end)
-
-default_batch:register_handler("mark_unread", function(mail)
-    mail.is_read = false
-    mail.read = false
-    mail.seen = false
-    return true
-end)
-
-default_batch:register_handler("mark_flagged", function(mail)
-    mail.flagged = true
-    mail.starred = true
-    return true
-end)
-
-default_batch:register_handler("mark_unflagged", function(mail)
-    mail.flagged = false
-    mail.starred = false
-    return true
-end)
-
-default_batch:register_handler("move_to_folder", function(mail, params)
-    mail.folder = params.folder or "Archive"
-    mail.moved_to = params.folder
-    return true
-end)
-
-default_batch:register_handler("copy_to_folder", function(mail, params)
-    mail.copied_to = mail.copied_to or {}
-    table.insert(mail.copied_to, params.folder)
-    return true
-end)
-
-default_batch:register_handler("add_label", function(mail, params)
-    mail.labels = mail.labels or {}
-    local label = params.label or params.tag_id
-    if label and not default_batch:_has_label(mail, label) then
-        table.insert(mail.labels, label)
+-- 内联标签检查 (避免实例依赖)
+local function has_label(mail, label)
+    if not mail.labels then return false end
+    for _, l in ipairs(mail.labels) do
+        if l == label then return true end
     end
-    return true
-end)
+    return false
+end
 
-default_batch:register_handler("remove_label", function(mail, params)
-    local label = params.label or params.tag_id
-    if label and mail.labels then
-        for i, l in ipairs(mail.labels) do
-            if l == label then
-                table.remove(mail.labels, i)
-                break
+XiYuanBatchOp._default_handlers = {
+    mark_read = function(mail)
+        mail.is_read = true; mail.read = true; mail.seen = true
+        return true
+    end,
+    mark_unread = function(mail)
+        mail.is_read = false; mail.read = false; mail.seen = false
+        return true
+    end,
+    mark_flagged = function(mail)
+        mail.flagged = true; mail.starred = true
+        return true
+    end,
+    mark_unflagged = function(mail)
+        mail.flagged = false; mail.starred = false
+        return true
+    end,
+    move_to_folder = function(mail, params)
+        mail.folder = params.folder or "Archive"
+        mail.moved_to = params.folder
+        return true
+    end,
+    copy_to_folder = function(mail, params)
+        mail.copied_to = mail.copied_to or {}
+        table.insert(mail.copied_to, params.folder)
+        return true
+    end,
+    add_label = function(mail, params)
+        mail.labels = mail.labels or {}
+        local label = params.label or params.tag_id
+        if label and not has_label(mail, label) then
+            table.insert(mail.labels, label)
+        end
+        return true
+    end,
+    remove_label = function(mail, params)
+        local label = params.label or params.tag_id
+        if label and mail.labels then
+            for i, l in ipairs(mail.labels) do
+                if l == label then
+                    table.remove(mail.labels, i)
+                    break
+                end
             end
         end
-    end
-    return true
-end)
-
-default_batch:register_handler("delete", function(mail)
-    mail.deleted = true
-    mail.folder = "Trash"
-    return true
-end)
-
-default_batch:register_handler("archive", function(mail)
-    mail.folder = "Archive"
-    mail.archived = true
-    return true
-end)
-
-default_batch:register_handler("mark_priority", function(mail)
-    mail.priority = 1
-    mail.importance = "high"
-    return true
-end)
-
-default_batch:register_handler("mark_normal", function(mail)
-    mail.priority = 3
-    mail.importance = "normal"
-    return true
-end)
-
--- 复制默认处理器到类 @en Create new instance
-XiYuanBatchOp._default_handlers = default_batch._handlers
-
--- 在 new 中复制默认处理器 @en Create new instance
-local orig_new = XiYuanBatchOp.new
-function XiYuanBatchOp.new(options)
-    local self = orig_new(options)
-    for k, v in pairs(XiYuanBatchOp._default_handlers) do
-        self._handlers[k] = v
-    end
-    return self
-end
+        return true
+    end,
+    delete = function(mail)
+        mail.deleted = true; mail.folder = "Trash"
+        return true
+    end,
+    archive = function(mail)
+        mail.folder = "Archive"; mail.archived = true
+        return true
+    end,
+    mark_priority = function(mail)
+        mail.priority = 1; mail.importance = "high"
+        return true
+    end,
+    mark_normal = function(mail)
+        mail.priority = 3; mail.importance = "normal"
+        return true
+    end,
+}
 
 return XiYuanBatchOp

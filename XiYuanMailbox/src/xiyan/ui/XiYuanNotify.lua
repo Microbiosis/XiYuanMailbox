@@ -985,27 +985,18 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    -- 类引用 (向后兼容)
-    _class = XiYuanNotify,
+-- 将常量和子模块引用挂载到类表上
+XiYuanNotify.TYPE = XiYuanNotifyTypes.TYPE
+XiYuanNotify.PRIORITY = XiYuanNotifyTypes.PRIORITY
+XiYuanNotify.LEVEL = XiYuanNotifyTypes.PRIORITY
+XiYuanNotify.CHANNEL = XiYuanNotifyTypes.CHANNEL
+XiYuanNotify.DND_PRESET = XiYuanNotifyTypes.DND_PRESET
+XiYuanNotify.AGGREGATION = XiYuanNotifyTypes.AGGREGATION
+XiYuanNotify.BACKEND = XiYuanNotifyDesktop.BACKEND
+XiYuanNotify.ICON = XiYuanNotifyTypes.ICON
+XiYuanNotify.TEMPLATE = XiYuanNotifyTypes.TEMPLATE
+XiYuanNotify.CATEGORY_RULES = XiYuanNotifyTypes.CATEGORY_RULES
+XiYuanNotify.Types = XiYuanNotifyTypes
+XiYuanNotify.Desktop = XiYuanNotifyDesktop
 
-    -- 实例方法
-    new = XiYuanNotify.new,
-    from_template = XiYuanNotify.from_template,
-
-    -- 常量
-    TYPE = XiYuanNotifyTypes.TYPE,
-    PRIORITY = XiYuanNotifyTypes.PRIORITY,
-    LEVEL = XiYuanNotifyTypes.PRIORITY,
-    CHANNEL = XiYuanNotifyTypes.CHANNEL,
-    DND_PRESET = XiYuanNotifyTypes.DND_PRESET,
-    AGGREGATION = XiYuanNotifyTypes.AGGREGATION,
-    BACKEND = XiYuanNotifyDesktop.BACKEND,
-    ICON = XiYuanNotifyTypes.ICON,
-    TEMPLATE = XiYuanNotifyTypes.TEMPLATE,
-    CATEGORY_RULES = XiYuanNotifyTypes.CATEGORY_RULES,
-
-    -- 子模块引用 (向后兼容)
-    Types = XiYuanNotifyTypes,
-    Desktop = XiYuanNotifyDesktop,
-}
+return XiYuanNotify

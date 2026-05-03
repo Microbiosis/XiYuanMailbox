@@ -50,18 +50,6 @@ local MODE = {
     CLI = "cli",            -- 命令行模式
 }
 
---- 全局环境
-local _G_xiyuan = {
-    version = APP_VERSION,
-    codename = APP_CODE,
-    mode = MODE.TUI,        -- 默认 TUI 模式
-    running = false,
-    modules = {},
-    config = nil,
-    log = nil,
-    event_bus = nil,
-}
-
 ------------------------------------------------------------------------------
 -- 错误定义
 ------------------------------------------------------------------------------

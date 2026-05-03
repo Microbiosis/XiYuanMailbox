@@ -46,6 +46,7 @@ static int socket_recv(lua_State* L);
 static int socket_close(lua_State* L);
 static int socket_setopt(lua_State* L);
 static int socket_getopt(lua_State* L);
+static int socket_fileno(lua_State* L);
 static int socket_gc(lua_State* L);
 static int socket_tostring(lua_State* L);
 
@@ -70,6 +71,7 @@ static const luaL_Reg socket_methods[] = {
     {"close", socket_close},
     {"setopt", socket_setopt},
     {"getopt", socket_getopt},
+    {"fileno", socket_fileno},
     {"__gc", socket_gc},
     {"__tostring", socket_tostring},
     {NULL, NULL}
@@ -321,6 +323,15 @@ static int socket_getopt(lua_State* L) {
         lua_pushnil(L);
     }
 
+    return 1;
+}
+
+/* Get file descriptor */
+static int socket_fileno(lua_State* L) {
+    xiyuan_socket_t* s = getsocket(L, 1);
+    if (!s) return 0;
+
+    lua_pushinteger(L, s->fd);
     return 1;
 }
 

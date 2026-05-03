@@ -103,45 +103,55 @@ end
 -- @tparam string event 事件名称 @en Emit event
 -- @param ... 传递给处理器的事件数据 @en Emit event
 function XiYuanEventBus:emit(event, ...)
+    if self._paused then return end
     if type(event) ~= "string" then
         error("事件名称必须是字符串")
     end
 
     -- 调用特定事件处理器
     local handlers = self._handlers[event] or {}
-    local handlers_to_remove = {}
+    local once_ids = {}
 
+    -- 先收集需要清理的一次性处理器 ID
+    for id, _ in pairs(handlers) do
+        if self._once_flags[id] then
+            table.insert(once_ids, id)
+        end
+    end
+
+    -- 执行处理器
     for id, handler in pairs(handlers) do
         local ok, result = pcall(handler, ...)
         if not ok then
             -- 处理器出错，记录但继续
-            local err = result
             -- TODO: 错误日志
-        end
-
-        -- 检查是否是一次性处理器
-        if self._once_flags[id] then
-            table.insert(handlers_to_remove, id)
         end
     end
 
-    -- 移除已触发的一次性处理器
-    for _, id in ipairs(handlers_to_remove) do
+    -- 移除已触发的一次性处理器 (在 pcall 之外确保清理)
+    for _, id in ipairs(once_ids) do
         self._handlers[event][id] = nil
         self._once_flags[id] = nil
     end
 
     -- 调用全局处理器
+    local global_once_ids = {}
+    for id, _ in pairs(self._global_handlers) do
+        if self._once_flags[id] then
+            table.insert(global_once_ids, id)
+        end
+    end
+
     for id, handler in pairs(self._global_handlers) do
         local ok, result = pcall(handler, event, ...)
         if not ok then
             -- 处理器出错，记录但继续
         end
+    end
 
-        if self._once_flags[id] then
-            self._global_handlers[id] = nil
-            self._once_flags[id] = nil
-        end
+    for _, id in ipairs(global_once_ids) do
+        self._global_handlers[id] = nil
+        self._once_flags[id] = nil
     end
 end
 

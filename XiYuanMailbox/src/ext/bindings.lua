@@ -94,14 +94,26 @@ function ext.socket_create(domain, sock_type)
     return socket.create(domain, sock_type)
 end
 
---- 连接
-function ext.socket_connect(host, port)
+--- 连接 (返回 socket 对象和成功状态)
+function ext.socket_connect(host, port, timeout)
     local socket = _load_socket()
     if not socket then
         error("socket extension not available")
     end
     local s = socket.create("tcp")
-    return s:connect(host, port)
+    if timeout then
+        s:setopt("timeout", timeout * 1000)
+    end
+    local ok, err = pcall(s.connect, s, host, port)
+    if not ok then
+        return nil, err
+    end
+    return s, nil
+end
+
+--- 获取 socket 文件描述符 (用于 TLS 包装)
+function ext.socket_fileno(s)
+    return s:fileno()
 end
 
 ------------------------------------------------------------------------------
@@ -188,6 +200,29 @@ function ext.tls_new_context(server)
         error("tls extension not available")
     end
     return tls.new_context(server)
+end
+
+--- 为 socket 包装 TLS
+-- @param sock socket 对象 (来自 ext.socket_create)
+-- @param hostname 服务器主机名 (用于 SNI)
+-- @return tls 对象
+-- @return error 错误信息
+function ext.tls_wrap_socket(sock, hostname)
+    local tls = _load_tls()
+    if not tls then
+        return nil, "TLS extension not available"
+    end
+    local fd = sock:fileno()
+    local ctx = tls.new_context(false)
+    local ok, err = pcall(ctx.connect, ctx, fd, hostname)
+    if not ok then
+        return nil, err
+    end
+    ok, err = pcall(ctx.handshake, ctx)
+    if not ok then
+        return nil, err
+    end
+    return ctx, nil
 end
 
 ------------------------------------------------------------------------------

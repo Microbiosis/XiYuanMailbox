@@ -415,23 +415,7 @@ docs/
 | 测试跳过 | ✅ 无跳过 |
 | 测试通过 | ✅ 1469/1469 |
 
-### 7.4 架构分层（7层设计）
-
-按照 XiYuanPlan_v3.0.md 定义的7层架构：
-
-| 层级 | 名称 | 目录 | 职责 |
-|------|------|------|------|
-| L1 | Presentation Layer | ui/, plugin/ | 用户界面和插件系统 |
-| L2 | Business Layer | service/ | 账户、邮件、联系人、同步等业务逻辑 |
-| L3 | Protocol Layer | protocol/ | IMAP、SMTP、POP3、MIME 等邮件协议 |
-| L4 | Storage Layer | storage/, cache/ | 数据持久化和缓存 |
-| L5 | Crypto Layer | crypto/ | 加密、签名、认证等安全功能 |
-| L6 | Foundation Layer | core/, io/, tools/ | 工具、配置、日志、事件等基础设施 |
-| L7 | Extension Layer | (预留) | C/C++ 扩展，用于性能关键操作 |
-
-详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-
-### 7.5 架构缺陷修复记录 (v3.3.0 修复批次)
+### 7.4 P3: 架构问题（待重构）
 
 | 编号 | 缺陷 | 修复方式 | 状态 | 日期 |
 |------|------|----------|------|------|

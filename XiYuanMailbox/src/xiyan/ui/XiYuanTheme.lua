@@ -891,10 +891,7 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanTheme.new,
+XiYuanTheme.TYPE = THEME_TYPE
+XiYuanTheme.COLOR_FORMAT = COLOR_FORMAT
 
-    -- 常量
-    TYPE = THEME_TYPE,
-    COLOR_FORMAT = COLOR_FORMAT,
-}
+return XiYuanTheme

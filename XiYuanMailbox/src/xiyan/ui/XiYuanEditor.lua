@@ -956,11 +956,8 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanEditor.new,
+XiYuanEditor.MODE = EDITOR_MODE
+XiYuanEditor.FORMAT = FORMAT_TYPE
+XiYuanEditor.DRAFT_STATUS = DRAFT_STATUS
 
-    -- 常量
-    MODE = EDITOR_MODE,
-    FORMAT = FORMAT_TYPE,
-    DRAFT_STATUS = DRAFT_STATUS,
-}
+return XiYuanEditor

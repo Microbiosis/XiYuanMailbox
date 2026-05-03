@@ -881,15 +881,10 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanPGP.new,
-    create_fallback = XiYuanPGP.create_fallback,
-    is_supported = XiYuanPGP.is_supported,
+XiYuanPGP.OPERATION = OPERATION
+XiYuanPGP.SIG_TYPE = SIG_TYPE
+XiYuanPGP.COMPRESSION = COMPRESSION
+XiYuanPGP.HASH = HASH
+XiYuanPGP.CIPHER = CIPHER
 
-    -- 常量
-    OPERATION = OPERATION,
-    SIG_TYPE = SIG_TYPE,
-    COMPRESSION = COMPRESSION,
-    HASH = HASH,
-    CIPHER = CIPHER,
-}
+return XiYuanPGP

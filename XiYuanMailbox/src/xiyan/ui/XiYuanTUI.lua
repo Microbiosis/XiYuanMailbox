@@ -1070,12 +1070,9 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanTUI.new,
+XiYuanTUI.COLOR = COLOR
+XiYuanTUI.STYLE = STYLE
+XiYuanTUI.ALIGN = ALIGN
+XiYuanTUI.BOX_CHARS = BOX_CHARS
 
-    -- 常量
-    COLOR = COLOR,
-    STYLE = STYLE,
-    ALIGN = ALIGN,
-    BOX_CHARS = BOX_CHARS,
-}
+return XiYuanTUI

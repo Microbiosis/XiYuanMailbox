@@ -57,7 +57,7 @@ XiYuanPlatform.PATH_SEP = {
 XiYuanPlatform.EOL = {
     LINUX = "\n",
     WINDOWS = "\r\n",
-    MACOS = "\r",
+    MACOS = "\n",   -- macOS (OS X+) 使用 LF，与 Linux 相同
 }
 
 ------------------------------------------------------------------------------

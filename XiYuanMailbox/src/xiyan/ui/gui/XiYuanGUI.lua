@@ -575,11 +575,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanGUI.new,
-    PLATFORM = XiYuanGUI.PLATFORM,
-    VIEW_TYPE = XiYuanGUI.VIEW_TYPE,
-    WINDOW_STATE = XiYuanGUI.WINDOW_STATE,
-    THEME_MODE = XiYuanGUI.THEME_MODE,
-    NOTIFY_PRIORITY = XiYuanGUI.NOTIFY_PRIORITY,
-}
+return XiYuanGUI

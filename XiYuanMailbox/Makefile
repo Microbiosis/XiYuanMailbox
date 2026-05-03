@@ -78,6 +78,8 @@ check:
 	@$(LUA) scripts/check_duplicates.lua || echo "$(RED)Duplicate modules found!$(NC)"
 	@echo "$(YELLOW)[3/3] Documentation consistency check...$(NC)"
 	@$(LUA) scripts/verify_docs.lua || echo "$(RED)Documentation inconsistencies found!$(NC)"
+	@echo "$(YELLOW)[4/4] Cross-platform compatibility check...$(NC)"
+	@$(LUA) scripts/check_platform.lua || echo "$(RED)Cross-platform issues found!$(NC)"
 	@echo "$(GREEN)Compliance checks complete!$(NC)"
 
 # Code formatting

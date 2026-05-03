@@ -606,11 +606,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanMboxParser.new,
-    is_mbox = XiYuanMboxParser.is_mbox,
-    extract_address = XiYuanMboxParser.extract_address,
-    clean_body = XiYuanMboxParser.clean_body,
-    STATE = XiYuanMboxParser.STATE,
-    ERROR = XiYuanMboxParser.ERROR,
-}
+return XiYuanMboxParser

@@ -389,10 +389,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanLayout.new,
-    TYPE = XiYuanLayout.TYPE,
-    ALIGN = XiYuanLayout.ALIGN,
-    PACK = XiYuanLayout.PACK,
-    MARGIN = XiYuanLayout.MARGIN,
-}
+return XiYuanLayout

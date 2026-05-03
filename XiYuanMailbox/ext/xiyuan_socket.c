@@ -8,15 +8,24 @@ xiyuan_socket.c - XiYuan Socket Module
 
 #include "xiyuan.h"
 
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <sys/time.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <arpa/inet.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <netdb.h>
+#ifdef XIYUAN_PLATFORM_WINDOWS
+    #include <winsock2.h>
+    #include <ws2tcpip.h>
+    #include <windows.h>
+    #include <io.h>
+    #pragma comment(lib, "ws2_32.lib")
+    typedef SSIZE_T ssize_t;
+#else
+    #include <sys/types.h>
+    #include <sys/socket.h>
+    #include <sys/time.h>
+    #include <netinet/in.h>
+    #include <netinet/tcp.h>
+    #include <arpa/inet.h>
+    #include <unistd.h>
+    #include <fcntl.h>
+    #include <netdb.h>
+#endif
 #include <errno.h>
 
 #define SOCKET_MODULE_NAME "ext.bindings.socket"
@@ -27,7 +36,11 @@ xiyuan_socket.c - XiYuan Socket Module
 
 /* Socket wrapper object */
 typedef struct {
+#ifdef XIYUAN_PLATFORM_WINDOWS
+    SOCKET fd;
+#else
     int fd;
+#endif
     int domain;      /* AF_INET, AF_INET6, AF_UNIX */
     int type;        /* SOCK_STREAM, SOCK_DGRAM */
     int protocol;
@@ -299,11 +312,17 @@ static int socket_setopt(lua_State* L) {
         setsockopt(s->fd, IPPROTO_TCP, TCP_NODELAY, &value, sizeof(value));
     } else if (strcmp(opt, "timeout") == 0) {
         s->timeout = value;
+#ifdef XIYUAN_PLATFORM_WINDOWS
+        DWORD tv = (DWORD)value;
+        setsockopt(s->fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof(tv));
+        setsockopt(s->fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&tv, sizeof(tv));
+#else
         struct timeval tv;
         tv.tv_sec = value / 1000;
         tv.tv_usec = (value % 1000) * 1000;
         setsockopt(s->fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         setsockopt(s->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+#endif
     }
 
     lua_pushboolean(L, 1);

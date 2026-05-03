@@ -708,10 +708,4 @@ end
 -- 模块导出
 ------------------------------------------------------------------------------
 
-return {
-    new = XiYuanWidget.new,
-    TYPE = XiYuanWidget.TYPE,
-    STATE = XiYuanWidget.STATE,
-    ALIGN = XiYuanWidget.ALIGN,
-    DIRECTION = XiYuanWidget.DIRECTION,
-}
+return XiYuanWidget

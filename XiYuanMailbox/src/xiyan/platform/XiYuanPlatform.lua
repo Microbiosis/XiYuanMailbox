@@ -35,6 +35,7 @@ XiYuanPlatform.PLATFORM = {
     LINUX = "linux",
     WINDOWS = "windows",
     MACOS = "macos",
+    ANDROID = "android",
     UNKNOWN = "unknown",
 }
 
@@ -125,7 +126,54 @@ function XiYuanPlatform:_detect_platform()
         end
     end
 
+    -- Android 检测（检查环境变量或系统属性）
+    if os.getenv("ANDROID_ROOT") or os.getenv("ANDROID_DATA") then
+        return XiYuanPlatform.PLATFORM.ANDROID
+    end
+    local prop_handle = io.open("/system/build.prop", "r")
+    if prop_handle then
+        prop_handle:close()
+        return XiYuanPlatform.PLATFORM.ANDROID
+    end
+    -- Termux 环境检测
+    if os.getenv("PREFIX") and os.getenv("PREFIX"):find("com.termux") then
+        return XiYuanPlatform.PLATFORM.ANDROID
+    end
+
     return XiYuanPlatform.PLATFORM.UNKNOWN
+end
+
+--- 静态平台检测（不创建实例）
+-- @treturn string 平台名称
+function XiYuanPlatform.detect()
+    -- 检查操作系统
+    local uname = io.popen("uname -s 2>/dev/null", "r")
+    if uname then
+        local os_name = uname:read("*a"):gsub("%s+", "")
+        uname:close()
+        if os_name == "Linux" then
+            return XiYuanPlatform.PLATFORM.LINUX
+        elseif os_name == "Darwin" then
+            return XiYuanPlatform.PLATFORM.MACOS
+        end
+    end
+    -- Windows 检测
+    if os.getenv("WINDIR") or os.getenv("SYSTEMROOT") then
+        return XiYuanPlatform.PLATFORM.WINDOWS
+    end
+    -- Android 检测
+    if os.getenv("ANDROID_ROOT") or os.getenv("ANDROID_DATA") then
+        return XiYuanPlatform.PLATFORM.ANDROID
+    end
+    local prop = io.open("/system/build.prop", "r")
+    if prop then
+        prop:close()
+        return XiYuanPlatform.PLATFORM.ANDROID
+    end
+    if os.getenv("PREFIX") and os.getenv("PREFIX"):find("com.termux") then
+        return XiYuanPlatform.PLATFORM.ANDROID
+    end
+    return XiYuanPlatform.PLATFORM.LINUX
 end
 
 --- 检测 CPU 架构
@@ -182,6 +230,29 @@ function XiYuanPlatform:_detect_version()
         -- Windows 版本检测
         local ver = os.getenv("OS") or "Windows"
         return ver
+
+    elseif self._platform == XiYuanPlatform.PLATFORM.ANDROID then
+        -- Android 版本检测（从 build.prop 读取）
+        local file = io.open("/system/build.prop", "r")
+        if file then
+            local content = file:read("*a")
+            file:close()
+            local sdk = content:match("ro.build.version.sdk=(%d+)")
+            local release = content:match("ro.build.version.release=([^\n]+)")
+            if release then
+                return "Android " .. release .. (sdk and (" (SDK " .. sdk .. ")") or "")
+            end
+        end
+        -- Termux 回退
+        local ok, handle = pcall(io.popen, "getprop ro.build.version.release 2>/dev/null")
+        if ok and handle then
+            local release = handle:read("*a"):gsub("%s+", "")
+            handle:close()
+            if release and release ~= "" then
+                return "Android " .. release
+            end
+        end
+        return "Android"
     end
 
     return "Unknown"
@@ -213,6 +284,13 @@ function XiYuanPlatform:_init_impl()
         local ok, Windows = pcall(require, "xiyan.platform.XiYuanPlatformWindows")
         if ok then
             self._impl = Windows.new(self)
+        end
+
+    elseif self._platform == XiYuanPlatform.PLATFORM.ANDROID then
+        -- 延迟加载 Android 实现
+        local ok, Android = pcall(require, "xiyan.platform.XiYuanPlatformAndroid")
+        if ok then
+            self._impl = Android.new(self)
         end
     end
 end
@@ -257,6 +335,7 @@ function XiYuanPlatform:get_display_name()
         [XiYuanPlatform.PLATFORM.LINUX] = "Linux",
         [XiYuanPlatform.PLATFORM.WINDOWS] = "Windows",
         [XiYuanPlatform.PLATFORM.MACOS] = "macOS",
+        [XiYuanPlatform.PLATFORM.ANDROID] = "Android",
         [XiYuanPlatform.PLATFORM.UNKNOWN] = "Unknown",
     }
     return names[self._platform] or "Unknown"
@@ -289,6 +368,13 @@ end
 --- 检查是否为 macOS @en Check if macOS
 function XiYuanPlatform:is_macos()
     return self._platform == XiYuanPlatform.PLATFORM.MACOS
+end
+
+--- 检查是否为 Android @en Is Android
+-- @treturn boolean 是否为 Android @en Is Android
+--- 检查是否为 Android @en Check if Android
+function XiYuanPlatform:is_android()
+    return self._platform == XiYuanPlatform.PLATFORM.ANDROID
 end
 
 ------------------------------------------------------------------------------
@@ -434,6 +520,12 @@ function XiYuanPlatform:get_home_dir()
         return drive .. home
     end
 
+    -- Android / Termux
+    home = os.getenv("PREFIX")
+    if home then
+        return home .. "/home"
+    end
+
     return "/tmp"
 end
 
@@ -445,6 +537,13 @@ function XiYuanPlatform:get_app_data_dir()
 
     elseif self._platform == XiYuanPlatform.PLATFORM.MACOS then
         return self:join_path(self:get_home_dir(), "Library", "Application Support")
+
+    elseif self._platform == XiYuanPlatform.PLATFORM.ANDROID then
+        local prefix = os.getenv("PREFIX")
+        if prefix then
+            return self:join_path(prefix, "var", "lib", "xiyan")
+        end
+        return self:join_path(self:get_home_dir(), ".local", "share", "xiyan")
 
     else  -- Linux
         local xdg_data = os.getenv("XDG_DATA_HOME")
@@ -464,6 +563,13 @@ function XiYuanPlatform:get_config_dir()
     elseif self._platform == XiYuanPlatform.PLATFORM.MACOS then
         return self:join_path(self:get_home_dir(), "Library", "Preferences")
 
+    elseif self._platform == XiYuanPlatform.PLATFORM.ANDROID then
+        local prefix = os.getenv("PREFIX")
+        if prefix then
+            return self:join_path(prefix, "etc", "xiyan")
+        end
+        return self:join_path(self:get_home_dir(), ".config", "xiyan")
+
     else  -- Linux
         local xdg_config = os.getenv("XDG_CONFIG_HOME")
         if xdg_config then
@@ -482,6 +588,13 @@ function XiYuanPlatform:get_cache_dir()
     elseif self._platform == XiYuanPlatform.PLATFORM.MACOS then
         return self:join_path(self:get_home_dir(), "Library", "Caches")
 
+    elseif self._platform == XiYuanPlatform.PLATFORM.ANDROID then
+        local prefix = os.getenv("PREFIX")
+        if prefix then
+            return self:join_path(prefix, "tmp", "xiyan")
+        end
+        return self:join_path(self:get_home_dir(), ".cache", "xiyan")
+
     else  -- Linux
         local xdg_cache = os.getenv("XDG_CACHE_HOME")
         if xdg_cache then
@@ -496,6 +609,9 @@ end
 function XiYuanPlatform:get_temp_dir()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         return os.getenv("TEMP") or os.getenv("TMP") or "C:\\Windows\\Temp"
+
+    elseif self._platform == XiYuanPlatform.PLATFORM.ANDROID then
+        return os.getenv("TMPDIR") or os.getenv("TEMP") or "/data/local/tmp"
 
     else  -- Linux/macOS
         return "/tmp"

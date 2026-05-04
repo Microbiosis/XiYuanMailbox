@@ -1,0 +1,67 @@
+# Tide Theme Configuration
+# XiYuan Mailbox v3.3 默认浅色主题
+
+[theme]
+id = "tide"
+name = "Tide"
+version = "1.0.0"
+author = "XiYuan Team"
+description = "潮汐浅色主题，灵感来自晨光中的潮汐"
+type = "light"
+
+[colors]
+primary = "#2E86AB"
+primary_hover = "#3A96BB"
+primary_active = "#1E769B"
+background = "#F5F7FA"
+background_secondary = "#EEF1F5"
+background_tertiary = "#E4E9F0"
+surface = "#FFFFFF"
+foreground = "#2C3E50"
+foreground_secondary = "#5D6D7E"
+foreground_muted = "#95A5A6"
+accent = "#A6E3E9"
+accent_hover = "#C0EEF2"
+success = "#27AE60"
+success_bg = "#E8F8F0"
+warning = "#E67E22"
+warning_bg = "#FDF2E9"
+error = "#E74C3C"
+error_bg = "#FDEDEC"
+info = "#2980B9"
+info_bg = "#EBF5FB"
+border = "#D5DCE6"
+border_hover = "#BDC3C7"
+border_focus = "#2E86AB"
+selection_bg = "#2E86AB"
+selection_fg = "#FFFFFF"
+scrollbar_bg = "#F5F7FA"
+scrollbar_thumb = "#BDC3C7"
+scrollbar_thumb_hover = "#95A5A6"
+
+[fonts]
+ui = "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+mono = "'JetBrains Mono', 'Cascadia Code', Consolas, monospace"
+body = "Inter, -apple-system, serif"
+
+[effects]
+animations = true
+animation_speed = "0.2s"
+blur = false
+shadows = true
+transitions = true
+border_radius_sm = "4px"
+border_radius_md = "8px"
+border_radius_lg = "12px"
+
+[sizes]
+spacing_xs = "4px"
+spacing_sm = "8px"
+spacing_md = "12px"
+spacing_lg = "16px"
+spacing_xl = "24px"
+font_size_sm = "12px"
+font_size_md = "14px"
+font_size_lg = "16px"
+button_height_md = "36px"
+input_height = "36px"

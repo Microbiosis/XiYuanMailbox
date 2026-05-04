@@ -1,0 +1,68 @@
+# Ocean Theme Configuration
+# XiYuan Mailbox v3.0 主题
+
+[theme]
+id = "ocean"
+name = "Ocean"
+version = "1.0.0"
+author = "XiYuan Team"
+description = "深海蓝主题，灵感来自深邃的海洋"
+type = "dark"
+
+[colors]
+primary = "#0077B6"
+primary_hover = "#0096C7"
+primary_active = "#005A8E"
+background = "#0a1628"
+background_secondary = "#0d1f3c"
+background_tertiary = "#051020"
+surface = "#112240"
+foreground = "#c8d6e5"
+foreground_secondary = "#8899aa"
+foreground_muted = "#5a6a7a"
+accent = "#00B4D8"
+accent_hover = "#48CAE4"
+success = "#2ECC71"
+success_bg = "#1a3020"
+warning = "#F39C12"
+warning_bg = "#30281a"
+error = "#E74C3C"
+error_bg = "#301a1a"
+info = "#3498DB"
+info_bg = "#1a2230"
+border = "#1a3050"
+border_hover = "#2a4060"
+border_focus = "#0077B6"
+selection_bg = "#0077B6"
+selection_fg = "#FFFFFF"
+scrollbar_bg = "#0a1628"
+scrollbar_thumb = "#0077B6"
+scrollbar_thumb_hover = "#0096C7"
+
+[fonts]
+ui = "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+mono = "'JetBrains Mono', Consolas, monospace"
+body = "Inter, -apple-system, sans-serif"
+
+[effects]
+animations = true
+animation_speed = "0.25s"
+blur = true
+blur_strength = "8px"
+shadows = true
+transitions = true
+border_radius_sm = "4px"
+border_radius_md = "6px"
+border_radius_lg = "10px"
+
+[sizes]
+spacing_xs = "4px"
+spacing_sm = "8px"
+spacing_md = "12px"
+spacing_lg = "16px"
+spacing_xl = "24px"
+font_size_sm = "12px"
+font_size_md = "14px"
+font_size_lg = "16px"
+button_height_md = "36px"
+input_height = "36px"

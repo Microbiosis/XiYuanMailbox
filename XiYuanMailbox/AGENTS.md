@@ -338,10 +338,7 @@ docs/
 ├── PROJECT_PROGRESS.md     # 项目进度
 ├── FIX_PLAN.md        # 修复方案
 ├── XiYuanNotify_REFACTORING.md  # 重构记录
-├── V*.md              # 版本规划文档
-├── api/               # API 子文档
-├── guides/            # 指南文档
-└── protocol/          # 协议子文档
+└── V*.md              # 版本规划文档
 ```
 
 ### 5.2 文档命名规范

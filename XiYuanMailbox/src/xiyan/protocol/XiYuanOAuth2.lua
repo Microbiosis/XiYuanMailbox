@@ -714,6 +714,57 @@ end
 ------------------------------------------------------------------------------
 -- 元方法
 ------------------------------------------------------------------------------
+-- 令牌持久化
+------------------------------------------------------------------------------
+
+--- 保存令牌到文件
+function XiYuanOAuth2:save_token(path)
+    if not self._token then
+        return false, "No token to save"
+    end
+    local file, err = io.open(path, "w")
+    if not file then return false, err or "Failed to open file" end
+    file:write(self:_stringify_json(self._token))
+    file:close()
+    return true, nil
+end
+
+--- 从文件加载令牌
+function XiYuanOAuth2:load_token(path)
+    local file, err = io.open(path, "r")
+    if not file then return nil, err or "Failed to open file" end
+    local content = file:read("*a")
+    file:close()
+    local token_data = self:_parse_json(content)
+    if not token_data then return nil, "Invalid token file" end
+    self._token = token_data
+    return token_data
+end
+
+--- 序列化为 JSON 字符串
+function XiYuanOAuth2:_stringify_json(obj)
+    return require("cjson").encode(obj)
+end
+
+------------------------------------------------------------------------------
+-- IMAP/SMTP XOAUTH2 辅助
+------------------------------------------------------------------------------
+
+--- 生成 Gmail XOAUTH2 认证字符串
+function XiYuanOAuth2:get_gmail_xoauth2_string(email)
+    local access_token = self:get_access_token()
+    if not access_token then return nil, "No access token" end
+    return string.format("user=%s\1auth=Bearer %s\1", email, access_token)
+end
+
+--- 生成 Outlook XOAUTH2 认证字符串
+function XiYuanOAuth2:get_outlook_xoauth2_string(email)
+    local access_token = self:get_access_token()
+    if not access_token then return nil, "No access token" end
+    return string.format("user=%s\1auth=Bearer %s\1", email, access_token)
+end
+
+------------------------------------------------------------------------------
 
 function XiYuanOAuth2:__tostring()
     return string.format("XiYuanOAuth2<%s, provider=%s>",

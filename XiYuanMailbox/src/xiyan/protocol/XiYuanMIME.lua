@@ -14,6 +14,7 @@ local XiYuanMIMEBuilder = require("xiyan.protocol.XiYuanMIMEBuilder")
 
 --- XiYuanMIME MIME 编解码类
 -- @type XiYuanMIME
+local setmetatable = setmetatable
 local XiYuanMIME = {}
 XiYuanMIME.__index = XiYuanMIME
 
@@ -896,13 +897,6 @@ end
 
 --- MIME 邮件构建器类 (代理到独立模块)
 XiYuanMIMEBuilder = XiYuanMIMEBuilder
-
---- 获取构建器实例
--- @function builder
--- @treturn XiYuanMIMEBuilder 构建器
-function XiYuanMIME:builder()
-    return XiYuanMIMEBuilder.new(self)
-end
 
 -- 模块导出
 ------------------------------------------------------------------------------

@@ -43,20 +43,20 @@ XiYuanMailbox/
 └── config/                 # 配置目录
 ```
 
-### 1.2 模块统计（按7层架构）
+### 1.2 模块统计（按7层架构，含辅助模块归属）
 
-| 层级 | 目录 | 模块数 | 代码行 | 说明 |
+| 层级 | 目录 | 文件数 | 代码行 | 说明 |
 |------|------|--------|--------|------|
-| L1 Presentation | ui/, plugin/ | 14 | 8,456 | 用户界面和插件 |
-| L2 Business | service/ | 11 | 9,383 | 业务逻辑 |
-| L3 Protocol | protocol/ | 10 | 5,844 | 邮件协议 |
-| L4 Storage | storage/, cache/ | 4 | 3,610 | 存储和缓存 |
-| L5 Crypto | crypto/ | 7 | 6,256 | 加密功能 |
-| L6 Foundation | core/, io/, tools/ | 18 | 11,554 | 基础设施 |
-| L7 Extension | (预留) | 0 | 0 | C/C++ 扩展 |
-| **总计** | | **123** | **69,292** | |
-
-**其他支持目录**: org/, platform/, i18n/, spell/, market/, search/, qa/, optimize/, offline/, test/, template/
+| L1 Presentation | ui/, plugin/, market/ | 21+8+4=33 | 14,499 | 用户界面、插件系统、插件市场 |
+| L2 Business | service/, org/, search/, offline/ | 12+7+4+2=25 | 17,036 | 业务逻辑、邮件组织、搜索、离线 |
+| L3 Protocol | protocol/ | 11 | 5,961 | IMAP/SMTP/POP3/MIME 邮件协议 |
+| L4 Storage | storage/, cache/ | 4+2=6 | 3,623 | SQLite 数据库、索引、缓存 |
+| L5 Crypto | crypto/ | 7 | 5,572 | 加密、签名、认证 |
+| L6 Foundation | core/, io/, tools/, template/, spell/, optimize/, i18n/ | 8+5+5+6+3+4+3=34 | 16,738 | 基础设施、模板、拼写、优化、国际化 |
+| L7 Extension | ext/ + src/ext/ | 5C + 1Lua | C代码 | C/C++ 扩展（socket/tls/hash/json） |
+| 平台适配 | platform/ | 6 | 3,383 | 跨平台抽象层（5平台） |
+| 质量保证 | qa/, test/ | 3+2=5 | 2,431 | 测试框架、覆盖率 |
+| **总计** | **21 目录** | **128** | **~69,000** | |
 
 ---
 
@@ -142,26 +142,32 @@ protocol/
 
 ```
 ui/
-├── XiYuanTUI.lua           # 终端界面
-├── XiYuanTUIApp.lua        # TUI 应用
-├── XiYuanGUIApp.lua        # GUI 应用
+├── XiYuanTUI.lua           # 终端界面框架
+├── XiYuanTUIApp.lua        # TUI 应用入口
+├── XiYuanGUIApp.lua        # GUI 应用入口（多后端+TUI回退）
 ├── XiYuanEditor.lua        # 文本编辑器
-├── XiYuanTheme.lua         # 主题管理
-├── XiYuanThemeEditor.lua   # 主题编辑器
-├── XiYuanNotify.lua        # 通知系统（含核心逻辑）
-├── XiYuanNotifyDesktop.lua # 桌面通知
-├── XiYuanNotifyTemplates.lua # 通知模板
-├── XiYuanNotifyTypes.lua   # 通知类型
 ├── cli/
+│   ├── index.lua
 │   ├── XiYuanCLI.lua       # CLI 主程序
-│   ├── XiYuanCLICommands.lua # CLI 命令
-│   └── XiYuanCLIOutput.lua # CLI 输出
-└── gui/
-    ├── XiYuanGUI.lua        # GUI 主程序
-    ├── XiYuanEvent.lua      # GUI 事件
-    ├── XiYuanLayout.lua     # 布局管理
-    ├── XiYuanDialog.lua     # 对话框
-    └── XiYuanWidget.lua     # 组件库
+│   ├── XiYuanCLICommands.lua # CLI 命令管理
+│   └── XiYuanCLIOutput.lua # CLI 输出格式化
+├── gui/
+│   ├── index.lua
+│   ├── XiYuanGUI.lua        # GUI 组件库
+│   ├── XiYuanEvent.lua      # GUI 事件
+│   ├── XiYuanLayout.lua     # 布局管理
+│   ├── XiYuanDialog.lua     # 对话框
+│   └── XiYuanWidget.lua     # 组件库
+├── notify/
+│   ├── index.lua
+│   ├── XiYuanNotify.lua        # 通知系统（核心+聚合）
+│   ├── XiYuanNotifyDesktop.lua # 桌面通知后端
+│   ├── XiYuanNotifyTemplates.lua # 通知模板
+│   └── XiYuanNotifyTypes.lua   # 通知类型定义
+└── theme/
+    ├── index.lua
+    ├── XiYuanTheme.lua         # 主题管理
+    └── XiYuanThemeEditor.lua   # 主题编辑器
 ```
 
 ---

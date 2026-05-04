@@ -27,13 +27,13 @@ end
 TestUI:suite("XiYuanNotify", function()
 
     TestUI:test("create notify", function(env)
-        local XiYuanNotify = require("xiyan.ui.XiYuanNotify")
+        local XiYuanNotify = require("xiyan.ui.notify.XiYuanNotify")
         local notify = XiYuanNotify.new()
         env.assert_not_nil(notify)
     end)
 
     TestUI:test("notify new mail", function(env)
-        local XiYuanNotify = require("xiyan.ui.XiYuanNotify")
+        local XiYuanNotify = require("xiyan.ui.notify.XiYuanNotify")
         local notify = XiYuanNotify.new()
         local result, err = notify:notify_new_mail({
             from = "test@example.com",
@@ -44,14 +44,14 @@ TestUI:suite("XiYuanNotify", function()
     end)
 
     TestUI:test("notify success", function(env)
-        local XiYuanNotify = require("xiyan.ui.XiYuanNotify")
+        local XiYuanNotify = require("xiyan.ui.notify.XiYuanNotify")
         local notify = XiYuanNotify.new()
         local result, err = notify:notify_success("Test message")
         env.assert_true(result ~= nil or err ~= nil, "should return id or error")
     end)
 
     TestUI:test("notify error", function(env)
-        local XiYuanNotify = require("xiyan.ui.XiYuanNotify")
+        local XiYuanNotify = require("xiyan.ui.notify.XiYuanNotify")
         local notify = XiYuanNotify.new()
         local result, err = notify:notify_error("Error message")
         env.assert_true(result ~= nil or err ~= nil, "should return id or error")

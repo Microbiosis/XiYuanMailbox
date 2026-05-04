@@ -4,9 +4,9 @@
 -- @release v3.3.0
 
 -- 加载子模块
-local XiYuanNotifyTypes = require("xiyan.ui.XiYuanNotifyTypes")
-local XiYuanNotifyDesktop = require("xiyan.ui.XiYuanNotifyDesktop")
-local XiYuanNotifyTemplates = require("xiyan.ui.XiYuanNotifyTemplates")
+local XiYuanNotifyTypes = require("xiyan.ui.notify.XiYuanNotifyTypes")
+local XiYuanNotifyDesktop = require("xiyan.ui.notify.XiYuanNotifyDesktop")
+local XiYuanNotifyTemplates = require("xiyan.ui.notify.XiYuanNotifyTemplates")
 
 -- 类定义
 local XiYuanNotify = {}

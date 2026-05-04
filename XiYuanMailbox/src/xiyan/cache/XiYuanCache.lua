@@ -10,6 +10,7 @@ XiYuanCache - 本地缓存管理
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local setmetatable = setmetatable
 local XiYuanCache = {}
 XiYuanCache.__index = XiYuanCache
 XiYuanCache.__name = "XiYuanCache"

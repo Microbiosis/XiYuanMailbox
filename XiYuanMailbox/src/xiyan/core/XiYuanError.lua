@@ -10,6 +10,7 @@ XiYuanError.lua - XiYuan Mailbox 错误处理模块
 
 --- XiYuanError 错误类
 -- @type XiYuanError
+local setmetatable = setmetatable
 local XiYuanError = {}
 XiYuanError.__index = XiYuanError
 XiYuanError.__tostring = function(self)

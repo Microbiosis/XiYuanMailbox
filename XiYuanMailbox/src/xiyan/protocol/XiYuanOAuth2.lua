@@ -12,6 +12,7 @@ OAuth 2.0 认证实现，支持 Google、Microsoft、Yahoo 等主要邮件提供
 
 --- XiYuanOAuth2 OAuth 2.0 认证类
 -- @type XiYuanOAuth2
+local setmetatable = setmetatable
 local XiYuanOAuth2 = {}
 XiYuanOAuth2.__index = XiYuanOAuth2
 

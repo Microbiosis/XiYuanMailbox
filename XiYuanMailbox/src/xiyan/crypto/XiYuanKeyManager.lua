@@ -1,9 +1,10 @@
 --[[
-XiYuanKeyManager.lua - 统一密钥管理器 (合并自 XiYuanKey + XiYuanKeyManager)
+XiYuanKeyManager.lua - 统一密钥管理器
 
 汐源邮箱 - 潮汐之源，连接无限
 
-提供密钥生成、存储、轮换、撤销、导入导出、锁定解锁等完整生命周期管理。
+密钥存储、导入导出、加密操作、轮换、撤销、锁定解锁等生命周期管理。
+密钥生成委托给 XiYuanKeyGenerator。
 ]]
 
 local setmetatable = setmetatable
@@ -16,6 +17,9 @@ local os = os
 local io = io
 local math = math
 local pcall = pcall
+
+-- 加载密钥生成器
+local XiYuanKeyGenerator = require("xiyan.crypto.XiYuanKeyGenerator")
 
 -- 可选加密工具依赖
 local CryptoUtils_ok, CryptoUtils = pcall(require, "xiyan.tools.XiYuanCryptoUtils")
@@ -32,80 +36,20 @@ XiYuanKeyManager.__index = XiYuanKeyManager
 XiYuanKeyManager.__name = "XiYuanKeyManager"
 
 ------------------------------------------------------------------------------
--- 常量定义
+-- 常量定义（来自 XiYuanKeyGenerator，保持向后兼容）
 ------------------------------------------------------------------------------
 
--- 默认配置
 XiYuanKeyManager.DEFAULTS = {
     storage_path = "~/.xiyan/keys",
-    key_expiry_days = 365,
-    auto_rotate = false,
-    rotation_days = 90,
-    max_keys = 100,
-    default_algorithm = "AES-256",
-    key_size = 256,
-    kdf_iterations = 100000,
-    kdf_salt_size = 32,
+    key_expiry_days = 365, auto_rotate = false,
+    rotation_days = 90, max_keys = 100,
+    default_algorithm = "AES-256", key_size = 256,
+    kdf_iterations = 100000, kdf_salt_size = 32,
 }
-
--- 密钥类型
-XiYuanKeyManager.KEY_TYPE = {
-    SYMMETRIC = "symmetric",
-    ASYMMETRIC = "asymmetric",
-    SESSION = "session",
-    MASTER = "master",
-    ENCRYPTION = "encryption",
-    SIGNING = "signing",
-    PUBLIC = "public",
-    PRIVATE = "private",
-    SECRET = "secret",
-}
-
--- 密钥用途
-XiYuanKeyManager.KEY_USAGE = {
-    ENCRYPT = "encrypt",
-    DECRYPT = "decrypt",
-    SIGN = "sign",
-    VERIFY = "verify",
-    WRAP = "wrap",
-    UNWRAP = "unwrap",
-    DERIVE = "derive",
-}
-
--- 密钥状态
-XiYuanKeyManager.KEY_STATUS = {
-    ACTIVE = "active",
-    EXPIRED = "expired",
-    REVOKED = "revoked",
-    DISABLED = "disabled",
-    PENDING = "pending",
-}
-
--- 密钥算法 (合并自 XiYuanKey 和 XiYuanKeyManager)
-XiYuanKeyManager.KEY_ALGORITHM = {
-    -- 对称
-    AES_128_GCM = "aes-128-gcm",
-    AES_192_GCM = "aes-192-gcm",
-    AES_256_GCM = "aes-256-gcm",
-    AES_128_CBC = "aes-128-cbc",
-    AES_256_CBC = "aes-256-cbc",
-    CHACHA20_POLY1305 = "chacha20-poly1305",
-    AES128 = "AES-128",
-    AES256 = "AES-256",
-    -- 非对称
-    RSA = "RSA",
-    RSA2048 = "RSA-2048",
-    RSA4096 = "RSA-4096",
-    RSA_2048 = "rsa-2048",
-    RSA_4096 = "rsa-4096",
-    ECDSA = "ECDSA",
-    ECDH = "ECDH",
-    ED25519 = "Ed25519",
-    ED25519_ALT = "ed25519",
-    CURVE25519 = "curve25519",
-}
-
--- 向后兼容别名
+XiYuanKeyManager.KEY_TYPE = XiYuanKeyGenerator.KEY_TYPE
+XiYuanKeyManager.KEY_USAGE = XiYuanKeyGenerator.KEY_USAGE
+XiYuanKeyManager.KEY_STATUS = XiYuanKeyGenerator.KEY_STATUS
+XiYuanKeyManager.KEY_ALGORITHM = XiYuanKeyGenerator.KEY_ALGORITHM
 XiYuanKeyManager.TYPE = XiYuanKeyManager.KEY_TYPE
 XiYuanKeyManager.USAGE = XiYuanKeyManager.KEY_USAGE
 XiYuanKeyManager.ALGORITHM = XiYuanKeyManager.KEY_ALGORITHM
@@ -123,12 +67,17 @@ function XiYuanKeyManager.new(options)
     options = options or {}
     self._options = {
         storage_path = options.storage_path or "~/.xiyan/keys",
-        master_key = options.master_key,  -- 主密钥（用于加密存储）
+        master_key = options.master_key,
         key_expiry_days = options.key_expiry_days or 365,
         auto_rotate = options.auto_rotate or false,
         rotation_days = options.rotation_days or 90,
         max_keys = options.max_keys or 100,
     }
+
+    -- 密钥生成器
+    self._generator = XiYuanKeyGenerator.new({
+        key_expiry_days = self._options.key_expiry_days,
+    })
 
     -- 密钥存储
     self._keys = {}        -- key_id -> KeyInfo
@@ -143,191 +92,26 @@ function XiYuanKeyManager.new(options)
 end
 
 ------------------------------------------------------------------------------
--- 密钥生成
+-- 密钥生成（委托给 XiYuanKeyGenerator）
 ------------------------------------------------------------------------------
 
---- 生成对称密钥 @en Generate symmetric key
--- @tparam string algorithm 算法 (AES-128, AES-256)
--- @tparam table options 选项
--- @treturn string, string 密钥和错误信息
 function XiYuanKeyManager:generate_symmetric_key(algorithm, options)
-    algorithm = algorithm or XiYuanKeyManager.KEY_ALGORITHM.AES256
-
-    local key_size
-    if algorithm == XiYuanKeyManager.KEY_ALGORITHM.AES128 then
-        key_size = 16
-    elseif algorithm == XiYuanKeyManager.KEY_ALGORITHM.AES256 then
-        key_size = 32
-    else
-        return nil, "Unsupported algorithm: " .. algorithm
-    end
-
-    -- 生成随机密钥
-    local key = self:_generate_random_bytes(key_size)
-
-    return key, nil
+    return self._generator:generate_symmetric_key(algorithm, options)
 end
 
---- 生成非对称密钥对
--- @tparam string algorithm 算法 (RSA-2048, RSA-4096, Ed25519)
--- @tparam table options 选项
--- @treturn table, table 私钥和公钥信息，以及错误信息
---- 生成密钥对 @en Generate keypair
--- @tparam string algorithm 算法
--- @tparam table options 选项
--- @treturn table, string 密钥对和错误信息
 function XiYuanKeyManager:generate_keypair(algorithm, options)
-    options = options or {}
-    algorithm = algorithm or XiYuanKeyManager.KEY_ALGORITHM.RSA2048
-
-    if algorithm == XiYuanKeyManager.KEY_ALGORITHM.RSA2048 then
-        return self:_generate_rsa_keypair(2048, options)
-    elseif algorithm == XiYuanKeyManager.KEY_ALGORITHM.RSA4096 then
-        return self:_generate_rsa_keypair(4096, options)
-    elseif algorithm == XiYuanKeyManager.KEY_ALGORITHM.ED25519 then
-        return self:_generate_ed25519_keypair(options)
-    end
-
-    return nil, nil, "Unsupported algorithm: " .. algorithm
+    return self._generator:generate_keypair(algorithm, options)
 end
 
---- 生成 RSA 密钥对（模拟）
---- 生成 RSA 密钥对 @en Generate RSA keypair
--- @tparam number bits 位数
--- @tparam table options 选项
--- @treturn table, string 密钥对和错误信息
-function XiYuanKeyManager:_generate_rsa_keypair(bits, options)
-    -- 简化实现，实际应使用真实的 RSA 密钥生成
-    local public_key_id = self:_generate_key_id()
-    local private_key_id = self:_generate_key_id()
-    local created = os.time()
-
-    local public_key = {
-        key_id = public_key_id,
-        algorithm = "RSA-" .. bits,
-        bits = bits,
-        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
-        usage = { XiYuanKeyManager.KEY_USAGE.ENCRYPT, XiYuanKeyManager.KEY_USAGE.VERIFY },
-        created = created,
-        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
-        fingerprint = self:_generate_fingerprint(),
-    }
-
-    local private_key = {
-        key_id = private_key_id,
-        algorithm = "RSA-" .. bits,
-        bits = bits,
-        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
-        usage = { XiYuanKeyManager.KEY_USAGE.DECRYPT, XiYuanKeyManager.KEY_USAGE.SIGN },
-        created = created,
-        expires = public_key.expires,
-        encrypted = true,
-    }
-
-    return public_key, private_key, nil
-end
-
---- 生成 Ed25519 密钥对（模拟）
---- 生成 Ed25519 密钥对 @en Generate Ed25519 keypair
--- @tparam table options 选项
--- @treturn table, string 密钥对和错误信息
-function XiYuanKeyManager:_generate_ed25519_keypair(options)
-    local public_key_id = self:_generate_key_id()
-    local private_key_id = self:_generate_key_id()
-    local created = os.time()
-
-    local public_key = {
-        key_id = public_key_id,
-        algorithm = "Ed25519",
-        bits = 256,
-        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
-        usage = { XiYuanKeyManager.KEY_USAGE.VERIFY },
-        created = created,
-        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
-        fingerprint = self:_generate_fingerprint(),
-    }
-
-    local private_key = {
-        key_id = private_key_id,
-        algorithm = "Ed25519",
-        bits = 256,
-        type = XiYuanKeyManager.KEY_TYPE.ASYMMETRIC,
-        usage = { XiYuanKeyManager.KEY_USAGE.SIGN },
-        created = created,
-        expires = public_key.expires,
-        encrypted = true,
-    }
-
-    return public_key, private_key, nil
-end
-
---- 生成会话密钥
--- @tparam table options 选项
--- @treturn table 会话密钥信息
---- 生成会话密钥 @en Generate session key
--- @tparam table options 选项
--- @treturn table, string 密钥信息和错误信息
 function XiYuanKeyManager:generate_session_key(options)
-    options = options or {}
-
-    local key_id = self:_generate_key_id()
-    local created = os.time()
-
-    local key_data = {
-        key_id = key_id,
-        algorithm = options.algorithm or XiYuanKeyManager.KEY_ALGORITHM.AES256,
-        type = XiYuanKeyManager.KEY_TYPE.SESSION,
-        usage = { XiYuanKeyManager.KEY_USAGE.ENCRYPT, XiYuanKeyManager.KEY_USAGE.DECRYPT },
-        created = created,
-        expires = created + (options.ttl or 3600),  -- 默认 1 小时
-        metadata = options.metadata or {},
-    }
-
-    -- 生成实际的密钥材料
-    local key_bytes = self:_generate_random_bytes(32)
-    key_data.key = key_bytes
-
-    return key_data
+    return self._generator:generate_session_key(options)
 end
 
---- 从密码派生密钥 @en Derive key from password
--- @tparam string password 密码 @en Password
--- @tparam[opt] string salt 盐 @en Salt
--- @tparam[opt] string algorithm 算法 @en Algorithm
--- @tparam[opt] table options 选项 @en Options
--- @treturn table|nil 密钥信息 @en Derived key info
 function XiYuanKeyManager:derive_key(password, salt, algorithm, options)
-    algorithm = algorithm or self._options.default_algorithm or "AES-256"
-    options = options or {}
-    salt = salt or self:_generate_random_bytes(self._options.kdf_salt_size or 32)
-
-    local key_size = self:_get_key_size_for_algorithm(algorithm)
-    local key
-
-    if CryptoUtils and CryptoUtils.pbkdf2 then
-        key = CryptoUtils.pbkdf2(password, salt, self._options.kdf_iterations or 100000, key_size)
-    else
-        key = self:_simple_pbkdf2(password, salt, self._options.kdf_iterations or 100000, key_size)
+    local key_info = self._generator:derive_key(password, salt, algorithm, options)
+    if key_info then
+        self._keys[key_info.key_id] = key_info
     end
-
-    local key_id = self:_generate_key_id()
-    local created = os.time()
-    local key_info = {
-        key_id = key_id,
-        type = XiYuanKeyManager.KEY_TYPE.SYMMETRIC,
-        algorithm = algorithm,
-        key = key,
-        usage = { XiYuanKeyManager.KEY_USAGE.ENCRYPT, XiYuanKeyManager.KEY_USAGE.DECRYPT, XiYuanKeyManager.KEY_USAGE.DERIVE },
-        created = created,
-        expires = created + (options.expires_days or self._options.key_expiry_days) * 86400,
-        metadata = {
-            salt = self:_bytes_to_hex(salt),
-            iterations = self._options.kdf_iterations or 100000,
-        },
-        status = XiYuanKeyManager.KEY_STATUS.ACTIVE,
-    }
-
-    self._keys[key_id] = key_info
     return key_info
 end
 
@@ -928,13 +712,13 @@ function XiYuanKeyManager:rotate_key(key_id, options)
     options = options or {}
     options.expires_days = options.expires_days or self._options.key_expiry_days
 
-    -- 生成新密钥
+    -- 生成新密钥（委托给生成器）
     local new_public, new_private, gen_err
     if old_key.algorithm:find("RSA") then
         local bits = tonumber(old_key.algorithm:match("RSA-(%d+)")) or 2048
-        new_public, new_private, gen_err = self:_generate_rsa_keypair(bits, options)
+        new_public, new_private, gen_err = self._generator:_generate_rsa_keypair(bits, options)
     else
-        new_public, new_private, gen_err = self:_generate_ed25519_keypair(options)
+        new_public, new_private, gen_err = self._generator:_generate_ed25519_keypair(options)
     end
 
     if not new_public then
@@ -1146,21 +930,7 @@ end
 -- 工具方法
 ------------------------------------------------------------------------------
 
---- 生成随机字节
---- 生成随机字节 @en Generate random bytes
--- @tparam number size 大小
--- @treturn string 随机字节
-function XiYuanKeyManager:_generate_random_bytes(size)
-    local bytes = {}
-    for i = 1, size do
-        bytes[i] = string.char(math.random(0, 255))
-    end
-    return table.concat(bytes)
-end
-
 --- 生成密钥 ID
---- 生成密钥 ID @en Generate key ID
--- @treturn string 密钥 ID
 function XiYuanKeyManager:_generate_key_id()
     local chars = "0123456789ABCDEF"
     local id = {}
@@ -1171,8 +941,6 @@ function XiYuanKeyManager:_generate_key_id()
 end
 
 --- 生成指纹
---- 生成指纹 @en Generate fingerprint
--- @treturn string 指纹
 function XiYuanKeyManager:_generate_fingerprint()
     local chars = "0123456789ABCDEF"
     local fp = {}
@@ -1268,41 +1036,6 @@ function XiYuanKeyManager:_simple_hash(data)
         hash = ((hash * 31) + string.byte(data, i)) % 2147483647
     end
     return string.format("%08x", hash)
-end
-
---- 获取密钥算法的密钥大小 (字节) @en Get key size for algorithm
--- @tparam string algorithm 算法 @en Algorithm
--- @treturn number 大小(字节) @en Size in bytes
-function XiYuanKeyManager:_get_key_size_for_algorithm(algorithm)
-    if algorithm:match("128") then return 16
-    elseif algorithm:match("192") then return 24
-    elseif algorithm:match("256") then return 32
-    elseif algorithm:match("2048") then return 256
-    elseif algorithm:match("4096") then return 512
-    end
-    return 32
-end
-
---- 简化的 PBKDF2 实现 @en Simple PBKDF2 fallback
-function XiYuanKeyManager:_simple_pbkdf2(password, salt, iterations, key_length)
-    local result = {}
-    for i = 1, key_length do
-        local b = (string.byte(salt, ((i - 1) % #salt) + 1) + iterations + i) % 256
-        if #password > 0 then
-            b = b ~ string.byte(password, ((i - 1) % #password) + 1)
-        end
-        result[i] = string.char(b)
-    end
-    return table.concat(result)
-end
-
---- 字节转十六进制 @en Bytes to hex
-function XiYuanKeyManager:_bytes_to_hex(data)
-    local hex = {}
-    for i = 1, #data do
-        hex[i] = string.format("%02x", string.byte(data, i))
-    end
-    return table.concat(hex)
 end
 
 --- 序列化（简化实现）

@@ -10,6 +10,7 @@ XiYuanConfig.lua - XiYuan Mailbox 配置管理模块
 
 --- XiYuanConfig 配置管理类
 -- @type XiYuanConfig
+local setmetatable = setmetatable
 local XiYuanConfig = {}
 XiYuanConfig.__index = XiYuanConfig
 

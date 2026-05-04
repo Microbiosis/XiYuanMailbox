@@ -10,6 +10,7 @@ XiYuanQueue - 发送队列
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local setmetatable = setmetatable
 local XiYuanQueue = {}
 XiYuanQueue.__index = XiYuanQueue
 XiYuanQueue.__name = "XiYuanQueue"

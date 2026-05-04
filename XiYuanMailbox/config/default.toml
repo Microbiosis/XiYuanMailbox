@@ -41,6 +41,7 @@ timeout = 30
 # ============================================================================
 
 [ui]
+# 可用主题: moonlight (月光·默认) | ocean (海洋) | stellar (星辰) | tide (潮汐)
 theme = "moonlight"
 locale = "zh_CN"
 font_size = 14

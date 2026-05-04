@@ -8,8 +8,13 @@ benchmark.lua - XiYuan Mailbox 性能基准测试
 
 package.path = package.path .. ";./src/?.lua;./src/?/init.lua"
 
-local XiYuanTest = require("xiyan.test").Test
+local XiYuanTest = require("xiyan.test.XiYuanTest")
 local Test = XiYuanTest.new({ verbose = true })
+
+-- 加载被测试模块
+local Strings = require("xiyan.core.XiYuanStrings")
+local Base64 = require("xiyan.crypto.XiYuanBase64")
+local MIME = require("xiyan.protocol.XiYuanMIME")
 
 ------------------------------------------------------------------------------
 -- 基准测试工具

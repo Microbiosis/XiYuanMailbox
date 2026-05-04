@@ -308,13 +308,19 @@ function XiYuanApp:run()
         self._ui:init({ app = self })
         self._ui:run()
     elseif self._mode == MODE.CLI then
-        local ok, cli = pcall(require, "xiyan.ui.cli.XiYuanCLI")
+        local ok, cli_mod = pcall(require, "xiyan.ui.cli.XiYuanCLI")
         if not ok then
-            self._log:fatal("CLI 模块加载失败: " .. tostring(cli))
+            self._log:fatal("CLI 模块加载失败: " .. tostring(cli_mod))
             self._running = false
-            return false, "CLI 模块加载失败: " .. tostring(cli)
+            return false, "CLI 模块加载失败: " .. tostring(cli_mod)
         end
-        self._ui = cli
+        self._ui = cli_mod.new({
+            program_name = "XiYuan CLI",
+            version = APP_VERSION,
+            include_builtins = true,
+            app = self,
+        })
+        self._ui:init()
     end
 
     -- 发送启动完成事件

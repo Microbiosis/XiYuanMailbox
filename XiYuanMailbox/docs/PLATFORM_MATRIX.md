@@ -101,13 +101,16 @@
 
 ## 用户界面
 
-| 模式 | Linux | macOS | Windows |
-|------|-------|-------|---------|
-| GUI (GTK/Qt/Cocoa) | ❌ | ❌ | ❌ |
-| TUI (CDK) | ❌ | ❌ | ❌ |
-| CLI | ❌ | ❌ | ❌ |
+| 模式 | Linux | macOS | Windows | Android |
+|------|-------|-------|---------|---------|
+| GUI (GTK/Qt/Cocoa) | ⚠️ | ⚠️ | ⚠️ | — |
+| TUI (XiYuanTUI) | ✅ | ✅ | ✅ | ⚠️ |
+| CLI | ✅ | ✅ | ✅ | ⚠️ |
 
-> 所有 UI 入口目前是 TODO 存根
+> GUI: 自动检测 lgi(GTK)/lqt(Qt)/cocoa，不可用时回退 TUI。
+> TUI: 基于 XiYuanTUI 框架（1080+行），支持终端检测、彩色渲染、键盘输入、事件循环。
+> CLI: 基于 XiYuanCLI（516行），支持命令注册、交互模式、批量执行、自动补全。
+> Android: TUI/CLI 在 Termux 环境下可用。
 
 ---
 
@@ -150,11 +153,11 @@
 
 ## 已知限制
 
-1. **Windows 原生 cmd.exe**: 需要 MSYS2/Git Bash 环境以提供 Unix 工具链
-2. **GUI/TUI**: 所有界面入口为 TODO 存根，尚未实现
-3. **CLI**: xicli 命令行工具目录仅含 .gitkeep
-4. **协议层**: 依赖刚重构的 XiYuanNetClient，实际网络通信待集成测试验证
-5. **MSVC 编译**: socket 扩展刚修复 MSVC 兼容性，待验证
+1. **GUI 原生后端**: 需要安装对应 Lua 绑定（lgi/lqt/cocoa），默认回退到 TUI 模式
+2. **TUI 终端兼容**: 依赖 ANSI 转义序列，Windows cmd.exe 需 Windows Terminal 或 ConPTY
+3. **协议层**: 依赖刚重构的 XiYuanNetClient，实际网络通信待集成测试验证
+4. **MSVC 编译**: socket 扩展刚修复 MSVC 兼容性，待验证
+5. **Android**: TUI/CLI 仅在 Termux 环境下可用，原生 APK 需额外封装
 
 ---
 

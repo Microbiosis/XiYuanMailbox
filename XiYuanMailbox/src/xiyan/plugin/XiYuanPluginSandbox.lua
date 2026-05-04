@@ -233,9 +233,9 @@ function XiYuanPluginSandbox:_create_plugin_api()
         -- 版本信息
         version = {
             major = 3,
-            minor = 1,
+            minor = 3,
             patch = 0,
-            string = "3.1.0",
+            string = "3.3.0",
         },
 
         -- 插件信息

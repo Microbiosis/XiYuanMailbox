@@ -62,7 +62,7 @@ function XiYuanCLI.new(options)
 
     -- 配置
     self._program_name = options.program_name or "xiyan"
-    self._version = options.version or "3.1.0"
+    self._version = options.version or "3.3.0"
     self._prompt = options.prompt or "xiyan> "
     self._color_enabled = options.color_enabled ~= false
     self._test_mode = options.test_mode or false
@@ -472,16 +472,13 @@ end
 --- 获取版本 @en Get version
 -- @treturn string 版本号 @en Version
 function XiYuanCLI:get_version()
-    return self._version or "3.1.0"
+    return self._version or "3.3.0"
 end
 
 --- 显示版本 @en Show version
 function XiYuanCLI:show_version()
-    return self._version or "3.1.0"
-end
-
-function XiYuanCLI:show_version()
-    return self._cmd_module:show_version()
+    local cmd_version = self._cmd_module:show_version()
+    return cmd_version or self._version or "3.3.0"
 end
 
 ------------------------------------------------------------------------------
@@ -494,7 +491,8 @@ end
 function XiYuanCLI.main(args)
     local cli = XiYuanCLI.new({
         program_name = "XiYuan CLI",
-        version = "3.1.0",
+        version = "3.3.0",
+        include_builtins = true,
     })
 
     if #args > 0 then

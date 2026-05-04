@@ -41,10 +41,12 @@ XiYuanPlatform.PLATFORM = {
 
 --- 架构类型
 XiYuanPlatform.ARCH = {
-    X86_64 = "x86_64",
-    X86 = "x86",
-    ARM64 = "arm64",
-    ARM = "arm",
+    X86_64 = "x86_64",       -- Intel/AMD 64-bit
+    X86 = "x86",             -- Intel/AMD 32-bit (i386/i686)
+    ARM64 = "arm64",         -- ARM 64-bit (AArch64/ARMv8+)
+    ARM32 = "arm32",         -- ARM 32-bit (ARMv7/armhf)
+    RISCV64 = "riscv64",     -- RISC-V 64-bit (rv64gc)
+    RISCV32 = "riscv32",     -- RISC-V 32-bit (rv32gc)
     UNKNOWN = "unknown",
 }
 
@@ -185,14 +187,60 @@ function XiYuanPlatform:_detect_arch()
         local machine = uname:read("*a"):gsub("%s+", "")
         uname:close()
 
+        -- x86 系列
         if machine == "x86_64" or machine == "amd64" then
             return XiYuanPlatform.ARCH.X86_64
-        elseif machine == "i386" or machine == "i686" then
+        elseif machine == "i386" or machine == "i486" or machine == "i586" or machine == "i686" then
             return XiYuanPlatform.ARCH.X86
-        elseif machine == "arm64" or machine == "aarch64" then
+
+        -- ARM 64-bit
+        elseif machine == "arm64" or machine == "aarch64" or machine == "armv8" or machine == "armv8-a" then
             return XiYuanPlatform.ARCH.ARM64
+        -- ARM 32-bit
+        elseif machine == "armv7l" or machine == "armv7" or machine == "armv6l" or machine == "armhf"
+            or machine:find("^armv[5-7]") then
+            return XiYuanPlatform.ARCH.ARM32
         elseif machine:find("^arm") then
-            return XiYuanPlatform.ARCH.ARM
+            return XiYuanPlatform.ARCH.ARM32
+
+        -- RISC-V 64-bit
+        elseif machine == "riscv64" or machine:find("^rv64") then
+            return XiYuanPlatform.ARCH.RISCV64
+        -- RISC-V 32-bit
+        elseif machine == "riscv32" or machine:find("^rv32") then
+            return XiYuanPlatform.ARCH.RISCV32
+        end
+    end
+
+    -- Windows 回退：通过 PROCESSOR_ARCHITECTURE 环境变量
+    local proc_arch = os.getenv("PROCESSOR_ARCHITECTURE")
+    if proc_arch then
+        if proc_arch == "AMD64" or proc_arch == "IA64" then
+            return XiYuanPlatform.ARCH.X86_64
+        elseif proc_arch == "x86" then
+            -- 检查是否为 64位系统上的 32位进程
+            if os.getenv("PROCESSOR_ARCHITEW6432") == "AMD64" then
+                return XiYuanPlatform.ARCH.X86_64
+            end
+            return XiYuanPlatform.ARCH.X86
+        elseif proc_arch:find("ARM64") then
+            return XiYuanPlatform.ARCH.ARM64
+        elseif proc_arch:find("ARM") then
+            return XiYuanPlatform.ARCH.ARM32
+        end
+    end
+
+    -- Android 回退：通过 /proc/cpuinfo
+    local cpuinfo = io.open("/proc/cpuinfo", "r")
+    if cpuinfo then
+        local content = cpuinfo:read("*a")
+        cpuinfo:close()
+        if content:find("aarch64") or content:find("ARMv8") then
+            return XiYuanPlatform.ARCH.ARM64
+        elseif content:find("armv7") or content:find("ARMv7") then
+            return XiYuanPlatform.ARCH.ARM32
+        elseif content:find("riscv64") or content:find("rv64") then
+            return XiYuanPlatform.ARCH.RISCV64
         end
     end
 
@@ -313,6 +361,47 @@ function XiYuanPlatform:get_arch()
     return self._arch
 end
 
+--- 检查是否为 64 位架构
+-- @treturn boolean 是否为 64 位
+function XiYuanPlatform:is_64bit()
+    return self._arch == XiYuanPlatform.ARCH.X86_64
+        or self._arch == XiYuanPlatform.ARCH.ARM64
+        or self._arch == XiYuanPlatform.ARCH.RISCV64
+end
+
+--- 检查是否为 ARM 架构
+-- @treturn boolean 是否为 ARM
+function XiYuanPlatform:is_arm()
+    return self._arch == XiYuanPlatform.ARCH.ARM64
+        or self._arch == XiYuanPlatform.ARCH.ARM32
+end
+
+--- 检查是否为 RISC-V 架构
+-- @treturn boolean 是否为 RISC-V
+function XiYuanPlatform:is_riscv()
+    return self._arch == XiYuanPlatform.ARCH.RISCV64
+        or self._arch == XiYuanPlatform.ARCH.RISCV32
+end
+
+--- 获取架构家族
+-- @treturn string 架构家族 (x86/arm/riscv/unknown)
+function XiYuanPlatform:get_arch_family()
+    if self._arch == XiYuanPlatform.ARCH.X86_64 or self._arch == XiYuanPlatform.ARCH.X86 then
+        return "x86"
+    elseif self._arch == XiYuanPlatform.ARCH.ARM64 or self._arch == XiYuanPlatform.ARCH.ARM32 then
+        return "arm"
+    elseif self._arch == XiYuanPlatform.ARCH.RISCV64 or self._arch == XiYuanPlatform.ARCH.RISCV32 then
+        return "riscv"
+    end
+    return "unknown"
+end
+
+--- 获取架构位宽 (32/64)
+-- @treturn number 位宽
+function XiYuanPlatform:get_arch_bits()
+    return self:is_64bit() and 64 or 32
+end
+
 --- 获取版本
 -- @treturn string 版本信息
 --- 获取系统版本 @en Get system version
@@ -320,11 +409,26 @@ function XiYuanPlatform:get_version()
     return self._version
 end
 
---- 获取完整标识
+--- 获取完整标识（含架构家族）
 -- @treturn string 平台标识
 --- 获取唯一标识符 @en Get unique identifier
 function XiYuanPlatform:get_identifier()
     return string.format("%s-%s", self._platform, self._arch)
+end
+
+--- 获取平台-架构三元组（用于C扩展加载）
+-- @treturn string 三元组 (如 linux-x86_64, windows-x86_64, android-arm64)
+function XiYuanPlatform:get_target_triple()
+    local arch_map = {
+        [XiYuanPlatform.ARCH.X86_64] = "x86_64",
+        [XiYuanPlatform.ARCH.X86] = "i686",
+        [XiYuanPlatform.ARCH.ARM64] = "aarch64",
+        [XiYuanPlatform.ARCH.ARM32] = "armv7l",
+        [XiYuanPlatform.ARCH.RISCV64] = "riscv64",
+        [XiYuanPlatform.ARCH.RISCV32] = "riscv32",
+    }
+    local arch = arch_map[self._arch] or self._arch
+    return string.format("%s-%s", self._platform, arch)
 end
 
 --- 获取平台显示名称
@@ -1074,11 +1178,14 @@ end
 -- @tparam string value 变量值
 --- 设置环境变量 @en Set environment variable
 function XiYuanPlatform:setenv(name, value)
+    local cmd
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
-        os.execute(string.format('setx %s "%s"', name, value))
+        cmd = string.format('setx %s "%s"', name, value)
     else
-        os.execute(string.format('export %s="%s"', name, value))
+        cmd = string.format('export %s="%s"', name, value)
     end
+    local result = os.execute(cmd)
+    return result == 0 or result == true
 end
 
 ------------------------------------------------------------------------------

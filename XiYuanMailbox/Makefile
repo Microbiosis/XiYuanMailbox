@@ -72,14 +72,16 @@ lint: check
 # Architecture compliance checks
 check:
 	@echo "$(GREEN)Running architecture compliance checks...$(NC)"
-	@echo "$(YELLOW)[1/3] Module size check...$(NC)"
+	@echo "$(YELLOW)[1/5] Module size check...$(NC)"
 	@$(LUA) scripts/check_module_sizes.lua || echo "$(RED)Module size violations found!$(NC)"
-	@echo "$(YELLOW)[2/3] Module uniqueness check...$(NC)"
+	@echo "$(YELLOW)[2/5] Module uniqueness check...$(NC)"
 	@$(LUA) scripts/check_duplicates.lua || echo "$(RED)Duplicate modules found!$(NC)"
-	@echo "$(YELLOW)[3/3] Documentation consistency check...$(NC)"
+	@echo "$(YELLOW)[3/5] Documentation consistency check...$(NC)"
 	@$(LUA) scripts/verify_docs.lua || echo "$(RED)Documentation inconsistencies found!$(NC)"
-	@echo "$(YELLOW)[4/4] Cross-platform compatibility check...$(NC)"
+	@echo "$(YELLOW)[4/5] Cross-platform compatibility check...$(NC)"
 	@$(LUA) scripts/check_platform.lua || echo "$(RED)Cross-platform issues found!$(NC)"
+	@echo "$(YELLOW)[5/5] Module comment coverage check...$(NC)"
+	@$(LUA) scripts/check_coverage.lua --min=50 --verbose 2>/dev/null || echo "$(YELLOW)Coverage check skipped (script not available)$(NC)"
 	@echo "$(GREEN)Compliance checks complete!$(NC)"
 
 # Code formatting

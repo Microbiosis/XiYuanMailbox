@@ -618,6 +618,59 @@ function XiYuanPlatformLinux:get_memory_info()
 end
 
 ------------------------------------------------------------------------------
+-- 电池信息 (sysfs)
+------------------------------------------------------------------------------
+
+--- 获取电池信息
+function XiYuanPlatformLinux:get_battery_info()
+    local info = { level = nil, charging = false, present = false }
+    local capacity_file = io.open("/sys/class/power_supply/BAT0/capacity", "r")
+    if not capacity_file then
+        capacity_file = io.open("/sys/class/power_supply/BAT1/capacity", "r")
+    end
+    if capacity_file then
+        info.level = tonumber(capacity_file:read("*a"):gsub("%s+", ""))
+        capacity_file:close()
+        info.present = true
+    end
+    local status_file = io.open("/sys/class/power_supply/BAT0/status", "r")
+    if not status_file then
+        status_file = io.open("/sys/class/power_supply/BAT1/status", "r")
+    end
+    if status_file then
+        local status = status_file:read("*a"):gsub("%s+", "")
+        status_file:close()
+        info.charging = status == "Charging" or status == "Full"
+    end
+    return info
+end
+
+--- 获取进程 ID
+function XiYuanPlatformLinux:get_pid()
+    local file = io.open("/proc/self/status", "r")
+    if file then
+        local content = file:read("*a")
+        file:close()
+        local pid = content:match("Pid:%s*(%d+)")
+        return tonumber(pid) or 0
+    end
+    return 0
+end
+
+--- 打开终端
+function XiYuanPlatformLinux:open_terminal(cwd)
+    local terminals = { "gnome-terminal", "konsole", "xfce4-terminal", "xterm" }
+    for _, term in ipairs(terminals) do
+        if os.execute("which " .. term .. " > /dev/null 2>&1") == 0 then
+            local cmd = cwd and string.format('%s --working-directory="%s"', term, cwd) or term
+            os.execute(cmd .. " &")
+            return true
+        end
+    end
+    return false
+end
+
+------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 

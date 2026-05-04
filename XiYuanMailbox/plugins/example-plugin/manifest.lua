@@ -18,7 +18,7 @@ return {
     type = "integration",
 
     -- 兼容性
-    xiyan_version = ">=3.1.0",
+    xiyan_version = ">=3.3.0",
 
     -- 权限
     allow_network = false,
@@ -26,8 +26,8 @@ return {
 
     -- 允许加载的模块
     allowed_modules = {
-        "xiyan.core",
-        "xiyan.utils",
+        "xiyan.core.XiYuanConfig",
+        "xiyan.core.XiYuanLog",
     },
 
     -- 依赖

@@ -2,7 +2,61 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
-## [v3.3.0] "Tide" 潮汐 - 2026-05-02
+## [v3.3.0] "Tide" 潮汐 - 2026-05-04
+
+### 架构优化 (2026-05-04)
+
+#### 跨平台增强
+- **Android 平台** 新增完整支持 (XiYuanPlatformAndroid 348行)
+  - Termux 环境检测与适配
+  - 通知系统 (termux-notification API)
+  - 电池/网络/存储信息采集
+  - 剪贴板/URL打开/文件分享
+- **多架构支持** 从 4→6 架构
+  - 新增 ARM32 (ARMv7/armhf) 和 RISC-V64/32
+  - 15+ 架构字符串检测 (uname -m + 环境变量 + /proc/cpuinfo)
+  - C扩展头文件 9 个 XIYUAN_ARCH_* 宏
+  - Makefile 交叉编译支持 (ARCH + CROSS_COMPILE)
+- **跨平台命令修复** 零裸Unix命令残留
+  - XiYuanMaildir ls/find/mkdir/rm -rf 全部分支化
+  - XiYuanTUI stty size → mode con (Windows) 回退
+  - XiYuanTestRunner find → dir /s /b (Windows)
+
+#### UI层实现
+- **XiYuanGUIApp** 从 75行TODO → 225行完整实现
+  - 自动后端检测: lgi(GTK) → lqt(Qt) → cocoa → TUI回退
+  - GTK3 主窗口布局 (侧边栏+邮件列表)
+- **XiYuanTUIApp** 从 68行TODO → 114行
+  - 接入 XiYuanTUI 框架 (48方法完整终端UI)
+  - 视图切换/终端检测/彩色渲染/键盘事件循环
+- **XiYuanCLI** 修复版本号+重复方法+子模块循环依赖
+- **ui/ 子目录化** 通知→ui/notify/ 主题→ui/theme/ (顶层文件 11→5)
+
+#### 协议层网络接入
+- **XiYuanProtocol** 基类接入 XiYuanNetClient (ext.bindings TCP/SSL)
+  - _do_connect/_send_command/_receive_response 从 error() → 真实实现
+- **XiYuanIMAPCommand/ SMTP/ POP3** _create_socket() 假实现→真实TCP
+  - 移除 3处 `{send=function() return true end}` 假socket
+
+#### 模块拆分
+- **XiYuanKeyManager** 1403行→1136行 + XiYuanKeyGenerator 279行
+  - 密钥生成独立模块 (5生成API + 6辅助方法)
+
+#### 代码质量
+- **OAuth去重** crypto/XiYuanOAuth 616→140行 (委托 protocol/XiYuanOAuth2)
+- **死代码清理** XiYuanMIME重复builder()、XiYuanBase64无用__index
+- **性能优化** mkdir_p O(n²)→O(1)、11模块setmetatable局部化
+- **空目录清理** ext/src/bindings/include + docs/api/guides/protocol + plugins/builtin
+- **TODO清零** 14个TODO/FIXME+42个空函数体→全部实现
+  - E2EE AES-GCM/ChaCha20 三级回退链
+  - XiYuanConfig 完整TOML解析器
+  - XiYuanTagManager 真实文件I/O
+  - XiYuanGUI/Dialog 占位→合理实现
+
+#### 文档
+- **PLATFORM_MATRIX.md** 164→200行 (Android列+C扩展架构矩阵)
+- **ARCHITECTURE.md** 行数从估算→精确值 (60+模块)
+- **docs/README.md** 版本+死链接修复
 
 ### 新增功能
 

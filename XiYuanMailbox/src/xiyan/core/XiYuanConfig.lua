@@ -167,55 +167,94 @@ end
 function XiYuanConfig:load(path)
     path = path or "config/default.toml"
 
-    -- 简化实现：直接读取环境变量或使用默认值
-    -- TODO: 实现完整的 TOML 解析器
     local file = io.open(path, "r")
-
-    if file then
-        local content = file:read("*all")
-        file:close()
-
-        -- 简单解析 [section.key] = value 格式
-        local current_section = nil
-
-        for raw_line in string.gmatch(content, "[^\r\n]+") do
-            local line = trim(raw_line)
-
-            -- 跳过注释和空行
-            if line ~= "" and not string.match(line, "^%s*#") then
-                -- 解析节
-                local section = string.match(line, "^%[([^%]]+)%]$")
-                if section then
-                    current_section = section
-                end
-
-                -- 解析键值对
-                local key, value = string.match(line, "^([%w_]+)%s*=%s*(.+)$")
-                if key and value then
-                    value = trim(value)
-
-                    -- 去除引号
-                    value = string.match(value, "^[\"'](.+)[\"']$") or value
-
-                    -- 设置值
-                    if current_section then
-                        self:set(current_section .. "." .. key, value)
-                    else
-                        self:set(key, value)
-                    end
-                end
-            end
-        end
-
-        self._loaded = true
-        self._path = path
-    else
+    if not file then
         -- 文件不存在，使用默认值
         self._loaded = true
         self._path = path
+        return true
     end
 
+    local content = file:read("*all")
+    file:close()
+
+    local current_section = nil
+    local in_multiline = false
+    local multiline_key = nil
+    local multiline_value = {}
+
+    for raw_line in string.gmatch(content, "[^\r\n]+") do
+        local line = trim(raw_line)
+
+        -- 处理多行字符串
+        if in_multiline then
+            if line == '"""' then
+                local full_value = table.concat(multiline_value, "\n")
+                local full_key = current_section and (current_section .. "." .. multiline_key) or multiline_key
+                self:set(full_key, full_value)
+                in_multiline = false
+                multiline_key = nil
+                multiline_value = {}
+            else
+                table.insert(multiline_value, line)
+            end
+        elseif line ~= "" and not line:match("^%s*#") then
+            -- 解析节 [section] 或 [[array]]
+            local section = line:match("^%[%[?([^%]]+)%]?%]$")
+            if section then
+                current_section = section
+            end
+
+            -- 解析键值对
+            local key, value = line:match("^([%w_]+)%s*=%s*(.+)$")
+            if key and value then
+                value = trim(value)
+
+                -- 多行字符串开始
+                if value == '"""' then
+                    in_multiline = true
+                    multiline_key = key
+                else
+                    local parsed = self:_parse_toml_value(value)
+                    local full_key = current_section and (current_section .. "." .. key) or key
+                    self:set(full_key, parsed)
+                end
+            end
+        end
+    end
+
+    self._loaded = true
+    self._path = path
     return true
+end
+
+--- 解析 TOML 值（字符串/数字/布尔/数组）
+-- @local
+function XiYuanConfig:_parse_toml_value(value)
+    -- 去除引号包裹的字符串
+    local quoted = value:match('^"(.*)"$') or value:match("^'(.*)'$")
+    if quoted then return quoted end
+    -- 布尔值
+    if value == "true" then return true end
+    if value == "false" then return false end
+    -- 整数
+    local int_val = tonumber(value)
+    if int_val and value:match("^%-?%d+$") then return int_val end
+    -- 浮点数
+    local float_val = tonumber(value)
+    if float_val then return float_val end
+    -- 数组 [1, 2, 3]
+    if value:match("^%[.*%]$") then
+        local items = {}
+        for item in value:gmatch("%[?(.-)%]?"):gmatch("[^,]+") do
+            local trimmed = trim(item)
+            if trimmed ~= "" then
+                table.insert(items, self:_parse_toml_value(trimmed))
+            end
+        end
+        return items
+    end
+    return value
 end
 
 --- 保存配置文件 @en Save

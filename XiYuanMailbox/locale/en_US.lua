@@ -11,7 +11,7 @@ return {
     -- Application Info
     --=========================================================================
     app_name = "XiYuan Mailbox",
-    app_version = "v3.1.0",
+    app_version = "v3.3.0",
     app_description = "Tidal Origins, Connecting Infinity",
     app_copyright = "Copyright (c) 2024 XiYuan Mailbox Team",
 

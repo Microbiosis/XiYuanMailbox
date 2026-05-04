@@ -269,7 +269,13 @@ function XiYuanTestRunner:_create_test_env(suite_result)
     local env = {
         _suite_result = suite_result,
         _test_start = 0,
-        _execute = function() end,  -- 占位
+        _start_time = os.clock(),
+        _execute = function(name)
+            -- 用于在测试环境中执行子测试
+            local test_fn = suite_result.tests and suite_result.tests[name]
+            if test_fn then return test_fn(env) end
+            return false, "sub-test not found: " .. tostring(name)
+        end,
     }
 
     -- 断言函数
@@ -700,7 +706,7 @@ end
 function XiYuanTestRunner:_print_header()
     if self._config.verbosity >= XiYuanTestRunner.VERBOSITY.NORMAL then
         self:_print("\n======================================", XiYuanTestRunner.VERBOSITY.NORMAL)
-        self:_print("XiYuan Mailbox Test Suite v3.2.0", XiYuanTestRunner.VERBOSITY.NORMAL)
+        self:_print("XiYuan Mailbox Test Suite v3.3.0", XiYuanTestRunner.VERBOSITY.NORMAL)
         self:_print("======================================\n", XiYuanTestRunner.VERBOSITY.NORMAL)
     end
 end

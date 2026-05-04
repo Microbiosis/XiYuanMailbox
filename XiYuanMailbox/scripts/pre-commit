@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # 检查覆盖率
 echo "检查代码注释覆盖率..."
-lua "$SCRIPT_DIR/scripts/check_coverage.lua" --min=50
+lua "$SCRIPT_DIR/check_coverage.lua" --min=50
 
 # 如果检查失败，询问是否强制提交
 if [ $? -ne 0 ]; then

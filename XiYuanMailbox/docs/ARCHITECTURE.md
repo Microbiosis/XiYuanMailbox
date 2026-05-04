@@ -64,13 +64,13 @@ XiYuanMailbox/
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanConfig | ~600 | 配置管理 |
-| XiYuanError | ~400 | 错误处理 |
-| XiYuanEventBus | ~282 | 事件总线 |
-| XiYuanLog | ~700 | 日志系统 |
-| XiYuanPaths | ~1056 | 路径工具 |
-| XiYuanStrings | ~1244 | 字符串处理 |
-| XiYuanUtils | ~268 | 通用工具 |
+| XiYuanConfig | 512 | 配置管理（TOML解析+环境变量） |
+| XiYuanError | 336 | 统一错误处理 |
+| XiYuanEventBus | 293 | 事件总线 |
+| XiYuanLog | 381 | 日志系统 |
+| XiYuanPaths | 1085 | 跨平台路径工具 |
+| XiYuanStrings | 1244 | 字符串处理工具箱 |
+| XiYuanUtils | 600 | 通用工具函数 |
 
 **依赖关系**: 所有模块独立，无循环依赖
 
@@ -80,17 +80,17 @@ XiYuanMailbox/
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanAccount | ~1187 | 账户管理 |
-| XiYuanBatchOp | ~900 | 批量操作 |
-| XiYuanContact | ~1091 | 联系人管理 |
-| XiYuanFilter | ~1030 | 邮件过滤 |
-| XiYuanMail | ~850 | 邮件处理 |
-| XiYuanNetClient | ~700 | 网络客户端 |
-| XiYuanQueue | ~400 | 任务队列 |
-| XiYuanScheduler | ~500 | 调度器 |
-| XiYuanSearch | ~500 | 搜索接口 |
-| XiYuanSync | ~1100 | 同步服务 |
-| XiYuanThread | ~600 | 多线程 |
+| XiYuanAccount | 1183 | 账户管理 |
+| XiYuanBatchOp | 858 | 批量操作 |
+| XiYuanContact | 1088 | 联系人管理 |
+| XiYuanFilter | 1013 | 邮件过滤 |
+| XiYuanMail | 839 | 邮件处理 |
+| XiYuanNetClient | 444 | 网络客户端（TCP/SSL via ext.bindings） |
+| XiYuanQueue | 828 | 任务队列 |
+| XiYuanScheduler | 821 | 定时调度器 |
+| XiYuanSearch | 832 | 搜索接口 |
+| XiYuanSync | 763 | 多端同步服务 |
+| XiYuanThread | 812 | 多线程/协程管理 |
 
 ---
 
@@ -112,16 +112,17 @@ protocol/
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanOAuth2 | ~2210 | OAuth2 认证 |
-| XiYuanPOP3 | ~2293 | POP3 协议 |
-| XiYuanSMTP | ~2457 | SMTP 协议 |
-| XiYuanIMAPCommand | ~1856 | IMAP 命令封装 |
-| XiYuanMIME | ~2774 | MIME 编解码 |
-| XiYuanIMAP | ~1423 | IMAP 协议 |
-| XiYuanProtocol | ~1548 | 协议基类 |
-| XiYuanMIMEBuilder | ~797 | MIME 构建器 |
-| XiYuanIMAPResponse | ~643 | IMAP 响应解析 |
-| XiYuanIMAPUtils | ~460 | IMAP 工具 |
+| XiYuanSMTP | 922 | SMTP 协议 (RFC 5321) |
+| XiYuanMIME | 904 | MIME 编解码 |
+| XiYuanPOP3 | 852 | POP3 协议 (RFC 1939) |
+| XiYuanOAuth2 | 780 | OAuth2 认证 |
+| XiYuanIMAPCommand | 657 | IMAP 命令封装 |
+| XiYuanProtocol | 643 | 协议基类 (状态机+网络) |
+| XiYuanIMAP | 483 | IMAP 协议 (RFC 3501) |
+| XiYuanMIMEBuilder | 265 | MIME 构建器 |
+| XiYuanIMAPResponse | 222 | IMAP 响应解析 |
+| XiYuanIMAPUtils | 156 | IMAP 工具函数 |
+| index.lua | 195 | 协议层统一导出 |
 
 ---
 
@@ -129,12 +130,14 @@ protocol/
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanE2EE | ~1093 | 端到端加密 |
-| XiYuanKeyManager | ~1089 | 密钥管理 |
-| XiYuanTLS | ~900 | TLS 传输加密 |
-| XiYuanPGP | ~850 | PGP 加密 |
-| XiYuanOAuth | ~700 | OAuth 加密 |
-| XiYuanBase64 | ~646 | Base64 编解码 |
+| XiYuanKeyManager | 1136 | 密钥生命周期管理 |
+| XiYuanE2EE | 1101 | 端到端加密 (AES-GCM/ChaCha20) |
+| XiYuanPGP | 890 | PGP 加密 |
+| XiYuanTLS | 813 | TLS 传输加密 |
+| XiYuanBase64 | 647 | Base64/Base32/Base16 编解码 |
+| XiYuanKeyGenerator | 279 | 密钥生成器 (对称/非对称/派生) |
+| XiYuanOAuth | 140 | OAuth 兼容包装 (→OAuth2) |
+| index.lua | 151 | 加密层统一导出 |
 
 ---
 
@@ -176,9 +179,9 @@ ui/
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanDB | ~1081 | SQLite 数据库 |
-| XiYuanMaildir | ~900 | Maildir 存储 |
-| XiYuanIndex | ~808 | 索引管理 |
+| XiYuanDB | 1081 | SQLite 数据库 |
+| XiYuanMaildir | 865 | Maildir 存储 |
+| XiYuanIndex | 744 | 全文索引 |
 
 ---
 
@@ -186,27 +189,29 @@ ui/
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanPlatform | ~985 | 平台抽象 |
-| XiYuanPlatformLinux | ~650 | Linux 实现 |
-| XiYuanPlatformMacOS | ~620 | macOS 实现 |
-| XiYuanPlatformWindows | ~619 | Windows 实现 |
+| XiYuanPlatform | 1088 | 平台抽象 (5OS × 6ARCH) |
+| XiYuanPlatformLinux | ~650 | Linux 平台实现 |
+| XiYuanPlatformMacOS | ~620 | macOS 平台实现 |
+| XiYuanPlatformWindows | ~619 | Windows 平台实现 |
+| XiYuanPlatformAndroid | 348 | Android 平台实现 (Termux) |
+| index.lua | 51 | 平台层统一导出 |
 
 ---
 
-## 9. 其他模块
+## 9. 辅助模块（已归入 L1-L6 各层）
 
-### 9.1 组织模块 (org/)
+### 9.1 组织模块 (org/) → L2 Business
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
 | XiYuanRuleEngine | ~960 | 规则引擎 |
 | XiYuanRuleManager | ~941 | 规则管理 |
 | XiYuanSmartFolder | ~750 | 智能文件夹 |
-| XiYuanRule | ~400 | 规则定义 |
 | XiYuanTagManager | ~500 | 标签管理 |
+| XiYuanRule | ~400 | 规则定义 |
 | XiYuanTag | ~258 | 标签定义 |
 
-### 9.2 搜索模块 (search/)
+### 9.2 搜索模块 (search/) → L2 Business
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
@@ -214,20 +219,17 @@ ui/
 | XiYuanSearchParser | ~600 | 搜索解析 |
 | XiYuanSearchIndex | ~411 | 搜索索引 |
 
-### 9.3 插件系统 (plugin/)
+### 9.3 插件系统 (plugin/) → L1 Presentation
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
-| XiYuanPluginManager | ~800 | 插件管理 |
-| XiYuanPluginSandbox | ~550 | 插件沙箱 |
-| XiYuanPlugin | ~568 | 插件基类 |
+| XiYuanPluginManager | 808 | 插件管理 |
+| XiYuanPluginSandbox | 554 | 插件沙箱 |
+| XiYuanPlugin | 525 | 插件基类 |
 
-**API 接口** (plugin/api/):
-- account.lua - 账户 API
-- folder.lua - 文件夹 API
-- mail.lua - 邮件 API
+**API 接口** (plugin/api/): account.lua / folder.lua / mail.lua
 
-### 9.4 模板模块 (template/)
+### 9.4 模板模块 (template/) → L6 Foundation
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
@@ -237,7 +239,7 @@ ui/
 | XiYuanTemplateHelpers | ~300 | 模板助手 |
 | XiYuanTemplateUtils | ~263 | 模板工具 |
 
-### 9.5 工具模块 (tools/)
+### 9.5 工具模块 (tools/) → L6 Foundation
 
 | 模块 | 行数 | 职责 |
 |------|------|------|
@@ -256,23 +258,23 @@ ui/
 src/xiyan.lua (入口脚本)
     │
     ├── 解析命令行参数
-    │   ├── --gui (图形界面)
-    │   ├── --tui (终端界面)
-    │   ├── --cli (命令行模式)
-    │   └── --debug, --verbose, --config, --help
+    │   ├── --gui  --tui  --cli  (运行模式)
+    │   └── --debug  --verbose  --config=<file>  --version  --help
     │
-    └── 加载 src/xiyan/init.lua (XiYuanApp)
+    └── require("xiyan.init") → XiYuanApp.new()
             │
-            ├── 加载核心模块 (core/)
-            ├── 加载平台模块 (platform/)
-            ├── 初始化日志 (XiYuanLog)
-            ├── 初始化配置 (XiYuanConfig)
-            ├── 初始化事件总线 (XiYuanEventBus)
+            ├── app:init({mode, debug, verbose, config_file})
+            │   ├── 加载 L6: XiYuanLog → XiYuanConfig → XiYuanEventBus → XiYuanUtils → XiYuanError
+            │   ├── 加载 L3: XiYuanIMAP, XiYuanSMTP
+            │   └── 加载 L2: XiYuanAccount, XiYuanMail
             │
-            └── 启动对应界面
-                ├── XiYuanGUIApp (GUI 模式)
-                ├── XiYuanTUIApp (TUI 模式)
-                └── XiYuanCLI (CLI 模式)
+            └── app:run()
+                ├── MODE.GUI → XiYuanGUIApp.new() → init({app}) → run()
+                │   └── 后端检测: lgi(GTK) → lqt(Qt) → cocoa → TUI回退
+                ├── MODE.TUI → XiYuanTUIApp.new() → init({app}) → run()
+                │   └── 加载 XiYuanTUI → 终端主循环
+                └── MODE.CLI → XiYuanCLI.new({include_builtins=true}) → init()
+                    └── 命令代理: XiYuanCLICommands + XiYuanCLIOutput
 ```
 
 ### 10.2 运行模式
@@ -290,44 +292,51 @@ src/xiyan.lua (入口脚本)
 ### 11.1 邮件接收流程
 
 ```
-IMAP Server
+IMAP Server (port 993/143)
     │
     ▼
-XiYuanNetClient (网络通信)
+ext.bindings.socket (C TCP) → ext.bindings.tls (C OpenSSL)
     │
     ▼
-XiYuanIMAP (协议解析)
+XiYuanNetClient (TCP/SSL 连接管理)
     │
     ▼
-XiYuanMail (邮件对象)
+XiYuanIMAPCommand → XiYuanIMAPResponse (IMAP 协议解析)
+    │
+    ▼
+XiYuanAccount → XiYuanMail (邮件对象)
     │
     ├──► XiYuanFilter (过滤规则)
-    ├──► XiYuanSearchIndex (索引)
-    └──► XiYuanStorage (存储)
-            │
-            ├──► XiYuanDB (元数据)
-            └──► XiYuanMaildir (邮件体)
+    ├──► XiYuanSearchIndex (全文索引)
+    └──► XiYuanDB (元数据) + XiYuanMaildir (邮件体)
 ```
 
 ### 11.2 邮件发送流程
 
 ```
-User Input (编辑器)
+XiYuanEditor / XiYuanComposer (编辑器)
     │
     ▼
-XiYuanMIMEBuilder (构建 MIME)
+XiYuanMIMEBuilder → XiYuanMIME (MIME 构建/编码)
     │
     ▼
-XiYuanMIME (编码)
+XiYuanSMTP (SMTP EHLO/MAIL/RCPT/DATA 协议封装)
     │
     ▼
-XiYuanSMTP (协议封装)
+XiYuanNetClient (TCP → STARTTLS via ext.bindings)
     │
     ▼
-XiYuanNetClient (网络发送)
+SMTP Server (port 587/465)
+```
+
+### 11.3 安全数据流
+
+```
+XiYuanE2EE / XiYuanPGP (端到端加密)
     │
-    ▼
-SMTP Server
+    ▼  (尝试顺序: openssl.cipher → ext.bindings.HMAC → 纯Lua回退)
+    │
+应用层加密 → XiYuanMIME (封装) → 协议层 → TLS传输加密 → 网络
 ```
 
 ---
@@ -452,10 +461,12 @@ XiYuanTemplateEngine
 | 代号 | Tide (潮汐) |
 | 架构层级 | 7 层 |
 | 主模块目录 | 21 个 |
-| 代码文件 | 123 个 |
-| 总代码行 | 69,292 行 |
+| 代码文件 | 128 个 |
+| 总代码行 | ~69,000 行 |
+| 支持平台 | Linux, macOS, Windows, Android |
+| 支持架构 | x86_64, x86, ARM64, ARM32, RISC-V64, RISC-V32 |
 
 ---
 
-**文档版本**: 1.0
-**最后更新**: 2026-05-03
+**文档版本**: 1.1
+**最后更新**: 2026-05-04

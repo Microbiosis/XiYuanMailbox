@@ -29,9 +29,36 @@ C 扩展公共头文件，提供常用宏、函数和类型定义。
 #elif defined(__APPLE__) || defined(__MACH__)
     #define XIYUAN_PLATFORM_MACOS
 #elif defined(__linux__)
-    #define XIYUAN_PLATFORM_LINUX
+    #if defined(__ANDROID__)
+        #define XIYUAN_PLATFORM_ANDROID
+    #else
+        #define XIYUAN_PLATFORM_LINUX
+    #endif
 #elif defined(__unix__)
     #define XIYUAN_PLATFORM_UNIX
+#endif
+
+/* Architecture detection */
+#if defined(__x86_64__) || defined(__amd64__) || defined(_M_X64) || defined(_M_AMD64)
+    #define XIYUAN_ARCH_X86_64
+    #define XIYUAN_ARCH_BITS 64
+#elif defined(__i386__) || defined(__i486__) || defined(__i586__) || defined(__i686__) || defined(_M_IX86)
+    #define XIYUAN_ARCH_X86
+    #define XIYUAN_ARCH_BITS 32
+#elif defined(__aarch64__) || defined(__arm64__) || defined(_M_ARM64)
+    #define XIYUAN_ARCH_ARM64
+    #define XIYUAN_ARCH_BITS 64
+#elif defined(__arm__) || defined(__thumb__) || defined(_M_ARM)
+    #define XIYUAN_ARCH_ARM32
+    #define XIYUAN_ARCH_BITS 32
+#elif defined(__riscv)
+    #if __riscv_xlen == 64
+        #define XIYUAN_ARCH_RISCV64
+        #define XIYUAN_ARCH_BITS 64
+    #else
+        #define XIYUAN_ARCH_RISCV32
+        #define XIYUAN_ARCH_BITS 32
+    #endif
 #endif
 
 /* Compiler detection */

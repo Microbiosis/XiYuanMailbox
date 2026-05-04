@@ -483,8 +483,19 @@ end
 -- @treturn table 标签列表
 function XiYuanTagManager:get_recent_tags(limit)
     limit = limit or 10
-    -- TODO: 实现最近使用跟踪
-    return self:get_all_tags(false)
+    -- 按最近使用时间排序
+    local recent = {}
+    for _, tag in pairs(self._tags) do
+        if not tag:is_system() then
+            table.insert(recent, { tag = tag, accessed = tag._accessed_at or 0 })
+        end
+    end
+    table.sort(recent, function(a, b) return a.accessed > b.accessed end)
+    local result = {}
+    for i = 1, math.min(limit, #recent) do
+        result[i] = recent[i].tag
+    end
+    return result
 end
 
 --- 获取标签建议
@@ -582,31 +593,40 @@ function XiYuanTagManager:save()
         end
     end
 
-    -- TODO: 实现实际的文件写入
-    -- local file = io.open(self._options.storage_path, "w")
-    -- if file then
-    --     file:write(json.encode(data))
-    --     file:close()
-    -- end
-
-    return true
+    -- 序列化并写入文件
+    local ok, json = pcall(require, "cjson")
+    if not ok then json = nil end
+    local file = io.open(self._options.storage_path, "w")
+    if file then
+        if json then
+            file:write(json.encode(data))
+        else
+            file:write(self:_simple_serialize(data))
+        end
+        file:close()
+        return true
+    end
+    return false
 end
 
 --- 从存储加载 @en Load
 function XiYuanTagManager:load()
-    -- TODO: 实现实际的文件读取
-    -- local file = io.open(self._options.storage_path, "r")
-    -- if not file then
-    --     return false
-    -- end
-
-    -- local content = file:read("*a")
-    -- file:close()
-
-    -- local data = json.decode(content)
-    -- -- 恢复数据
-
-    return true
+    local file = io.open(self._options.storage_path, "r")
+    if not file then return false end
+    local content = file:read("*a")
+    file:close()
+    if not content or content == "" then return true end
+    local ok, json = pcall(require, "cjson")
+    local data
+    if ok and json then
+        data = json.decode(content)
+    end
+    if not data or not data.tags then return true end
+    for _, tag_data in ipairs(data.tags) do
+        if tag_data.id then
+            self._tags[tag_data.id] = self._tags[tag_data.id] or tag_data
+        end
+    end
 end
 
 --- 导出所有数据

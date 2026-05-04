@@ -331,17 +331,54 @@ function XiYuanDialog:_show_terminal_custom(dialog_type, options)
 end
 
 ------------------------------------------------------------------------------
--- 平台特定实现 (占位)
+-- 平台特定实现（需原生 GUI 库；TUI 模式通过 CLI 交互回退）
 ------------------------------------------------------------------------------
 
-function XiYuanDialog:_platform_show_message(options) end
-function XiYuanDialog:_platform_show_confirm(options) end
-function XiYuanDialog:_platform_show_input(options) end
-function XiYuanDialog:_platform_show_file(options) end
-function XiYuanDialog:_platform_show_folder(options) end
-function XiYuanDialog:_platform_show_color(options) end
-function XiYuanDialog:_platform_show_about(options) end
-function XiYuanDialog:_platform_show_progress(options) end
+function XiYuanDialog:_platform_show_message(options)
+    -- 回退到控制台输出
+    print("[DIALOG] " .. (options.title or "Message") .. ": " .. (options.text or ""))
+    return { response = 0 }
+end
+
+function XiYuanDialog:_platform_show_confirm(options)
+    io.write((options.text or "Confirm?") .. " (y/N): ")
+    local input = io.read()
+    return { confirmed = input and input:lower() == "y" }
+end
+
+function XiYuanDialog:_platform_show_input(options)
+    io.write((options.text or "Input") .. ": ")
+    local input = io.read()
+    return { text = input or "" }
+end
+
+function XiYuanDialog:_platform_show_file(options)
+    -- 文件选择需要原生后端，返回 nil
+    return nil
+end
+
+function XiYuanDialog:_platform_show_folder(options)
+    return nil
+end
+
+function XiYuanDialog:_platform_show_color(options)
+    return { color = "#000000" }
+end
+
+function XiYuanDialog:_platform_show_about(options)
+    print(string.format("XiYuan Mailbox v3.3.0\n汐源邮箱 - 潮汐之源，连接无限"))
+    return true
+end
+
+function XiYuanDialog:_platform_show_progress(options)
+    -- 控制台进度条
+    local total = options.total or 100
+    local current = options.current or 0
+    local pct = math.floor(current / total * 100)
+    io.write(string.format("\r[%-50s] %d%%", string.rep("=", pct // 2), pct))
+    if pct >= 100 then io.write("\n") end
+    return true
+end
 function XiYuanDialog:_platform_show_custom(dialog_type, options) end
 
 ------------------------------------------------------------------------------

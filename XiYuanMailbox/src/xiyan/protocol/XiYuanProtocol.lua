@@ -16,8 +16,15 @@ XiYuanProtocol.lua - XiYuan Mailbox 协议基类
 
 --- XiYuanProtocol 协议基类
 -- @type XiYuanProtocol
+local setmetatable = setmetatable
+local pcall = pcall
+
 local XiYuanProtocol = {}
 XiYuanProtocol.__index = XiYuanProtocol
+
+-- 网络客户端（延迟加载）
+local NetClient_ok, NetClient = pcall(require, "xiyan.service.XiYuanNetClient")
+if not NetClient_ok then NetClient = nil end
 
 ------------------------------------------------------------------------------
 -- 常量定义
@@ -80,6 +87,17 @@ function XiYuanProtocol.new(options)
     self._socket = nil
     self._reader = nil
     self._writer = nil
+
+    -- 网络客户端（如有）
+    self._net_client = nil
+    if NetClient then
+        self._net_client = NetClient.new({
+            host = options and options.host or "localhost",
+            port = options and options.port or 0,
+            ssl = options and options.use_tls ~= false,
+            timeout = options and options.timeout or 30,
+        })
+    end
 
     -- 事件
     self._event_handlers = {}
@@ -328,8 +346,27 @@ end
 -- @treturn boolean|thread 是否成功
 -- @local
 function XiYuanProtocol:_do_connect(callback)
-    -- 子类实现
-    error("XiYuanProtocol:_do_connect must be implemented by subclass")
+    if not self._net_client then
+        return false, "Network client not available (ext.bindings required)"
+    end
+
+    -- 更新 NetClient 配置
+    self._net_client._options.host = self._options.host
+    self._net_client._options.port = self._options.port
+    self._net_client._options.ssl = self._options.use_tls
+    self._net_client._options.timeout = self._options.timeout
+
+    local ok, err = self._net_client:connect()
+    if not ok then
+        self._state = XiYuanProtocol.STATE.ERROR
+        return false, self:create_error("CONNECTION_FAILED", err)
+    end
+
+    -- 暴露底层 socket 给子类的协议特定 I/O 方法
+    self._socket = self._net_client._socket
+    self._state = XiYuanProtocol.STATE.CONNECTED
+    if callback then callback(true) end
+    return true, nil
 end
 
 --- 执行实际断开
@@ -338,9 +375,11 @@ end
 -- @treturn boolean 是否成功
 -- @local
 function XiYuanProtocol:_do_disconnect(reason)
-    -- 子类实现
+    if self._net_client then
+        self._net_client:disconnect()
+    end
     if self._socket then
-        self._socket:close()
+        pcall(self._socket.close, self._socket)
         self._socket = nil
     end
     return true
@@ -362,8 +401,12 @@ end
 -- @treturn boolean 是否成功
 -- @local
 function XiYuanProtocol:_send_command(command, callback)
-    -- 子类实现
-    error("XiYuanProtocol:_send_command must be implemented by subclass")
+    if not self._net_client then
+        return false, "Network client not available"
+    end
+    -- 子类应重写此方法以添加协议特定的命令格式化
+    -- 基类提供原始发送能力
+    return self._net_client:send(command .. "\r\n")
 end
 
 --- 接收响应
@@ -372,8 +415,12 @@ end
 -- @treturn table 响应
 -- @local
 function XiYuanProtocol:_receive_response(callback)
-    -- 子类实现
-    error("XiYuanProtocol:_receive_response must be implemented by subclass")
+    if not self._net_client then
+        return nil, "Network client not available"
+    end
+    -- 子类应重写此方法以解析协议特定的响应格式
+    -- 基类提供原始接收能力
+    return self._net_client:receive()
 end
 
 ------------------------------------------------------------------------------

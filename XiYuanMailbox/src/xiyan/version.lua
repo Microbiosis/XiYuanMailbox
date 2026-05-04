@@ -13,7 +13,7 @@ return {
         patch = 0,
         string = "3.3.0",
         codename = "Tide",
-        build = "20260503",
+        build = "20260504",
     },
 
     DEPENDENCIES = {

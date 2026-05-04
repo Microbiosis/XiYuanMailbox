@@ -1,10 +1,10 @@
 rockspec_format = 3
-version = "3.2.0-1"
+version = "3.3.0-1"
 package = "xiyuan-mailbox"
 
 source = {
     url = "git+https://github.com/xiyuan-mailbox/xiyuan-mailbox.git",
-    tag = "v3.2.0",
+    tag = "v3.3.0",
 }
 
 description = {

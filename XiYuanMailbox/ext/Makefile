@@ -2,14 +2,36 @@
 #
 # 汐源邮箱 - 潮汐之源，连接无限
 #
+# 支持多架构编译:
+#   make                    # 自动检测当前架构
+#   make ARCH=arm64         # ARM 64-bit (AArch64)
+#   make ARCH=arm32         # ARM 32-bit (ARMv7)
+#   make ARCH=riscv64       # RISC-V 64-bit
+#   make ARCH=x86           # x86 32-bit
+#   make CROSS_COMPILE=aarch64-linux-gnu-  # 交叉编译
 
 # Compiler
 CC ?= gcc
 CXX ?= g++
 AR ?= ar
 
+# Architecture selection
+ARCH ?= $(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/;s/armv7l/arm32/;s/riscv64/riscv64/')
+CROSS_COMPILE ?=
+
+# Architecture-specific flags
+ifeq ($(ARCH),arm64)
+    CFLAGS_ARCH := -march=armv8-a
+else ifeq ($(ARCH),arm32)
+    CFLAGS_ARCH := -march=armv7-a -mfpu=neon
+else ifeq ($(ARCH),riscv64)
+    CFLAGS_ARCH := -march=rv64gc
+else ifeq ($(ARCH),x86)
+    CFLAGS_ARCH := -m32
+endif
+
 # Flags
-CFLAGS := -Wall -Wextra -O2 -fPIC
+CFLAGS := -Wall -Wextra -O2 -fPIC $(CFLAGS_ARCH)
 CFLAGS += -I$(LUA_INCLUDE_DIR)
 CFLAGS += -I.
 

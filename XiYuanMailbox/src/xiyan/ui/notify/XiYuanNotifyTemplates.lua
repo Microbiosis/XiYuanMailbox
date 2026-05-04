@@ -11,7 +11,7 @@
 local XiYuanNotifyTemplates = {}
 
 -- 加载类型定义
-local XiYuanNotifyTypes = require("xiyan.ui.XiYuanNotifyTypes")
+local XiYuanNotifyTypes = require("xiyan.ui.notify.XiYuanNotifyTypes")
 
 --- 新邮件通知模板
 function XiYuanNotifyTemplates.new_mail(email)

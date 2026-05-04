@@ -10,6 +10,7 @@ XiYuanScheduler - 定时任务调度器
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local setmetatable = setmetatable
 local XiYuanScheduler = {}
 XiYuanScheduler.__index = XiYuanScheduler
 XiYuanScheduler.__name = "XiYuanScheduler"

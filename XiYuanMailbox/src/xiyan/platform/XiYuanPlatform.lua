@@ -695,28 +695,15 @@ function XiYuanPlatform:mkdir(path, recursive)
     recursive = recursive ~= false
 
     if recursive then
-        -- 递归创建
-        local parts = {}
-        local current = ""
-
-        for part in path:gmatch("[^/\\]+") do
-            current = current .. part .. "/"
-            table.insert(parts, current)
+        -- 递归创建（Unix: mkdir -p 原生支持；Windows: mkdir 自动创建中间目录）
+        local cmd
+        if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
+            cmd = string.format('mkdir "%s"', path:gsub("/", "\\"))
+        else
+            cmd = string.format('mkdir -p "%s"', path)
         end
-
-        for _, dir in ipairs(parts) do
-            if not self:exists(dir) then
-                local cmd
-                if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
-                    cmd = string.format('mkdir "%s"', dir:gsub("/", "\\"))
-                else
-                    cmd = string.format('mkdir -p "%s"', dir)
-                end
-                os.execute(cmd)
-            end
-        end
-
-        return true, nil
+        local result = os.execute(cmd)
+        return result == 0 or result == true, nil
 
     else
         local cmd

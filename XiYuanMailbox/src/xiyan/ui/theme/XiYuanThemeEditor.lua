@@ -6,7 +6,7 @@ XiYuanThemeEditor.lua - XiYuan Mailbox 主题编辑器
 主题编辑器 API，提供主题的创建、编辑、验证和导出功能。
 ]]
 
-local XiYuanTheme = require("xiyan.ui.XiYuanTheme")
+local XiYuanTheme = require("xiyan.ui.theme.XiYuanTheme")
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 
 local XiYuanThemeEditor = {}

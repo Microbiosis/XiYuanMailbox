@@ -6,6 +6,7 @@ XiYuanConnectionPool - 连接池管理
 提供网络连接、数据库连接池的管理和复用功能。
 ]]
 
+local setmetatable = setmetatable
 local XiYuanConnectionPool = {}
 XiYuanConnectionPool.__index = XiYuanConnectionPool
 XiYuanConnectionPool.__name = "XiYuanConnectionPool"

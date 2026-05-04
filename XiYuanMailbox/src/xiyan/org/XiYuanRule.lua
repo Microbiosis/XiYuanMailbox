@@ -10,6 +10,7 @@ XiYuanRule - 邮件规则定义
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local setmetatable = setmetatable
 local XiYuanRule = {}
 XiYuanRule.__index = XiYuanRule
 XiYuanRule.__name = "XiYuanRule"

@@ -10,6 +10,7 @@ XiYuanLog.lua - XiYuan Mailbox 日志系统模块
 
 --- XiYuanLog 日志类
 -- @type XiYuanLog
+local setmetatable = setmetatable
 local XiYuanLog = {}
 XiYuanLog.__index = XiYuanLog
 

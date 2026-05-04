@@ -145,6 +145,7 @@ function XiYuanApp.new()
     -- 子系统
     self._protocols = {}
     self._services = {}
+    self._ui = nil
 
     return self
 end
@@ -284,6 +285,37 @@ function XiYuanApp:run()
 
     self._log:info("启动模式: " .. (mode_name[self._mode] or "未知"))
     self._running = true
+
+    -- 启动对应 UI
+    if self._mode == MODE.GUI then
+        local ok, gui = pcall(require, "xiyan.ui.XiYuanGUIApp")
+        if not ok then
+            self._log:fatal("GUI 模块加载失败: " .. tostring(gui))
+            self._running = false
+            return false, "GUI 模块加载失败: " .. tostring(gui)
+        end
+        self._ui = gui.new()
+        self._ui:init({ app = self })
+        self._ui:run()
+    elseif self._mode == MODE.TUI then
+        local ok, tui = pcall(require, "xiyan.ui.XiYuanTUIApp")
+        if not ok then
+            self._log:fatal("TUI 模块加载失败: " .. tostring(tui))
+            self._running = false
+            return false, "TUI 模块加载失败: " .. tostring(tui)
+        end
+        self._ui = tui.new()
+        self._ui:init({ app = self })
+        self._ui:run()
+    elseif self._mode == MODE.CLI then
+        local ok, cli = pcall(require, "xiyan.ui.cli.XiYuanCLI")
+        if not ok then
+            self._log:fatal("CLI 模块加载失败: " .. tostring(cli))
+            self._running = false
+            return false, "CLI 模块加载失败: " .. tostring(cli)
+        end
+        self._ui = cli
+    end
 
     -- 发送启动完成事件
     self._event_bus:emit("app:started", self)

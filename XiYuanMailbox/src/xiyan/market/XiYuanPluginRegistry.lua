@@ -671,13 +671,14 @@ end
 function XiYuanPluginRegistry:_save_registry()
     local config_path = self:_get_config_path()
 
-    -- 确保目录存在
+    -- 确保目录存在（跨平台）
     local dir = config_path:match("^(.+)/[^/]+$")
     if dir then
-        if package.config:sub(1,1) == "\\" then
-            os.execute('mkdir "' .. dir .. '" 2>nul')
-        else
-            os.execute("mkdir -p '" .. dir .. "' 2>/dev/null")
+        local is_win = package.config:sub(1,1) == "\\"
+        local cmd = is_win and ('mkdir "' .. dir .. '" 2>nul') or ("mkdir -p '" .. dir .. "' 2>/dev/null")
+        local result = os.execute(cmd)
+        if result ~= 0 and result ~= true then
+            return false
         end
     end
 

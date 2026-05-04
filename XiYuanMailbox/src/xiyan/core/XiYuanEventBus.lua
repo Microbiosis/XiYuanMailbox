@@ -123,8 +123,9 @@ function XiYuanEventBus:emit(event, ...)
     for id, handler in pairs(handlers) do
         local ok, result = pcall(handler, ...)
         if not ok then
-            -- 处理器出错，记录但继续
-            -- TODO: 错误日志
+            -- 处理器出错，记录到 stderr 并继续
+            io.stderr:write(string.format("[XiYuanEventBus] Handler error for event '%s': %s\n",
+                event, tostring(result)))
         end
     end
 

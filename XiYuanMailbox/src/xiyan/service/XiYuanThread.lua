@@ -785,7 +785,12 @@ end
 ------------------------------------------------------------------------------
 
 function XiYuanThread:_emit(event, ...)
-    -- 占位实现
+    local handlers = self._event_handlers and self._event_handlers[event]
+    if not handlers then return end
+    local args = {...}
+    for _, handler in ipairs(handlers) do
+        pcall(handler, table.unpack(args))
+    end
 end
 
 ------------------------------------------------------------------------------

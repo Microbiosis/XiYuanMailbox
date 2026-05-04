@@ -87,6 +87,37 @@ end
 -- 系统信息
 ------------------------------------------------------------------------------
 
+--- 获取 CPU 架构详情（从 /proc/cpuinfo）
+function XiYuanPlatformAndroid:get_cpu_arch_info()
+    local info = { cores = 0, arch = "unknown", features = {} }
+    local file = io.open("/proc/cpuinfo", "r")
+    if not file then return info end
+    local content = file:read("*a")
+    file:close()
+    -- 检测架构
+    if content:find("aarch64") or content:find("ARMv8") then
+        info.arch = "arm64"
+    elseif content:find("armv7") or content:find("ARMv7") then
+        info.arch = "arm32"
+    elseif content:find("riscv64") or content:find("rv64") then
+        info.arch = "riscv64"
+    elseif content:find("x86_64") then
+        info.arch = "x86_64"
+    end
+    -- 核心数
+    for _ in content:gmatch("processor%s-:") do
+        info.cores = info.cores + 1
+    end
+    -- 特性列表
+    local feats = content:match("Features%s-:%s*(.+)")
+    if feats then
+        for feat in feats:gmatch("%S+") do
+            info.features[#info.features + 1] = feat
+        end
+    end
+    return info
+end
+
 --- 获取 CPU 核心数
 function XiYuanPlatformAndroid:get_cpu_count()
     if self._is_termux then
@@ -334,6 +365,59 @@ function XiYuanPlatformAndroid:get_termux_home()
         return os.getenv("HOME") or (os.getenv("PREFIX") and os.getenv("PREFIX") .. "/home")
     end
     return nil
+end
+
+------------------------------------------------------------------------------
+-- 进程管理
+------------------------------------------------------------------------------
+
+--- 获取进程 ID
+function XiYuanPlatformAndroid:get_pid()
+    local file = io.open("/proc/self/status", "r")
+    if file then
+        local content = file:read("*a")
+        file:close()
+        local pid = content:match("Pid:%s*(%d+)")
+        if pid then return tonumber(pid) end
+    end
+    return tonumber(os.getenv("PID")) or 0
+end
+
+--- 获取进程列表 (Termux)
+function XiYuanPlatformAndroid:get_process_list()
+    local procs = {}
+    if self._is_termux then
+        local handle = io.popen("ps -A -o pid,comm 2>/dev/null")
+        if handle then
+            for line in handle:lines() do
+                local pid, name = line:match("^(%d+)%s+(%S+)")
+                if pid and name then
+                    procs[#procs + 1] = { pid = tonumber(pid), name = name }
+                end
+            end
+            handle:close()
+        end
+    end
+    return procs
+end
+
+--- 打开终端 (Termux)
+function XiYuanPlatformAndroid:open_terminal(cwd)
+    if self._is_termux then
+        -- Termux 已经运行在终端中，无需额外打开
+        return true
+    end
+    return false
+end
+
+--- 执行 Shell 命令
+function XiYuanPlatformAndroid:shell(cmd, async)
+    if async then
+        os.execute(cmd .. " &")
+        return true
+    end
+    local result = os.execute(cmd .. " 2>/dev/null")
+    return result == 0 or result == true
 end
 
 ------------------------------------------------------------------------------

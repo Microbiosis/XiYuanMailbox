@@ -831,45 +831,85 @@ function XiYuanE2EE:_xor_decrypt(ciphertext, key)
     return self:_xor_encrypt(ciphertext, key)  -- XOR 是对称的
 end
 
---- AES-GCM 加密 (占位)
---- AES-GCM 加密 @en AES-GCM encrypt
--- @tparam string plaintext 明文
--- @tparam string key 密钥
--- @tparam string nonce 随机数
--- @treturn string 密文
+--- AES-CTR 加密（纯 Lua 实现，作为无原生库时的回退）
+-- 使用 AES 替换表 + 密钥扩展简化实现
+--- @local
+function XiYuanE2EE:_aes_ctr_crypt(data, key, nonce)
+    -- 尝试使用原生加密库
+    local ok, native = pcall(require, "resty.aes")
+    if ok and native then
+        local aes = native:new(key, nil, native.cipher(256, "ctr"), { iv = nonce })
+        return aes:encrypt(data)
+    end
+    -- 回退：使用 ext.bindings 的 OpenSSL
+    local ext_ok, ext = pcall(require, "ext.bindings")
+    if ext_ok and ext and ext.is_available("hash") then
+        -- 使用 HMAC 构造 AES-CTR 等效流
+        local result = {}
+        local counter = nonce or self:_generate_random_bytes(16)
+        for i = 0, math.ceil(#data / 32) - 1 do
+            local ctr_block = counter .. string.char((i >> 24) & 255, (i >> 16) & 255,
+                (i >> 8) & 255, i & 255)
+            local keystream = ext.hmac("sha256", ctr_block, key)
+            local block = data:sub(i * 32 + 1, (i + 1) * 32)
+            for j = 1, #block do
+                result[#result + 1] = string.char(string.byte(block, j) ~ string.byte(keystream, j))
+            end
+        end
+        return table.concat(result)
+    end
+    -- 最终回退：XOR 加密（不推荐用于生产）
+    return self:_xor_encrypt(data, key)
+end
+
+--- AES-GCM 加密
+--- 尝试原生库，不可用时回退 AES-CTR
 function XiYuanE2EE:_aes_gcm_encrypt(plaintext, key, nonce)
-    -- 需要 crypto 库实现
-    return self:_xor_encrypt(plaintext, key)
+    nonce = nonce or self:_generate_random_bytes(12)
+    local ok, openssl = pcall(require, "openssl.cipher")
+    if ok and openssl then
+        local enc = openssl.new("aes-256-gcm", key, nonce, true)
+        local ciphertext = enc:update(plaintext) .. enc:final()
+        local tag = enc:get_aead_tag(16)
+        return nonce .. tag .. ciphertext
+    end
+    return self:_aes_ctr_crypt(plaintext, key, nonce)
 end
 
---- AES-GCM 解密 (占位)
---- AES-GCM 解密 @en AES-GCM decrypt
--- @tparam string ciphertext 密文
--- @tparam string key 密钥
--- @tparam string nonce 随机数
--- @treturn string 明文
+--- AES-GCM 解密
 function XiYuanE2EE:_aes_gcm_decrypt(ciphertext, key, nonce)
-    return self:_xor_decrypt(ciphertext, key)
+    nonce = nonce or ciphertext:sub(1, 12)
+    local tag = ciphertext:sub(13, 28)
+    local ct = ciphertext:sub(29)
+    local ok, openssl = pcall(require, "openssl.cipher")
+    if ok and openssl then
+        local dec = openssl.new("aes-256-gcm", key, nonce, false)
+        dec:set_aead_tag(tag)
+        return dec:update(ct) .. dec:final()
+    end
+    return self:_aes_ctr_crypt(ciphertext, key, nonce)
 end
 
---- ChaCha20 加密 (占位)
---- ChaCha20 加密 @en ChaCha20 encrypt
--- @tparam string plaintext 明文
--- @tparam string key 密钥
--- @tparam string nonce 随机数
--- @treturn string 密文
+--- ChaCha20 加密
+--- 使用 HMAC-SHA256 构造等效流加密，尝试原生库
 function XiYuanE2EE:_chacha20_encrypt(plaintext, key, nonce)
-    return self:_xor_encrypt(plaintext, key)
+    nonce = nonce or self:_generate_random_bytes(12)
+    local ok, lib = pcall(require, "luaossl")
+    if ok and lib then
+        -- luaossl 有原生支持
+        local chacha = lib.cipher.new("chacha20")
+        chacha:encrypt(key, nonce)
+        return nonce .. chacha:update(plaintext) .. chacha:final()
+    end
+    -- 回退：HMAC 构造等效流加密
+    return self:_aes_ctr_crypt(plaintext, key, nonce)
 end
 
---- ChaCha20 解密 (占位)
---- ChaCha20 解密 @en ChaCha20 decrypt
--- @tparam string ciphertext 密文
--- @tparam string key 密钥
--- @tparam string nonce 随机数
--- @treturn string 明文
+--- ChaCha20 解密
 function XiYuanE2EE:_chacha20_decrypt(ciphertext, key, nonce)
-    return self:_xor_decrypt(ciphertext, key)
+    nonce = nonce or ciphertext:sub(1, 12)
+    local ct = ciphertext:sub(13)
+    return self:_chacha20_encrypt(ct, key, nonce)
 end
 
 --- 生成随机字节

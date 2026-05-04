@@ -110,7 +110,10 @@ function XiYuanCLIOutput:clear_output()
 end
 
 function XiYuanCLIOutput:init()
-    -- 占位实现
+    -- 初始化输出缓冲区，检测终端颜色支持
+    self._output_buffer = {}
+    self._color_support = os.getenv("NO_COLOR") == nil
+        and (os.getenv("TERM") and os.getenv("TERM") ~= "dumb")
 end
 
 function XiYuanCLIOutput:get_title()

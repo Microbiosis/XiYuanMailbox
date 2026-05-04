@@ -10,7 +10,9 @@
 
 | 版本 | 文档 | 说明 |
 |------|------|------|
-| **v3.2.0 "Stellar"** | [V3.2.0_PLAN.md](./V3.2.0_PLAN.md) | 开发规划 |
+| **v3.3.0 "Tide"** | [V3.3.0_PLAN.md](./V3.3.0_PLAN.md) | 开发规划 |
+| | [PLATFORM_MATRIX.md](./PLATFORM_MATRIX.md) | 平台×架构兼容矩阵 |
+| | [ARCHITECTURE.md](./ARCHITECTURE.md) | 7层架构文档 |
 | | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | 发布说明 |
 | | [CHANGELOG.md](../CHANGELOG.md) | 完整变更日志 |
 
@@ -18,6 +20,7 @@
 
 | 版本 | 文档 | 说明 |
 |------|------|------|
+| v3.2.0 "Stellar" | [V3.2.0_PLAN.md](./V3.2.0_PLAN.md) | 开发规划 |
 | v3.1.0 "Moonlight" | [XiYuanPlan_v3.1.md](./XiYuanPlan_v3.1.md) | 开发规划 |
 | v3.0 "Ocean" | [XiYuanPlan_v3.0.md](./XiYuanPlan_v3.0.md) | 开发规划 |
 | | [XiYuanProgress_v3.0.md](./XiYuanProgress_v3.0.md) | 开发进度 |
@@ -44,21 +47,16 @@
 
 ---
 
-## API 文档
+## 技术文档
 
-参见 [api/](./api/) 目录
-
----
-
-## 用户指南
-
-参见 [guides/](./guides/) 目录
-
----
-
-## 协议参考
-
-参见 [protocol/](./protocol/) 目录
+| 文档 | 说明 |
+|------|------|
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | 7层架构设计 |
+| [PLATFORM_MATRIX.md](./PLATFORM_MATRIX.md) | 平台×架构兼容矩阵 |
+| [CROSS_PLATFORM_PLAN.md](./CROSS_PLATFORM_PLAN.md) | 跨平台兼容方案 |
+| [WINDOWS.md](./WINDOWS.md) | Windows 平台指南 |
+| [PROTOCOL_DESIGN.md](./PROTOCOL_DESIGN.md) | 邮件协议设计 |
+| [API.md](./API.md) | Lua API 接口文档 |
 
 ---
 

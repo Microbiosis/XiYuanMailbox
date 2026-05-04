@@ -13,6 +13,7 @@ local ipairs = ipairs
 local table = table
 local string = string
 local os = os
+local pcall = pcall
 local io = io
 local pcall = pcall
 
@@ -155,12 +156,19 @@ end
 --- 创建 socket（模拟实现）
 --- 创建套接字 @en Create socket
 function XiYuanSMTP:_create_socket()
-    return {
-        _connected = true,
-        send = function(_, data) return true end,
-        receive = function(_, size) return "" end,
-        close = function(_) end,
-    }
+    local ext_ok, ext = pcall(require, "ext.bindings")
+    if not ext_ok or not ext or not ext.is_available("socket") then
+        return nil, "Socket extension not available"
+    end
+    local sock, err = ext.socket_create("tcp")
+    if not sock then return nil, err end
+    sock:setopt("timeout", (self._options.timeout or 30) * 1000)
+    local ok, connect_err = pcall(sock.connect, sock, self._options.host, self._options.port)
+    if not ok then
+        pcall(sock.close, sock)
+        return nil, connect_err
+    end
+    return sock
 end
 
 --- 断开连接 @en Disconnect

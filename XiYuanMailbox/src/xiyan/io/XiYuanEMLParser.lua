@@ -1,7 +1,7 @@
 --- XiYuanEMLParser.lua - EML 单邮件格式解析器
 -- 解析 RFC 5322 EML 格式单封邮件
 -- @module XiYuanEMLParser
--- @release v3.2.0
+-- @release v3.3.0
 
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
 

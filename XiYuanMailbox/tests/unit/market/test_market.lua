@@ -35,7 +35,7 @@ TestMarket:suite("XiYuanPluginRegistry", function()
     TestMarket:test("create registry", function(env)
         local registry = create_test_registry()
         env.assert_not_nil(registry)
-        env.assert_eq(registry:get_version(), "3.1.0")
+        env.assert_eq(registry:get_version(), "3.3.0")
     end)
 
     -- 初始状态为空
@@ -209,7 +209,7 @@ TestMarket:suite("XiYuanPluginMarket", function()
         local Market = require("xiyan.market.XiYuanPluginMarket")
         local market = Market.new()
         env.assert_not_nil(market)
-        env.assert_eq(market:get_version(), "3.1.0")
+        env.assert_eq(market:get_version(), "3.3.0")
     end)
 
     -- 获取市场信息

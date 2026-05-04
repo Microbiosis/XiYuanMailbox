@@ -366,19 +366,49 @@ function XiYuanGUI:_emit(event, ...)
 end
 
 ------------------------------------------------------------------------------
--- 平台特定实现 (占位)
+-- 平台特定实现（需要原生 GUI 库：GTK/Qt/Cocoa）
 ------------------------------------------------------------------------------
 
-function XiYuanGUI:_platform_show_window() end
-function XiYuanGUI:_platform_hide_window() end
-function XiYuanGUI:_platform_set_state(state) end
-function XiYuanGUI:_platform_set_title(title) end
-function XiYuanGUI:_platform_set_size(w, h) end
-function XiYuanGUI:_platform_set_position(x, y) end
-function XiYuanGUI:_platform_center_window() end
-function XiYuanGUI:_platform_request_attention(critical) end
-function XiYuanGUI:_platform_set_sidebar_visible(visible) end
-function XiYuanGUI:_platform_apply_theme(theme) end
+function XiYuanGUI:_platform_show_window()
+    self._visible = true
+end
+
+function XiYuanGUI:_platform_hide_window()
+    self._visible = false
+end
+
+function XiYuanGUI:_platform_set_state(state)
+    self._window_state = state
+end
+
+function XiYuanGUI:_platform_set_title(title)
+    self._title = title
+end
+
+function XiYuanGUI:_platform_set_size(w, h)
+    self._width, self._height = w, h
+end
+
+function XiYuanGUI:_platform_set_position(x, y)
+    self._x, self._y = x, y
+end
+
+function XiYuanGUI:_platform_center_window()
+    -- 居中逻辑由布局管理器处理
+end
+
+function XiYuanGUI:_platform_request_attention(critical)
+    -- 通知系统处理（通过 XiYuanNotify）
+end
+
+function XiYuanGUI:_platform_set_sidebar_visible(visible)
+    self._sidebar_visible = visible
+end
+
+function XiYuanGUI:_platform_apply_theme(theme)
+    self._current_theme = theme or self._current_theme
+    self:_emit("theme_changed", self._current_theme)
+end
 
 ------------------------------------------------------------------------------
 -- 运行循环
@@ -413,12 +443,24 @@ function XiYuanGUI:_process_events()
 end
 
 ------------------------------------------------------------------------------
--- 邮件操作 (占位)
+-- 邮件操作
 ------------------------------------------------------------------------------
 
-function XiYuanGUI:show_mail(mail) end
-function XiYuanGUI:show_mail_preview(mail) end
-function XiYuanGUI:close_mail_preview() end
+function XiYuanGUI:show_mail(mail)
+    self._current_mail = mail
+    self:switch_view(XiYuanGUI.VIEW_TYPE.MAIL, { mail = mail })
+    self:_emit("mail_opened", mail)
+end
+
+function XiYuanGUI:show_mail_preview(mail)
+    self._preview_mail = mail
+    self:_emit("mail_preview", mail)
+end
+
+function XiYuanGUI:close_mail_preview()
+    self._preview_mail = nil
+    self:_emit("mail_preview_closed")
+end
 function XiYuanGUI:select_mail(uid)
     self:_emit("mail_selected", uid)
 end
@@ -440,20 +482,45 @@ function XiYuanGUI:close_composer()
 end
 
 ------------------------------------------------------------------------------
--- 菜单 (占位)
+-- 菜单（委托给平台后端或 TUI 回退）
 ------------------------------------------------------------------------------
 
-function XiYuanGUI:create_menu(items) end
-function XiYuanGUI:create_context_menu(items) end
+function XiYuanGUI:create_menu(items)
+    self._menus = self._menus or {}
+    local id = #self._menus + 1
+    self._menus[id] = { items = items }
+    return id
+end
+
+function XiYuanGUI:create_context_menu(items)
+    self._context_menu = { items = items }
+    return self._context_menu
+end
 
 ------------------------------------------------------------------------------
--- 托盘 (占位)
+-- 系统托盘（通知系统处理桌面通知，托盘图标需原生后端）
 ------------------------------------------------------------------------------
 
-function XiYuanGUI:create_tray_icon(icon, tooltip) end
-function XiYuanGUI:remove_tray_icon() end
-function XiYuanGUI:show_tray_message(title, message, icon) end
-function XiYuanGUI:set_tray_tooltip(tooltip) end
+function XiYuanGUI:create_tray_icon(icon, tooltip)
+    self._tray_icon = icon
+    self._tray_tooltip = tooltip
+end
+
+function XiYuanGUI:remove_tray_icon()
+    self._tray_icon = nil
+    self._tray_tooltip = nil
+end
+
+function XiYuanGUI:show_tray_message(title, message, icon)
+    -- 通过 XiYuanNotify 发送桌面通知
+    if self._notify then
+        self._notify:show({ title = title, message = message, icon = icon })
+    end
+end
+
+function XiYuanGUI:set_tray_tooltip(tooltip)
+    self._tray_tooltip = tooltip
+end
 
 ------------------------------------------------------------------------------
 -- 数据操作

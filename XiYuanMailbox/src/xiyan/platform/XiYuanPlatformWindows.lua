@@ -566,6 +566,36 @@ function XiYuanPlatformWindows:service_control(service, action)
 end
 
 ------------------------------------------------------------------------------
+-- 电池信息 (WMIC)
+------------------------------------------------------------------------------
+
+--- 获取电池信息
+function XiYuanPlatformWindows:get_battery_info()
+    local info = { level = nil, charging = false, present = false }
+    local handle = io.popen("wmic path Win32_Battery get EstimatedChargeRemaining, BatteryStatus /format:csv 2>nul")
+    if handle then
+        local output = handle:read("*a")
+        handle:close()
+        -- 解析 CSV: Node,EstimatedChargeRemaining,BatteryStatus
+        local level, status = output:match("(%d+)%s*,(%d+)")
+        if level then
+            info.level = tonumber(level)
+            info.present = true
+            -- BatteryStatus: 1=Discharging, 2=AC, 3=Fully Charged, ...
+            local status_num = tonumber(status)
+            info.charging = status_num == 2 or status_num == 3 or status_num == 6
+        end
+    end
+    return info
+end
+
+--- 打开终端
+function XiYuanPlatformWindows:open_terminal(cwd)
+    local cmd = cwd and string.format('start cmd /k "cd /d %s"', cwd) or "start cmd"
+    return os.execute(cmd) == 0
+end
+
+------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 

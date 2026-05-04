@@ -9,6 +9,7 @@ XiYuanIMAPCommand.lua - IMAP 命令模块
 local table = table
 local string = string
 local ipairs = ipairs
+local pcall = pcall
 
 local XiYuanIMAPCommand = {}
 XiYuanIMAPCommand.__index = XiYuanIMAPCommand
@@ -55,14 +56,22 @@ function XiYuanIMAPCommand:connect(callback)
     return true, nil
 end
 
---- 创建 socket（模拟实现）
+--- 创建 socket（ext.bindings 真实 TCP 连接）
 function XiYuanIMAPCommand:_create_socket()
-    return {
-        _connected = true,
-        send = function(_, data) return true end,
-        receive = function(_, size) return "" end,
-        close = function(_) end,
-    }
+    local ext_ok, ext = pcall(require, "ext.bindings")
+    if not ext_ok or not ext or not ext.is_available("socket") then
+        return nil, "Socket extension not available"
+    end
+    local imap = self._imap
+    local sock, err = ext.socket_create("tcp")
+    if not sock then return nil, err end
+    sock:setopt("timeout", (imap._options.timeout or 30) * 1000)
+    local ok, connect_err = pcall(sock.connect, sock, imap._options.host, imap._options.port)
+    if not ok then
+        pcall(sock.close, sock)
+        return nil, connect_err
+    end
+    return sock
 end
 
 --- 解析能力

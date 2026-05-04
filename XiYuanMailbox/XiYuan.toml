@@ -1,10 +1,10 @@
-# XiYuan Mailbox v3.0 项目配置
+# XiYuan Mailbox v3.3 项目配置
 # 汐源邮箱 - 潮汐之源，连接无限
 
 [project]
 name = "XiYuan Mailbox"
-version = "3.0.0"
-codename = "Tidal"
+version = "3.3.0"
+codename = "Tide"
 description = "跨平台原生桌面邮件系统"
 authors = ["XiYuan Team"]
 license = "AGPL-3.0"

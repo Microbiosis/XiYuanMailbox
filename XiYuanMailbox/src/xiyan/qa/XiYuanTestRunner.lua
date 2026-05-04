@@ -466,7 +466,7 @@ function XiYuanTestRunner:_create_test_env(suite_result)
         fn()
     end
 
-    -- 模拟测试运行
+    -- 测试执行包装器
     local exec_wrapper = {}
     setmetatable(env._execute, {
         __call = function(_, ...)

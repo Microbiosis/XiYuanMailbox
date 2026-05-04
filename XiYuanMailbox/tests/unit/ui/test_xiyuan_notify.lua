@@ -1,6 +1,6 @@
 --[[
     test_xiyuan_notify.lua - XiYuanNotify 测试
-    XiYuan Mailbox v3.2.0
+    XiYuan Mailbox v3.3.0
 ]]
 
 -- 测试桩
@@ -77,7 +77,7 @@ end
 local src_path = os.getenv("XIYUAN_SRC_PATH") or "/workspace/projects/XiYuanMailbox/src"
 package.path = package.path .. ";" .. src_path .. "/?.lua;" .. src_path .. "/xiyan/?.lua;" .. src_path .. "/xiyan/ui/?.lua"
 
-local M = require("XiYuanNotify")
+local M = require("xiyan.ui.XiYuanNotify")
 
 -- 创建通知实例的工厂函数
 local function new_notify(options)

@@ -131,7 +131,6 @@ protocol/
 |------|------|------|
 | XiYuanE2EE | ~1093 | 端到端加密 |
 | XiYuanKeyManager | ~1089 | 密钥管理 |
-| XiYuanKey | ~978 | 密钥操作 |
 | XiYuanTLS | ~900 | TLS 传输加密 |
 | XiYuanPGP | ~850 | PGP 加密 |
 | XiYuanOAuth | ~700 | OAuth 加密 |
@@ -149,8 +148,7 @@ ui/
 ├── XiYuanEditor.lua        # 文本编辑器
 ├── XiYuanTheme.lua         # 主题管理
 ├── XiYuanThemeEditor.lua   # 主题编辑器
-├── XiYuanNotify.lua        # 通知系统
-├── XiYuanNotifyCore.lua    # 通知核心
+├── XiYuanNotify.lua        # 通知系统（含核心逻辑）
 ├── XiYuanNotifyDesktop.lua # 桌面通知
 ├── XiYuanNotifyTemplates.lua # 通知模板
 ├── XiYuanNotifyTypes.lua   # 通知类型

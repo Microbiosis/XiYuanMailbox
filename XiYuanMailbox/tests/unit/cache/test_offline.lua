@@ -5,13 +5,13 @@ XiYuan Offline/Sync/Cache Test Suite - Phase 5: 离线缓存与数据同步
 ]]
 
 -- 设置 LUA_PATH
-package.path = "./src/?.lua;./src/?/init.lua;./src/xiyan/?.lua;./src/xiyan/cache/?.lua;./src/xiyan/sync/?.lua;./src/xiyan/offline/?.lua;" .. package.path
+package.path = "./src/?.lua;./src/?/init.lua;./src/xiyan/?.lua;./src/xiyan/cache/?.lua;./src/xiyan/service/?.lua;./src/xiyan/offline/?.lua;" .. package.path
 
 local Test = require("xiyan.test.XiYuanTest")
 
 -- 加载待测模块
 local XiYuanCache = require("xiyan.cache.XiYuanCache")
-local XiYuanSync = require("xiyan.sync.XiYuanSync")
+local XiYuanSync = require("xiyan.service.XiYuanSync")
 local XiYuanOffline = require("xiyan.offline.XiYuanOffline")
 
 ------------------------------------------------------------------------------

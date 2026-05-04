@@ -193,11 +193,9 @@
 
 1. **GUI 原生后端**: 需要安装对应 Lua 绑定（lgi/lqt/cocoa），默认回退到 TUI 模式
 2. **TUI 终端兼容**: 依赖 ANSI 转义序列，Windows cmd.exe 需 Windows Terminal 或 ConPTY
-3. **协议层**: 依赖刚重构的 XiYuanNetClient，实际网络通信待集成测试验证
-4. **Android 原生**: TUI/CLI 仅在 Termux 环境下可用，原生 APK 需额外 Java/Kotlin 封装
-5. **RISC-V 32-bit**: 实验性支持，主要在 QEMU 中测试
-6. **拼写检查/搜索/导入导出**: 核心算法已实现，端到端集成测试待完成
+3. **Android 原生**: TUI/CLI 仅在 Termux 环境下可用，原生 APK 需额外 Java/Kotlin 封装
+4. **RISC-V 32-bit**: 实验性支持，主要功能在 QEMU 中验证
 
 ---
 
-**文档版本**: 2.0
+**文档版本**: 2.1

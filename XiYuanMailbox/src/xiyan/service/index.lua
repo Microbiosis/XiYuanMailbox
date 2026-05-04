@@ -21,6 +21,7 @@ local _service_modules = {
     BatchOp = "xiyan.service.XiYuanBatchOp",
     Scheduler = "xiyan.service.XiYuanScheduler",
     Queue = "xiyan.service.XiYuanQueue",
+    NetClient = "xiyan.service.XiYuanNetClient",
 }
 
 local _cache = {}
@@ -114,6 +115,26 @@ return {
     Contact = setmetatable({}, {
         __call = function()
             return load("Contact")
+        end,
+    }),
+    BatchOp = setmetatable({}, {
+        __call = function()
+            return load("BatchOp")
+        end,
+    }),
+    Scheduler = setmetatable({}, {
+        __call = function()
+            return load("Scheduler")
+        end,
+    }),
+    Queue = setmetatable({}, {
+        __call = function()
+            return load("Queue")
+        end,
+    }),
+    NetClient = setmetatable({}, {
+        __call = function()
+            return load("NetClient")
         end,
     }),
 }

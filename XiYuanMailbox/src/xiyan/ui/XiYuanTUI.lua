@@ -205,17 +205,32 @@ function XiYuanTUI:_detect_terminal_size()
     -- 尝试通过 stty 或 TIOCGWINSZ
     local ok, io = pcall(require, "io")
     if ok then
-        local f = io.popen("stty size 2>/dev/null", "r")
+        local is_windows = package.config:sub(1,1) == "\\"
+        local cmd = is_windows and "mode con" or "stty size 2>/dev/null"
+        local f = io.popen(cmd, "r")
         if f then
-            local size = f:read("*a")
+            local output = f:read("*a")
             f:close()
-            local w, h = size:match("(%d+)%s+(%d+)")
-            if w and h then
-                self._width = tonumber(w)
-                self._height = tonumber(h)
+            if is_windows then
+                -- 解析 Windows mode 输出: "Columns: 120\nLines: 40"
+                local cols = output:match("Columns:%s*(%d+)")
+                local lines = output:match("Lines:%s*(%d+)")
+                if cols and lines then
+                    self._width = tonumber(cols)
+                    self._height = tonumber(lines)
+                end
+            else
+                local w, h = output:match("(%d+)%s+(%d+)")
+                if w and h then
+                    self._width = tonumber(w)
+                    self._height = tonumber(h)
+                end
             end
         end
     end
+    -- 回退默认值
+    if not self._width then self._width = 80 end
+    if not self._height then self._height = 24 end
 end
 
 --- 设置终端

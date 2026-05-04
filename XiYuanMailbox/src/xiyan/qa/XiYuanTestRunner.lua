@@ -134,7 +134,13 @@ end
 -- @tparam string path 路径 @en Path
 -- @tparam table files 文件列表 @en File list
 function XiYuanTestRunner:_discover_dir(path, files)
-    local handle = io.popen('find "' .. path .. '" -type f 2>/dev/null')
+    local cmd
+    if package.config:sub(1,1) == "\\" then
+        cmd = 'dir /s /b "' .. path:gsub("/", "\\") .. '" 2>nul'
+    else
+        cmd = 'find "' .. path .. '" -type f 2>/dev/null'
+    end
+    local handle = io.popen(cmd)
     if not handle then
         return
     end

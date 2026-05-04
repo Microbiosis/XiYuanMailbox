@@ -794,7 +794,13 @@ function XiYuanMaildir:_iter_dir(path)
         return function() end
     end
 
-    local handle = io.popen(string.format("ls -1 %q 2>/dev/null", path))
+    local cmd
+    if package.config:sub(1,1) == "\\" then
+        cmd = string.format('dir /b "%s" 2>nul', path:gsub("/", "\\"))
+    else
+        cmd = string.format("ls -1 '%s' 2>/dev/null", path)
+    end
+    local handle = io.popen(cmd)
     if not handle then
         return function() end
     end

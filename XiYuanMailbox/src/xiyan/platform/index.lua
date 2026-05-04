@@ -28,6 +28,11 @@ return {
             return require("xiyan.platform.XiYuanPlatformWindows")
         end,
     }),
+    Android = setmetatable({}, {
+        __call = function()
+            return require("xiyan.platform.XiYuanPlatformAndroid")
+        end,
+    }),
 
     -- 获取当前平台实现
     current = function()
@@ -36,6 +41,8 @@ return {
             return require("xiyan.platform.XiYuanPlatformWindows")
         elseif platform == "macos" then
             return require("xiyan.platform.XiYuanPlatformMacOS")
+        elseif platform == "android" then
+            return require("xiyan.platform.XiYuanPlatformAndroid")
         else
             return require("xiyan.platform.XiYuanPlatformLinux")
         end

@@ -110,7 +110,7 @@ end
 --- 获取版本 @en Get market version
 -- @treturn string 版本号 @en Version
 function XiYuanPluginMarket:get_version()
-    return "3.1.0"
+    return "3.3.0"
 end
 
 --- 获取市场信息

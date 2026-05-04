@@ -16,6 +16,13 @@ local XiYuanStrings = require("xiyan.core.XiYuanStrings")
 local XiYuanCLICommands = {}
 XiYuanCLICommands.__index = XiYuanCLICommands
 
+-- ANSI 颜色代码（本地定义，避免循环依赖）
+local COLORS = {
+    RESET = "\27[0m",   BOLD = "\27[1m",    DIM = "\27[2m",
+    RED = "\27[31m",    GREEN = "\27[32m",  YELLOW = "\27[33m",
+    BLUE = "\27[34m",   CYAN = "\27[36m",   WHITE = "\27[37m",
+}
+
 --- 创建命令管理模块
 -- @tparam XiYuanCLI cli CLI 实例
 -- @treturn XiYuanCLICommands 命令管理模块
@@ -232,7 +239,7 @@ function XiYuanCLICommands:show_command_help(command_name)
 end
 
 function XiYuanCLICommands:show_version()
-    return self._cli._version or "3.1.0"
+    return self._cli._version or "3.3.0"
 end
 
 ------------------------------------------------------------------------------
@@ -391,7 +398,7 @@ function XiYuanCLICommands:execute_batch(filepath)
                 result = result,
             })
 
-            if result:match("^" .. XiYuanCLI.COLORS.RED) then
+            if result:match("^" .. COLORS.RED) then
                 table.insert(errors, line_num)
             end
         end

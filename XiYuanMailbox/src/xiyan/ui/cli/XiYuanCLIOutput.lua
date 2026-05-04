@@ -14,6 +14,21 @@ local math = math
 local XiYuanCLIOutput = {}
 XiYuanCLIOutput.__index = XiYuanCLIOutput
 
+-- ANSI 颜色代码（避免循环依赖，本地定义）
+local COLORS = {
+    RESET = "\27[0m",
+    BOLD = "\27[1m",
+    DIM = "\27[2m",
+    BLACK = "\27[30m",
+    RED = "\27[31m",
+    GREEN = "\27[32m",
+    YELLOW = "\27[33m",
+    BLUE = "\27[34m",
+    MAGENTA = "\27[35m",
+    CYAN = "\27[36m",
+    WHITE = "\27[37m",
+}
+
 --- 创建输出格式化模块
 -- @tparam XiYuanCLI cli CLI 实例
 -- @treturn XiYuanCLIOutput 输出格式化模块
@@ -34,18 +49,16 @@ function XiYuanCLIOutput:format_output(level, message)
         return message
     end
 
-    local color = XiYuanCLI.COLORS
-
     local colors = {
-        info = color.CYAN,
-        success = color.GREEN,
-        warning = color.YELLOW,
-        error = color.RED,
-        bold = color.BOLD,
-        dim = color.DIM,
+        info = COLORS.CYAN,
+        success = COLORS.GREEN,
+        warning = COLORS.YELLOW,
+        error = COLORS.RED,
+        bold = COLORS.BOLD,
+        dim = COLORS.DIM,
     }
 
-    return colors[level] .. message .. color.RESET
+    return (colors[level] or "") .. message .. COLORS.RESET
 end
 
 function XiYuanCLIOutput:print(message, ...)

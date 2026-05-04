@@ -1,0 +1,68 @@
+# Stellar Theme Configuration
+# XiYuan Mailbox v3.2 主题
+
+[theme]
+id = "stellar"
+name = "Stellar"
+version = "1.0.0"
+author = "XiYuan Team"
+description = "星辰主题，灵感来自璀璨星空"
+type = "dark"
+
+[colors]
+primary = "#7C3AED"
+primary_hover = "#8B5CF6"
+primary_active = "#6D28D9"
+background = "#0F0A1A"
+background_secondary = "#1A1030"
+background_tertiary = "#0A0520"
+surface = "#1E1240"
+foreground = "#E4DFF0"
+foreground_secondary = "#A89BC9"
+foreground_muted = "#6B5E8A"
+accent = "#F5D547"
+accent_hover = "#FDE047"
+success = "#10B981"
+success_bg = "#0F2E1F"
+warning = "#F59E0B"
+warning_bg = "#2E200F"
+error = "#EF4444"
+error_bg = "#2E0F0F"
+info = "#3B82F6"
+info_bg = "#0F1A2E"
+border = "#2D1F5E"
+border_hover = "#3D2F6E"
+border_focus = "#7C3AED"
+selection_bg = "#7C3AED"
+selection_fg = "#FFFFFF"
+scrollbar_bg = "#0F0A1A"
+scrollbar_thumb = "#7C3AED"
+scrollbar_thumb_hover = "#8B5CF6"
+
+[fonts]
+ui = "Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+mono = "'JetBrains Mono', 'Fira Code', Consolas, monospace"
+body = "Inter, -apple-system, sans-serif"
+
+[effects]
+animations = true
+animation_speed = "0.3s"
+blur = true
+blur_strength = "12px"
+shadows = true
+transitions = true
+border_radius_sm = "4px"
+border_radius_md = "8px"
+border_radius_lg = "12px"
+
+[sizes]
+spacing_xs = "4px"
+spacing_sm = "8px"
+spacing_md = "12px"
+spacing_lg = "16px"
+spacing_xl = "24px"
+font_size_sm = "12px"
+font_size_md = "14px"
+font_size_lg = "16px"
+button_height_md = "36px"
+input_height = "36px"

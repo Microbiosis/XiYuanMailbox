@@ -9,9 +9,12 @@ cd /d "%PROJECT_ROOT%"
 
 set LUA_PATH=%PROJECT_ROOT%src\?.lua;%PROJECT_ROOT%src\?\init.lua;;
 
-echo ========================================
-echo   XiYuan Mailbox v3.3.0 "Tide"
-echo ========================================
+echo          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
+echo       ~       汐 源 邮 箱        ~
+echo       ~   XiYuan Mailbox        ~
+echo       ~   v3.3.0 "Tide" 潮汐    ~
+echo       ~   潮汐之源 连接无限     ~
+echo          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
 echo.
 
 set MODE=tui

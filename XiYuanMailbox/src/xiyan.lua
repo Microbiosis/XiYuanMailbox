@@ -92,10 +92,15 @@ local function main(args)
     end
     
     -- Print startup banner
-    print("========================================")
-    print("  " .. APP_NAME)
-    print("  v" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
-    print("========================================")
+    print([[
+         ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
+      ~       汐 源 邮 箱        ~
+      ~   ]] .. APP_NAME .. [[   ~
+      ~  v]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 潮汐  ~
+      ~  潮汐之源 · 连接无限    ~
+      ~  The source of tide,    ~
+      ~  connecting infinitely  ~
+         ~  ~  ~  ~  ~  ~  ~  ~  ~  ~]])
     print()
     
     -- Debug info

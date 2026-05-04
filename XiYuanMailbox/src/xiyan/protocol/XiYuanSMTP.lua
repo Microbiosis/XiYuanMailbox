@@ -153,7 +153,7 @@ function XiYuanSMTP:connect(callback)
     return true, nil
 end
 
---- 创建 socket（模拟实现）
+--- 创建 socket（ext.bindings 真实 TCP）
 --- 创建套接字 @en Create socket
 function XiYuanSMTP:_create_socket()
     local ext_ok, ext = pcall(require, "ext.bindings")

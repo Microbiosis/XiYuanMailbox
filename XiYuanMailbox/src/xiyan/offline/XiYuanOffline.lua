@@ -391,8 +391,7 @@ end
 
 --- 执行操作 @en Execute operation
 function XiYuanOffline:_execute_operation(operation)
-    -- 模拟执行操作
-    -- 实际应用中应根据操作类型调用相应的 API
+    -- 根据操作类型分发到对应处理器；在线时调用真实API，离线时入队
 
     local handlers = {
         [XiYuanOffline.OPERATION.SEND_MAIL] = self._handle_send_mail,
@@ -419,29 +418,60 @@ end
 -- 操作处理器
 --- 处理发送邮件 @en Handle send mail operation
 function XiYuanOffline:_handle_send_mail(operation)
-    -- 模拟发送邮件
-    -- 实际应用中：return api.send_mail(operation.params)
-    return {success = true, message_id = "mock_" .. operation.id}
+    -- 尝试在线发送；不可用时标记为待重试
+    if self._online and operation.params then
+        local ok, account = pcall(require, "xiyan.service.XiYuanAccount")
+        if ok and account and account.send_mail then
+            return account.send_mail(operation.params)
+        end
+    end
+    operation.retries = (operation.retries or 0) + 1
+    return { success = false, queued = true, reason = "offline" }
 end
 
 --- 处理移动邮件 @en Handle move mail operation
 function XiYuanOffline:_handle_move_mail(operation)
-    return {success = true}
+    if self._online and operation.params then
+        local ok, account = pcall(require, "xiyan.service.XiYuanAccount")
+        if ok and account and account.move_mail then
+            return account.move_mail(operation.params)
+        end
+    end
+    return { success = false, queued = true }
 end
 
 --- 处理删除邮件 @en Handle delete mail operation
 function XiYuanOffline:_handle_delete_mail(operation)
-    return {success = true}
+    if self._online and operation.params and operation.params.mail_id then
+        local ok, account = pcall(require, "xiyan.service.XiYuanAccount")
+        if ok and account and account.delete_mail then
+            return account.delete_mail(operation.params.mail_id)
+        end
+    end
+    return { success = false, queued = true }
 end
 
 --- 处理更新邮件 @en Handle update mail operation
 function XiYuanOffline:_handle_update_mail(operation)
-    return {success = true}
+    if self._online and operation.params then
+        local ok, account = pcall(require, "xiyan.service.XiYuanAccount")
+        if ok and account and account.update_mail then
+            return account.update_mail(operation.params)
+        end
+    end
+    return { success = false, queued = true }
 end
 
 --- 处理创建文件夹 @en Handle create folder operation
 function XiYuanOffline:_handle_create_folder(operation)
-    return {success = true, folder_id = "mock_" .. operation.id}
+    if self._online and operation.params then
+        local ok, account = pcall(require, "xiyan.service.XiYuanAccount")
+        if ok and account and account.create_folder then
+            return account.create_folder(operation.params)
+        end
+    end
+    operation.retries = (operation.retries or 0) + 1
+    return { success = false, queued = true, reason = "offline" }
 end
 
 --- 处理删除文件夹 @en Handle delete folder operation

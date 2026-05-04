@@ -163,14 +163,32 @@ function XiYuanSearchEngine:_structured_search(parsed, options)
     -- 生成 SQL (简化实现)
     local sql, params = self._parser:to_sql(parsed)
 
-    -- 模拟搜索结果
+    -- 通过搜索索引执行查询
     local results = {
         results = {},
         total = 0,
         took = os.time() - start_time,
     }
-
-    -- 实际应用中，这里会执行 SQL 查询
+    local index = self._index
+    if index then
+        local ids, total = index:search(parsed.terms or {}, {
+            folder = parsed.folder,
+            from = parsed.from,
+            to = parsed.to,
+            subject = parsed.subject,
+            since = parsed.since,
+            before = parsed.before,
+            limit = parsed.limit or 50,
+            offset = parsed.offset or 0,
+        })
+        if ids then
+            for _, id in ipairs(ids) do
+                table.insert(results.results, { id = id })
+            end
+            results.total = total or #ids
+        end
+    end
+    results.took = os.time() - start_time
     return results
 end
 

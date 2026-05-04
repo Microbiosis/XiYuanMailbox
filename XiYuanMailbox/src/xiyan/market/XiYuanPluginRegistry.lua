@@ -532,8 +532,15 @@ function XiYuanPluginRegistry:_load_plugin_code(plugin_id)
         return false, "Plugin path not set"
     end
 
-    -- 模拟实现
-    return true, nil
+    -- 从插件路径加载主模块
+    local main_file = info.path .. "/" .. (info.main or "main.lua")
+    local ok, module = pcall(require, main_file:gsub("%.lua$", ""):gsub("/", "."))
+    if ok then
+        info._module = module
+        info.loaded = true
+        return true, nil
+    end
+    return false, "Failed to load plugin module: " .. tostring(module)
 end
 
 --- 卸载插件 @en Unload

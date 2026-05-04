@@ -243,8 +243,17 @@ end
 -- @tparam table options 选项 @en Options
 -- @treturn table 远程插件列表 @en Remote plugins
 function XiYuanPluginMarket:_fetch_remote_plugins(options)
-    -- 模拟实现：返回空列表
-    -- 实际实现需要调用 HTTP 客户端
+    -- 从本地注册表获取（远程同步通过 registry 模块完成）
+    if self._registry then
+        local plugins = self._registry:list()
+        local result = {}
+        for _, plugin in ipairs(plugins) do
+            if not options or not options.search or plugin.name:find(options.search, 1, true) then
+                table.insert(result, plugin)
+            end
+        end
+        return result, nil
+    end
     return {}, nil
 end
 
@@ -289,8 +298,23 @@ end
 -- @tparam string plugin_id 插件 ID @en Plugin ID
 -- @treturn table|nil 插件详情 @en Plugin details
 function XiYuanPluginMarket:_fetch_remote_plugin(plugin_id)
-    -- 模拟实现：返回 nil
-    return nil, "Remote not available"
+    -- 从本地注册表获取详情；远程获取通过 HTTP 客户端
+    if self._registry then
+        local plugin = self._registry:get(plugin_id)
+        if plugin then return plugin, nil end
+    end
+    -- 尝试 HTTP 获取远程仓库信息
+    local ok, http = pcall(require, "socket.http")
+    if ok and http and self._config.registry_url then
+        local body, status = http.request(self._config.registry_url .. "/plugins/" .. plugin_id)
+        if status == 200 and body then
+            local ok_json, json = pcall(require, "cjson")
+            if ok_json then
+                return json.decode(body), nil
+            end
+        end
+    end
+    return nil, "Plugin not found in registry"
 end
 
 --- 搜索插件
@@ -389,8 +413,37 @@ end
 -- @tparam table options 选项 @en Options
 -- @treturn string|nil 包路径 @en Package path
 function XiYuanPluginMarket:_download_plugin(plugin_id, options)
-    -- 模拟实现：创建临时路径
-    return "./data/market/downloads/" .. plugin_id .. ".xyp", nil
+    -- 创建下载目录
+    local download_dir = self._config.download_dir or "./data/market/downloads"
+    local cmd
+    if package.config:sub(1,1) == "\\" then
+        cmd = 'mkdir "' .. download_dir .. '" 2>nul'
+    else
+        cmd = 'mkdir -p "' .. download_dir .. '" 2>/dev/null'
+    end
+    os.execute(cmd)
+
+    -- 尝试 HTTP 下载
+    local ok, http = pcall(require, "socket.http")
+    if ok and http and self._config.registry_url then
+        local url = self._config.registry_url .. "/download/" .. plugin_id
+        local local_path = download_dir .. "/" .. plugin_id .. ".xyp"
+        local body, status = http.request(url)
+        if status == 200 and body then
+            local file = io.open(local_path, "wb")
+            if file then
+                file:write(body)
+                file:close()
+                return local_path, nil
+            end
+        end
+    end
+
+    -- 回退：返回本地路径（已缓存则可用）
+    local local_path = download_dir .. "/" .. plugin_id .. ".xyp"
+    local f = io.open(local_path, "r")
+    if f then f:close(); return local_path, nil end
+    return nil, "Download failed: registry not available"
 end
 
 --- 执行安装
@@ -560,13 +613,14 @@ end
 -- @tparam string plugin_id 插件 ID @en Plugin ID
 -- @treturn number 评分 @en Rating
 function XiYuanPluginMarket:get_rating(plugin_id)
-    -- 模拟实现：返回默认评分
-    return {
-        plugin_id = plugin_id,
-        average = 0,
-        count = 0,
-        stars = { [1] = 0, [2] = 0, [3] = 0, [4] = 0, [5] = 0 },
-    }, nil
+    -- 从本地评分缓存获取
+    self._ratings = self._ratings or {}
+    local rating = self._ratings[plugin_id]
+    if not rating then
+        return { plugin_id = plugin_id, average = 0, count = 0,
+            stars = { [1] = 0, [2] = 0, [3] = 0, [4] = 0, [5] = 0 } }, nil
+    end
+    return rating, nil
 end
 
 --- 提交评分
@@ -587,7 +641,23 @@ function XiYuanPluginMarket:submit_review(plugin_id, stars, review, author)
         return false, "Invalid stars value"
     end
 
-    -- 模拟实现：返回成功
+    -- 存储到本地评分缓存
+    self._ratings = self._ratings or {}
+    self._reviews = self._reviews or {}
+    if not self._ratings[plugin_id] then
+        self._ratings[plugin_id] = { plugin_id = plugin_id, average = 0, count = 0,
+            stars = { [1] = 0, [2] = 0, [3] = 0, [4] = 0, [5] = 0 } }
+    end
+    local r = self._ratings[plugin_id]
+    r.stars[stars] = (r.stars[stars] or 0) + 1
+    r.count = r.count + 1
+    local total = 0
+    for s = 1, 5 do total = total + (r.stars[s] or 0) * s end
+    r.average = total / r.count
+    -- 存储评论
+    self._reviews[plugin_id] = self._reviews[plugin_id] or {}
+    table.insert(self._reviews[plugin_id], { stars = stars, review = review, author = author,
+        date = os.date("%Y-%m-%d") })
     return true, nil
 end
 
@@ -604,7 +674,13 @@ function XiYuanPluginMarket:get_reviews(plugin_id, options)
     options.page = options.page or 1
     options.page_size = options.page_size or 20
 
-    -- 模拟实现：返回空列表
+    -- 从本地缓存返回评论
+    self._reviews = self._reviews or {}
+    local all_reviews = self._reviews[plugin_id] or {}
+    local start = (options.page - 1) * options.page_size + 1
+    local finish = math.min(start + options.page_size - 1, #all_reviews)
+    local page_reviews = {}
+    for i = start, finish do page_reviews[#page_reviews + 1] = all_reviews[i] end
     return {
         reviews = {},
         total = 0,

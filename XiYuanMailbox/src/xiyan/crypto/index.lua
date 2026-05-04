@@ -18,6 +18,7 @@ local M = {
     Key = nil,      -- XiYuanKeyManager (延迟加载)
     PGP = nil,      -- XiYuanPGP (延迟加载)
     E2EE = nil,     -- XiYuanE2EE (延迟加载)
+    OAuth = nil,    -- XiYuanOAuth (延迟加载)
 }
 
 --- 加载模块
@@ -83,6 +84,16 @@ function M.get_e2ee()
     return M.E2EE
 end
 
+--- 获取 OAuth 模块
+-- @function get_oauth
+-- @treturn XiYuanOAuth OAuth 加密
+function M.get_oauth()
+    if not M.OAuth then
+        M.OAuth = load_module("XiYuanOAuth")
+    end
+    return M.OAuth
+end
+
 ------------------------------------------------------------------------------
 -- 便捷访问
 ------------------------------------------------------------------------------
@@ -105,6 +116,9 @@ setmetatable(M, {
         elseif key == "E2EE" then
             self.E2EE = load_module("XiYuanE2EE")
             return self.E2EE
+        elseif key == "OAuth" then
+            self.OAuth = load_module("XiYuanOAuth")
+            return self.OAuth
         end
     end,
 })

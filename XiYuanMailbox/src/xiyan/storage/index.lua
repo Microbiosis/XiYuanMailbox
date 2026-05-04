@@ -3,7 +3,7 @@ storage/index.lua - XiYuan Mailbox 存储层索引
 
 汐源邮箱 - 潮汐之源，连接无限
 
-所有存储层模块的统一导出点。
+所有存储层模块的统一导出点（含 L4 存储层 cache/ 模块）。
 ]]
 
 ------------------------------------------------------------------------------
@@ -15,11 +15,11 @@ storage/index.lua - XiYuan Mailbox 存储层索引
 local M = {
     DB = nil,     -- XiYuanDB (延迟加载)
     Index = nil,  -- XiYuanIndex (延迟加载)
-    Cache = nil,  -- XiYuanCache (延迟加载)
+    Cache = nil,  -- XiYuanCache (延迟加载，位于 cache/)
     Maildir = nil,-- XiYuanMaildir (延迟加载)
 }
 
---- 加载模块
+--- 加载存储模块
 -- @local
 -- @tparam string name 模块名
 -- @treturn table|nil 模块
@@ -52,12 +52,13 @@ function M.get_index()
     return M.Index
 end
 
---- 获取缓存模块
+--- 获取缓存模块（跨目录引用，实际位于 cache/）
 -- @function get_cache
 -- @treturn XiYuanCache 缓存
 function M.get_cache()
     if not M.Cache then
-        M.Cache = load_module("XiYuanCache")
+        local ok, module = pcall(require, "xiyan.cache.XiYuanCache")
+        if ok then M.Cache = module end
     end
     return M.Cache
 end
@@ -70,16 +71,6 @@ function M.get_maildir()
         M.Maildir = load_module("XiYuanMaildir")
     end
     return M.Maildir
-end
-
---- 获取缓存模块
--- @function get_cache
--- @treturn XiYuanCache 缓存
-function M.get_cache()
-    if not M.Cache then
-        M.Cache = load_module("XiYuanCache")
-    end
-    return M.Cache
 end
 
 ------------------------------------------------------------------------------
@@ -96,8 +87,8 @@ setmetatable(M, {
             self.Index = load_module("XiYuanIndex")
             return self.Index
         elseif key == "Cache" then
-            self.Cache = load_module("XiYuanCache")
-            return self.Cache
+            local ok, module = pcall(require, "xiyan.cache.XiYuanCache")
+            if ok then self.Cache = module; return module end
         elseif key == "Maildir" then
             self.Maildir = load_module("XiYuanMaildir")
             return self.Maildir

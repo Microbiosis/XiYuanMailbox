@@ -133,6 +133,8 @@ function XiYuanApp.new()
     self._codename = APP_CODE
     self._running = false
     self._mode = MODE.TUI
+    self._debug = false
+    self._verbose = false
 
     -- 核心模块
     self._modules = {}
@@ -157,6 +159,8 @@ function XiYuanApp:init(options)
 
     -- 设置运行模式
     self._mode = options.mode or MODE.TUI
+    self._debug = options.debug or false
+    self._verbose = options.verbose or false
 
     -- 初始化日志系统
     local log_module, err = load_core_module("XiYuanLog")
@@ -164,8 +168,9 @@ function XiYuanApp:init(options)
         return false, "加载日志模块失败: " .. tostring(err)
     end
 
+    local log_level = self._debug and log_module.LEVEL.DEBUG or log_module.LEVEL.INFO
     self._log = log_module.new({
-        level = log_module.LEVEL.DEBUG,
+        level = log_level,
         file = "logs/xiyuan.log",
     })
 
@@ -182,7 +187,8 @@ function XiYuanApp:init(options)
     end
 
     self._config = config_module.new()
-    self._config:load("config/default.toml")
+    local config_path = options.config_file or "config/default.toml"
+    self._config:load(config_path)
     self._log:info("配置系统已初始化")
 
     -- 初始化事件总线
@@ -381,14 +387,27 @@ local function main(args)
             options.mode = MODE.TUI
         elseif arg == "--cli" then
             options.mode = MODE.CLI
+        elseif arg == "--debug" then
+            options.debug = true
+        elseif arg == "--verbose" then
+            options.verbose = true
+        elseif arg == "--version" or arg == "-v" then
+            print(string.format("%s v%s (%s)", APP_NAME, APP_VERSION, APP_CODE))
+            return 0
+        elseif arg:match("^%-%-config=") then
+            options.config_file = arg:match("^%-%-config=(.+)")
         elseif arg == "--help" or arg == "-h" then
             print("用法: xiyan [选项]")
             print("选项:")
-            print("  --gui    启动 GUI 界面")
-            print("  --tui    启动 TUI 界面 (默认)")
-            print("  --cli    启动 CLI 模式")
-            print("  --help   显示帮助信息")
-            return
+            print("  --gui           启动 GUI 界面")
+            print("  --tui           启动 TUI 界面 (默认)")
+            print("  --cli           启动 CLI 模式")
+            print("  --debug         启用调试模式")
+            print("  --verbose       启用详细输出")
+            print("  --config=<file> 指定配置文件")
+            print("  --version, -v   显示版本信息")
+            print("  --help, -h      显示帮助信息")
+            return 0
         end
     end
 

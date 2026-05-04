@@ -109,22 +109,21 @@ local function main(args)
     -- Load and initialize the application
     local XiYuanApp = require("xiyan.init")
     local app = XiYuanApp.new()
-    
-    -- Configure
-    app:set_mode(mode)
-    if config_file then
-        app:set_config(config_file)
-    end
-    if debug_mode then
-        app:set_debug(true)
-    end
-    
+
     -- Run
     local ok, err = pcall(function()
-        app:init()
+        local init_ok, init_err = app:init({
+            mode = mode,
+            debug = debug_mode,
+            verbose = verbose_mode,
+            config_file = config_file,
+        })
+        if not init_ok then
+            error("初始化失败: " .. tostring(init_err), 2)
+        end
         app:run()
     end)
-    
+
     if not ok then
         print()
         print("[ERROR] Failed to start: " .. tostring(err))

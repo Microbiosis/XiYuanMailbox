@@ -15,8 +15,12 @@ local _ui_modules = {
     TUIApp = "xiyan.ui.XiYuanTUIApp",
     CLI = "xiyan.ui.cli.XiYuanCLI",
     Theme = "xiyan.ui.XiYuanTheme",
+    ThemeEditor = "xiyan.ui.XiYuanThemeEditor",
     Editor = "xiyan.ui.XiYuanEditor",
     Notify = "xiyan.ui.XiYuanNotify",
+    NotifyDesktop = "xiyan.ui.XiYuanNotifyDesktop",
+    NotifyTemplates = "xiyan.ui.XiYuanNotifyTemplates",
+    NotifyTypes = "xiyan.ui.XiYuanNotifyTypes",
     GUI = "xiyan.ui.gui.XiYuanGUI",
     TUI = "xiyan.ui.XiYuanTUI",
 }
@@ -99,6 +103,11 @@ return {
             return load("Theme")
         end,
     }),
+    ThemeEditor = setmetatable({}, {
+        __call = function()
+            return load("ThemeEditor")
+        end,
+    }),
     Editor = setmetatable({}, {
         __call = function()
             return load("Editor")
@@ -107,6 +116,21 @@ return {
     Notify = setmetatable({}, {
         __call = function()
             return load("Notify")
+        end,
+    }),
+    NotifyDesktop = setmetatable({}, {
+        __call = function()
+            return load("NotifyDesktop")
+        end,
+    }),
+    NotifyTemplates = setmetatable({}, {
+        __call = function()
+            return load("NotifyTemplates")
+        end,
+    }),
+    NotifyTypes = setmetatable({}, {
+        __call = function()
+            return load("NotifyTypes")
         end,
     }),
     GUI = setmetatable({}, {

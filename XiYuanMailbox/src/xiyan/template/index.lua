@@ -8,11 +8,17 @@ index.lua - XiYuan Mailbox 模板层
 
 local XiYuanTemplate = require("xiyan.template.XiYuanTemplate")
 local XiYuanTemplateEngine = require("xiyan.template.XiYuanTemplateEngine")
+local XiYuanTemplateRenderer = require("xiyan.template.XiYuanTemplateRenderer")
+local XiYuanTemplateHelpers = require("xiyan.template.XiYuanTemplateHelpers")
+local XiYuanTemplateUtils = require("xiyan.template.XiYuanTemplateUtils")
 
 return {
     -- 核心类
     Template = XiYuanTemplate,
     TemplateEngine = XiYuanTemplateEngine,
+    TemplateRenderer = XiYuanTemplateRenderer,
+    TemplateHelpers = XiYuanTemplateHelpers,
+    TemplateUtils = XiYuanTemplateUtils,
 
     -- 工厂函数
     new_template = function(data)

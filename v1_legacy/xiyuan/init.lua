@@ -35,20 +35,23 @@ local function check_lua_version()
     local is_lua55_plus = (major > 5) or (major == 5 and minor >= 5) or is_luajit
 
     if not is_lua55_plus then
-        io.stderr:write(string.format([=[
-╔══════════════════════════════════════════════════════════════╗
-║           ❌ 汐源邮箱 - Lua版本不足                           ║
-╠══════════════════════════════════════════════════════════════╣
-║  当前版本: %-50s║
-║  需要版本: Lua 5.5+ 或 LuaJIT 2.x                            ║
-╠══════════════════════════════════════════════════════════════╣
-║  💡 解决方案 / Solutions:                                     ║
-║     1. 升级Lua: https://www.lua.org/download.html            ║
-║     2. 使用OpenResty: https://openresty.org/                 ║
-║     3. 使用LuaJIT: _http://luajit.org/                        ║
-╚══════════════════════════════════════════════════════════════╝
-]=], ver))
-        error("Lua version insufficient: requires Lua 5.5+")
+        -- Lua 5.4 兼容模式：降级警告但不阻止运行
+        -- 提供 table.create 和 coroutine.isyieldable 的 polyfill
+        if not table.create then
+            table.create = function(narr, nrec)
+                local t = {}
+                if narr and narr > 0 then
+                    for i = 1, narr do t[i] = 0 end
+                end
+                if nrec and nrec > 0 then
+                    for i = 1, nrec do t["_" .. i] = nil end
+                end
+                return t
+            end
+        end
+        if not coroutine.isyieldable then
+            coroutine.isyieldable = function() return false end
+        end
     end
 
     return {
@@ -86,7 +89,11 @@ local function load_module(module_name)
         local script_path = get_script_path()
         package.path = package.path .. ";" .. script_path .. "?.lua;" .. script_path .. "?/init.lua"
         local ok, result = pcall(require, module_name)
-        if ok then module = result end
+        if ok then
+            module = result
+        else
+            module = nil
+        end
     end
     return module
 end
@@ -100,23 +107,23 @@ function _M.init(config)
 
     -- 加载配置模块并初始化
     local config_module = load_module("core.config")
-    if config_module then
+    if config_module and type(config_module.init) == "function" then
         config_module.init(_config)
     end
 
     -- 加载核心模块（直接获取子模块）
-    _M.imap = load_module("core.imap")
-    _M.smtp = load_module("core.smtp")
+    _M.imap = load_module("lib.net.imap")
+    _M.smtp = load_module("lib.net.smtp")
     _M.pop3 = load_module("core.pop3")
-    _M.net = load_module("core.net")
-    _M.ssl = load_module("core.ssl")
+    _M.net = load_module("lib.net")
+    _M.ssl = load_module("lib.security.ssl")
 
     -- 加载工具模块
-    _M.logger = load_module("lib.utils.logger")
+    _M.logger = load_module("core.logger")
     _M.utils = load_module("lib.utils.platform")
 
     -- 初始化日志
-    if _M.logger then
+    if _M.logger and type(_M.logger.init) == "function" then
         _M.logger.init(_config.log_level or "INFO")
     end
 

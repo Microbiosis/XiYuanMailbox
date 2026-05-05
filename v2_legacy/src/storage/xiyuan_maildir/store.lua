@@ -58,7 +58,7 @@ _M.FLAG_ALIASES = {
 --- 生成唯一文件名
 function _M.generate_unique_id()
     local timestamp = xiyuan_time.time()
-    local pid = tostring(():getpid() or 0)
+    local pid = xiyuan_string.random_hex(4)
     local hostname = _M._hostname or "localhost"
     local random = xiyuan_string.random_hex(6)
 

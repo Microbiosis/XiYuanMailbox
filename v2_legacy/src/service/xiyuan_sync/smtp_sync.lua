@@ -296,7 +296,7 @@ end
 
 -- 保存草稿到本地
 function SMTPSync:_save_drafts()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })
@@ -306,7 +306,7 @@ end
 
 -- 保存已发送
 function SMTPSync:_save_sent()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })
@@ -316,7 +316,7 @@ end
 
 -- 加载本地草稿
 function SMTPSync:_load_drafts()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })
@@ -330,7 +330,7 @@ end
 
 -- 加载已发送
 function SMTPSync:_load_sent()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })

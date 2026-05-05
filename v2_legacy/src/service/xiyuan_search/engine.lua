@@ -303,7 +303,7 @@ end
 
 -- 保存索引
 function Engine:save()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = self.data_dir,
     })
@@ -315,7 +315,7 @@ end
 
 -- 加载索引
 function Engine:load()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = self.data_dir,
     })

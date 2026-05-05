@@ -4,11 +4,11 @@
   导出主题相关的类和函数
 ]]
 
-local ThemeManager = require("src.desktop.xiyuan_desktop.theme.manager")
+local ThemeManager = require("src.tui.desktop.xiyuan_desktop.theme.manager")
 
 -- 加载内置主题
-local light = require("src.desktop.xiyuan_desktop.theme.light")
-local dark = require("src.desktop.xiyuan_desktop.theme.dark")
+local light = require("src.tui.desktop.xiyuan_desktop.theme.light")
+local dark = require("src.tui.desktop.xiyuan_desktop.theme.dark")
 
 -- 导出
 return {

@@ -5,11 +5,11 @@
 ]]
 
 local Layout = {
-    BoxLayout = require("src.desktop.xiyuan_desktop.layout.box"),
-    HBox = require("src.desktop.xiyuan_desktop.layout.hbox"),
-    VBox = require("src.desktop.xiyuan_desktop.layout.vbox"),
-    GridLayout = require("src.desktop.xiyuan_desktop.layout.grid"),
-    ScrollView = require("src.desktop.xiyuan_desktop.layout.scroll_view"),
+    BoxLayout = require("src.tui.desktop.xiyuan_desktop.layout.box"),
+    HBox = require("src.tui.desktop.xiyuan_desktop.layout.hbox"),
+    VBox = require("src.tui.desktop.xiyuan_desktop.layout.vbox"),
+    GridLayout = require("src.tui.desktop.xiyuan_desktop.layout.grid"),
+    ScrollView = require("src.tui.desktop.xiyuan_desktop.layout.scroll_view"),
 }
 
 -- 便捷工厂函数

@@ -382,4 +382,11 @@ end
 --------------------------------------------------------------------------------
 _M.load_all()
 
+-- 便捷访问器：libs.lfs() 等价于 libs.require("lfs")
+for name, _ in pairs(loaders) do
+    _M[name] = function()
+        return _M.require(name)
+    end
+end
+
 return _M

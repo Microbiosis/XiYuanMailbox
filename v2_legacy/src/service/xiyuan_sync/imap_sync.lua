@@ -122,7 +122,7 @@ function IMAPSync:_load_local_uids()
     self.local_uids = {}
 
     -- 从本地存储获取 UID
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })
@@ -203,7 +203,7 @@ function IMAPSync:_remove_local_mail(uid)
     self.local_uids[uid] = nil
 
     -- 删除本地文件
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })
@@ -213,7 +213,7 @@ end
 
 -- 保存本地 UID
 function IMAPSync:_save_local_uids()
-    local Storage = require("src.storage.xiyuan_storage")
+    local Storage = require("src.storage")
     local storage = Storage.new({
         data_dir = "~/.xiyuan/data/" .. self.account.id,
     })

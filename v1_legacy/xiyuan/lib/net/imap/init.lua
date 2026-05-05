@@ -35,7 +35,7 @@ end
 ---@return table commands 模块
 function _M.commands()
     if not _commands then
-        _commands = require("xiyuan.lib.net.imap.commands")
+        _commands = require("xiyuan.lib.net.imap.imap_commands")
     end
     return _commands
 end
@@ -43,7 +43,7 @@ end
 local _preloaded = {
     client = require("xiyuan.lib.net.imap.imap_client"),
     parser = require("xiyuan.lib.net.imap.parser"),
-    commands = require("xiyuan.lib.net.imap.commands"),
+    commands = require("xiyuan.lib.net.imap.imap_commands"),
 }
 _M.client = _preloaded.client
 _M.parser = _preloaded.parser

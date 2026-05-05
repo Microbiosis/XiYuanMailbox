@@ -231,12 +231,14 @@ end
 
 -- JSON 回退
 function _json_parse_fallback(str)
-    local json = require("cjson")
+    local ok, json = pcall(require, "cjson")
+    if not ok then return nil, "cjson not available" end
     return json.decode(str)
 end
 
 function _json_stringify_fallback(value, pretty)
-    local json = require("cjson")
+    local ok, json = pcall(require, "cjson")
+    if not ok then return value end
     if pretty then
         json.encode_sparse_array(true)
     end
@@ -246,7 +248,8 @@ end
 -- Hash 回退
 local _hash_impl = {
     md5 = function(data)
-        local md5 = require("md5")
+        local ok, md5 = pcall(require, "md5")
+        if not ok then return nil end
         return md5.sumhexa(data)
     end,
 }

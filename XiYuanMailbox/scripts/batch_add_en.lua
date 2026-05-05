@@ -294,4 +294,3 @@ for _, dir in ipairs(dirs) do
 end
 
 print(string.format('处理完成: %d 个文件, %d 个翻译', files, total))
-LUAEOF

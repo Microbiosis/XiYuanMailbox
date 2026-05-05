@@ -148,5 +148,5 @@ run.bat
 
 ## Links
 
-- Project: https://github.com/xiyuan-mailbox/xiyuan-mailbox
-- Issues: https://github.com/xiyuan-mailbox/xiyuan-mailbox/issues
+- Project: https://github.com/Microbiosis/XiYuanMailbox
+- Issues: https://github.com/Microbiosis/XiYuanMailbox/issues

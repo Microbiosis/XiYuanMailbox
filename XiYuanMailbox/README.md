@@ -102,7 +102,7 @@ XiYuanMailbox/
 luarocks install xiyuan-mailbox
 
 # 或手动安装
-git clone <repository>
+git clone https://github.com/Microbiosis/XiYuanMailbox.git
 cd xiyuan-mailbox
 make install
 ```
@@ -122,7 +122,7 @@ run.bat
 
 ```bash
 # 克隆项目
-git clone <repository>
+git clone https://github.com/Microbiosis/XiYuanMailbox.git
 cd xiyuan-mailbox
 
 # 初始化子模块

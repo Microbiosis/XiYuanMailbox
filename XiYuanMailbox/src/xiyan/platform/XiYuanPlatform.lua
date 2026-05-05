@@ -100,9 +100,9 @@ end
 -- @treturn string 平台名称
 --- 检测操作系统 @en Detect operating system
 function XiYuanPlatform:_detect_platform()
-    -- 检查操作系统
-    local uname = io.popen("uname -s 2>/dev/null", "r")
-    if uname then
+    -- 检查操作系统（pcall 保护因平台不支持 popen）
+    local ok_uname, uname = pcall(io.popen, "uname -s 2>/dev/null", "r")
+    if ok_uname and uname then
         local os_name = uname:read("*a"):gsub("%s+", "")
         uname:close()
 
@@ -148,9 +148,9 @@ end
 --- 静态平台检测（不创建实例）
 -- @treturn string 平台名称
 function XiYuanPlatform.detect()
-    -- 检查操作系统
-    local uname = io.popen("uname -s 2>/dev/null", "r")
-    if uname then
+    -- 检查操作系统（pcall 保护因平台不支持 popen）
+    local ok_uname, uname = pcall(io.popen, "uname -s 2>/dev/null", "r")
+    if ok_uname and uname then
         local os_name = uname:read("*a"):gsub("%s+", "")
         uname:close()
         if os_name == "Linux" then

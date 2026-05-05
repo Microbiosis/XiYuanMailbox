@@ -175,7 +175,7 @@ function XiYuanEventBus:process_queue()
 
     while #self._queue > 0 do
         local item = table.remove(self._queue, 1)
-        self:emit(item.event, unpack(item.args))
+        self:emit(item.event, table.unpack(item.args))
     end
 
     self._processing = false

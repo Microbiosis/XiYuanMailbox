@@ -201,7 +201,7 @@ function XiYuanSearch:_do_search(query, options)
     -- 限制结果数
     local max = options.max_results or self._options.max_results
     if #results > max then
-        results = {unpack(results, 1, max)}
+        results = {table.unpack(results, 1, max)}
     end
 
     -- 添加高亮和摘要
@@ -511,7 +511,7 @@ end
 -- @treturn table 历史记录
 function XiYuanSearch:get_history(limit)
     limit = limit or self._max_history
-    return {unpack(self._history, 1, math.min(#self._history, limit))}
+    return {table.unpack(self._history, 1, math.min(#self._history, limit))}
 end
 
 --- 清空搜索历史

@@ -313,7 +313,7 @@ function XiYuanDB:insert(table_name, data)
         table.concat(placeholders, ", ")
     )
 
-    local ok, result = self:execute(sql, unpack(values))
+    local ok, result = self:execute(sql, table.unpack(values))
     if not ok then
         error(result.error or "Insert failed")
     end
@@ -356,7 +356,7 @@ function XiYuanDB:update(table_name, data, where)
         end
     end
 
-    local ok, result = self:execute(sql, unpack(values))
+    local ok, result = self:execute(sql, table.unpack(values))
     if not ok then
         error(result.error or "Update failed")
     end
@@ -384,7 +384,7 @@ function XiYuanDB:delete(table_name, where)
         values = where_args
     end
 
-    local ok, result = self:execute(sql, unpack(values))
+    local ok, result = self:execute(sql, table.unpack(values))
     if not ok then
         error(result.error or "Delete failed")
     end
@@ -500,13 +500,13 @@ function XiYuanQueryBuilder:execute()
     local sql, values = self:_build_sql()
 
     if self._type == XiYuanDB.QUERY_TYPE.SELECT then
-        local ok, result = self._db:execute(sql, unpack(values))
+        local ok, result = self._db:execute(sql, table.unpack(values))
         if not ok then
             error(result.error or "Query failed")
         end
         return result.rows
     else
-        local ok, result = self._db:execute(sql, unpack(values))
+        local ok, result = self._db:execute(sql, table.unpack(values))
         if not ok then
             error(result.error or "Query failed")
         end

@@ -501,7 +501,7 @@ function XiYuanUtils.debounce(fn, delay)
         end
 
         timer = XiYuanUtils.set_timeout(delay, function()
-            fn(unpack(args))
+            fn(table.unpack(args))
         end)
     end
 end
@@ -520,7 +520,7 @@ function XiYuanUtils.throttle(fn, interval)
 
         if now - last_call >= interval then
             last_call = now
-            return fn(unpack(args))
+            return fn(table.unpack(args))
         end
     end
 end

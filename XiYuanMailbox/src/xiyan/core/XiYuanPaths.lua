@@ -43,8 +43,12 @@ local math = math
 -- @function get_os @en Get OS
 -- @treturn string windows|macos|linux|unix|unknown @en Get OS
 function XiYuanPaths.get_os()
-    -- 尝试 uname（Unix-like 环境）
-    local handle = io.popen("uname -s 2>/dev/null")
+    -- 尝试 uname（Unix-like 环境），pcall 保护因平台不支持 popen
+    local handle
+    if io.popen then
+        local ok, h = pcall(io.popen, "uname -s 2>/dev/null")
+        if ok and h then handle = h end
+    end
     if handle then
         local platform = handle:read("*l")
         handle:close()

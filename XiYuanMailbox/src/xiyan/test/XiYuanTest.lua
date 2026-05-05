@@ -7,6 +7,21 @@ XiYuanTest - XiYuan Mailbox 测试框架
 ]]
 
 ------------------------------------------------------------------------------
+-- Lua 5.5 兼容性补丁（确保测试环境也能正常工作）
+------------------------------------------------------------------------------
+
+if io.popen then
+    local _original_popen = io.popen
+    io.popen = function(cmd, mode)
+        local ok, result = pcall(_original_popen, cmd, mode)
+        if ok and result then
+            return result
+        end
+        return nil
+    end
+end
+
+------------------------------------------------------------------------------
 -- 模块定义
 ------------------------------------------------------------------------------
 
@@ -597,7 +612,7 @@ function XiYuanTest:_create_mock(target, method, implementation)
         table.insert(mock.calls, args)
 
         if mock.implementation then
-            return mock.implementation(unpack(args))
+            return mock.implementation(table.unpack(args))
         else
             return mock.returns
         end
@@ -615,7 +630,7 @@ function XiYuanTest:_create_spy(target, method)
     target[method] = function(...)
         local args = {...}
         table.insert(calls, args)
-        return original(unpack(args))
+        return original(table.unpack(args))
     end
 
     local spy = {

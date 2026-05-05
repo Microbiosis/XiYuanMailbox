@@ -508,7 +508,7 @@ function XiYuanIndex:search_advanced(criteria, options)
         options.limit
     )
 
-    local ok, result = self._db:execute(sql, unpack(params))
+    local ok, result = self._db:execute(sql, table.unpack(params))
     if not ok then
         return {}
     end

@@ -16,6 +16,22 @@ The source of tide, connecting infinitely
 -- Copyright (c) 2024-2026 XiYuan Mailbox Project
 --
 
+------------------------------------------------------------------------------
+-- Lua 5.5 兼容性补丁
+------------------------------------------------------------------------------
+
+-- io.popen 在某些平台编译时未启用，提供一个安全回退
+if io.popen then
+    local _original_popen = io.popen
+    io.popen = function(cmd, mode)
+        local ok, result = pcall(_original_popen, cmd, mode)
+        if ok and result then
+            return result
+        end
+        return nil
+    end
+end
+
 --- XiYuan Mailbox Main Entry Module
 -- @module xiyan.init
 -- @release 3.3.0 "Tide"

@@ -202,29 +202,34 @@ end
 --- 检测终端大小
 --- 检测终端大小 @en Detect terminal size
 function XiYuanTUI:_detect_terminal_size()
-    -- 尝试通过 stty 或 TIOCGWINSZ
-    local ok, io = pcall(require, "io")
-    if ok then
-        local is_windows = package.config:sub(1,1) == "\\"
-        local cmd = is_windows and "mode con" or "stty size 2>/dev/null"
-        local f = io.popen(cmd, "r")
-        if f then
-            local output = f:read("*a")
-            f:close()
-            if is_windows then
-                -- 解析 Windows mode 输出: "Columns: 120\nLines: 40"
-                local cols = output:match("Columns:%s*(%d+)")
-                local lines = output:match("Lines:%s*(%d+)")
-                if cols and lines then
-                    self._width = tonumber(cols)
-                    self._height = tonumber(lines)
-                end
-            else
-                local w, h = output:match("(%d+)%s+(%d+)")
-                if w and h then
-                    self._width = tonumber(w)
-                    self._height = tonumber(h)
-                end
+    -- 优先从环境变量获取终端大小
+    local cols = tonumber(os.getenv("COLUMNS"))
+    local lines = tonumber(os.getenv("LINES"))
+    if cols and lines then
+        self._width = cols
+        self._height = lines
+        return
+    end
+
+    -- 尝试通过外部命令获取终端大小
+    local is_windows = package.config:sub(1,1) == "\\"
+    local cmd = is_windows and "mode con" or "stty size 2>/dev/null"
+    local f, err = io.popen(cmd, "r")
+    if f then
+        local output = f:read("*a")
+        f:close()
+        if is_windows then
+            local c = output:match("Columns:%s*(%d+)")
+            local l = output:match("Lines:%s*(%d+)")
+            if c and l then
+                self._width = tonumber(c)
+                self._height = tonumber(l)
+            end
+        else
+            local w, h = output:match("(%d+)%s+(%d+)")
+            if w and h then
+                self._width = tonumber(w)
+                self._height = tonumber(h)
             end
         end
     end

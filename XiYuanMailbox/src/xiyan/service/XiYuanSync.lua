@@ -41,6 +41,14 @@ local SYNC_STATE = {
     COMPLETED = "completed",  -- 完成
 }
 
+--- 冲突解决策略
+local CONFLICT_STRATEGY = {
+    SERVER_WINS = "server",
+    CLIENT_WINS = "client",
+    NEWEST_WINS = "newer",
+    MANUAL = "manual",
+}
+
 --- 默认配置
 local DEFAULTS = {
     mode = SYNC_MODE.INCREMENTAL,
@@ -95,6 +103,11 @@ function XiYuanSync.new(options)
 
     -- 事件处理器
     self._handlers = {}
+    self._callbacks = {}
+
+    -- 离线同步支持
+    self._pending_changes = {}
+    self._conflicts = {}
 
     return self
 end
@@ -753,11 +766,89 @@ function XiYuanSync:resolve_conflict(folder, uid, local_msg, server_msg, strateg
 end
 
 ------------------------------------------------------------------------------
+-- 离线同步 API
+------------------------------------------------------------------------------
+
+--- 获取同步状态
+function XiYuanSync:get_status()
+    return {
+        status = self._state,
+        pending_count = #self._pending_changes,
+        conflict_count = #self._conflicts,
+    }
+end
+
+--- 记录变更到待处理队列
+function XiYuanSync:track_change(entity_type, entity_id, operation, data)
+    local record = {
+        entity_type = entity_type,
+        entity_id = entity_id,
+        operation = operation,
+        data = data or {},
+        synced = false,
+        timestamp = os.time(),
+    }
+    table.insert(self._pending_changes, record)
+    return record
+end
+
+--- 获取待处理变更数量
+function XiYuanSync:get_pending_count()
+    return #self._pending_changes
+end
+
+--- 清空待处理队列
+function XiYuanSync:clear_pending()
+    self._pending_changes = {}
+end
+
+--- 检查是否有冲突
+function XiYuanSync:has_conflicts()
+    return #self._conflicts > 0
+end
+
+--- 获取冲突列表
+function XiYuanSync:get_conflicts()
+    return self._conflicts
+end
+
+--- 检查是否需要完全同步
+function XiYuanSync:needs_full_sync()
+    return not self._last_sync or next(self._last_sync) == nil
+end
+
+--- 设置冲突解决策略
+function XiYuanSync:set_conflict_strategy(strategy)
+    local valid = {
+        [CONFLICT_STRATEGY.SERVER_WINS] = true,
+        [CONFLICT_STRATEGY.CLIENT_WINS] = true,
+        [CONFLICT_STRATEGY.NEWEST_WINS] = true,
+        [CONFLICT_STRATEGY.MANUAL] = true,
+    }
+    if not valid[strategy] then
+        return false
+    end
+    self._options.conflict_strategy = strategy
+    self._options.conflict_resolution = strategy
+    return true
+end
+
+--- 注册进度回调
+function XiYuanSync:on_progress(callback)
+    if not self._callbacks.on_progress then
+        self._callbacks.on_progress = callback
+    end
+    return true
+end
+
+------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 
 XiYuanSync.DIRECTION = SYNC_DIRECTION
 XiYuanSync.MODE = SYNC_MODE
 XiYuanSync.STATE = SYNC_STATE
+XiYuanSync.STATUS = SYNC_STATE
+XiYuanSync.CONFLICT_STRATEGY = CONFLICT_STRATEGY
 
 return XiYuanSync

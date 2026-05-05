@@ -263,7 +263,7 @@ function XiYuanLog:log(level, message, vars)
 
     -- 格式化消息
     if #args > 0 then
-        message = string.format(message, unpack(args))
+        message = string.format(message, table.unpack(args))
     end
 
     -- 构造日志行

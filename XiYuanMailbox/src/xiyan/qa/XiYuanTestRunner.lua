@@ -240,8 +240,20 @@ function XiYuanTestRunner:run_file(file)
 
     -- 执行测试模块
     local test_env = self:_create_test_env(suite_result)
+    -- Lua 5.2+ 兼容性: setfenv 已移除，使用 debug.setupvalue
+    if type(test_module) == "function" then
+        local i = 1
+        while true do
+            local name = debug.getupvalue(test_module, i)
+            if not name then break end
+            if name == "_ENV" then
+                debug.setupvalue(test_module, i, test_env)
+                break
+            end
+            i = i + 1
+        end
+    end
     local exec_ok, exec_err = pcall(function()
-        setfenv(test_module, test_env)
         test_env._execute()
     end)
 

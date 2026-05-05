@@ -1,7 +1,7 @@
 --- XiYuanLayout.lua - GUI 布局管理
 -- GUI 布局管理模块
 -- @module XiYuanLayout
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanLayout = {}
 XiYuanLayout.__index = XiYuanLayout

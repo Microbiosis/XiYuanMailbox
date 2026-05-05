@@ -10,7 +10,7 @@
 
 | 版本 | 文档 | 说明 |
 |------|------|------|
-| **v3.3.0 "Tide"** | [V3.3.0_PLAN.md](./V3.3.0_PLAN.md) | 开发规划 |
+| **V3.3.0 "Tide"** | [V3.3.0_PLAN.md](./V3.3.0_PLAN.md) | 开发规划 |
 | | [PLATFORM_MATRIX.md](./PLATFORM_MATRIX.md) | 平台×架构兼容矩阵 |
 | | [ARCHITECTURE.md](./ARCHITECTURE.md) | 7层架构文档 |
 | | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | 发布说明 |

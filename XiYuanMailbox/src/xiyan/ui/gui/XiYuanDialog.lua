@@ -1,7 +1,7 @@
 --- XiYuanDialog.lua - GUI 对话框
 -- GUI 对话框模块
 -- @module XiYuanDialog
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanDialog = {}
 XiYuanDialog.__index = XiYuanDialog
@@ -366,7 +366,7 @@ function XiYuanDialog:_platform_show_color(options)
 end
 
 function XiYuanDialog:_platform_show_about(options)
-    print(string.format("XiYuan Mailbox v3.3.0\n汐源邮箱 - 潮汐之源，连接无限"))
+    print(string.format("XiYuan Mailbox V3.3.0\n汐源邮箱 - 潮汐之源，连接无限"))
     return true
 end
 

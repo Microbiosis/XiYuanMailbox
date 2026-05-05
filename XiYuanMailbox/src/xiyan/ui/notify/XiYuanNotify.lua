@@ -1,7 +1,7 @@
 --- XiYuanNotify.lua - 通知系统 (合并自 XiYuanNotify + XiYuanNotifyCore)
 --- 包含通知发送、过滤、聚合、渠道处理等全部功能
 -- @module XiYuanNotify
--- @release v3.3.0
+-- @release V3.3.0
 
 -- 加载子模块
 local XiYuanNotifyTypes = require("xiyan.ui.notify.XiYuanNotifyTypes")

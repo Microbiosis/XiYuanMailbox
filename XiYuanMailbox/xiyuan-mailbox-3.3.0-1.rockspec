@@ -4,7 +4,7 @@ package = "xiyuan-mailbox"
 
 source = {
     url = "git+https://github.com/xiyuan-mailbox/xiyuan-mailbox.git",
-    tag = "v3.3.0",
+    tag = "V3.3.0",
 }
 
 description = {

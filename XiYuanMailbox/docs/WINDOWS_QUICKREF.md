@@ -1,6 +1,6 @@
 # XiYuan Mailbox Windows Quick Reference
 
-**Version**: v3.3.0 "Tide"
+**Version**: V3.3.0 "Tide"
 
 ---
 

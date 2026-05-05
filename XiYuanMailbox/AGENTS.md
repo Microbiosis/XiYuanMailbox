@@ -5,7 +5,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 **项目环境快照**: [docs/ENVIRONMENT_SNAPSHOT.md](./docs/ENVIRONMENT_SNAPSHOT.md)
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
-**v3.3.0 开发规划**: [docs/V3.3.0_PLAN.md](./docs/V3.3.0_PLAN.md)
+**V3.3.0 开发规划**: [docs/V3.3.0_PLAN.md](./docs/V3.3.0_PLAN.md)
 **架构优化方案**: [docs/OPTIMIZATION_PLAN.md](./docs/OPTIMIZATION_PLAN.md)
 **跨平台兼容性方案**: [docs/CROSS_PLATFORM_PLAN.md](./docs/CROSS_PLATFORM_PLAN.md)
 
@@ -18,7 +18,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | v3.3.0 "Tide" |
+| 版本 | V3.3.0 "Tide" |
 | 编程语言 | Lua 5.5.0 |
 | 代码总行数 | ~70,500 |
 | 源码文件数 | 132 |
@@ -142,7 +142,7 @@ XiYuanMailbox/
 ```lua
 --- 模块名称.lua - 模块简短描述
 -- @module XiYuanModule
--- @release v3.3.0
+-- @release V3.3.0
 
 -- 模块代码
 
@@ -189,10 +189,10 @@ return {
 
 | 模块 | 原行数 | 子模块 | 子目录 | 新行数 | 状态 | 日期 |
 |------|--------|--------|--------|--------|------|------|
-| XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | ui/ | 1008 | 已完成 | v3.3.0 |
-| XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | tools/ | 919 | 已完成 | v3.3.0 |
-| XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | protocol/ | 872 | 已完成 | v3.3.0 |
-| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | tools/ | 1244 | 已完成 | v3.3.0 |
+| XiYuanNotifyCore.lua | 1109 | XiYuanNotifyTemplates.lua | ui/ | 1008 | 已完成 | V3.3.0 |
+| XiYuanKey.lua | 1091 | XiYuanCryptoUtils.lua | tools/ | 919 | 已完成 | V3.3.0 |
+| XiYuanMIME.lua | 1037 | XiYuanMIMEBuilder.lua | protocol/ | 872 | 已完成 | V3.3.0 |
+| XiYuanStrings.lua | 1121 | XiYuanStringsUtils.lua | tools/ | 1244 | 已完成 | V3.3.0 |
 
 > 注：XiYuanStrings.lua 合并后行数增加是因为保留了完整实现。剩余 4 个警告模块（XiYuanPaths, XiYuanTUI, XiYuanAccount, XiYuanI18n）超出阈值较小（14-56 行），拆分复杂度高、收益有限，暂保留。
 
@@ -225,7 +225,7 @@ return {
 --[[
     ModuleName.lua - 模块描述 @en Module description
     @module ModuleName
-    @release v3.3.0
+    @release V3.3.0
 ]]
 
 --- 函数描述 @en Function description
@@ -241,7 +241,7 @@ end
 | 标签 | 用途 | 示例 |
 |------|------|------|
 | `@module` | 模块定义 | `@module XiYuanStrings` |
-| `@release` | 发布版本 | `@release v3.3.0` |
+| `@release` | 发布版本 | `@release V3.3.0` |
 | `@function` | 函数定义 | `@function Module.method` |
 | `@param` | 参数说明 | `@param name type desc @en desc` |
 | `@return` | 返回值 | `@return boolean desc @en desc` |
@@ -452,7 +452,7 @@ docs/
 
 详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-### 7.5 架构缺陷修复记录 (v3.3.0 修复批次)
+### 7.5 架构缺陷修复记录 (V3.3.0 修复批次)
 
 | 编号 | 缺陷 | 修复方式 | 状态 | 日期 |
 |------|------|----------|------|------|

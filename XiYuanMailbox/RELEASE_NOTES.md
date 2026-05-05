@@ -1,4 +1,4 @@
-# XiYuan Mailbox v3.3.0 "Tide" 发布说明
+# XiYuan Mailbox V3.3.0 "Tide" 发布说明
 
 **发布日期**: 2026-05-01  
 **代号**: Tide (潮汐)  

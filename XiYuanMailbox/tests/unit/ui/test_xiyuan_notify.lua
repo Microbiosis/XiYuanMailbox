@@ -1,6 +1,6 @@
 --[[
     test_xiyuan_notify.lua - XiYuanNotify 测试
-    XiYuan Mailbox v3.3.0
+    XiYuan Mailbox V3.3.0
 ]]
 
 -- 测试桩

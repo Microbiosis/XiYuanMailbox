@@ -1,6 +1,6 @@
 @echo off
 REM XiYuan Mailbox Windows Startup Script
-REM v3.3.0 "Tide"
+REM V3.3.0 "Tide"
 
 setlocal EnableDelayedExpansion
 
@@ -12,7 +12,7 @@ set LUA_PATH=%PROJECT_ROOT%src\?.lua;%PROJECT_ROOT%src\?\init.lua;;
 echo          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
 echo       ~       汐 源 邮 箱        ~
 echo       ~   XiYuan Mailbox        ~
-echo       ~   v3.3.0 "Tide" 潮汐    ~
+echo       ~   V3.3.0 "Tide" 潮汐    ~
 echo       ~   潮汐之源 连接无限     ~
 echo          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
 echo.

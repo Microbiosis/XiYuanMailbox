@@ -1,7 +1,7 @@
 --[[
     XiYuanNotifyTemplates.lua - 通知模板生成器
     -- @module XiYuanNotifyTemplates
-    -- @release v3.3.0
+    -- @release V3.3.0
 
     汐源邮箱 - 潮汐之源，连接无限
 

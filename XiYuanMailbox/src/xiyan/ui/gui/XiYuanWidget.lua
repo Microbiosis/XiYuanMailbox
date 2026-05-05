@@ -1,7 +1,7 @@
 --- XiYuanWidget.lua - GUI Widget 创建
 -- GUI Widget 组件创建模块
 -- @module XiYuanWidget
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanWidget = {}
 XiYuanWidget.__index = XiYuanWidget

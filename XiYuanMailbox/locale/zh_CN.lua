@@ -11,7 +11,7 @@ return {
     -- 应用信息
     --=========================================================================
     app_name = "汐源邮箱",
-    app_version = "v3.3.0",
+    app_version = "V3.3.0",
     app_description = "潮汐之源，连接无限",
     app_copyright = "Copyright (c) 2024 XiYuan Mailbox Team",
 

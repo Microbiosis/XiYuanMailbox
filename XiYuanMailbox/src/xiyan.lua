@@ -1,6 +1,6 @@
 #!/usr/bin/env lua
 --- XiYuan Mailbox - Main Entry Point
--- v3.3.0 "Tide"
+-- V3.3.0 "Tide"
 -- The source of tide, connecting infinitely
 
 local APP_NAME = "XiYuan Mailbox"
@@ -69,7 +69,7 @@ local function main(args)
         elseif v == "--verbose" then
             verbose_mode = true
         elseif v == "--version" or v == "-v" then
-            print(APP_NAME .. " v" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
+            print(APP_NAME .. " V" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
             print(APP_DESCRIPTION)
             return 0
         elseif v:match("^%-%-config=") then
@@ -79,7 +79,7 @@ local function main(args)
     
     -- Show help
     if show_help then
-        print(APP_NAME .. " v" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
+        print(APP_NAME .. " V" .. APP_VERSION .. " \"" .. APP_CODE_NAME .. "\"")
         print("Usage: " .. arg[0] .. " [OPTIONS]")
         print()
         print("Options:")
@@ -99,7 +99,7 @@ local function main(args)
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
       ~       汐 源 邮 箱        ~
       ~   ]] .. APP_NAME .. [[   ~
-      ~  v]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 潮汐  ~
+      ~  V]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 潮汐  ~
       ~  潮汐之源 · 连接无限    ~
       ~  The source of tide,    ~
       ~  connecting infinitely  ~

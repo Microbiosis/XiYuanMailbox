@@ -1,7 +1,7 @@
 --- XiYuanNotifyDesktop.lua - 桌面通知后端
 --- 处理各平台桌面通知实现
 -- @module XiYuanNotifyDesktop
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanNotifyDesktop = {}
 XiYuanNotifyDesktop.__index = XiYuanNotifyDesktop

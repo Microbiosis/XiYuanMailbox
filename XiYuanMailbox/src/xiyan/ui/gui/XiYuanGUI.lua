@@ -1,7 +1,7 @@
 --- XiYuanGUI.lua - GUI 主入口
 -- GUI 主模块，窗口和视图管理
 -- @module XiYuanGUI
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanEvent = require("xiyan.ui.gui.XiYuanEvent")
 local XiYuanWidget = require("xiyan.ui.gui.XiYuanWidget")

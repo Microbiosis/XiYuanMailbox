@@ -77,7 +77,7 @@ local function copy_dir(src, dst)
 end
 
 local function install_files()
-    log("开始安装 XiYuan Mailbox v3.3.0")
+    log("开始安装 XiYuan Mailbox V3.3.0")
 
     log("安装路径: " .. INSTALL_PREFIX)
     log("数据目录: " .. DATA_PREFIX)

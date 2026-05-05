@@ -124,7 +124,7 @@ function XiYuanCLICommands:_register_builtin_commands()
         description = "显示版本信息",
         aliases = { "ver", "v" },
         execute = function(args, c)
-            return c:format_output("info", c._program_name .. " v" .. c._version)
+            return c:format_output("info", c._program_name .. " V" .. c._version)
         end,
     })
 
@@ -422,7 +422,7 @@ function XiYuanCLICommands:run()
     local cli = self._cli
     cli._running = true
 
-    cli:print(cli:format_output("info", cli._program_name .. " v" .. cli._version))
+    cli:print(cli:format_output("info", cli._program_name .. " V" .. cli._version))
     cli:print(cli:format_output("dim", "Type 'help' for available commands."))
     cli:print("")
 

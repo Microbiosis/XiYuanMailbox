@@ -1,7 +1,7 @@
 --[[
     XiYuanCryptoUtils.lua - 加密工具模块
     -- @module XiYuanCryptoUtils
-    -- @release v3.3.0
+    -- @release V3.3.0
 
     汐源邮箱 - 潮汐之源，连接无限
 

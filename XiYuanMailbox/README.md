@@ -1,4 +1,4 @@
-# XiYuan Mailbox v3.3.0 "Tide"
+# XiYuan Mailbox V3.3.0 "Tide"
 
 > 汐源邮箱 - 潮汐之源，连接无限
 > **平台**: Linux | macOS | Windows 10/11 | **语言**: Lua 5.5
@@ -15,7 +15,7 @@
 
 ## 状态
 
-**正式发布 - v3.3.0 "Tide" 潮汐**
+**正式发布 - V3.3.0 "Tide" 潮汐**
 
 ### 测试状态
 
@@ -332,6 +332,6 @@ make release
 
 ---
 
-**汐源邮箱 v3.3.0 "Tide"**
+**汐源邮箱 V3.3.0 "Tide"**
 
 *潮汐之源，连接无限*

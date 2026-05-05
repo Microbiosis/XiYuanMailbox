@@ -1,7 +1,7 @@
 --[[
 XiYuanInit.lua - XiYuan Mailbox Main Entry
 
-v3.3.0 "Tide"
+V3.3.0 "Tide"
 The source of tide, connecting infinitely
 
 @author XiYuan Team
@@ -192,7 +192,7 @@ function XiYuanApp:init(options)
     })
 
     self._log:info("=" .. string.rep("=", 50))
-    self._log:info(string.format("%s v%s (%s)", APP_NAME, APP_VERSION, APP_CODE))
+    self._log:info(string.format("%s V%s (%s)", APP_NAME, APP_VERSION, APP_CODE))
     self._log:info("汐源邮箱 - 潮汐之源，连接无限")
     self._log:info("=" .. string.rep("=", 50))
 
@@ -446,7 +446,7 @@ local function main(args)
         elseif arg == "--verbose" then
             options.verbose = true
         elseif arg == "--version" or arg == "-v" then
-            print(string.format("%s v%s (%s)", APP_NAME, APP_VERSION, APP_CODE))
+            print(string.format("%s V%s (%s)", APP_NAME, APP_VERSION, APP_CODE))
             return 0
         elseif arg:match("^%-%-config=") then
             options.config_file = arg:match("^%-%-config=(.+)")

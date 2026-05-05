@@ -14,7 +14,7 @@ NC := \033[0m # No Color
 
 # Help
 help:
-	@echo "$(GREEN)XiYuan Mailbox v3.3.0$(NC)"
+	@echo "$(GREEN)XiYuan Mailbox V3.3.0$(NC)"
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
@@ -186,5 +186,5 @@ release:
 
 # Version info
 version:
-	@echo "XiYuan Mailbox v3.3.0"
+	@echo "XiYuan Mailbox V3.3.0"
 	@$(LUA) -v

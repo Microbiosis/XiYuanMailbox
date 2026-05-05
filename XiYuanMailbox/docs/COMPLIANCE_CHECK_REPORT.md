@@ -1,7 +1,7 @@
 # XiYuan Mailbox 代码与规范检查报告
 
 **检查日期**: 2026-05-03
-**版本**: v3.3.0 "Tide"
+**版本**: V3.3.0 "Tide"
 **检查范围**: src/xiyan/, tests/, docs/
 
 ---

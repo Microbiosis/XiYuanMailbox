@@ -10,7 +10,7 @@
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox |
-| 版本 | v3.3.0 "Tide" |
+| 版本 | V3.3.0 "Tide" |
 | 项目路径 | /workspace/projects/XiYuanMailbox |
 | 最新提交 | 最新代码 |
 | 提交时间 | 2026-05-03 |

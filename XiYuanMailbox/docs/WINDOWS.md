@@ -1,6 +1,6 @@
 # XiYuan Mailbox Windows Guide
 
-**Version**: v3.3.0 "Tide"
+**Version**: V3.3.0 "Tide"
 **Last Updated**: 2026-05-02
 **OS**: Windows 10 / Windows 11
 

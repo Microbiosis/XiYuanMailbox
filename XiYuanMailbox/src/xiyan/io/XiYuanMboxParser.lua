@@ -1,7 +1,7 @@
 --- XiYuanMboxParser.lua - MBOX 邮箱格式解析器
 -- 解析 Unix MBOX 格式邮箱文件
 -- @module XiYuanMboxParser
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanMboxParser = {}
 XiYuanMboxParser.__index = XiYuanMboxParser

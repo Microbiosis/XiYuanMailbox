@@ -1,7 +1,7 @@
 --- XiYuanEvent.lua - GUI 事件系统
 -- GUI 事件处理模块
 -- @module XiYuanEvent
--- @release v3.3.0
+-- @release V3.3.0
 
 local XiYuanEvent = {}
 XiYuanEvent.__index = XiYuanEvent

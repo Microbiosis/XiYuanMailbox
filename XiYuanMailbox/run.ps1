@@ -18,7 +18,7 @@ chcp 65001 | Out-Null
 # 显示启动信息
 Write-Host ""
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "  XiYuan Mailbox v3.3.0" -ForegroundColor Cyan
+Write-Host "  XiYuan Mailbox V3.3.0" -ForegroundColor Cyan
 Write-Host '  代号: "Tide" (潮汐)' -ForegroundColor Cyan
 Write-Host "  汐源邮箱 - 潮汐之源，连接无限" -ForegroundColor DarkGray
 Write-Host "========================================" -ForegroundColor Cyan

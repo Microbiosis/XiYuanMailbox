@@ -119,7 +119,7 @@ local DEFAULT_CONFIG = {
 | `@function` | 函数定义 | `@function MyClass.method` |
 | `@field` | 字段说明 | `@field name type description` |
 | `@module` | 模块定义 | `@module ModuleName` |
-| `@release` | 发布版本 | `@release v3.3.0` |
+| `@release` | 发布版本 | `@release V3.3.0` |
 
 ### 3.2 类型标注
 

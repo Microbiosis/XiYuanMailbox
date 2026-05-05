@@ -3,7 +3,7 @@ version = "3.3.0-1"
 package = "xiyuan-mailbox"
 
 source = {
-    url = "git+https://github.com/xiyuan-mailbox/xiyuan-mailbox.git",
+    url = "git+https://github.com/Microbiosis/XiYuanMailbox.git",
     tag = "V3.3.0",
 }
 
@@ -21,7 +21,7 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 - 丰富的插件生态
 - 多语言支持
     ]],
-    homepage = "https://github.com/xiyuan-mailbox/xiyuan-mailbox",
+    homepage = "https://github.com/Microbiosis/XiYuanMailbox",
     license = "AGPL-3.0-or-later",
     maintainer = "XiYuan Team",
 }

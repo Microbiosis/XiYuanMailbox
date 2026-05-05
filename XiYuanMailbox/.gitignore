@@ -1,42 +1,40 @@
 # XiYuan Mailbox .gitignore v3.3.0
 
-# 编译产物 (AGENTS.md 2.3)
-*.luac
-*.out
-*.log
-
 # C 扩展产物
 ext/*.so
 ext/*.dll
 ext/*.dylib
 ext/build/
 
+# Lua 编译产物
+*.luac
+*.out
+
+# 构建与分发
+build/
+dist/
+release/
+
+# 日志
+logs/
+*.log
+
 # 临时文件
 *.tmp
 *.bak
 *~
-nul
-error.log
 
-# IDE
+# 测试产物
+coverage/
+test-results/
+.luacov
+
+# IDE / 编辑器
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# OS
+# 操作系统
 .DS_Store
 Thumbs.db
-
-# 日志
-logs/
-
-# 测试
-coverage/
-test-results/
-.luacov
-
-# 构建产物
-build/
-dist/
-release/

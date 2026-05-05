@@ -43,8 +43,8 @@ local function scan_directory(dir)
     -- 递归子目录
     local pdir = io.popen('ls -d "' .. dir .. '"/*/ 2>/dev/null')
     if pdir then
-        for subdir in pdir:lines() do
-            subdir = subdir:gsub("/$", "")
+        for subdir_raw in pdir:lines() do
+            local subdir = subdir_raw:gsub("/$", "")
             if not subdir:match("^%.") then
                 local sub_results = scan_directory(subdir)
                 for _, r in ipairs(sub_results) do

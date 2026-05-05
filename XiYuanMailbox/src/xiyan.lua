@@ -28,16 +28,19 @@ end
 
 local SCRIPT_PATH = get_script_path()
 
--- Add source path to package.path
-local SOURCE_PATH = SCRIPT_PATH .. "xiyan/?.lua"
-if package.path:find(SOURCE_PATH, 1, true) == nil then
-    package.path = SOURCE_PATH .. ";" .. package.path
-end
-
--- Add xiyan/init.lua
-local INIT_PATH = SCRIPT_PATH .. "xiyan/?/init.lua"
-if package.path:find(INIT_PATH, 1, true) == nil then
-    package.path = INIT_PATH .. ";" .. package.path
+-- Add source paths to package.path
+-- require("xiyan.init") -> xiyan/init -> src/xiyan/init.lua (with src/?.lua)
+-- require("xiyan.core.XiYuanConfig") -> xiyan/core/XiYuanConfig -> src/xiyan/core/XiYuanConfig.lua
+local paths_to_add = {
+    SCRIPT_PATH .. "?.lua",
+    SCRIPT_PATH .. "?/init.lua",
+    SCRIPT_PATH .. "xiyan/?.lua",
+    SCRIPT_PATH .. "xiyan/?/init.lua",
+}
+for _, p in ipairs(paths_to_add) do
+    if package.path:find(p, 1, true) == nil then
+        package.path = p .. ";" .. package.path
+    end
 end
 
 ------------------------------------------------------------------------------

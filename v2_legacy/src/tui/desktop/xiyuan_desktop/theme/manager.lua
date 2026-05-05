@@ -9,8 +9,8 @@ ThemeManager.__index = ThemeManager
 
 -- 内置主题
 local BUILTIN_THEMES = {
-    light = "src.desktop.xiyuan_desktop.theme.light",
-    dark = "src.desktop.xiyuan_desktop.theme.dark",
+    light = "src.tui.desktop.xiyuan_desktop.theme.light",
+    dark = "src.tui.desktop.xiyuan_desktop.theme.dark",
 }
 
 -- 创建 ThemeManager 实例

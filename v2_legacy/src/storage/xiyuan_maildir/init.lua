@@ -80,7 +80,7 @@ function _M.initialize(root_path)
 
     -- 初始化 INBOX
     local inbox = manager:get_inbox()
-    inbox:exists() or inbox:create()
+    if not inbox:exists() then inbox:create() end
 
     -- 初始化默认文件夹
     manager:initialize_defaults()

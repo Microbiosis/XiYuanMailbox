@@ -147,7 +147,7 @@ end
 --- 解析搜索查询
 function _M.parse_query(query_str)
     local search_module = _M.search
-    local parser = search_module.create_service():parser
+    local parser = search_module.create_service().parser
     return parser:parse(query_str)
 end
 

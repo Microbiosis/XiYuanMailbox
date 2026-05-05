@@ -3,7 +3,7 @@
     This is the main entry point for the XiYuan Mail application.
     这是汐源邮箱应用的主入口文件。
 ]]
-package.path = package.path .. ";./src/?.lua;./src/?/init.lua;./src/xiyuan/?.lua;./src/xiyuan/?/init.lua"
+package.path = package.path .. ";./?.lua;./?/init.lua;./xiyuan/?.lua;./xiyuan/?/init.lua;./xiyuan/core/?.lua;./xiyuan/core/?/init.lua;./xiyuan/lib/?.lua;./xiyuan/lib/?/init.lua;./xiyuan/lib/net/?.lua;./xiyuan/lib/net/?/init.lua;./xiyuan/lib/utils/?.lua;./xiyuan/lib/storage/?.lua;./xiyuan/lib/storage/?/init.lua;./xiyuan/gui/?.lua;./xiyuan/gui/?/init.lua;./xiyuan/cli/?.lua;./xiyuan/platform/?.lua;./lib/?.lua;./config/?.lua"
 local mail = require("xiyuan")
 local version = require("xiyuan.version")
 -- 显示欢迎信息 / Display welcome message

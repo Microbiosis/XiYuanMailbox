@@ -429,4 +429,29 @@ function M.confirm(prompt)
     end
 end
 
+-- 创建输入处理器实例（跨平台兼容）
+local InputHandler = {}
+InputHandler.__index = InputHandler
+
+function InputHandler:enable_mouse()
+end
+
+function InputHandler:disable_mouse()
+end
+
+function InputHandler:set_raw_mode(enable)
+end
+
+function InputHandler:get_terminal_size()
+    return { width = 80, height = 24 }
+end
+
+function InputHandler:get_key(nonblock)
+    return nil
+end
+
+function M.new(config)
+    return setmetatable({ config = config or {} }, InputHandler)
+end
+
 return M

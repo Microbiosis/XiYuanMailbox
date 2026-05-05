@@ -31,7 +31,13 @@ function XiyuanLogger.new(config)
 
     config = config or {}
 
-    self.level = config.level or XiyuanLogger.LEVEL.INFO
+    local raw_level = config.level or XiyuanLogger.LEVEL.INFO
+    if type(raw_level) == "string" then
+        local name_map = { debug = 1, info = 2, warn = 3, error = 4, fatal = 5 }
+        self.level = name_map[raw_level:lower()] or XiyuanLogger.LEVEL.INFO
+    else
+        self.level = raw_level
+    end
     self.prefix = config.prefix or ""
     self.format = config.format or "[%s] %s: %s"
     self.output = config.output or io.stdout

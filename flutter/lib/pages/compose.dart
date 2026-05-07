@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/mail_service.dart';
-import '../models/mail.dart';
 
 class ComposePage extends StatefulWidget {
   const ComposePage({super.key});
@@ -29,14 +28,11 @@ class _ComposePageState extends State<ComposePage> {
   Future<void> _send() async {
     setState(() => _sending = true);
     try {
-      final mail = Mail(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        from: '', // 由 Rust 侧填充
+      await context.read<MailService>().send(
         to: _toCtrl.text,
         subject: _subjectCtrl.text,
         body: _bodyCtrl.text,
       );
-      await context.read<MailService>().send(mail);
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _sending = false);

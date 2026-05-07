@@ -32,18 +32,15 @@ local CHARSET_B16 = "0123456789ABCDEF"
 -- 编码表
 ------------------------------------------------------------------------------
 
---- Base64 编码表
-local B64_ENCODE = {}
-for i = 0, 255 do
-    B64_ENCODE[i] = string.char(i)
-end
-B64_ENCODE = table.concat(B64_ENCODE)
+--- Base64 字符查找表（避免每次 string.sub）
+local B64_CHAR = {}
+for i = 1, #CHARSET_B64 do B64_CHAR[i - 1] = CHARSET_B64:sub(i, i) end
+local B64URL_CHAR = {}
+for i = 1, #CHARSET_B64URL do B64URL_CHAR[i - 1] = CHARSET_B64URL:sub(i, i) end
 
 --- Base64 解码表
 local B64_DECODE = {}
-for i = 0, 255 do
-    B64_DECODE[i] = 0x80
-end
+for i = 0, 255 do B64_DECODE[i] = 0x80 end
 for i = 1, #CHARSET_B64 do
     B64_DECODE[string.byte(CHARSET_B64, i)] = i - 1
 end
@@ -92,53 +89,49 @@ end
 -- @tparam[opt] boolean no_padding 无填充模式 @en No padding mode
 -- @treturn string Base64 编码结果 @en Base64 encoded string
 function XiYuanBase64.encode(data, url_safe, no_padding)
-    if not data or data == "" then
-        return ""
-    end
+    if not data or data == "" then return "" end
 
-    local charset = url_safe and CHARSET_B64URL or CHARSET_B64
-    local result = {}
-
+    local chars = url_safe and B64URL_CHAR or B64_CHAR
     local len = #data
+    -- 输出大小: ceil(len/3) * 4
+    local out_len = ((len + 2) // 3) * 4
+    local result = table.create(out_len, 0)
+    local n = 0
     local i = 1
 
     while i <= len do
-        local b1 = string.byte(data, i)
-        local b2 = i + 1 <= len and string.byte(data, i + 1) or 0
-        local b3 = i + 2 <= len and string.byte(data, i + 2) or 0
+        local b1, b2, b3 = string.byte(data, i, i + 2)
+        b2 = b2 or 0
+        b3 = b3 or 0
 
-        -- 提取 6 位
         local c1 = (b1 >> 2) & 0x3F
         local c2 = ((b1 & 0x03) << 4) | ((b2 >> 4) & 0x0F)
         local c3 = ((b2 & 0x0F) << 2) | ((b3 >> 6) & 0x03)
         local c4 = b3 & 0x3F
 
-        table.insert(result, string.sub(charset, c1 + 1, c1 + 1))
-        table.insert(result, string.sub(charset, c2 + 1, c2 + 1))
+        n = n + 1; result[n] = chars[c1]
+        n = n + 1; result[n] = chars[c2]
 
-        -- 检查是否需要填充
         local has_b2 = i + 1 <= len
         local has_b3 = i + 2 <= len
 
         if has_b3 then
-            table.insert(result, string.sub(charset, c3 + 1, c3 + 1))
-            table.insert(result, string.sub(charset, c4 + 1, c4 + 1))
+            n = n + 1; result[n] = chars[c3]
+            n = n + 1; result[n] = chars[c4]
         elseif has_b2 then
-            table.insert(result, string.sub(charset, c3 + 1, c3 + 1))
-            if not no_padding then
-                table.insert(result, "=")
-            end
+            n = n + 1; result[n] = chars[c3]
+            if not no_padding then n = n + 1; result[n] = "=" end
         else
             if not no_padding then
-                table.insert(result, "=")
-                table.insert(result, "=")
+                n = n + 1; result[n] = "="
+                n = n + 1; result[n] = "="
             end
         end
 
         i = i + 3
     end
 
-    return table.concat(result)
+    return table.concat(result, "", 1, n)
 end
 
 --- Base64 解码
@@ -153,73 +146,56 @@ end
 -- @tparam[opt] boolean url_safe URL 安全模式 @en URL safe mode
 -- @treturn string 解码结果 @en Decoded string
 function XiYuanBase64.decode(data, url_safe)
-    if not data or data == "" then
-        return ""
-    end
+    if not data or data == "" then return "" end
 
-    -- 移除空白和无效字符
-    data = data:gsub("%s", "")
-    data = data:gsub("[^A-Za-z0-9+/=_-]", "")
+    -- 单次 gsub 清理：移除空白和无效字符，归一化 URL 安全字符
+    if url_safe then
+        data = data:gsub("[%s_-]", function(c)
+            return c == "-" and "+" or (c == "_" and "/" or "")
+        end)
+    else
+        data = data:gsub("%s", "")
+    end
+    data = data:gsub("[^A-Za-z0-9+/=]", "")
 
     -- 恢复填充
-    local pad_len = (#data % 4)
+    local pad_len = #data % 4
     if pad_len > 0 then
         data = data .. string.rep("=", 4 - pad_len)
     end
 
-    local decode_table = url_safe and B64URL_DECODE or B64_DECODE
-    local result = {}
+    local decode_table = B64_DECODE  -- URL 已归一化
     local len = #data
-
+    local result = table.create((len // 4) * 3, 0)
+    local n = 0
     local i = 1
+
     while i <= len do
-        local c1, c2, c3, c4
-
-        -- 解码字符，跳过无效字符
-        local b1 = string.byte(data, i)
-        c1 = decode_table[b1]
-        if c1 == 0x80 then
-            i = i + 1
-        else
-            i = i + 1
-
-            local b2 = string.byte(data, i)
-            c2 = decode_table[b2]
+        local c1 = decode_table[string.byte(data, i)]
+        if c1 ~= 0x80 then
+            local b2, b3, b4 = string.byte(data, i + 1, i + 3)
+            local c2 = decode_table[b2]
             if c2 ~= 0x80 then
-                i = i + 1
+                local c3 = (b3 == 61) and 0 or decode_table[b3]
+                local c4 = (b4 == 61) and 0 or decode_table[b4]
 
-                local b3 = string.byte(data, i)
-                c3 = b3 == 61 and 0 or decode_table[b3]
-                if b3 ~= 61 and c3 == 0x80 then
-                    c3 = 0
-                end
-                i = i + 1
-
-                local b4 = string.byte(data, i)
-                c4 = b4 == 61 and 0 or decode_table[b4]
-                if b4 ~= 61 and c4 == 0x80 then
-                    c4 = 0
-                end
-                i = i + 1
-
-                -- 重建字节
-                local byte1 = (c1 << 2) | ((c2 >> 4) & 0x03)
-                table.insert(result, string.char(byte1))
+                n = n + 1
+                result[n] = string.char((c1 << 2) | ((c2 >> 4) & 0x03))
 
                 if b3 ~= 61 then
-                    local byte2 = ((c2 & 0x0F) << 4) | ((c3 >> 2) & 0x0F)
-                    table.insert(result, string.char(byte2))
+                    n = n + 1
+                    result[n] = string.char(((c2 & 0x0F) << 4) | ((c3 >> 2) & 0x0F))
                 end
-
                 if b4 ~= 61 then
-                    local byte3 = ((c3 & 0x03) << 6) | c4
-                    table.insert(result, string.char(byte3))
+                    n = n + 1
+                    result[n] = string.char(((c3 & 0x03) << 6) | c4)
                 end
             end
         end
+        i = i + 4
     end
 
-    return table.concat(result)
+    return table.concat(result, "", 1, n)
 end
 
 ------------------------------------------------------------------------------

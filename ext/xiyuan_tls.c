@@ -22,7 +22,7 @@ xiyuan_tls.c - XiYuan TLS/SSL Module
 typedef struct {
     SSL_CTX* ctx;
     SSL* ssl;
-    int fd;
+    intptr_t fd;       /* intptr_t to match SOCKET (Windows) / int (Unix) */
     int server;
     int verify_peer;
     int connected;
@@ -74,7 +74,7 @@ static void openssl_init(void) {
 }
 
 /* Push TLS object */
-static int push_tls(lua_State* L, SSL_CTX* ctx, SSL* ssl, int fd, int server) {
+static int push_tls(lua_State* L, SSL_CTX* ctx, SSL* ssl, intptr_t fd, int server) {
     xiyuan_tls_t* t = (xiyuan_tls_t*)lua_newuserdata(L, sizeof(xiyuan_tls_t));
     t->ctx = ctx;
     t->ssl = ssl;
@@ -129,7 +129,7 @@ static int tls_connect(lua_State* L) {
     xiyuan_tls_t* t = gettls(L, 1);
     if (!t) return 0;
 
-    int fd = luaL_checkinteger(L, 2);
+    intptr_t fd = (intptr_t)luaL_checkinteger(L, 2);
     const char* host = luaL_optstring(L, 3, NULL);
 
     t->fd = fd;
@@ -143,7 +143,7 @@ static int tls_connect(lua_State* L) {
         return luaL_error(L, "failed to create SSL: %s", lua_tostring(L, -1));
     }
 
-    SSL_set_fd(t->ssl, fd);
+    SSL_set_fd(t->ssl, (int)fd);
 
     if (host) {
         SSL_set_tlsext_host_name(t->ssl, host);
@@ -168,7 +168,7 @@ static int tls_accept(lua_State* L) {
     xiyuan_tls_t* t = gettls(L, 1);
     if (!t) return 0;
 
-    int fd = luaL_checkinteger(L, 2);
+    intptr_t fd = (intptr_t)luaL_checkinteger(L, 2);
 
     t->fd = fd;
     t->server = 1;
@@ -180,7 +180,7 @@ static int tls_accept(lua_State* L) {
         return luaL_error(L, "failed to create SSL: %s", lua_tostring(L, -1));
     }
 
-    SSL_set_fd(t->ssl, fd);
+    SSL_set_fd(t->ssl, (int)fd);
 
     int ret = SSL_accept(t->ssl);
     if (ret != 1) {
@@ -265,7 +265,7 @@ static int tls_recv(lua_State* L) {
 
     size_t len = luaL_optinteger(L, 2, 4096);
 
-    char* buf = (char*)XIYUAN_ALLOC(len + 1);
+    char* buf = (char*)XIYUAN_ALLOC(len);
     if (!buf) {
         return luaL_error(L, "out of memory");
     }
@@ -288,7 +288,6 @@ static int tls_recv(lua_State* L) {
         return luaL_error(L, "SSL_read failed: %s", lua_tostring(L, -1));
     }
 
-    buf[ret] = '\0';
     lua_pushlstring(L, buf, ret);
     XIYUAN_FREE(buf);
     return 1;
@@ -375,6 +374,7 @@ static int tls_tostring(lua_State* L) {
 int luaopen_xiyuan_tls(lua_State* L) {
     openssl_init();
 
-    luaL_newlib(L, tls_functions);
+    luaL_newlibtable(L, tls_functions);
+    luaL_setfuncs(L, tls_functions, 0);
     return 1;
 }

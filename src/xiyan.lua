@@ -106,17 +106,24 @@ local function main(args)
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~]])
     print()
     
+    -- 初始化 Lua 5.5 增量 GC 策略
+    local XiYuanGC = require("xiyan.core.XiYuanGC")
+    local gc = XiYuanGC.new({})
+    gc:init()
+
     -- Debug info
     if verbose_mode then
         print("[VERBOSE] Lua version: " .. _VERSION)
         print("[VERBOSE] Script path: " .. SCRIPT_PATH)
         print("[VERBOSE] Mode: " .. mode)
+        print("[VERBOSE] GC mode: " .. (gc:stats().mode or "unknown"))
+        print("[VERBOSE] Memory: " .. string.format("%.1f MB", gc:memory_mb()))
         print()
     end
-    
+
     -- Load and initialize the application
     local XiYuanApp = require("xiyan.init")
-    local app = XiYuanApp.new()
+    local app = XiYuanApp.new({ gc = gc })
 
     -- Run
     local ok, err = pcall(function()

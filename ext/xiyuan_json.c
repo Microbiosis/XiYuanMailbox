@@ -124,7 +124,7 @@ static void write_json_string(json_writer_t* w, const char* str) {
             default:
                 if ((unsigned char)c < 32) {
                     char buf[8];
-                    snprintf(buf, sizeof(buf), "\\u%04x", c);
+                    snprintf(buf, sizeof(buf), "\\u%04x", (unsigned char)c);
                     xiyuan_buffer_append(w->buf, buf, 6);
                 } else {
                     xiyuan_buffer_append_char(w->buf, c);
@@ -158,7 +158,7 @@ static void write_json_value(json_writer_t* w, int idx) {
         case LUA_TNUMBER:
             if (lua_isinteger(L, idx)) {
                 char buf[32];
-                snprintf(buf, sizeof(buf), "%lld", (long long)lua_tointeger(L, idx));
+                snprintf(buf, sizeof(buf), "%" PRId64, (int64_t)lua_tointeger(L, idx));
                 xiyuan_buffer_append(w->buf, buf, strlen(buf));
             } else {
                 char buf[64];
@@ -287,7 +287,8 @@ static int json_validate(lua_State* L) {
 }
 
 static int json_module(lua_State* L) {
-    luaL_newlib(L, json_functions);
+    luaL_newlibtable(L, json_functions);
+    luaL_setfuncs(L, json_functions, 0);
     return 1;
 }
 

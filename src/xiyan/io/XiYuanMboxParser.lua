@@ -355,6 +355,7 @@ end
 function XiYuanMboxParser:_read_headers()
     local headers = {}
     local header_end_pos = self._position
+    local last_key = nil  -- O(1) 跟踪最后一个键，避免每次 pairs 遍历
 
     while true do
         local line = self:_read_line()
@@ -362,28 +363,21 @@ function XiYuanMboxParser:_read_headers()
             break -- EOF
         end
 
-        -- 空行表示邮件头结束
         if line == "" then
             header_end_pos = self._position
             break
         end
 
-        -- 检查下一行是否 Continuation
         if line:match("^[%s\t]") then
-            -- 折叠的头，继续添加到上一行
-            local last_key = nil
-            for k in pairs(headers) do
-                last_key = k
-            end
             if last_key then
-                headers[last_key] = headers[last_key] .. line:match("^%s+(.*)")
+                local folded = line:match("^%s+(.*)")
+                headers[last_key] = headers[last_key] .. " " .. folded
             end
         else
-            -- 新头
             local key, value = line:match("^([^:]+):%s*(.*)")
             if key and value then
-                local normalized_key = self:_normalize_header_key(key)
-                headers[normalized_key] = value
+                last_key = self:_normalize_header_key(key)
+                headers[last_key] = value
             end
         end
     end
@@ -404,7 +398,8 @@ end
 ---@return string, number|nil
 --- 读取正文 @en Read body
 function XiYuanMboxParser:_read_body(header_end_pos)
-    local body_lines = {}
+    local body_lines = table.create(128, 0)
+    local line_count = 0
     local start_pos = self._position
     local max_size = self._max_mail_size
 
@@ -428,10 +423,11 @@ function XiYuanMboxParser:_read_body(header_end_pos)
             break
         end
 
-        table.insert(body_lines, line)
+        line_count = line_count + 1
+        body_lines[line_count] = line
     end
 
-    local body = table.concat(body_lines, "\r\n")
+    local body = table.concat(body_lines, "\r\n", 1, line_count)
     return body, self._position
 end
 
@@ -561,13 +557,12 @@ end
 -- @tparam string filepath 文件路径 @en File path
 -- @treturn boolean 是否为 Mbox @en Is mbox
 function XiYuanMboxParser.is_mbox(filepath)
-    local file = io.open(filepath, "rb")
+    local file <close> = io.open(filepath, "rb")
     if not file then
         return false
     end
 
     local first_line = file:read("*l")
-    file:close()
 
     if not first_line then
         return false

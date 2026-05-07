@@ -14,6 +14,10 @@ local os = os
 local math = math
 local pcall = pcall
 
+-- 十六进制查找表
+local HEX_LOOKUP = {}
+for i = 0, 255 do HEX_LOOKUP[i] = string.format("%02x", i) end
+
 -- 可选加密工具依赖
 local CryptoUtils_ok, CryptoUtils = pcall(require, "xiyan.tools.XiYuanCryptoUtils")
 if not CryptoUtils_ok then CryptoUtils = nil end
@@ -147,9 +151,9 @@ function XiYuanKeyGenerator:_simple_pbkdf2(password, salt, iterations, key_lengt
 end
 
 function XiYuanKeyGenerator:_bytes_to_hex(data)
-    local hex = {}
+    local hex = table.create(#data, 0)
     for i = 1, #data do
-        hex[i] = string.format("%02x", string.byte(data, i))
+        hex[i] = HEX_LOOKUP[string.byte(data, i)]
     end
     return table.concat(hex)
 end

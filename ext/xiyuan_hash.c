@@ -251,6 +251,7 @@ static int hash_gc(lua_State* L) {
 int luaopen_xiyuan_hash(lua_State* L) {
     openssl_init();
 
-    luaL_newlib(L, hash_functions);
+    luaL_newlibtable(L, hash_functions);
+    luaL_setfuncs(L, hash_functions, 0);
     return 1;
 }

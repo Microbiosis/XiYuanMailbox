@@ -119,14 +119,13 @@ end
 -- @tparam string filepath 文件路径 @en File path
 -- @treturn table 解析结果 @en Parse result
 function XiYuanEMLParser:parse_file(filepath)
-    local file, err = io.open(filepath, "rb")
+    local file <close>, err = io.open(filepath, "rb")
     if not file then
         self._last_error = "无法打开文件: " .. tostring(err)
         return false, self._last_error
     end
 
     local content = file:read("*a")
-    file:close()
 
     if not content then
         self._last_error = "无法读取文件"
@@ -189,20 +188,25 @@ end
 --- 解析头部 @en Parse headers
 function XiYuanEMLParser:_parse_headers(header_str)
     local headers = {}
-    local lines = {}
 
-    -- 分割行
+    -- 预分配行数组（估算: 每 60 字符一行）
+    local line_cap = math.max(1, #header_str // 60)
+    local lines = table.create(line_cap, 0)
+    local line_count = 0
+
     for line in header_str:gmatch("[^\r\n]+") do
-        table.insert(lines, line)
+        line_count = line_count + 1
+        lines[line_count] = line
     end
 
     -- 合并折叠行
     local current_key = nil
-    for i, line in ipairs(lines) do
+    for i = 1, line_count do
+        local line = lines[i]
         if line:match("^[%s\t]") then
-            -- 折叠行
             if current_key then
-                headers[current_key] = headers[current_key] .. " " .. line:match("^%s+(.*)")
+                local folded = line:match("^%s+(.*)")
+                headers[current_key] = headers[current_key] .. " " .. folded
             end
         else
             local key, value = line:match("^([^:]+):%s*(.*)")
@@ -649,7 +653,7 @@ end
 -- @tparam string filepath 文件路径 @en File path
 -- @treturn boolean 是否为 EML @en Is EML
 function XiYuanEMLParser.is_eml(filepath)
-    local file = io.open(filepath, "rb")
+    local file <close> = io.open(filepath, "rb")
     if not file then
         return false
     end
@@ -662,7 +666,6 @@ function XiYuanEMLParser.is_eml(filepath)
         end
         table.insert(first_lines, line)
     end
-    file:close()
 
     -- 检查是否有邮件头特征
     local header_found = false

@@ -18,6 +18,10 @@ local setmetatable = setmetatable
 local XiYuanMIME = {}
 XiYuanMIME.__index = XiYuanMIME
 
+-- QP 十六进制查找表
+local QP_HEX = {}
+for i = 0, 255 do QP_HEX[i] = string.format("=%02X", i) end
+
 ------------------------------------------------------------------------------
 -- 常量定义
 ------------------------------------------------------------------------------
@@ -668,7 +672,7 @@ function XiYuanMIME:quoted_printable_encode(str, line_length)
             line_pos = line_pos + 1
         else
             -- 编码为 =XX
-            table.insert(result, string.format("=%02X", byte))
+            table.insert(result, QP_HEX[byte])
             line_pos = line_pos + 3
         end
 

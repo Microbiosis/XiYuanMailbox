@@ -140,18 +140,19 @@ function XiYuanDB:_connect_sqlite()
         error("Failed to open database: " .. tostring(err))
     end
 
-    -- 设置超时
-    if self._config.timeout then
-        db:exec("PRAGMA busy_timeout = " .. tostring(self._config.timeout))
-    end
+    -- WAL 模式：一写多读，避免 SQLITE_BUSY 锁冲突
+    db:exec("PRAGMA journal_mode = WAL")
 
-    -- 启用外键
+    -- 忙等超时 + 后续 Lua 层指数退避重试兜底
+    local timeout = self._config.timeout or 5000
+    db:exec("PRAGMA busy_timeout = " .. timeout)
+
+    -- 启用外键约束
     db:exec("PRAGMA foreign_keys = ON")
 
-    -- 设置同步模式
-    if self._config.synchronous then
-        db:exec("PRAGMA synchronous = " .. self._config.synchronous)
-    end
+    -- 同步模式（WAL 下 NORMAL 已足够安全，平衡性能与持久性）
+    local sync = self._config.synchronous or "NORMAL"
+    db:exec("PRAGMA synchronous = " .. sync)
 
     self._connection = db
     self._connected = true
@@ -204,12 +205,15 @@ function XiYuanDB:execute(sql, ...)
         self:connect()
     end
 
-    local args = {...}
+    return self:_execute_internal(sql, {...}, self._config.max_retries or 3)
+end
+
+--- 内部执行（带指数退避重试，防范 WAL 写锁冲突）
+function XiYuanDB:_execute_internal(sql, args, retries)
     local dbg = self._config.verbose
 
     if dbg then
         dbg("Execute: " .. sql)
-        dbg("Args: " .. table.concat(args, ", "))
     end
 
     local stmt, err = self._connection:prepare(sql)
@@ -228,7 +232,7 @@ function XiYuanDB:execute(sql, ...)
         end
     end
 
-    -- 执行
+    -- 带指数退避的步骤执行
     local result = {
         changes = 0,
         last_insert_rowid = 0,
@@ -237,6 +241,16 @@ function XiYuanDB:execute(sql, ...)
 
     local step_ok, err = stmt:step()
     if not step_ok then
+        if err and err:find("BUSY") and retries > 0 then
+            stmt:reset()
+            -- 指数退避: 10ms, 40ms, 160ms
+            local delay = (4 ^ (self._config.max_retries - retries)) * 10
+            -- 简单的忙等（生产环境应使用 socket.sleep 或定时器）
+            local deadline = os.clock() + delay / 1000
+            while os.clock() < deadline do end
+            stmt:finalize()
+            return self:_execute_internal(sql, args, retries - 1)
+        end
         stmt:finalize()
         return false, { error = err, sql = sql }
     end

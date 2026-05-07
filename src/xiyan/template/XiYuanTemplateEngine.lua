@@ -254,8 +254,7 @@ end
 -- @treturn string 处理后的模板
 function XiYuanTemplateEngine:_preprocess(template)
     if self._trim_whitespace then
-        template = template:gsub("[ \t]+\n", "\n")
-        template = template:gsub("\n[ \t]+", "\n")
+        template = template:gsub("[ \t]*\n[ \t]*", "\n")
     end
     return template
 end

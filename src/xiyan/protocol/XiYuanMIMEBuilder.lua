@@ -181,67 +181,47 @@ function XiYuanMIMEBuilder:_encode_content(content, encoding)
     end
 end
 
---- Base64 编码
+--- Base64 编码（委托给共享模块 XiYuanBase64）
 function XiYuanMIMEBuilder:_base64_encode(str, line_length)
     line_length = line_length or 76
-    if not str or str == "" then
-        return ""
-    end
-
-    local B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-    local result = {}
-
-    for i = 1, #str, 3 do
-        local b1 = string.byte(str, i)
-        local b2 = i + 1 <= #str and string.byte(str, i + 1) or 0
-        local b3 = i + 2 <= #str and string.byte(str, i + 2) or 0
-
-        table.insert(result, string.sub(B64_CHARS, (b1 >> 2) + 1, (b1 >> 2) + 1))
-        table.insert(result, string.sub(B64_CHARS, ((b1 & 3) << 4) | (b2 >> 4) + 1, ((b1 & 3) << 4) | (b2 >> 4) + 1))
-        table.insert(result, i + 1 <= #str and string.sub(B64_CHARS, ((b2 & 15) << 2) | (b3 >> 6) + 1, ((b2 & 15) << 2) | (b3 >> 6) + 1) or "=")
-        table.insert(result, i + 2 <= #str and string.sub(B64_CHARS, (b3 & 63) + 1, (b3 & 63) + 1) or "=")
-    end
-
-    local encoded = table.concat(result)
-    -- 添加换行
+    local encoded = require("xiyan.crypto.XiYuanBase64").encode(str)
     if line_length > 0 then
         encoded = encoded:gsub(("."):rep(line_length), "%1\r\n")
     end
     return encoded
 end
 
+-- QP 十六进制查找表
+local QP_HEX = {}
+for i = 0, 255 do QP_HEX[i] = string.format("=%02X", i) end
+
 --- Quoted-Printable 编码
 function XiYuanMIMEBuilder:_quoted_printable_encode(str, line_length)
     line_length = line_length or 76
-    if not str or str == "" then
-        return ""
-    end
+    if not str or str == "" then return "" end
 
-    local result = {}
+    local result = table.create(#str * 2, 0)  -- 最坏情况每个字节 → =XX
+    local n = 0
     local line_pos = 0
 
     for i = 1, #str do
         local byte = string.byte(str, i)
-        local char = string.sub(str, i, i)
 
-        if byte == 61 then  -- =
-            table.insert(result, "=3D")
-            line_pos = line_pos + 3
-        elseif byte < 33 or byte > 126 or byte == 9 then
-            table.insert(result, string.format("=%02X", byte))
+        if byte < 33 or byte > 126 or byte == 9 or byte == 61 then
+            n = n + 1; result[n] = QP_HEX[byte]
             line_pos = line_pos + 3
         else
-            table.insert(result, char)
+            n = n + 1; result[n] = string.char(byte)
             line_pos = line_pos + 1
         end
 
         if line_pos >= line_length - 3 and i < #str then
-            table.insert(result, "=\r\n")
+            n = n + 1; result[n] = "=\r\n"
             line_pos = 0
         end
     end
 
-    return table.concat(result)
+    return table.concat(result, "", 1, n)
 end
 
 --- 生成边界

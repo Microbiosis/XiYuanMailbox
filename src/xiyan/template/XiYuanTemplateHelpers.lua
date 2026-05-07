@@ -135,7 +135,7 @@ function XiYuanTemplateHelpers.register_default_helpers(engine)
     -- 去除空白
     engine:register_helper("trim", function(str)
         if not str then return "" end
-        return (str:gsub("^%s+", ""):gsub("%s+$", ""))
+        return str:match("^%s*(.-)%s*$") or ""
     end)
 
     -- 缩进
@@ -190,7 +190,10 @@ function XiYuanTemplateHelpers.register_default_helpers(engine)
             elseif type(v) == "number" then
                 return tostring(v)
             elseif type(v) == "string" then
-                return '"' .. v:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n'):gsub('\r', '\\r'):gsub('\t', '\\t') .. '"'
+                return '"' .. v:gsub('[\\"\n\r\t]', {
+                    ['\\'] = '\\\\', ['"'] = '\\"',
+                    ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t',
+                }) .. '"'
             elseif type(v) == "table" then
                 local is_array = #v > 0 or next(v) == nil
                 local parts = {}

@@ -228,9 +228,9 @@ end
 --- 生成状态值 @en Generate state
 function XiYuanOAuth2:_generate_state()
     math.randomseed(os.time())
-    local bytes = {}
+    local bytes = table.create(16, 0)
     for i = 1, 16 do
-        table.insert(bytes, string.format("%02x", math.random(0, 255)))
+        bytes[i] = string.format("%02x", math.random(0, 255))
     end
     return table.concat(bytes)
 end

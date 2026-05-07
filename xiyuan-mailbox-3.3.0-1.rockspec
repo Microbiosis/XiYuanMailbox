@@ -46,9 +46,6 @@ build = {
         PREFIX = "$(PREFIX)",
     },
 
-    patches = {
-        "patches/lua5.4-compat.patch",
-    },
 }
 
 test = {

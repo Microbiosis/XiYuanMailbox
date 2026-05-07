@@ -236,15 +236,7 @@ function XiYuanCache:delete(key)
         self._stats.current_size = self._stats.current_size - 1
         self._store[key] = nil
         self._dirty = true
-
-        -- 从访问顺序中移除
-        for i, k in ipairs(self._access_order) do
-            if k == key then
-                table.remove(self._access_order, i)
-                break
-            end
-        end
-
+        -- access_order 中的幽灵引用由 _compact_access_order 延迟清理
         return true
     end
 
@@ -439,8 +431,15 @@ function XiYuanCache:_evict_one()
     local key_to_evict
 
     if eviction == XiYuanCache.EVICTION.LRU then
-        -- 淘汰最久未访问的
-        key_to_evict = self._access_order[1]
+        -- 扫描找到第一个有效键（跳过已删除的幽灵引用）
+        local store = self._store
+        for i = 1, #self._access_order do
+            local k = self._access_order[i]
+            if store[k] then
+                key_to_evict = k
+                break
+            end
+        end
 
     elseif eviction == XiYuanCache.EVICTION.LFU then
         -- 淘汰访问次数最少的
@@ -494,16 +493,34 @@ end
 --- 更新访问顺序 @en Update access order
 -- @tparam string key 键 @en Key
 function XiYuanCache:_update_access_order(key)
-    -- 从当前位置移除
-    for i, k in ipairs(self._access_order) do
-        if k == key then
-            table.remove(self._access_order, i)
-            break
+    -- O(1) Lazy Append：直接追加，周期性压缩去重
+    table.insert(self._access_order, key)
+    -- 当列表膨胀到存储键数 3 倍以上时，一次性重建
+    local n = #self._access_order
+    if n > 300 and n > self._stats.current_size * 3 then
+        self:_compact_access_order()
+    end
+end
+
+--- 压缩访问顺序（O(n) 一次性移除已删除键的幽灵引用）
+function XiYuanCache:_compact_access_order()
+    local store = self._store
+    local src = self._access_order
+    local count = self._stats.current_size
+    if count <= 0 then
+        self._access_order = {}
+        return
+    end
+    local dst = table.create(count, 0)
+    local n = 0
+    for i = 1, #src do
+        local k = src[i]
+        if store[k] then
+            n = n + 1
+            dst[n] = k
         end
     end
-
-    -- 添加到末尾
-    table.insert(self._access_order, key)
+    self._access_order = dst
 end
 
 ------------------------------------------------------------------------------ @en Cleanup
@@ -606,26 +623,24 @@ function XiYuanCache:_save_to_disk(data)
     -- 简单序列化（实际应用中应使用更安全的序列化方法）
     local content = string.format("return %s", self:_serialize(data))
 
-    local file, err = io.open(self._options.persist_path, "w")
+    local file <close>, err = io.open(self._options.persist_path, "w")
     if not file then
         return false, err
     end
 
     file:write(content)
-    file:close()
 
     return true
 end
 
 --- 从磁盘加载 @en Load from disk
 function XiYuanCache:_load_from_disk()
-    local file, err = io.open(self._options.persist_path, "r")
+    local file <close>, err = io.open(self._options.persist_path, "r")
     if not file then
         return false, err
     end
 
     local content = file:read("*a")
-    file:close()
 
     local ok, data = pcall(loadstring(content))
     if not ok or not data then
@@ -636,10 +651,15 @@ function XiYuanCache:_load_from_disk()
     self._stats = data.stats or self._stats
 
     -- 重建访问顺序
-    self._access_order = {}
+    local store_count = 0
+    for _, _ in pairs(self._store) do store_count = store_count + 1 end
+    local access_order = table.create(store_count, 0)
+    local n = 0
     for key, _ in pairs(self._store) do
-        table.insert(self._access_order, key)
+        n = n + 1
+        access_order[n] = key
     end
+    self._access_order = access_order
 
     return true
 end
@@ -648,27 +668,39 @@ end
 -- @tparam mixed data 数据 @en Data
 -- @treturn string 序列化字符串 @en Serialized string
 function XiYuanCache:_serialize(data)
-    -- 简化的序列化（实际应用中应使用更安全的方法）
-    local parts = {"{"}
+    -- 预分配：每个键产生一个字符串片段，加开闭括号
+    local count = 0
+    for _ in pairs(data) do count = count + 1 end
+    local parts = table.create(count + 2, 0)
+    parts[1] = "{"
+    local n = 1
 
     for k, v in pairs(data) do
-        local key_str = type(k) == "string" and string.format("[\"%s\"]", k) or string.format("[%s]", k)
-
-        if type(v) == "nil" then
-            -- 跳过 nil
-        elseif type(v) == "boolean" then
-            table.insert(parts, string.format("%s=%s,", key_str, tostring(v)))
-        elseif type(v) == "number" then
-            table.insert(parts, string.format("%s=%s,", key_str, tostring(v)))
-        elseif type(v) == "string" then
-            table.insert(parts, string.format("%s=%q,", key_str, v))
-        elseif type(v) == "table" then
-            table.insert(parts, string.format("%s=%s,", key_str, self:_serialize(v)))
+        if type(v) ~= "nil" then
+            n = n + 1
+            if type(k) == "string" then
+                if type(v) == "string" then
+                    parts[n] = "[\"" .. k .. "\"]=" .. string.format("%q", v) .. ","
+                elseif type(v) == "table" then
+                    parts[n] = "[\"" .. k .. "\"]=" .. self:_serialize(v) .. ","
+                else
+                    parts[n] = "[\"" .. k .. "\"]=" .. tostring(v) .. ","
+                end
+            else
+                if type(v) == "string" then
+                    parts[n] = "[" .. k .. "]=" .. string.format("%q", v) .. ","
+                elseif type(v) == "table" then
+                    parts[n] = "[" .. k .. "]=" .. self:_serialize(v) .. ","
+                else
+                    parts[n] = "[" .. k .. "]=" .. tostring(v) .. ","
+                end
+            end
         end
     end
 
-    table.insert(parts, "}")
-    return table.concat(parts)
+    n = n + 1
+    parts[n] = "}"
+    return table.concat(parts, "", 1, n)
 end
 
 ------------------------------------------------------------------------------

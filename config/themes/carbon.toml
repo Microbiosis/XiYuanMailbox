@@ -1,0 +1,45 @@
+# Carbon — 暗色主题
+# 全深色界面，柔和对比度
+
+[meta]
+name = "Carbon"
+version = "1.0"
+type = "dark"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#151419"
+fg = "#D9D9E3"
+selected = "#25232B"
+icon = "#8E8EA0"
+separator = "#25232B"
+hover = "#2A2832"
+
+[content]
+bg = "#16141A"
+card = "#1C1B24"
+separator = "#2D2C37"
+text = "#D9D9E3"
+secondary = "#8E8EA0"
+title = "#FFFFFF"
+
+[accent]
+primary = "#6D4AFF"
+hover = "#8B6FFF"
+active = "#5A3ADB"
+light = "#2A2540"
+bg = "#1E1A30"
+
+[functional]
+warning = "#FF8C5A"
+success = "#4CD964"
+error = "#FF5A52"
+info = "#3B9BFF"
+
+[mail]
+unread = "#6D4AFF"
+read = "#8E8EA0"
+replied = "#4CD964"
+forwarded = "#3B9BFF"
+encrypted = "#4CD964"
+draft = "#FFB800"

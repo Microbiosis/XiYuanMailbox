@@ -1,0 +1,131 @@
+# Deep Ocean — 动态效果配置
+# 动画关键帧 + 过渡参数
+
+[keyframes.btn_shimmer]
+name = "btn-shimmer"
+duration = "3s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "撰写按钮潮汐光泽扫过"
+frames = """
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+"""
+
+[keyframes.skeleton_loading]
+name = "skeleton-loading"
+duration = "1.8s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "骨架屏波浪加载"
+frames = """
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+"""
+
+[keyframes.unread_pulse]
+name = "unread-pulse"
+duration = "2s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "未读标记呼吸脉冲"
+frames = """
+  0%, 100% { box-shadow: 0 0 0 0 rgba(10,139,184,0.5); transform: scale(1); }
+  50%      { box-shadow: 0 0 0 6px rgba(10,139,184,0); transform: scale(1.15); }
+"""
+
+[keyframes.focus_glow]
+name = "focus-glow"
+duration = "0.8s"
+timing = "ease-out"
+iteration = "1"
+description = "搜索框聚焦发光"
+frames = """
+  0%   { border-color: #0A8BB8; box-shadow: 0 0 0 0 rgba(10,139,184,0.3); }
+  50%  { border-color: #1AA0D0; box-shadow: 0 0 0 4px rgba(10,139,184,0.1); }
+  100% { border-color: #0A8BB8; box-shadow: 0 0 0 3px rgba(10,139,184,0.2); }
+"""
+
+[keyframes.send_success]
+name = "send-success"
+duration = "0.6s"
+timing = "ease-in-out"
+iteration = "1"
+description = "邮件发送成功波纹"
+frames = """
+  0%   { background: #28A745; transform: scale(1); }
+  30%  { background: #34C759; transform: scale(1.05); }
+  100% { background: #28A745; transform: scale(1); }
+"""
+
+[keyframes.fade_in]
+name = "fade-in"
+duration = "0.2s"
+timing = "ease-out"
+iteration = "1"
+description = "元素淡入"
+frames = """
+  0%   { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+"""
+
+[keyframes.slide_in_right]
+name = "slide-in-right"
+duration = "0.25s"
+timing = "ease-out"
+iteration = "1"
+description = "面板从右侧滑入 (撰写窗口)"
+frames = """
+  0%   { opacity: 0; transform: translateX(40px); }
+  100% { opacity: 1; transform: translateX(0); }
+"""
+
+[keyframes.tide_wave]
+name = "tide-wave"
+duration = "8s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "侧边栏底部潮汐波浪 (Deep Ocean 专属)"
+frames = """
+  0%   { transform: translateX(0); }
+  50%  { transform: translateX(-25%); }
+  100% { transform: translateX(0); }
+"""
+
+# ─── 全局过渡参数 ──────────────────────────────────
+
+[transitions.theme_switch]
+# 主题切换时的全场过渡
+background = "0.4s ease-in-out"
+color = "0.4s ease-in-out"
+sidebar_bg = "0.5s ease-in-out"
+card_bg = "0.3s ease-in-out"
+border_color = "0.3s ease-in-out"
+
+[transitions.hover]
+# 通用 Hover 过渡
+default = "0.15s ease-out"
+button = "0.2s ease-out"
+link = "0.1s ease-out"
+
+[transitions.mail_row]
+# 邮件列表行 hover
+bg = "0.2s ease-out"
+border = "0.15s ease-out"
+
+[transitions.panel]
+# 面板展开/收起
+expand = "0.3s cubic-bezier(0.4, 0, 0.2, 1)"
+collapse = "0.25s cubic-bezier(0.4, 0, 0.2, 1)"
+
+# ─── 粒子特效参数 ──────────────────────────────────
+
+[particles.star_sparkle]
+# 发送成功时的星星粒子 (可选增强)
+enabled = false
+count = 5
+color = "#0A8BB8"
+size_min = 3
+size_max = 6
+duration = "0.8s"
+spread = 30

@@ -1,0 +1,44 @@
+# Ivory — 高对比度亮色主题
+
+[meta]
+name = "Ivory"
+version = "1.0"
+type = "light"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#F0EDF5"
+fg = "#1C1C1E"
+selected = "#E4DEF5"
+icon = "#5A40BF"
+separator = "#E0DDE8"
+hover = "#E8E5F0"
+
+[content]
+bg = "#F8F8FC"
+card = "#FFFFFF"
+separator = "#E5E2ED"
+text = "#1C1C1E"
+secondary = "#6E6E78"
+title = "#000000"
+
+[accent]
+primary = "#5A40BF"
+hover = "#7B65D4"
+active = "#4830A0"
+light = "#F0EDFA"
+bg = "#E4DEF5"
+
+[functional]
+warning = "#E05D25"
+success = "#2DAF49"
+error = "#D92D20"
+info = "#006AE0"
+
+[mail]
+unread = "#5A40BF"
+read = "#6E6E78"
+replied = "#2DAF49"
+forwarded = "#006AE0"
+encrypted = "#2DAF49"
+draft = "#E0A800"

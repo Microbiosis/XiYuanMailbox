@@ -1,0 +1,127 @@
+# Deep Ocean — 渐变色配置
+# 基于 62 张色卡提取数据 + 深邃海洋主题配色
+
+[transitions.primary]
+# 海洋蓝主色过渡 (5级)
+step_100 = "#0A8BB8"
+step_075 = "#1A96C4"
+step_050 = "#3DAAD0"
+step_025 = "#8BCAE6"
+step_010 = "#D8EEF8"
+step_000 = "#E8F4FA"
+
+[transitions.sidebar]
+# 深海侧边栏过渡 (4级)
+step_100 = "#0D1117"
+step_075 = "#141C24"
+step_050 = "#1A2530"
+step_025 = "#243240"
+step_000 = "#C5D5E0"
+
+[transitions.amber]
+# 琥珀强调色过渡 (4级)
+step_100 = "#F0A040"
+step_075 = "#F2B460"
+step_050 = "#F5C880"
+step_025 = "#F8DCB0"
+step_000 = "#FDF0E0"
+
+[transitions.content]
+# 内容区层次过渡 (5级)
+step_100 = "#1C2833"
+step_075 = "#7B8FA0"
+step_050 = "#D8DFE6"
+step_025 = "#F0F4F8"
+step_000 = "#FFFFFF"
+
+[transitions.full_spectrum]
+# 全色谱：从浅到深的完整过渡 (共7级)
+shallowest = "#F0F4F8"
+lighter    = "#C5D5E0"
+light      = "#7B8FA0"
+mid        = "#3DAAD0"
+base       = "#0A8BB8"
+deep       = "#1A2530"
+deepest    = "#0D1117"
+
+# ─── CSS 渐变预设 ──────────────────────────────────
+
+[gradients.btn_primary]
+css = "linear-gradient(135deg, #0A8BB8 0%, #0890C0 100%)"
+angle = 135
+stops = ["#0A8BB8", "#0890C0"]
+
+[gradients.btn_primary_hover]
+css = "linear-gradient(135deg, #1AA0D0 0%, #0A8BB8 100%)"
+angle = 135
+stops = ["#1AA0D0", "#0A8BB8"]
+
+[gradients.btn_primary_active]
+css = "linear-gradient(135deg, #08769E 0%, #066088 100%)"
+angle = 135
+stops = ["#08769E", "#066088"]
+
+[gradients.btn_hero_shimmer]
+# 撰写按钮 — 潮汐光泽 (3s 循环动画)
+css = "linear-gradient(135deg, #0A8BB8 0%, #1AA0D0 25%, #0A8BB8 50%, #1AA0D0 75%, #0A8BB8 100%)"
+angle = 135
+stops = ["#0A8BB8", "#1AA0D0", "#0A8BB8", "#1AA0D0", "#0A8BB8"]
+size = "400% 100%"
+animation = "btn-shimmer 3s ease-in-out infinite"
+
+[gradients.sidebar]
+css = "linear-gradient(180deg, #0D1117 0%, #141C24 40%, #1A2530 100%)"
+angle = 180
+stops = ["#0D1117", "#141C24", "#1A2530"]
+
+[gradients.row_selected]
+css = "linear-gradient(90deg, #E8F4FA 0%, #F4F9FC 40%, #FFFFFF 100%)"
+angle = 90
+stops = ["#E8F4FA", "#F4F9FC", "#FFFFFF"]
+
+[gradients.row_selected_dark]
+# 暗色模式下的选中行
+css = "linear-gradient(90deg, rgba(10,139,184,0.15) 0%, rgba(10,139,184,0.05) 60%, transparent 100%)"
+angle = 90
+
+[gradients.row_hover]
+css = "linear-gradient(90deg, rgba(10,139,184,0.06) 0%, rgba(10,139,184,0.03) 50%, transparent 100%)"
+angle = 90
+
+[gradients.scrollbar]
+css = "linear-gradient(180deg, #C5D0DA 0%, #0A8BB8 100%)"
+angle = 180
+stops = ["#C5D0DA", "#0A8BB8"]
+
+[gradients.skeleton]
+css = "linear-gradient(90deg, #E4EBF2 0%, #F0F4F8 20%, #E4EBF2 40%, #E4EBF2 100%)"
+angle = 90
+stops = ["#E4EBF2", "#F0F4F8", "#E4EBF2"]
+size = "800px 100%"
+animation = "skeleton-loading 1.8s ease-in-out infinite"
+
+[gradients.progress_bar]
+css = "linear-gradient(90deg, #0A8BB8 0%, #3DAAD0 50%, #0A8BB8 100%)"
+angle = 90
+stops = ["#0A8BB8", "#3DAAD0", "#0A8BB8"]
+
+[gradients.focus_ring]
+css = "0 0 0 3px rgba(10, 139, 184, 0.2)"
+glow_animation = "0 0 0 0 rgba(10,139,184,0.3) → 0 0 0 4px rgba(10,139,184,0.1)"
+
+[gradients.divider]
+css = "linear-gradient(90deg, transparent 0%, #D8DFE6 20%, #D8DFE6 80%, transparent 100%)"
+angle = 90
+
+[gradients.overlay]
+css = "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.4) 100%)"
+angle = 180
+
+[gradients.badge]
+css = "linear-gradient(135deg, #0A8BB8 0%, #0890C0 100%)"
+angle = 135
+stops = ["#0A8BB8", "#0890C0"]
+
+[gradients.tag_selected]
+css = "linear-gradient(135deg, #0A8BB8 0%, #1A96C4 100%)"
+angle = 135

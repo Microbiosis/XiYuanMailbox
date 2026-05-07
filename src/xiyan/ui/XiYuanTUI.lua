@@ -680,6 +680,7 @@ end
 function XiYuanTUI:switch_view(view_name, params)
     self._previous_view = self._current_view
     self._current_view = view_name
+    self._view_params = params
     self:_emit("view_changed", view_name, params)
 end
 
@@ -691,9 +692,11 @@ function XiYuanTUI:render_view(view_name)
 
     self:clear()
 
+    -- 视图可以携带参数
+    local view_params = self._view_params or {}
     local view_renderer = self["_render_" .. view_name]
     if view_renderer then
-        view_renderer(self)
+        view_renderer(self, view_params)
     else
         self:_render_default()
     end
@@ -795,6 +798,390 @@ function XiYuanTUI:render_mail_list(emails, selected, offset)
         self:move(self._width - 20, row)
         self:print(from, COLOR.CYAN)
     end
+end
+
+------------------------------------------------------------------------------
+-- 视图：收件箱
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_inbox(params)
+    params = params or {}
+    local folders = params.folders or {}
+    local emails = params.emails or {}
+    local selected_folder = params.selected_folder or 1
+    local selected_mail = params.selected_mail or 1
+    local unread_count = params.unread_count or 0
+
+    -- 标题栏
+    local title = string.format(" 收件箱 [%d 未读]", unread_count)
+    self:render_title_bar(title)
+
+    -- 侧边栏（文件夹）
+    self:render_sidebar(folders, selected_folder)
+    self:draw_vline(28, 4, self._height - 2)
+
+    -- 邮件列表
+    if #emails > 0 then
+        self:render_mail_list(emails, selected_mail)
+    else
+        self:move(32, self._height / 2)
+        self:print("收件箱为空", COLOR.WHITE)
+    end
+
+    -- 状态栏
+    local status = string.format(" j/k 移动  Enter 打开  c 撰写  / 搜索  q 退出 | 共 %d 封", #emails)
+    self:render_status_bar(status)
+end
+
+------------------------------------------------------------------------------
+-- 视图：邮件阅读
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_mail_view(params)
+    params = params or {}
+    local mail = params.mail or {}
+    local show_full = params.show_full ~= false
+
+    -- 标题栏
+    self:render_title_bar(" " .. (mail.subject or "(无主题)"))
+
+    -- 邮件头
+    local y = 5
+    self:move(3, y)
+    self:print("发件人: ", COLOR.WHITE)
+    self:print(mail.from or "", COLOR.CYAN)
+    y = y + 2
+
+    self:move(3, y)
+    self:print("收件人: ", COLOR.WHITE)
+    self:print(mail.to or "", COLOR.CYAN)
+    y = y + 1
+
+    if mail.cc and mail.cc ~= "" then
+        self:move(3, y)
+        self:print("抄送:   ", COLOR.WHITE)
+        self:print(mail.cc, COLOR.CYAN)
+        y = y + 1
+    end
+
+    self:move(3, y)
+    self:print("日期:   ", COLOR.WHITE)
+    self:print(mail.date or "", COLOR.WHITE)
+    y = y + 2
+
+    -- 分隔线
+    self:draw_hline(y, 3, self._width - 2, "─")
+    y = y + 1
+
+    -- 正文（简单分页）
+    local body = mail.body or ""
+    local max_lines = self._height - y - 2
+    local lines = {}
+    for line in body:gmatch("[^\n]+") do
+        table.insert(lines, line)
+    end
+
+    local offset = params.body_offset or 0
+    for i = 1, max_lines do
+        local idx = offset + i
+        if idx <= #lines then
+            self:move(3, y + i - 1)
+            local line = lines[idx]
+            if #line > self._width - 6 then
+                line = line:sub(1, self._width - 9) .. "..."
+            end
+            self:print(line, COLOR.WHITE)
+        end
+    end
+
+    -- 状态栏
+    local info = ""
+    if mail.attachments and #mail.attachments > 0 then
+        info = string.format(" [%d 附件] ", #mail.attachments)
+    end
+    local status = string.format(" r 回复  f 转发  d 删除  a 归档  q 返回 | 第 %d/%d 行%s",
+        offset + 1, #lines, info)
+    self:render_status_bar(status)
+end
+
+------------------------------------------------------------------------------
+-- 视图：撰写
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_compose(params)
+    params = params or {}
+    local mode = params.mode or "compose"
+    local to = params.to or ""
+    local cc = params.cc or ""
+    local subject = params.subject or ""
+    local body = params.body or ""
+    local cursor_field = params.cursor_field or "to"
+
+    -- 标题栏
+    local titles = { compose = "撰写新邮件", reply = "回复邮件", forward = "转发邮件" }
+    self:render_title_bar(" " .. (titles[mode] or "撰写"))
+
+    local y = 5
+    local x_label = 3
+    local x_input = 10
+
+    -- 收件人
+    self:move(x_label, y)
+    self:print("收件人:", COLOR.WHITE)
+    self:move(x_input, y)
+    self:print(to ~= "" and to or "(输入收件人)", to ~= "" and COLOR.WHITE or COLOR.WHITE)
+    y = y + 2
+
+    -- 抄送
+    self:move(x_label, y)
+    self:print("抄送:", COLOR.WHITE)
+    self:move(x_input, y)
+    self:print(cc ~= "" and cc or "(可选)", cc ~= "" and COLOR.WHITE or COLOR.WHITE)
+    y = y + 2
+
+    -- 主题
+    self:move(x_label, y)
+    self:print("主题:", COLOR.WHITE)
+    self:move(x_input, y)
+    self:print(subject ~= "" and subject or "(邮件主题)", subject ~= "" and COLOR.WHITE or COLOR.WHITE)
+    y = y + 1
+
+    -- 分隔线
+    self:draw_hline(y, 3, self._width - 2, "─")
+    y = y + 1
+
+    -- 正文区域
+    local body_lines = {}
+    for line in (body or ""):gmatch("[^\n]+") do
+        table.insert(body_lines, line)
+    end
+    if #body_lines == 0 then table.insert(body_lines, "") end
+
+    local max_body = self._height - y - 2
+    for i = 1, max_body do
+        self:move(3, y + i - 1)
+        if i <= #body_lines then
+            local line = body_lines[i]
+            if #line > self._width - 6 then
+                line = line:sub(1, self._width - 9)
+            end
+            self:print(line, COLOR.WHITE)
+        end
+    end
+
+    -- 状态栏
+    local status = " Ctrl+S 保存草稿  Ctrl+Enter 发送  Esc 放弃 | 正在编辑: "
+        .. cursor_field
+    self:render_status_bar(status)
+end
+
+------------------------------------------------------------------------------
+-- 视图：设置
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_settings(params)
+    params = params or {}
+    local sections = params.sections or {
+        { id = "general",    label = "通用设置" },
+        { id = "accounts",   label = "账户管理" },
+        { id = "appearance", label = "外观主题" },
+        { id = "notifications", label = "通知" },
+        { id = "security",   label = "安全隐私" },
+        { id = "shortcuts",  label = "快捷键" },
+        { id = "about",      label = "关于" },
+    }
+    local selected = params.selected or 1
+    local current_section = sections[selected]
+    local content = params.content or {}
+
+    -- 标题栏
+    self:render_title_bar(" 设置")
+
+    -- 左侧导航
+    self:render_sidebar(sections, selected)
+    self:draw_vline(28, 4, self._height - 2)
+
+    -- 右侧内容
+    if current_section then
+        self:move(32, 5)
+        self:print(current_section.label, COLOR.WHITE)
+        self:draw_hline(6, 32, self._width - 3, "─")
+
+        local row = 8
+        for _, item in ipairs(content) do
+            if row >= self._height - 2 then break end
+            self:move(32, row)
+            self:print(item.label or item.key or "", COLOR.WHITE)
+            if item.value then
+                self:move(self._width - #tostring(item.value) - 2, row)
+                self:print(tostring(item.value), COLOR.CYAN)
+            end
+            row = row + 1
+        end
+    end
+
+    self:render_status_bar(" j/k 选择  Enter 进入  q 返回")
+end
+
+------------------------------------------------------------------------------
+-- 视图：搜索
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_search(params)
+    params = params or {}
+    local query = params.query or ""
+    local results = params.results or {}
+    local selected = params.selected or 1
+    local is_searching = params.searching or false
+
+    -- 标题栏
+    self:render_title_bar(" 搜索邮件")
+
+    -- 搜索框
+    self:move(3, 5)
+    self:print("搜索: ", COLOR.WHITE)
+    self:print(query ~= "" and query or "____________________", COLOR.WHITE)
+    if is_searching then
+        self:print(" ...", COLOR.YELLOW)
+    end
+    self:draw_hline(7, 3, self._width - 2, "─")
+
+    -- 结果列表
+    if #results > 0 then
+        local max_items = self._height - 10
+        for i = 1, math.min(#results, max_items) do
+            local result = results[i]
+            local row = 9 + i - 1
+            if i == selected then
+                self:move(3, row)
+                self:print("▶", COLOR.YELLOW)
+            else
+                self:move(3, row)
+                self:print(" ")
+            end
+
+            self:move(6, row)
+            local subject = result.subject or "(无主题)"
+            if #subject > 40 then subject = subject:sub(1, 37) .. "..." end
+            self:print(subject, COLOR.WHITE)
+
+            local from = result.from or ""
+            if #from > 20 then from = from:sub(1, 17) .. "..." end
+            self:move(self._width - #from - 2, row)
+            self:print(from, COLOR.CYAN)
+        end
+    elseif query ~= "" and not is_searching then
+        self:move(3, 10)
+        self:print("无搜索结果: " .. query, COLOR.WHITE)
+    else
+        self:move(3, 10)
+        self:print("输入关键词搜索邮件...", COLOR.WHITE)
+    end
+
+    self:render_status_bar(" Enter 搜索  j/k 选择  q 返回")
+end
+
+------------------------------------------------------------------------------
+-- 视图：通讯录
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_contacts(params)
+    params = params or {}
+    local contacts = params.contacts or {}
+    local selected = params.selected or 1
+    local groups = params.groups or {
+        { label = "所有联系人" },
+        { label = "常用联系人" },
+        { label = "群组" },
+    }
+    local selected_group = params.selected_group or 1
+
+    self:render_title_bar(" 通讯录")
+
+    -- 分组
+    self:render_sidebar(groups, selected_group)
+    self:draw_vline(28, 4, self._height - 2)
+
+    -- 联系人列表
+    if #contacts > 0 then
+        local max_items = self._height - 8
+        for i = 1, math.min(#contacts, max_items) do
+            local c = contacts[i]
+            local row = 5 + i - 1
+            if i == selected then
+                self:move(31, row)
+                self:print("▶", COLOR.YELLOW)
+            else
+                self:move(31, row)
+                self:print(" ")
+            end
+
+            -- 头像占位
+            self:move(34, row)
+            self:print("●", COLOR.CYAN)
+
+            self:move(37, row)
+            self:print(c.name or "", COLOR.WHITE)
+
+            if c.email then
+                self:move(self._width - #c.email - 2, row)
+                self:print(c.email, COLOR.WHITE)
+            end
+        end
+    else
+        self:move(32, self._height / 2)
+        self:print("通讯录为空", COLOR.WHITE)
+    end
+
+    local status = string.format(" j/k 选择  Enter 查看  n 新建  q 返回 | %d 位联系人", #contacts)
+    self:render_status_bar(status)
+end
+
+------------------------------------------------------------------------------
+-- 视图：规则管理
+------------------------------------------------------------------------------
+
+function XiYuanTUI:_render_rules(params)
+    params = params or {}
+    local rules = params.rules or {}
+    local selected = params.selected or 1
+
+    self:render_title_bar(" 邮件规则")
+
+    local max_items = self._height - 8
+    for i = 1, math.min(#rules, max_items) do
+        local rule = rules[i]
+        local row = 5 + (i - 1) * 3
+        if row + 2 < self._height then
+            if i == selected then
+                self:move(3, row)
+                self:print("▶", COLOR.YELLOW)
+            else
+                self:move(3, row)
+                self:print(" ")
+            end
+
+            self:move(6, row)
+            self:print(rule.name or "未命名规则", COLOR.WHITE)
+            self:print("  [" .. (rule.enabled ~= false and "启用" or "禁用") .. "]", COLOR.CYAN)
+
+            self:move(6, row + 1)
+            local condition = rule.condition or ""
+            if #condition > self._width - 10 then
+                condition = condition:sub(1, self._width - 13) .. "..."
+            end
+            self:print("条件: " .. condition, COLOR.WHITE)
+
+            self:draw_hline(row + 2, 6, self._width - 3, "-")
+        end
+    end
+
+    if #rules == 0 then
+        self:move(3, self._height / 2)
+        self:print("暂无规则，按 n 创建", COLOR.WHITE)
+    end
+
+    self:render_status_bar(" n 新建  e 编辑  d 删除  Space 启用/禁用  q 返回")
 end
 
 ------------------------------------------------------------------------------

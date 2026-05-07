@@ -35,6 +35,9 @@ test-results/
 *.swp
 *.swo
 
+# 设计研究产物
+.lazyweb/
+
 # 操作系统
 .DS_Store
 Thumbs.db

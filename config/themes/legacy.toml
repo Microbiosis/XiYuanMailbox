@@ -1,0 +1,44 @@
+# Legacy — 复古风格
+
+[meta]
+name = "Legacy"
+version = "1.0"
+type = "light"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#D4D0C8"
+fg = "#1C1C1E"
+selected = "#C0BCB4"
+icon = "#5A5A67"
+separator = "#C0BCB4"
+hover = "#CCC8C0"
+
+[content]
+bg = "#ECE9E1"
+card = "#F5F3EE"
+separator = "#D4D0C8"
+text = "#1C1C1E"
+secondary = "#6E6E78"
+title = "#000000"
+
+[accent]
+primary = "#5A4030"
+hover = "#7A5A45"
+active = "#403020"
+light = "#F0EBE0"
+bg = "#E8E0D0"
+
+[functional]
+warning = "#CC5500"
+success = "#5B8C3E"
+error = "#CC3333"
+info = "#336699"
+
+[mail]
+unread = "#5A4030"
+read = "#8E8E93"
+replied = "#5B8C3E"
+forwarded = "#336699"
+encrypted = "#5B8C3E"
+draft = "#CC5500"

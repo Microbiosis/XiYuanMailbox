@@ -11,17 +11,36 @@ XiYuan UI Layer - UI 层模块索引
 ------------------------------------------------------------------------------
 
 local _ui_modules = {
+    -- 应用入口
     GUIApp = "xiyan.ui.XiYuanGUIApp",
     TUIApp = "xiyan.ui.XiYuanTUIApp",
     CLI = "xiyan.ui.cli.XiYuanCLI",
+
+    -- 设计系统（V3.3.0 新增）
+    Tokens = "xiyan.ui.tokens",
+    Icons = "xiyan.ui.icons",
+
+    -- 主题
     Theme = "xiyan.ui.theme.XiYuanTheme",
     ThemeEditor = "xiyan.ui.theme.XiYuanThemeEditor",
+
+    -- 编辑器
     Editor = "xiyan.ui.XiYuanEditor",
+
+    -- 通知
     Notify = "xiyan.ui.notify.XiYuanNotify",
     NotifyDesktop = "xiyan.ui.notify.XiYuanNotifyDesktop",
     NotifyTemplates = "xiyan.ui.notify.XiYuanNotifyTemplates",
     NotifyTypes = "xiyan.ui.notify.XiYuanNotifyTypes",
+
+    -- GUI 子模块
     GUI = "xiyan.ui.gui.XiYuanGUI",
+    Layout = "xiyan.ui.gui.XiYuanLayout",
+    Widget = "xiyan.ui.gui.XiYuanWidget",
+    Dialog = "xiyan.ui.gui.XiYuanDialog",
+    Event = "xiyan.ui.gui.XiYuanEvent",
+
+    -- TUI
     TUI = "xiyan.ui.XiYuanTUI",
 }
 
@@ -83,6 +102,24 @@ return {
     list = list,
 
     -- UI 模块
+    Tokens = setmetatable({}, {
+        __call = function() return load("Tokens") end,
+    }),
+    Icons = setmetatable({}, {
+        __call = function() return load("Icons") end,
+    }),
+    Layout = setmetatable({}, {
+        __call = function() return load("Layout") end,
+    }),
+    Widget = setmetatable({}, {
+        __call = function() return load("Widget") end,
+    }),
+    Dialog = setmetatable({}, {
+        __call = function() return load("Dialog") end,
+    }),
+    Event = setmetatable({}, {
+        __call = function() return load("Event") end,
+    }),
     GUIApp = setmetatable({}, {
         __call = function()
             return load("GUIApp")

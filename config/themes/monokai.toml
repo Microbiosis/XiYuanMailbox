@@ -1,0 +1,44 @@
+# Monokai — 经典开发者暗色主题
+
+[meta]
+name = "Monokai"
+version = "1.0"
+type = "dark"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#1E1F1C"
+fg = "#F8F8F2"
+selected = "#3E3D32"
+icon = "#75715E"
+separator = "#3E3D32"
+hover = "#49483E"
+
+[content]
+bg = "#272822"
+card = "#2E2F2A"
+separator = "#3E3D32"
+text = "#F8F8F2"
+secondary = "#75715E"
+title = "#FFFFFF"
+
+[accent]
+primary = "#A6E22E"
+hover = "#B8F340"
+active = "#8BC41F"
+light = "#2E3A1A"
+bg = "#243010"
+
+[functional]
+warning = "#FD971F"
+success = "#A6E22E"
+error = "#F92672"
+info = "#66D9EF"
+
+[mail]
+unread = "#A6E22E"
+read = "#75715E"
+replied = "#A6E22E"
+forwarded = "#66D9EF"
+encrypted = "#A6E22E"
+draft = "#E6DB74"

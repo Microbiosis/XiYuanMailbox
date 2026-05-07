@@ -1,0 +1,45 @@
+# Snow — 纯净亮色主题
+# 全白极简，大留白
+
+[meta]
+name = "Snow"
+version = "1.0"
+type = "light"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#F5F5F7"
+fg = "#1C1C1E"
+selected = "#EDE9FF"
+icon = "#6D4AFF"
+separator = "#E5E5EA"
+hover = "#F0F0F5"
+
+[content]
+bg = "#FAFAFC"
+card = "#FFFFFF"
+separator = "#E8E8ED"
+text = "#1C1C1E"
+secondary = "#8E8E93"
+title = "#000000"
+
+[accent]
+primary = "#6D4AFF"
+hover = "#8B6FFF"
+active = "#5A3ADB"
+light = "#F3F0FF"
+bg = "#EDE9FF"
+
+[functional]
+warning = "#FF6B35"
+success = "#34C759"
+error = "#FF3B30"
+info = "#007AFF"
+
+[mail]
+unread = "#6D4AFF"
+read = "#8E8EA0"
+replied = "#34C759"
+forwarded = "#007AFF"
+encrypted = "#34C759"
+draft = "#FFB800"

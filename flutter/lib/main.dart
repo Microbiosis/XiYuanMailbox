@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'app.dart';
 import 'services/mail_service.dart';
-import 'bridge/rust_bridge.dart';
+// frb 生成后启用:
+// import 'bridge/rust_bridge.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

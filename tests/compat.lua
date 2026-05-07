@@ -371,28 +371,16 @@ TestRunner:suite("跨平台兼容性测试", function()
     -- Lua 版本特性测试
     ------------------------------------------------------------------------------
 
-    TestRunner:test("Lua 版本特性", function(env)
-        -- 检测 Lua 版本
+    TestRunner:test("Lua 版本 - 要求 5.5", function(env)
         local version_match = _VERSION:match("Lua (%d+%.%d+)")
-        local lua_version = tonumber(version_match) or 5.3
+        local lua_version = tonumber(version_match)
 
-        print("\nLua 版本: " .. lua_version)
+        print("\nLua 版本: " .. _VERSION)
+        env.assert_true(lua_version and lua_version >= 5.5, "需要 Lua >= 5.5")
 
-        -- 检测 Lua 5.4+ 特性
-        if lua_version >= 5.4 then
-            -- Lua 5.4 支持
-            report:add_feature("Lua 5.4+ 特性", true)
-        end
-
-        -- 检测 LuaJIT
-        if jit then
-            print("LuaJIT: " .. jit.version)
-            report:add_feature("LuaJIT", true)
-        else
-            report:add_feature("LuaJIT", false)
-        end
-
-        env.assert_true(lua_version >= 5.1)
+        -- 验证 5.5 独占特性
+        env.assert_true(table.create ~= nil, "table.create 缺失 (Lua 5.5)")
+        env.assert_true(pcall(table.create, 10, 0), "table.create 不可用")
     end)
 
     ------------------------------------------------------------------------------

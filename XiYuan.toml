@@ -3,9 +3,10 @@
 
 [project]
 name = "XiYuan Mailbox"
-version = "3.3.0"
-codename = "Tide"
-description = "跨平台原生桌面邮件系统"
+version = "3.4.0"
+codename = "Coral"
+description = "跨平台原生桌面邮件系统 — Rust 宿主机 + Lua 5.5 逻辑层"
+runtime = "Rust"
 authors = ["XiYuan Team"]
 license = "AGPL-3.0"
 

@@ -1,0 +1,191 @@
+// canvas.rs — 双缓冲像素画板 (Rust 侧)
+//
+// 前端缓冲区：Flutter Texture 读取（GPU 纹理，零拷贝）
+// 后端缓冲区：Lua 通过 mlua 绘图 API 写入
+// flush() 原子交换前后缓冲区，消除撕裂
+
+use std::sync::atomic::{AtomicU64, AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
+use std::collections::HashMap;
+use tracing::debug;
+
+/// RGBA 像素
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Pixel {
+    pub r: u8, pub g: u8, pub b: u8, pub a: u8,
+}
+
+impl Pixel {
+    pub const fn new(r: u8, g: u8, b: u8, a: u8) -> Self { Self { r, g, b, a } }
+    pub const WHITE: Self = Self::new(255, 255, 255, 255);
+    pub const BLACK: Self = Self::new(0, 0, 0, 255);
+    pub const RED:   Self = Self::new(255, 0, 0, 255);
+    pub const GREEN: Self = Self::new(0, 255, 0, 255);
+    pub const BLUE:  Self = Self::new(0, 0, 255, 255);
+}
+
+/// RGBA 双缓冲像素缓冲区
+pub struct PixelBuffer {
+    width:  u32,
+    height: u32,
+    /// 前端缓冲 (Flutter 读取)
+    front: Vec<u8>,
+    /// 后端缓冲 (Lua 写入)
+    back:  Vec<u8>,
+    /// 是否脏（后端有未同步的写入）
+    dirty: AtomicBool,
+}
+
+impl PixelBuffer {
+    pub fn new(width: u32, height: u32) -> Self {
+        let size = (width * height * 4) as usize;
+        Self {
+            width, height,
+            front: vec![255u8; size],  // 白色背景
+            back:  vec![255u8; size],
+            dirty: AtomicBool::new(false),
+        }
+    }
+
+    /// 在后端缓冲区设置像素 (Lua 调用)
+    pub fn set_pixel(&mut self, x: u32, y: u32, pixel: Pixel) {
+        if x >= self.width || y >= self.height { return; }
+        let idx = ((y * self.width + x) * 4) as usize;
+        self.back[idx]     = pixel.r;
+        self.back[idx + 1] = pixel.g;
+        self.back[idx + 2] = pixel.b;
+        self.back[idx + 3] = pixel.a;
+        self.dirty.store(true, Ordering::Release);
+    }
+
+    /// 在后端缓冲区设置像素 (RGB 分量, Lua 便捷调用)
+    pub fn set_pixel_rgb(&mut self, x: u32, y: u32, r: u8, g: u8, b: u8) {
+        self.set_pixel(x, y, Pixel::new(r, g, b, 255));
+    }
+
+    /// 填充矩形 (Lua 调用)
+    pub fn fill_rect(&mut self, x: u32, y: u32, w: u32, h: u32, pixel: Pixel) {
+        let x_end = (x + w).min(self.width);
+        let y_end = (y + h).min(self.height);
+        for py in y..y_end {
+            for px in x..x_end {
+                self.set_pixel_fast(px, py, pixel);
+            }
+        }
+        self.dirty.store(true, Ordering::Release);
+    }
+
+    /// 无边界检查的像素写入（内部使用）
+    fn set_pixel_fast(&mut self, x: u32, y: u32, pixel: Pixel) {
+        let idx = ((y * self.width + x) * 4) as usize;
+        self.back[idx]     = pixel.r;
+        self.back[idx + 1] = pixel.g;
+        self.back[idx + 2] = pixel.b;
+        self.back[idx + 3] = pixel.a;
+    }
+
+    /// 画线 (Bresenham)
+    pub fn draw_line(&mut self, x0: i32, y0: i32, x1: i32, y1: i32, pixel: Pixel) {
+        let mut x = x0;
+        let mut y = y0;
+        let dx = (x1 - x0).abs();
+        let dy = -(y1 - y0).abs();
+        let sx = if x0 < x1 { 1 } else { -1 };
+        let sy = if y0 < y1 { 1 } else { -1 };
+        let mut err = dx + dy;
+
+        loop {
+            if x >= 0 && y >= 0 && (x as u32) < self.width && (y as u32) < self.height {
+                self.set_pixel_fast(x as u32, y as u32, pixel);
+            }
+            if x == x1 && y == y1 { break; }
+            let e2 = 2 * err;
+            if e2 >= dy { err += dy; x += sx; }
+            if e2 <= dx { err += dx; y += sy; }
+        }
+        self.dirty.store(true, Ordering::Release);
+    }
+
+    /// 原子交换前后缓冲区（消除撕裂）
+    pub fn flush(&mut self) {
+        if self.dirty.swap(false, Ordering::AcqRel) {
+            std::mem::swap(&mut self.front, &mut self.back);
+        }
+    }
+
+    /// 获取前端缓冲区引用（Flutter Texture 读取，不拷贝）
+    pub fn front_buffer(&self) -> &[u8] {
+        &self.front
+    }
+
+    pub fn width(&self) -> u32 { self.width }
+    pub fn height(&self) -> u32 { self.height }
+
+    /// 清空后端缓冲区
+    pub fn clear(&mut self, pixel: Pixel) {
+        for i in (0..self.back.len()).step_by(4) {
+            self.back[i]     = pixel.r;
+            self.back[i + 1] = pixel.g;
+            self.back[i + 2] = pixel.b;
+            self.back[i + 3] = pixel.a;
+        }
+        self.dirty.store(true, Ordering::Release);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Canvas 管理器（多个命名画板）
+// ═══════════════════════════════════════════════════════════
+
+pub struct CanvasManager {
+    canvases: RwLock<HashMap<String, Arc<Mutex<PixelBuffer>>>>,
+    next_texture_id: AtomicU64,
+}
+
+impl CanvasManager {
+    pub fn new() -> Self {
+        Self {
+            canvases: RwLock::new(HashMap::new()),
+            next_texture_id: AtomicU64::new(1),
+        }
+    }
+
+    /// 创建画板，返回 texture_id (Flutter 用它绑定 Texture widget)
+    pub fn create(&self, name: &str, width: u32, height: u32) -> u64 {
+        let buf = Arc::new(Mutex::new(PixelBuffer::new(width, height)));
+        let id = self.next_texture_id.fetch_add(1, Ordering::Relaxed);
+        self.canvases.write().unwrap().insert(name.to_string(), buf);
+        debug!("Canvas '{}' created: {}x{}, texture_id={}", name, width, height, id);
+        id
+    }
+
+    /// 获取画板引用
+    pub fn get(&self, name: &str) -> Option<Arc<Mutex<PixelBuffer>>> {
+        self.canvases.read().unwrap().get(name).cloned()
+    }
+
+    /// 销毁画板
+    pub fn destroy(&self, name: &str) {
+        self.canvases.write().unwrap().remove(name);
+    }
+
+    /// 刷新所有画板
+    pub fn flush_all(&self) {
+        for (_, buf) in self.canvases.read().unwrap().iter() {
+            if let Ok(mut b) = buf.lock() {
+                b.flush();
+            }
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 全局画板管理器
+// ═══════════════════════════════════════════════════════════
+
+use std::sync::OnceLock;
+static CANVAS_MGR: OnceLock<CanvasManager> = OnceLock::new();
+
+pub fn global_canvas() -> &'static CanvasManager {
+    CANVAS_MGR.get_or_init(CanvasManager::new)
+}

@@ -1,10 +1,10 @@
 rockspec_format = 3
-version = "3.3.0-1"
+version = "3.4.0-1"
 package = "xiyuan-mailbox"
 
 source = {
     url = "git+https://github.com/Microbiosis/XiYuanMailbox.git",
-    tag = "V3.3.0",
+    tag = "V3.4.0",
 }
 
 description = {
@@ -27,7 +27,7 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 }
 
 dependencies = {
-    "lua >= 5.4, < 5.6",
+    "lua >= 5.5, < 5.6",
 }
 
 build = {

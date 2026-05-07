@@ -18,7 +18,7 @@ return {
     type = "integration",
 
     -- 兼容性
-    xiyan_version = ">=3.3.0",
+    xiyan_version = ">=3.4.0",
 
     -- 权限
     allow_network = false,

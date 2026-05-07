@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        lua-version: ['5.4', '5.5']
+        lua-version: ['5.5']
     steps:
       - name: Checkout
         uses: actions/checkout@v4

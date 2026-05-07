@@ -1,0 +1,104 @@
+// tls.rs — 异步 TLS 模块
+// tokio-rustls，create_module 模式。
+
+use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods, Value};
+use std::sync::{Arc, Mutex};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+use tokio_rustls::{TlsConnector, rustls::{self, ClientConfig, RootCertStore}};
+
+pub struct XiYuanTls {
+    stream: Mutex<Option<tokio_rustls::client::TlsStream<TcpStream>>>,
+    connected: Mutex<bool>,
+}
+
+impl UserData for XiYuanTls {
+    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
+        methods.add_async_method("connect", |_lua, this, (_fd, hostname): (i64, Option<String>)| async move {
+            let host = hostname.unwrap_or_default();
+            let mut root_store = RootCertStore::empty();
+            if let Ok(certs) = rustls_native_certs::load_native_certs() {
+                for cert in certs { root_store.add(cert).ok(); }
+            }
+
+            let config = ClientConfig::builder()
+                .with_root_certificates(root_store)
+                .with_no_client_auth();
+
+            let connector = TlsConnector::from(Arc::new(config));
+            let domain = rustls::pki_types::ServerName::try_from(host.as_str())
+                .map_err(|e| mlua::Error::external(e.to_string()))?
+                .to_owned();
+
+            let tcp = TcpStream::connect(format!("{}:443", host)).await
+                .map_err(mlua::Error::external)?;
+
+            let tls_stream = connector.connect(domain, tcp).await
+                .map_err(mlua::Error::external)?;
+
+            *this.stream.lock().unwrap() = Some(tls_stream);
+            *this.connected.lock().unwrap() = true;
+            Ok(true)
+        });
+
+        methods.add_async_method("send", |_lua, this, data: mlua::String| async move {
+            let mut guard = this.stream.lock().unwrap();
+            if let Some(ref mut s) = *guard {
+                let bytes = data.as_bytes();
+                s.write_all(bytes).await.map_err(mlua::Error::external)?;
+                Ok(bytes.len() as i64)
+            } else {
+                Err(mlua::Error::external("not connected"))
+            }
+        });
+
+        methods.add_async_method("recv", |_lua, this, size: Option<usize>| async move {
+            let len = size.unwrap_or(4096);
+            let mut buf = vec![0u8; len];
+
+            let mut guard = this.stream.lock().unwrap();
+            if let Some(ref mut s) = *guard {
+                match s.read(&mut buf).await {
+                    Ok(0) => Ok(Value::Nil),
+                    Ok(n) => { buf.truncate(n); Ok(Value::String(mlua::String::from(buf))) }
+                    Err(e) => Err(mlua::Error::external(e)),
+                }
+            } else {
+                Err(mlua::Error::external("not connected"))
+            }
+        });
+
+        methods.add_async_method("close", |_lua, this, (): ()| async move {
+            *this.stream.lock().unwrap() = None;
+            *this.connected.lock().unwrap() = false;
+            Ok(true)
+        });
+
+        methods.add_method("__tostring", |_, this, (): ()| {
+            let role = "client";
+            let status = if *this.connected.lock().unwrap() { "connected" } else { "disconnected" };
+            Ok(format!("tls: {} ({})", role, status))
+        });
+    }
+}
+
+pub fn create_module(lua: &Lua) -> LuaResult<Table> {
+    let m = lua.create_table_with_capacity(0, 2)?;
+
+    m.set("new_context", lua.create_function(|lua, _server: Option<bool>| {
+        let root_store = RootCertStore::empty();
+        let config = ClientConfig::builder()
+            .with_root_certificates(root_store)
+            .with_no_client_auth();
+        lua.create_userdata(Arc::new(config))
+    })?)?;
+
+    m.set("connect", lua.create_function(|lua, (_fd, _host): (i64, Option<String>)| {
+        lua.create_userdata(XiYuanTls {
+            stream: Mutex::new(None),
+            connected: Mutex::new(false),
+        })
+    })?)?;
+
+    Ok(m)
+}

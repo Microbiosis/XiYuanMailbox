@@ -1,12 +1,12 @@
 #!/usr/bin/env lua
---- XiYuan Mailbox - Main Entry Point
--- V3.3.0 "Tide"
--- The source of tide, connecting infinitely
+--- XiYuan Mailbox - Main Entry Point (Lua 脚本入口，Rust 宿主机也可直接调用)
+-- V3.4.0 "Coral" (珊瑚)
+-- Runtime: Rust (宿主机) + Lua 5.5 (逻辑层)
 
 local APP_NAME = "XiYuan Mailbox"
-local APP_VERSION = "3.3.0"
-local APP_CODE_NAME = "Tide"
-local APP_DESCRIPTION = "The source of tide, connecting infinitely"
+local APP_VERSION = "3.4.0"
+local APP_CODE_NAME = "Coral"
+local APP_DESCRIPTION = "Rust host + Lua 5.5 logic layer"
 
 ------------------------------------------------------------------------------
 -- Local Path Setup
@@ -99,13 +99,30 @@ local function main(args)
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
       ~       汐 源 邮 箱        ~
       ~   ]] .. APP_NAME .. [[   ~
-      ~  V]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 潮汐  ~
+      ~  V]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 珊瑚  ~
       ~  潮汐之源 · 连接无限    ~
-      ~  The source of tide,    ~
-      ~  connecting infinitely  ~
+      ~  Rust · Lua 5.5 · Coral ~
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~]])
     print()
     
+    -- 跨平台环境检查
+    local XiYuanEnv = require("xiyan.platform.XiYuanEnv")
+    local env = XiYuanEnv.new()
+    local env_result = env:check()
+    if verbose_mode then
+        print("[VERBOSE] Env: " .. env:get_env_summary())
+        if #env_result.issues > 0 then print() end
+    end
+    if not env_result.ok then
+        for _, issue in ipairs(env_result.issues) do
+            if issue.level == "error" then
+                print("[FATAL] " .. issue.message)
+                print("  修复: " .. (issue.fix or "N/A"))
+                return 1
+            end
+        end
+    end
+
     -- 初始化 Lua 5.5 增量 GC 策略
     local XiYuanGC = require("xiyan.core.XiYuanGC")
     local gc = XiYuanGC.new({})

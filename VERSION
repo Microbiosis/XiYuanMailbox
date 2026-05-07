@@ -1,5 +1,6 @@
-XiYuan Mailbox V3.3.0 "Tide"
-Build: 20260504
-Lua: 5.5+
+XiYuan Mailbox V3.4.0 "Coral" (珊瑚)
+Build: 20260507
+Runtime: Rust (宿主机)
+Lua: 5.5 (逻辑层)
 
-汐源邮箱 - 潮汐之源，连接无限
+汐源邮箱 — 潮汐之源，连接无限

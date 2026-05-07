@@ -430,7 +430,6 @@ end
 function XiYuanLocale:format_date(ts, format)
     format = format or self._options.date_format
 
-    -- 获取日期表
     local date
     if type(ts) == "number" then
         date = os.date("*t", ts)
@@ -440,17 +439,24 @@ function XiYuanLocale:format_date(ts, format)
         date = os.date("*t")
     end
 
-    -- 替换格式
-    local result = format
-    result = result:gsub("%%Y", string.format("%04d", date.year))
-    result = result:gsub("%%m", string.format("%02d", date.month))
-    result = result:gsub("%%d", string.format("%02d", date.day))
-    result = result:gsub("%%b", self:_get_month_abbrev(date.month))
-    result = result:gsub("%%B", self:_get_month_name(date.month))
-    result = result:gsub("%%a", self:_get_weekday_abbrev(date.wday))
-    result = result:gsub("%%A", self:_get_weekday_name(date.wday))
+    -- 单次 gsub 替代 7 次链式调用，消除中间字符串
+    local y, m, d, wday = date.year, date.month, date.day, date.wday
+    local m_abbr = self:_get_month_abbrev(m)
+    local m_name = self:_get_month_name(m)
+    local w_abbr = self:_get_weekday_abbrev(wday)
+    local w_name = self:_get_weekday_name(wday)
 
-    return result
+    return (format:gsub("%%(.)", function(c)
+        if c == "Y" then return string.format("%04d", y)
+        elseif c == "m" then return string.format("%02d", m)
+        elseif c == "d" then return string.format("%02d", d)
+        elseif c == "b" then return m_abbr
+        elseif c == "B" then return m_name
+        elseif c == "a" then return w_abbr
+        elseif c == "A" then return w_name
+        end
+        return "%" .. c
+    end))
 end
 
 --- 格式化时间
@@ -460,7 +466,6 @@ end
 function XiYuanLocale:format_time(ts, format)
     format = format or self._options.time_format
 
-    -- 获取日期表
     local date
     if type(ts) == "number" then
         date = os.date("*t", ts)
@@ -470,29 +475,26 @@ function XiYuanLocale:format_time(ts, format)
         date = os.date("*t")
     end
 
-    -- 替换格式
-    local result = format
-    result = result:gsub("%%H", string.format("%02d", date.hour))
-    result = result:gsub("%%M", string.format("%02d", date.min))
-    result = result:gsub("%%S", string.format("%02d", date.sec))
-
-    -- 12小时制
-    local hour12 = date.hour
+    local h, mi, s = date.hour, date.min, date.sec
+    local hour12 = h
     local ampm = "AM"
-    if self._options.time_format:match("%p") then
-        if hour12 == 0 then
-            hour12 = 12
-        elseif hour12 > 12 then
-            hour12 = hour12 - 12
-            ampm = "PM"
-        elseif hour12 == 12 then
-            ampm = "PM"
+    if format:find("%%p", 1, true) then
+        if h == 0 then hour12 = 12
+        elseif h > 12 then hour12 = h - 12; ampm = "PM"
+        elseif h == 12 then ampm = "PM"
         end
     end
-    result = result:gsub("%%I", string.format("%02d", hour12))
-    result = result:gsub("%%p", ampm)
 
-    return result
+    -- 单次 gsub 替代 5 次链式调用
+    return (format:gsub("%%(.)", function(c)
+        if c == "H" then return string.format("%02d", h)
+        elseif c == "M" then return string.format("%02d", mi)
+        elseif c == "S" then return string.format("%02d", s)
+        elseif c == "I" then return string.format("%02d", hour12)
+        elseif c == "p" then return ampm
+        end
+        return "%" .. c
+    end))
 end
 
 --- 格式化日期时间

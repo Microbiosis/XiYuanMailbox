@@ -167,7 +167,7 @@ end
 function XiYuanConfig:load(path)
     path = path or "config/default.toml"
 
-    local file = io.open(path, "r")
+    local file <close> = io.open(path, "r")
     if not file then
         -- 文件不存在，使用默认值
         self._loaded = true
@@ -176,7 +176,6 @@ function XiYuanConfig:load(path)
     end
 
     local content = file:read("*all")
-    file:close()
 
     local current_section = nil
     local in_multiline = false
@@ -266,7 +265,7 @@ end
 function XiYuanConfig:save(path)
     path = path or self._path or "config/default.toml"
 
-    local file, err = io.open(path, "w")
+    local file <close>, err = io.open(path, "w")
     if not file then
         return false, err
     end
@@ -312,7 +311,6 @@ function XiYuanConfig:save(path)
         file:write(line .. "\n")
     end
 
-    file:close()
     self._dirty = false
 
     return true

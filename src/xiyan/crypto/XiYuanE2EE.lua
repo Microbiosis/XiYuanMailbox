@@ -50,6 +50,10 @@ local DEFAULTS = {
     cache_tickets = true,       -- 缓存票据
 }
 
+-- 十六进制查找表（避免逐字节 string.format）
+local HEX = {}
+for i = 0, 255 do HEX[i] = string.format("%02x", i) end
+
 ------------------------------------------------------------------------------
 -- E2EE 会话
 ------------------------------------------------------------------------------
@@ -812,12 +816,13 @@ end
 -- @tparam string key 密钥
 -- @treturn string 密文
 function XiYuanE2EE:_xor_encrypt(plaintext, key)
-    local result = {}
+    local len = #plaintext
     local key_len = #key
-    for i = 1, #plaintext do
-        local k = string.byte(key, (i - 1) % key_len + 1)
-        local p = string.byte(plaintext, i)
-        table.insert(result, string.char(p ~ k))
+    local result = table.create(len, 0)
+    -- 预展开密钥到明文长度，避免循环内取模
+    local ext_key = key_len >= len and key or key:rep((len // key_len) + 1)
+    for i = 1, len do
+        result[i] = string.char(string.byte(plaintext, i) ~ string.byte(ext_key, i))
     end
     return table.concat(result)
 end
@@ -844,19 +849,21 @@ function XiYuanE2EE:_aes_ctr_crypt(data, key, nonce)
     -- 回退：使用 ext.bindings 的 OpenSSL
     local ext_ok, ext = pcall(require, "ext.bindings")
     if ext_ok and ext and ext.is_available("hash") then
-        -- 使用 HMAC 构造 AES-CTR 等效流
-        local result = {}
         local counter = nonce or self:_generate_random_bytes(16)
-        for i = 0, math.ceil(#data / 32) - 1 do
-            local ctr_block = counter .. string.char((i >> 24) & 255, (i >> 16) & 255,
+        local total_blocks = math.ceil(#data / 32)
+        local result = table.create(#data, 0)
+        local n = 0
+        for i = 0, total_blocks - 1 do
+            local ctr = counter .. string.char((i >> 24) & 255, (i >> 16) & 255,
                 (i >> 8) & 255, i & 255)
-            local keystream = ext.hmac("sha256", ctr_block, key)
+            local keystream = ext.hmac("sha256", ctr, key)
             local block = data:sub(i * 32 + 1, (i + 1) * 32)
             for j = 1, #block do
-                result[#result + 1] = string.char(string.byte(block, j) ~ string.byte(keystream, j))
+                n = n + 1
+                result[n] = string.char(string.byte(block, j) ~ string.byte(keystream, j))
             end
         end
-        return table.concat(result)
+        return table.concat(result, "", 1, n)
     end
     -- 最终回退：XOR 加密（不推荐用于生产）
     return self:_xor_encrypt(data, key)
@@ -917,10 +924,10 @@ end
 -- @tparam number size 大小
 -- @treturn string 随机字节
 function XiYuanE2EE:_random_bytes(size)
-    local result = {}
     math.randomseed(os.time() + size)
+    local result = table.create(size, 0)
     for i = 1, size do
-        table.insert(result, string.char(math.random(0, 255)))
+        result[i] = string.char(math.random(0, 255))
     end
     return table.concat(result)
 end
@@ -938,11 +945,11 @@ end
 -- @tparam string data 数据
 -- @treturn string 十六进制字符串
 function XiYuanE2EE:_to_hex(data)
-    local hex = {}
+    local result = table.create(#data, 0)
     for i = 1, #data do
-        table.insert(hex, string.format("%02x", string.byte(data, i)))
+        result[i] = HEX[string.byte(data, i)]
     end
-    return table.concat(hex)
+    return table.concat(result)
 end
 
 --- 生成票据 ID

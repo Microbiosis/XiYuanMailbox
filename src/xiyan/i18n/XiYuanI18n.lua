@@ -856,20 +856,27 @@ function XiYuanI18n:format_date(ts, format, lang)
         }
     end
 
-    -- 替换格式
-    local result = format
-    result = result:gsub("%%Y", string.format("%04d", date.year))
-    result = result:gsub("%%m", string.format("%02d", date.month))
-    result = result:gsub("%%d", string.format("%02d", date.day))
-    result = result:gsub("%%H", string.format("%02d", date.hour))
-    result = result:gsub("%%M", string.format("%02d", date.min))
-    result = result:gsub("%%S", string.format("%02d", date.sec))
-    result = result:gsub("%%a", weekdays.short[date.wday])
-    result = result:gsub("%%A", weekdays.full[date.wday])
-    result = result:gsub("%%b", months.short[date.month])
-    result = result:gsub("%%B", months.full[date.month])
+    -- 单次 gsub 替代 10 次链式调用
+    local y, m, d, h, mi, s, wday = date.year, date.month, date.day, date.hour, date.min, date.sec, date.wday
+    local wd_short = weekdays.short[wday]
+    local wd_full = weekdays.full[wday]
+    local mon_short = months.short[m]
+    local mon_full = months.full[m]
 
-    return result
+    return (format:gsub("%%(.)", function(c)
+        if c == "Y" then return string.format("%04d", y)
+        elseif c == "m" then return string.format("%02d", m)
+        elseif c == "d" then return string.format("%02d", d)
+        elseif c == "H" then return string.format("%02d", h)
+        elseif c == "M" then return string.format("%02d", mi)
+        elseif c == "S" then return string.format("%02d", s)
+        elseif c == "a" then return wd_short
+        elseif c == "A" then return wd_full
+        elseif c == "b" then return mon_short
+        elseif c == "B" then return mon_full
+        end
+        return "%" .. c
+    end))
 end
 
 --- 格式化相对时间

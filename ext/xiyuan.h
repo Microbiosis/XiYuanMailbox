@@ -16,6 +16,8 @@ C 扩展公共头文件，提供常用宏、函数和类型定义。
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <stdint.h>
+#include <inttypes.h>
 
 /* Version */
 #define XIYUAN_VERSION_MAJOR 3
@@ -75,6 +77,30 @@ C 扩展公共头文件，提供常用宏、函数和类型定义。
     #define XIYUAN_MSVC
 #endif
 
+/* Endianness detection */
+#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__)
+    #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        #define XIYUAN_LITTLE_ENDIAN
+    #elif __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+        #define XIYUAN_BIG_ENDIAN
+    #endif
+#elif defined(_MSC_VER) || defined(XIYUAN_PLATFORM_WINDOWS)
+    #define XIYUAN_LITTLE_ENDIAN
+#elif defined(__arm__) || defined(__aarch64__)
+    #if defined(__ARMEB__) || defined(__AARCH64EB__)
+        #define XIYUAN_BIG_ENDIAN
+    #else
+        #define XIYUAN_LITTLE_ENDIAN
+    #endif
+#else
+    #include <endian.h>
+    #if __BYTE_ORDER == __LITTLE_ENDIAN
+        #define XIYUAN_LITTLE_ENDIAN
+    #elif __BYTE_ORDER == __BIG_ENDIAN
+        #define XIYUAN_BIG_ENDIAN
+    #endif
+#endif
+
 /* Export macros */
 #ifdef XIYUAN_STATIC
     #define XIYUAN_API static
@@ -100,6 +126,48 @@ int xiyuan_strstartswith(const char* str, const char* prefix);
 char* xiyuan_strtrim(char* str);
 char* xiyuan_strrtrim(char* str);
 char* xiyuan_strltrim(char* str);
+
+/* Byte order conversion */
+static inline uint16_t xiyuan_swap16(uint16_t v) {
+    return (uint16_t)((v << 8) | (v >> 8));
+}
+
+static inline uint32_t xiyuan_swap32(uint32_t v) {
+    return (v << 24) | ((v & 0xff00) << 8) | ((v & 0xff0000) >> 8) | (v >> 24);
+}
+
+static inline uint64_t xiyuan_swap64(uint64_t v) {
+    return ((uint64_t)xiyuan_swap32((uint32_t)(v & 0xffffffff)) << 32) |
+           (uint64_t)xiyuan_swap32((uint32_t)(v >> 32));
+}
+
+#ifdef XIYUAN_LITTLE_ENDIAN
+static inline uint16_t xiyuan_htobe16(uint16_t v) { return xiyuan_swap16(v); }
+static inline uint16_t xiyuan_htole16(uint16_t v) { return v; }
+static inline uint32_t xiyuan_htobe32(uint32_t v) { return xiyuan_swap32(v); }
+static inline uint32_t xiyuan_htole32(uint32_t v) { return v; }
+static inline uint64_t xiyuan_htobe64(uint64_t v) { return xiyuan_swap64(v); }
+static inline uint64_t xiyuan_htole64(uint64_t v) { return v; }
+static inline uint16_t xiyuan_betoh16(uint16_t v) { return xiyuan_swap16(v); }
+static inline uint16_t xiyuan_letoh16(uint16_t v) { return v; }
+static inline uint32_t xiyuan_betoh32(uint32_t v) { return xiyuan_swap32(v); }
+static inline uint32_t xiyuan_letoh32(uint32_t v) { return v; }
+static inline uint64_t xiyuan_betoh64(uint64_t v) { return xiyuan_swap64(v); }
+static inline uint64_t xiyuan_letoh64(uint64_t v) { return v; }
+#else
+static inline uint16_t xiyuan_htobe16(uint16_t v) { return v; }
+static inline uint16_t xiyuan_htole16(uint16_t v) { return xiyuan_swap16(v); }
+static inline uint32_t xiyuan_htobe32(uint32_t v) { return v; }
+static inline uint32_t xiyuan_htole32(uint32_t v) { return xiyuan_swap32(v); }
+static inline uint64_t xiyuan_htobe64(uint64_t v) { return v; }
+static inline uint64_t xiyuan_htole64(uint64_t v) { return xiyuan_swap64(v); }
+static inline uint16_t xiyuan_betoh16(uint16_t v) { return v; }
+static inline uint16_t xiyuan_letoh16(uint16_t v) { return xiyuan_swap16(v); }
+static inline uint32_t xiyuan_betoh32(uint32_t v) { return v; }
+static inline uint32_t xiyuan_letoh32(uint32_t v) { return xiyuan_swap32(v); }
+static inline uint64_t xiyuan_betoh64(uint64_t v) { return v; }
+static inline uint64_t xiyuan_letoh64(uint64_t v) { return xiyuan_swap64(v); }
+#endif
 
 /* Error handling */
 typedef enum {

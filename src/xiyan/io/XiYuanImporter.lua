@@ -795,13 +795,12 @@ end
 -- 便捷函数
 --- 从文件导入（静态方法） @en Import from file (static)
 function XiYuanImporter.import_file(path, format, options)
-    local file = io.open(path, "r")
+    local file <close> = io.open(path, "r")
     if not file then
         return {success = false, error = "Cannot open file"}
     end
 
     local content = file:read("*a")
-    file:close()
 
     local importer = XiYuanImporter.new(options)
     return importer:import(content, format)

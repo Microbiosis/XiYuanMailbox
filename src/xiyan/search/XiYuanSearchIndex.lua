@@ -326,20 +326,18 @@ end
 -- @tparam string text 文本 @en Text
 -- @treturn table 分词列表 @en Tokens
 function XiYuanSearchIndex:_tokenize(text)
-    if not text then
-        return {}
-    end
+    if not text then return {} end
 
-    -- 预处理
     text = text:lower()
     text = text:gsub("[%p%s]+", " ")
 
-    -- 分词
-    local tokens = {}
+    local cap = math.max(1, #text // 6)
+    local tokens = table.create(cap, 0)
+    local n = 0
     for word in text:gmatch("%S+") do
-        -- 过滤停用词和短词
         if #word >= self._min_word_length and not self._stop_words[word] then
-            table.insert(tokens, word)
+            n = n + 1
+            tokens[n] = word
         end
     end
 
@@ -351,25 +349,16 @@ end
 -- @tparam table document 文档
 -- @treturn string 可搜索文本
 function XiYuanSearchIndex:_extract_text(document)
-    local parts = {}
+    local parts = table.create(5, 0)
+    local n = 0
 
-    if document.subject then
-        table.insert(parts, document.subject)
-    end
-    if document.body then
-        table.insert(parts, document.body)
-    end
-    if document.from then
-        table.insert(parts, document.from)
-    end
-    if document.to then
-        table.insert(parts, document.to)
-    end
-    if document.cc then
-        table.insert(parts, document.cc)
-    end
+    if document.subject then n = n + 1; parts[n] = document.subject end
+    if document.body    then n = n + 1; parts[n] = document.body    end
+    if document.from    then n = n + 1; parts[n] = document.from    end
+    if document.to      then n = n + 1; parts[n] = document.to      end
+    if document.cc      then n = n + 1; parts[n] = document.cc      end
 
-    return table.concat(parts, " ")
+    return table.concat(parts, " ", 1, n)
 end
 
 --- 创建摘要

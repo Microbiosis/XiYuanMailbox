@@ -644,13 +644,12 @@ function XiYuanOffline:save()
     -- 简化序列化
     local content = string.format("return %s", self:_serialize(data))
 
-    local file, err = io.open(self._options.persist_path, "w")
+    local file <close>, err = io.open(self._options.persist_path, "w")
     if not file then
         return false, err
     end
 
     file:write(content)
-    file:close()
 
     self._dirty = false
     return true
@@ -661,13 +660,12 @@ function XiYuanOffline:_load()
         return false
     end
 
-    local file, err = io.open(self._options.persist_path, "r")
+    local file <close>, err = io.open(self._options.persist_path, "r")
     if not file then
         return false, err
     end
 
     local content = file:read("*a")
-    file:close()
 
     local ok, data = pcall(loadstring(content))
     if not ok or not data then
@@ -693,29 +691,42 @@ function XiYuanOffline:_mark_dirty()
     self._dirty = true
 end
 
---- 序列化数据 @en Serialize data
 function XiYuanOffline:_serialize(data)
-    -- 简化的序列化
-    local parts = {"{"}
+    local count = 0
+    for _ in pairs(data) do count = count + 1 end
+    local parts = table.create(count + 2, 0)
+    parts[1] = "{"
+    local n = 1
 
     for k, v in pairs(data) do
-        local key_str = type(k) == "string" and string.format("[\"%s\"]", k) or string.format("[%s]", k)
-
-        if type(v) == "nil" then
-            -- 跳过
-        elseif type(v) == "boolean" then
-            table.insert(parts, string.format("%s=%s,", key_str, tostring(v)))
-        elseif type(v) == "number" then
-            table.insert(parts, string.format("%s=%s,", key_str, tostring(v)))
-        elseif type(v) == "string" then
-            table.insert(parts, string.format("%s=%q,", key_str, v))
-        elseif type(v) == "table" then
-            table.insert(parts, string.format("%s=%s,", key_str, self:_serialize(v)))
+        if type(v) ~= "nil" then
+            n = n + 1
+            if type(k) == "string" then
+                if type(v) == "string" then
+                    parts[n] = "[\"" .. k .. "\"]=" .. string.format("%q", v) .. ","
+                elseif type(v) == "table" then
+                    parts[n] = "[\"" .. k .. "\"]=" .. self:_serialize(v) .. ","
+                else
+                    parts[n] = "[\"" .. k .. "\"]=" .. tostring(v) .. ","
+                end
+            else
+                if type(v) == "string" then
+                    parts[n] = "[" .. k .. "]=" .. string.format("%q", v) .. ","
+                elseif type(v) == "table" then
+                    parts[n] = "[" .. k .. "]=" .. self:_serialize(v) .. ","
+                else
+                    parts[n] = "[" .. k .. "]=" .. tostring(v) .. ","
+                end
+            end
+        end
+    end
+            end
         end
     end
 
-    table.insert(parts, "}")
-    return table.concat(parts)
+    n = n + 1
+    parts[n] = "}"
+    return table.concat(parts, "", 1, n)
 end
 
 ------------------------------------------------------------------------------

@@ -320,11 +320,11 @@ function XiYuanSpellChecker:_extract_words(text, options)
 
     -- 按行处理
     local line_num = 1
-    local global_offset = 0
+    local line_offset = 0
 
     for line in text:gmatch("[^\n]*") do
         local col = 1
-        local offset = global_offset
+        local offset = line_offset
 
         -- 匹配单词 (字母、数字、下划线的组合)
         for word in line:gmatch("[%w_]+") do
@@ -344,7 +344,7 @@ function XiYuanSpellChecker:_extract_words(text, options)
             col = start_pos + #word
         end
 
-        global_offset = global_offset + #line + 1
+        line_offset = line_offset + #line + 1
         line_num = line_num + 1
     end
 

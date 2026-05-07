@@ -44,6 +44,9 @@ function XiYuanEventBus.new()
     self._queue = {}
     self._processing = false
 
+    -- 上下文版本号：异步回调防幽灵执行
+    self._context_version = 0
+
     return self
 end
 
@@ -136,10 +139,10 @@ function XiYuanEventBus:emit(event, ...)
     end
 
     -- 调用全局处理器
-    local global_once_ids = {}
+    local wildcard_once_ids = {}
     for id, _ in pairs(self._global_handlers) do
         if self._once_flags[id] then
-            table.insert(global_once_ids, id)
+            table.insert(wildcard_once_ids, id)
         end
     end
 
@@ -150,7 +153,7 @@ function XiYuanEventBus:emit(event, ...)
         end
     end
 
-    for _, id in ipairs(global_once_ids) do
+    for _, id in ipairs(wildcard_once_ids) do
         self._global_handlers[id] = nil
         self._once_flags[id] = nil
     end
@@ -284,6 +287,32 @@ function XiYuanEventBus:clear()
     self._global_handlers = {}
     self._once_flags = {}
     self._queue = {}
+    self._context_version = 0
+end
+
+--- 通知上下文状态变更（UI 切换文件夹、邮件删除等场景调用）
+-- 递增版本号，使所有旧令牌失效
+function XiYuanEventBus:bump_version()
+    self._context_version = self._context_version + 1
+end
+
+--- 创建上下文令牌（异步操作开始时捕获当前版本快照）
+-- @treturn number 令牌
+function XiYuanEventBus:create_token()
+    return self._context_version
+end
+
+--- 校验令牌是否仍然有效（异步回调执行前检查上下文是否已变更）
+-- @tparam number token 先前 create_token() 返回的令牌
+-- @treturn boolean 有效返回 true
+function XiYuanEventBus:is_valid(token)
+    return token == self._context_version
+end
+
+--- 获取当前上下文版本号
+-- @treturn number 版本号
+function XiYuanEventBus:get_version()
+    return self._context_version
 end
 
 ------------------------------------------------------------------------------

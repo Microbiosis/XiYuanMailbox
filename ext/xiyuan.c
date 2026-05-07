@@ -151,7 +151,12 @@ int xiyuan_buffer_append(xiyuan_buffer_t* buf, const char* data, size_t len) {
     size_t needed = buf->size + len + 1;
     if (needed > buf->capacity) {
         size_t new_cap = buf->capacity * 2;
-        while (new_cap < needed) new_cap *= 2;
+        /* 防止 SIZE_MAX 溢出：当扩容已足够或即将溢出时直接使用 needed */
+        if (new_cap < buf->capacity || new_cap >= SIZE_MAX / 2) {
+            new_cap = needed;
+        } else {
+            while (new_cap < needed) new_cap *= 2;
+        }
 
         char* new_data = (char*)XIYUAN_REALLOC(buf->data, new_cap);
         if (!new_data) return XIYUAN_ENOMEM;
@@ -168,7 +173,22 @@ int xiyuan_buffer_append(xiyuan_buffer_t* buf, const char* data, size_t len) {
 }
 
 int xiyuan_buffer_append_char(xiyuan_buffer_t* buf, char c) {
-    return xiyuan_buffer_append(buf, &c, 1);
+    if (!buf) return XIYUAN_EINVAL;
+
+    if (buf->size + 2 > buf->capacity) {
+        size_t new_cap = buf->capacity * 2;
+        if (new_cap < buf->capacity || new_cap >= SIZE_MAX / 2) {
+            new_cap = buf->size + 2;
+        }
+        char* new_data = (char*)XIYUAN_REALLOC(buf->data, new_cap);
+        if (!new_data) return XIYUAN_ENOMEM;
+        buf->data = new_data;
+        buf->capacity = new_cap;
+    }
+
+    buf->data[buf->size++] = c;
+    buf->data[buf->size] = '\0';
+    return XIYUAN_OK;
 }
 
 int xiyuan_buffer_clear(xiyuan_buffer_t* buf) {

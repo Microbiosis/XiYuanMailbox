@@ -144,7 +144,7 @@ function XiYuanExporter:_export_single(mails, format, destination, options)
     local content = formatter(self, mails, options)
 
     if destination then
-        local file = io.open(destination, "w")
+        local file <close> = io.open(destination, "w")
         if not file then
             return {
                 success = false,
@@ -152,7 +152,6 @@ function XiYuanExporter:_export_single(mails, format, destination, options)
             }
         end
         file:write(content)
-        file:close()
     end
 
     self._exported_count = #mails
@@ -185,10 +184,9 @@ function XiYuanExporter:_export_multiple(mails, format, destination, options)
         local filepath = destination and (destination .. "/" .. filename) or filename
 
         if destination then
-            local file = io.open(filepath, "w")
+            local file <close> = io.open(filepath, "w")
             if file then
                 file:write(content)
-                file:close()
                 table.insert(exported, filepath)
             else
                 self._error_count = self._error_count + 1
@@ -264,31 +262,32 @@ function XiYuanExporter:_format_eml(mails, options)
     local contents = {}
 
     for _, mail in ipairs(mails) do
-        local headers = {}
+        local headers = table.create(8, 0)
+        local n = 0
 
         if mail.message_id then
-            table.insert(headers, "Message-ID: " .. mail.message_id)
+            n = n + 1; headers[n] = "Message-ID: " .. mail.message_id
         end
         if mail.from then
-            table.insert(headers, "From: " .. mail.from)
+            n = n + 1; headers[n] = "From: " .. mail.from
         end
         if mail.to then
-            table.insert(headers, "To: " .. mail.to)
+            n = n + 1; headers[n] = "To: " .. mail.to
         end
         if mail.subject then
-            table.insert(headers, "Subject: " .. mail.subject)
+            n = n + 1; headers[n] = "Subject: " .. mail.subject
         end
         if mail.date then
-            table.insert(headers, "Date: " .. os.date("%a, %d %b %Y %H:%M:%S +0000", mail.date))
+            n = n + 1; headers[n] = "Date: " .. os.date("%a, %d %b %Y %H:%M:%S +0000", mail.date)
         end
         if mail.cc then
-            table.insert(headers, "Cc: " .. mail.cc)
+            n = n + 1; headers[n] = "Cc: " .. mail.cc
         end
 
-        table.insert(headers, "Content-Type: text/plain; charset=utf-8")
-        table.insert(headers, "")
+        n = n + 1; headers[n] = "Content-Type: text/plain; charset=utf-8"
+        n = n + 1; headers[n] = ""
 
-        local content = table.concat(headers, "\r\n") .. "\r\n" .. (mail.body or "")
+        local content = table.concat(headers, "\r\n", 1, n) .. "\r\n" .. (mail.body or "")
 
         table.insert(contents, content)
     end

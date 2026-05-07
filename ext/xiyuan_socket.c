@@ -144,6 +144,10 @@ static int socket_create(lua_State* L) {
         return luaL_error(L, "failed to create socket: %s", strerror(errno));
     }
 
+    /* 强制非阻塞 I/O：遇 EAGAIN 返回 nil + "want_read"/"want_write"
+       交由 Lua 层协程调度器通过 coroutine.yield() 挂起等待 */
+    set_nonblocking(fd);
+
     return push_socket(L, fd, domain, type, 0);
 }
 
@@ -153,7 +157,7 @@ static int socket_connect(lua_State* L) {
     if (!s) return 0;
 
     const char* host = luaL_checkstring(L, 2);
-    int port = luaL_checkinteger(L, 3);
+    uint16_t port = (uint16_t)luaL_checkinteger(L, 3);
 
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
@@ -184,7 +188,7 @@ static int socket_bind(lua_State* L) {
     if (!s) return 0;
 
     const char* host = luaL_optstring(L, 2, "0.0.0.0");
-    int port = luaL_checkinteger(L, 3);
+    uint16_t port = (uint16_t)luaL_checkinteger(L, 3);
 
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
@@ -244,6 +248,11 @@ static int socket_send(lua_State* L) {
 
     ssize_t ret = send(s->fd, data, len, flags);
     if (ret < 0) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            lua_pushnil(L);
+            lua_pushstring(L, "want_write");
+            return 2;
+        }
         return luaL_error(L, "send failed: %s", strerror(errno));
     }
 
@@ -259,13 +268,19 @@ static int socket_recv(lua_State* L) {
     size_t len = luaL_optinteger(L, 2, 4096);
     int flags = luaL_optinteger(L, 3, 0);
 
-    char* buf = (char*)XIYUAN_ALLOC(len + 1);
+    char* buf = (char*)XIYUAN_ALLOC(len);
     if (!buf) {
         return luaL_error(L, "out of memory");
     }
 
     ssize_t ret = recv(s->fd, buf, len, flags);
     if (ret < 0) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            XIYUAN_FREE(buf);
+            lua_pushnil(L);
+            lua_pushstring(L, "want_read");
+            return 2;
+        }
         XIYUAN_FREE(buf);
         return luaL_error(L, "recv failed: %s", strerror(errno));
     }
@@ -276,7 +291,6 @@ static int socket_recv(lua_State* L) {
         return 1;
     }
 
-    buf[ret] = '\0';
     lua_pushlstring(L, buf, ret);
     XIYUAN_FREE(buf);
     return 1;
@@ -313,13 +327,13 @@ static int socket_setopt(lua_State* L) {
     } else if (strcmp(opt, "timeout") == 0) {
         s->timeout = value;
 #ifdef XIYUAN_PLATFORM_WINDOWS
-        DWORD tv = (DWORD)value;
+        DWORD tv = (DWORD)(uint32_t)(value > 0 ? value : 0);
         setsockopt(s->fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof(tv));
         setsockopt(s->fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&tv, sizeof(tv));
 #else
         struct timeval tv;
-        tv.tv_sec = value / 1000;
-        tv.tv_usec = (value % 1000) * 1000;
+        tv.tv_sec = (time_t)(value / 1000);
+        tv.tv_usec = (suseconds_t)((value % 1000) * 1000);
         setsockopt(s->fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         setsockopt(s->fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 #endif
@@ -374,6 +388,7 @@ int luaopen_xiyuan_socket(lua_State* L) {
     WSAStartup(MAKEWORD(2, 2), &wsa);
 #endif
 
-    luaL_newlib(L, socket_functions);
+    luaL_newlibtable(L, socket_functions);
+    luaL_setfuncs(L, socket_functions, 0);
     return 1;
 }

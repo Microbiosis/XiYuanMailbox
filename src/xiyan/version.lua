@@ -9,16 +9,20 @@ version.lua - XiYuan Mailbox 版本信息
 return {
     VERSION = {
         major = 3,
-        minor = 3,
+        minor = 4,
         patch = 0,
-        string = "3.3.0",
-        codename = "Tide",
-        build = "20260504",
+        string = "3.4.0",
+        codename = "Coral",
+        build = "20260507",
+    },
+
+    RUNTIME = {
+        host = "Rust",
+        lua = "5.5",
     },
 
     DEPENDENCIES = {
         lua = "5.5",
-        lua_jit = "2.1",
         openssl = "1.1.0",
         sqlite = "3.30",
     },

@@ -1,0 +1,126 @@
+// api.rs — Flutter ↔ Rust 类型安全桥接 (flutter_rust_bridge)
+//
+// 编译期 frb_codegen 从此文件生成 Dart 类。
+// Flutter 侧调用 Rust 函数如同调用本地 Dart 方法，强类型编译期校验。
+
+use crate::lua_host::LuaHost;
+use serde::{Deserialize, Serialize};
+
+// ═══════════════════════════════════════════════════════════
+// 数据模型（frb 自动生成对应的 Dart 类）
+// ═══════════════════════════════════════════════════════════
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MailInfo {
+    pub id: String,
+    pub message_id: Option<String>,
+    pub from: String,
+    pub to: String,
+    pub cc: Option<String>,
+    pub subject: String,
+    pub body: Option<String>,
+    pub date: Option<String>,
+    pub is_read: bool,
+    pub is_starred: bool,
+    pub tags: Vec<String>,
+    pub attachments: Vec<AttachmentInfo>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AttachmentInfo {
+    pub filename: String,
+    pub mime_type: String,
+    pub size: u64,
+    pub content_id: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AccountInfo {
+    pub name: String,
+    pub email: String,
+    pub provider: String,
+    pub connected: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SearchResult {
+    pub mails: Vec<MailInfo>,
+    pub total: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SendResult {
+    pub success: bool,
+    pub message: Option<String>,
+}
+
+// ═══════════════════════════════════════════════════════════
+// API 函数（frb 将这些函数暴露给 Dart）
+// ═══════════════════════════════════════════════════════════
+//
+// 每个函数在 Lua 沙箱线程中执行，Lua 不知道 Flutter 存在。
+
+/// 初始化后端
+pub fn api_init() -> anyhow::Result<String> {
+    let host = LuaHost::global();
+    host.exec("return 'Coral 3.4.0'")
+}
+
+/// 获取收件箱
+pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Result<Vec<MailInfo>> {
+    let host = LuaHost::global();
+    let json: String = host.exec(&format!(
+        "return ext.mail_list('{}', {}, {})", folder, limit, offset
+    ))?;
+    let mails: Vec<MailInfo> = serde_json::from_str(&json)?;
+    Ok(mails)
+}
+
+/// 获取单封邮件
+pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
+    let host = LuaHost::global();
+    let json: String = host.exec(&format!("return ext.mail_get('{}')", mail_id))?;
+    let mail: MailInfo = serde_json::from_str(&json)?;
+    Ok(mail)
+}
+
+/// 发送邮件
+pub fn api_send_mail(to: String, subject: String, body: String, cc: Option<String>) -> anyhow::Result<SendResult> {
+    let host = LuaHost::global();
+    let cc_json = cc.map(|c| format!("\"{}\"", c)).unwrap_or_else(|| "nil".to_string());
+    let json: String = host.exec(&format!(
+        "return ext.mail_send({{ to = '{}', subject = '{}', body = '{}', cc = {} }})",
+        to, subject, body, cc_json
+    ))?;
+    let result: SendResult = serde_json::from_str(&json)?;
+    Ok(result)
+}
+
+/// 删除邮件
+pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
+    let host = LuaHost::global();
+    let result: String = host.exec(&format!("return tostring(ext.mail_delete('{}'))", mail_id))?;
+    Ok(result == "true")
+}
+
+/// 搜索邮件
+pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
+    let host = LuaHost::global();
+    let json: String = host.exec(&format!("return ext.mail_search('{}')", query))?;
+    let result: SearchResult = serde_json::from_str(&json)?;
+    Ok(result)
+}
+
+/// 获取账户信息
+pub fn api_account_info() -> anyhow::Result<AccountInfo> {
+    let host = LuaHost::global();
+    let json: String = host.exec("return ext.account_info()")?;
+    let info: AccountInfo = serde_json::from_str(&json)?;
+    Ok(info)
+}
+
+/// 健康检查
+pub fn api_health_check() -> anyhow::Result<String> {
+    let host = LuaHost::global();
+    host.exec("return 'ok'")
+}

@@ -1,0 +1,150 @@
+# Starry Purple Night — 动态效果配置
+# 动画关键帧 + 过渡参数
+
+[keyframes.star_shimmer]
+name = "star-shimmer"
+duration = "3.5s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "撰写按钮星辰光泽扫过"
+frames = """
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+"""
+
+[keyframes.skeleton_loading]
+name = "skeleton-loading"
+duration = "1.8s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "骨架屏波浪加载"
+frames = """
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+"""
+
+[keyframes.unread_pulse]
+name = "unread-purple-pulse"
+duration = "2s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "未读标记呼吸脉冲 (紫色)"
+frames = """
+  0%, 100% { box-shadow: 0 0 0 0 rgba(124,92,191,0.5); transform: scale(1); }
+  50%      { box-shadow: 0 0 0 6px rgba(124,92,191,0); transform: scale(1.15); }
+"""
+
+[keyframes.focus_glow]
+name = "focus-purple-glow"
+duration = "0.8s"
+timing = "ease-out"
+iteration = "1"
+description = "搜索框聚焦紫色发光"
+frames = """
+  0%   { border-color: #7C5CBF; box-shadow: 0 0 0 0 rgba(124,92,191,0.3); }
+  50%  { border-color: #9B7ED8; box-shadow: 0 0 0 4px rgba(124,92,191,0.1); }
+  100% { border-color: #7C5CBF; box-shadow: 0 0 0 3px rgba(124,92,191,0.2); }
+"""
+
+[keyframes.star_twinkle]
+name = "star-twinkle"
+duration = "1.5s"
+timing = "ease-in-out"
+iteration = "infinite"
+description = "星标闪烁 (金色微光)"
+frames = """
+  0%, 100% { opacity: 1; filter: brightness(1); }
+  50%      { opacity: 0.85; filter: brightness(1.3); }
+"""
+
+[keyframes.gold_sparkle]
+name = "gold-sparkle"
+duration = "0.6s"
+timing = "ease-out"
+iteration = "1"
+description = "星标点击时的金色粒子迸发"
+frames = """
+  0%   { transform: scale(1); opacity: 1; }
+  50%  { transform: scale(1.3); opacity: 0.8; }
+  100% { transform: scale(1); opacity: 1; }
+"""
+
+[keyframes.send_success]
+name = "send-success"
+duration = "0.6s"
+timing = "ease-in-out"
+iteration = "1"
+description = "邮件发送成功波纹"
+frames = """
+  0%   { background: #28A745; transform: scale(1); }
+  30%  { background: #34C759; transform: scale(1.05); }
+  100% { background: #28A745; transform: scale(1); }
+"""
+
+[keyframes.fade_in]
+name = "fade-in"
+duration = "0.2s"
+timing = "ease-out"
+iteration = "1"
+frames = """
+  0%   { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+"""
+
+[keyframes.slide_in_right]
+name = "slide-in-right"
+duration = "0.25s"
+timing = "ease-out"
+iteration = "1"
+frames = """
+  0%   { opacity: 0; transform: translateX(40px); }
+  100% { opacity: 1; transform: translateX(0); }
+"""
+
+# ─── 全局过渡参数 ──────────────────────────────────
+
+[transitions.theme_switch]
+background = "0.4s ease-in-out"
+color = "0.4s ease-in-out"
+sidebar_bg = "0.5s ease-in-out"
+card_bg = "0.3s ease-in-out"
+border_color = "0.3s ease-in-out"
+
+[transitions.hover]
+default = "0.15s ease-out"
+button = "0.2s ease-out"
+link = "0.1s ease-out"
+
+[transitions.mail_row]
+bg = "0.2s ease-out"
+border = "0.15s ease-out"
+
+[transitions.panel]
+expand = "0.3s cubic-bezier(0.4, 0, 0.2, 1)"
+collapse = "0.25s cubic-bezier(0.4, 0, 0.2, 1)"
+
+# ─── 星辰粒子特效 (Starry Purple Night 专属) ──────
+
+[particles.star_sparkle]
+# 星标点击时的金色粒子
+enabled = true
+count = 5
+color = "#C8A040"
+color_secondary = "#D8B860"
+size_min = 2
+size_max = 5
+duration = "0.8s"
+spread = 25
+description = "星标点击粒子迸发"
+
+[particles.compose_btn]
+# 撰写按钮 hover 时的星光粒子
+enabled = true
+count = 3
+color = "#C8A040"
+color_secondary = "#F0D080"
+size_min = 2
+size_max = 4
+duration = "1.2s"
+spread = 20
+description = "撰写按钮hover星光粒子"

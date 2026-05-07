@@ -94,6 +94,53 @@ function XiYuanTUIApp:switch_view(view_name)
     end
 end
 
+--- 切换视图（带参数）
+-- @tparam string view_name 视图名称
+-- @tparam table params 视图参数
+function XiYuanTUIApp:switch_view_with_params(view_name, params)
+    self._current_view = view_name
+    self._view_params = params
+    if self._screen then
+        self._screen:switch_view(view_name, params)
+    end
+end
+
+--- 打开邮件阅读视图
+-- @tparam table mail 邮件数据
+function XiYuanTUIApp:open_mail(mail)
+    self:switch_view_with_params("mail_view", { mail = mail })
+end
+
+--- 打开撰写视图
+-- @tparam string mode "compose" / "reply" / "forward"
+-- @tparam table options 初始数据
+function XiYuanTUIApp:open_composer(mode, options)
+    options = options or {}
+    options.mode = mode or "compose"
+    self:switch_view_with_params("compose", options)
+end
+
+--- 打开设置
+function XiYuanTUIApp:open_settings()
+    self:switch_view("settings")
+end
+
+--- 打开搜索
+-- @tparam string query 搜索关键词
+function XiYuanTUIApp:open_search(query)
+    self:switch_view_with_params("search", { query = query or "" })
+end
+
+--- 打开通讯录
+function XiYuanTUIApp:open_contacts()
+    self:switch_view("contacts")
+end
+
+--- 打开规则管理
+function XiYuanTUIApp:open_rules()
+    self:switch_view("rules")
+end
+
 --- 渲染当前视图
 function XiYuanTUIApp:render()
     if self._screen then

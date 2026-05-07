@@ -1,0 +1,140 @@
+# Starry Purple Night — 渐变色配置
+# 基于 62 张色卡提取数据 + 星辰紫夜主题配色
+
+[transitions.primary]
+# 星辰紫主色过渡 (5级)
+step_100 = "#7C5CBF"
+step_075 = "#8E72CC"
+step_050 = "#9B7ED8"
+step_025 = "#C8B8E8"
+step_010 = "#E8E0F5"
+step_000 = "#F3EFFA"
+
+[transitions.sidebar]
+# 紫夜侧边栏过渡 (4级)
+step_100 = "#191520"
+step_075 = "#1F1A2C"
+step_050 = "#2A2540"
+step_025 = "#3D3560"
+step_000 = "#C8C0D8"
+
+[transitions.gold]
+# 星光金过渡 (4级)
+step_100 = "#C8A040"
+step_075 = "#D4B460"
+step_050 = "#E0C880"
+step_025 = "#ECDCB0"
+step_000 = "#F8F0E0"
+
+[transitions.content]
+# 内容区层次过渡 (5级)
+step_100 = "#241F30"
+step_075 = "#8A8098"
+step_050 = "#DDD8E6"
+step_025 = "#F5F3FA"
+step_000 = "#FFFFFF"
+
+[transitions.full_spectrum]
+# 全色谱：从亮到暗的完整过渡 (共7级)
+brightest  = "#FFFFFF"
+lighter    = "#F5F3FA"
+light      = "#DDD8E6"
+mid_light  = "#C8C0D8"
+base       = "#7C5CBF"
+mid_dark   = "#2A2540"
+darkest    = "#191520"
+
+# ─── CSS 渐变预设 ──────────────────────────────────
+
+[gradients.btn_primary]
+css = "linear-gradient(135deg, #7C5CBF 0%, #6D4AFF 100%)"
+angle = 135
+stops = ["#7C5CBF", "#6D4AFF"]
+
+[gradients.btn_primary_hover]
+css = "linear-gradient(135deg, #9B7ED8 0%, #8B6FFF 100%)"
+angle = 135
+stops = ["#9B7ED8", "#8B6FFF"]
+
+[gradients.btn_primary_active]
+css = "linear-gradient(135deg, #6448A8 0%, #5A3ADB 100%)"
+angle = 135
+stops = ["#6448A8", "#5A3ADB"]
+
+[gradients.btn_hero_star]
+# 撰写按钮 — 星辰光泽
+css = "linear-gradient(135deg, #7C5CBF 0%, #9B7ED8 30%, #7C5CBF 60%, #9B7ED8 100%)"
+angle = 135
+stops = ["#7C5CBF", "#9B7ED8", "#7C5CBF", "#9B7ED8"]
+size = "400% 100%"
+animation = "star-shimmer 3.5s ease-in-out infinite"
+
+[gradients.gold_accent]
+# 星标/金色元素
+css = "linear-gradient(45deg, #C8A040 0%, #D8B860 100%)"
+angle = 45
+stops = ["#C8A040", "#D8B860"]
+
+[gradients.gold_accent_hover]
+css = "linear-gradient(45deg, #D8B860 0%, #E8C870 100%)"
+angle = 45
+stops = ["#D8B860", "#E8C870"]
+
+[gradients.sidebar]
+css = "linear-gradient(180deg, #191520 0%, #2A2540 60%, #1F1A2C 100%)"
+angle = 180
+stops = ["#191520", "#2A2540", "#1F1A2C"]
+
+[gradients.row_selected]
+css = "linear-gradient(90deg, #F3EFFA 0%, #F9F7FC 40%, #FFFFFF 100%)"
+angle = 90
+stops = ["#F3EFFA", "#F9F7FC", "#FFFFFF"]
+
+[gradients.row_selected_dark]
+css = "linear-gradient(90deg, rgba(124,92,191,0.12) 0%, rgba(124,92,191,0.04) 60%, transparent 100%)"
+angle = 90
+
+[gradients.row_hover]
+css = "linear-gradient(90deg, rgba(124,92,191,0.05) 0%, rgba(124,92,191,0.02) 50%, transparent 100%)"
+angle = 90
+
+[gradients.scrollbar]
+css = "linear-gradient(180deg, #C8C0D8 0%, #7C5CBF 100%)"
+angle = 180
+stops = ["#C8C0D8", "#7C5CBF"]
+
+[gradients.skeleton]
+css = "linear-gradient(90deg, #EBE6F5 0%, #F5F3FA 20%, #EBE6F5 40%, #EBE6F5 100%)"
+angle = 90
+stops = ["#EBE6F5", "#F5F3FA", "#EBE6F5"]
+size = "800px 100%"
+animation = "skeleton-loading 1.8s ease-in-out infinite"
+
+[gradients.progress_bar]
+css = "linear-gradient(90deg, #7C5CBF 0%, #C8B8E8 50%, #7C5CBF 100%)"
+angle = 90
+stops = ["#7C5CBF", "#C8B8E8", "#7C5CBF"]
+
+[gradients.focus_ring]
+css = "0 0 0 3px rgba(124, 92, 191, 0.2)"
+
+[gradients.divider]
+css = "linear-gradient(90deg, transparent 0%, #DDD8E6 20%, #DDD8E6 80%, transparent 100%)"
+angle = 90
+
+[gradients.overlay]
+css = "linear-gradient(180deg, transparent 0%, rgba(25,21,32,0.5) 100%)"
+angle = 180
+
+[gradients.badge]
+css = "linear-gradient(135deg, #7C5CBF 0%, #6D4AFF 100%)"
+angle = 135
+
+[gradients.tag_selected]
+css = "linear-gradient(135deg, #7C5CBF 0%, #8E72CC 100%)"
+angle = 135
+
+[gradients.star_icon]
+# 星标图标渐变 (从金色到浅金)
+css = "linear-gradient(180deg, #D8B860 0%, #C8A040 100%)"
+angle = 180

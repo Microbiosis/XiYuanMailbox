@@ -1,0 +1,44 @@
+# Ebony — 高对比度暗色主题
+
+[meta]
+name = "Ebony"
+version = "1.0"
+type = "dark"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#0D0D12"
+fg = "#F5F5F7"
+selected = "#1E1E28"
+icon = "#AEAEB8"
+separator = "#1E1E28"
+hover = "#252530"
+
+[content]
+bg = "#0A0A0F"
+card = "#121218"
+separator = "#1E1E28"
+text = "#F0F0F5"
+secondary = "#AEAEB8"
+title = "#FFFFFF"
+
+[accent]
+primary = "#7B5CFF"
+hover = "#9B82FF"
+active = "#6D4AFF"
+light = "#1E1A30"
+bg = "#252040"
+
+[functional]
+warning = "#FF9F6E"
+success = "#5AE06D"
+error = "#FF6961"
+info = "#4DA3FF"
+
+[mail]
+unread = "#7B5CFF"
+read = "#AEAEB8"
+replied = "#5AE06D"
+forwarded = "#4DA3FF"
+encrypted = "#5AE06D"
+draft = "#FFC533"

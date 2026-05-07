@@ -1,0 +1,44 @@
+# Classic — 传统邮件客户端风格
+
+[meta]
+name = "Classic"
+version = "1.0"
+type = "light"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#E8E8ED"
+fg = "#1C1C1E"
+selected = "#D1D1D9"
+icon = "#5A5A67"
+separator = "#D1D1D9"
+hover = "#DCDCE3"
+
+[content]
+bg = "#F0F0F3"
+card = "#FFFFFF"
+separator = "#DCDCE3"
+text = "#1C1C1E"
+secondary = "#6E6E78"
+title = "#000000"
+
+[accent]
+primary = "#007AFF"
+hover = "#3395FF"
+active = "#005FCC"
+light = "#E8F2FF"
+bg = "#D6E8FF"
+
+[functional]
+warning = "#FF9500"
+success = "#34C759"
+error = "#FF3B30"
+info = "#007AFF"
+
+[mail]
+unread = "#007AFF"
+read = "#8E8E93"
+replied = "#34C759"
+forwarded = "#007AFF"
+encrypted = "#34C759"
+draft = "#FF9500"

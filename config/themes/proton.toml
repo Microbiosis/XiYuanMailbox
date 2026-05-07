@@ -1,0 +1,45 @@
+# Proton — 默认品牌主题
+# 深紫侧边栏 + 亮色内容区
+
+[meta]
+name = "Proton"
+version = "1.0"
+type = "light"
+author = "XiYuan Mailbox"
+
+[sidebar]
+bg = "#1C1B24"
+fg = "#D9D9E3"
+selected = "#2A2933"
+icon = "#8E8EA0"
+separator = "#2D2C37"
+hover = "#32313C"
+
+[content]
+bg = "#F5F5F7"
+card = "#FFFFFF"
+separator = "#E5E5EA"
+text = "#1C1C1E"
+secondary = "#8E8E93"
+title = "#000000"
+
+[accent]
+primary = "#6D4AFF"
+hover = "#8B6FFF"
+active = "#5A3ADB"
+light = "#F3F0FF"
+bg = "#EDE9FF"
+
+[functional]
+warning = "#FF6B35"
+success = "#34C759"
+error = "#FF3B30"
+info = "#007AFF"
+
+[mail]
+unread = "#6D4AFF"
+read = "#8E8EA0"
+replied = "#34C759"
+forwarded = "#007AFF"
+encrypted = "#34C759"
+draft = "#FFB800"

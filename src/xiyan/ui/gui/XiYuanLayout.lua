@@ -31,6 +31,22 @@ XiYuanLayout.ALIGN = {
     STRETCH = "stretch",
 }
 
+--- 窗口级布局模式（Proton Mail 启发）
+XiYuanLayout.WINDOW_MODE = {
+    THREE_COLUMN = "three_column",   -- 侧边栏 + 列表 + 阅读 + 右侧面板
+    TWO_COLUMN   = "two_column",     -- 侧边栏 + 列表/阅读切换
+    SINGLE_COLUMN = "single_column", -- 单栏全屏
+    COMPOSE      = "compose",        -- 撰写/编辑两栏
+    SETTINGS     = "settings",       -- 设置两栏
+}
+
+--- 自适应断点
+XiYuanLayout.BREAKPOINT = {
+    DESKTOP_LARGE = 1200,   -- 完整三栏 + 右侧面板
+    DESKTOP       = 960,    -- 两栏（可收起阅读面板）
+    TABLET        = 720,    -- 单栏（收起侧边栏）
+}
+
 --- 填充方式
 XiYuanLayout.PACK = {
     START = "start",
@@ -381,6 +397,143 @@ function XiYuanLayout:create_settings_layout()
                 widget = "settings_content",
                 expand = true,
             },
+        },
+    }
+end
+
+------------------------------------------------------------------------------
+-- 窗口级布局模式（Proton Mail 启发）
+------------------------------------------------------------------------------
+
+--- 确定当前窗口宽度应使用的布局模式
+---@param width number 窗口宽度
+---@param current_view string 当前视图
+---@return string 布局模式
+function XiYuanLayout:determine_mode(width, current_view)
+    if current_view == "compose" then return XiYuanLayout.WINDOW_MODE.COMPOSE end
+    if current_view == "settings" then return XiYuanLayout.WINDOW_MODE.SETTINGS end
+    if current_view == "search" then return XiYuanLayout.WINDOW_MODE.TWO_COLUMN end
+
+    if width >= XiYuanLayout.BREAKPOINT.DESKTOP then
+        return XiYuanLayout.WINDOW_MODE.THREE_COLUMN
+    elseif width >= XiYuanLayout.BREAKPOINT.TABLET then
+        return XiYuanLayout.WINDOW_MODE.TWO_COLUMN
+    else
+        return XiYuanLayout.WINDOW_MODE.SINGLE_COLUMN
+    end
+end
+
+--- 获取当前布局模式下的面板可见性
+---@param mode string 布局模式
+---@return table { sidebar, list, reading, right_panel }
+function XiYuanLayout:get_panel_visibility(mode)
+    if mode == XiYuanLayout.WINDOW_MODE.THREE_COLUMN then
+        return { sidebar = true, list = true, reading = true, right_panel = true }
+    elseif mode == XiYuanLayout.WINDOW_MODE.TWO_COLUMN then
+        return { sidebar = true, list = true, reading = false, right_panel = false }
+    elseif mode == XiYuanLayout.WINDOW_MODE.SINGLE_COLUMN then
+        return { sidebar = false, list = true, reading = false, right_panel = false }
+    elseif mode == XiYuanLayout.WINDOW_MODE.COMPOSE then
+        return { sidebar = false, list = false, reading = false, right_panel = false }
+    elseif mode == XiYuanLayout.WINDOW_MODE.SETTINGS then
+        return { sidebar = true, list = false, reading = false, right_panel = false }
+    else
+        return { sidebar = true, list = true, reading = true, right_panel = true }
+    end
+end
+
+--- 创建收件箱三栏布局
+---@param options table { sidebar_width, list_width, right_panel_width }
+---@return table
+function XiYuanLayout:create_inbox_layout(options)
+    options = options or {}
+    return {
+        type = XiYuanLayout.TYPE.HORIZONTAL,
+        children = {
+            { widget = "sidebar",      width = options.sidebar_width or 240, resizable = true },
+            { widget = "mail_list",    width = options.list_width or 360,    resizable = true },
+            { widget = "reading_pane", expand = true },
+            { widget = "right_panel",  width = options.right_panel_width or 48 },
+        },
+        adapt = {
+            [XiYuanLayout.WINDOW_MODE.TWO_COLUMN] = {
+                hide = { "reading_pane", "right_panel" },
+                resize = { mail_list = "*" },
+            },
+            [XiYuanLayout.WINDOW_MODE.SINGLE_COLUMN] = {
+                hide = { "sidebar", "reading_pane", "right_panel" },
+                resize = { mail_list = "*" },
+            },
+        },
+    }
+end
+
+--- 创建撰写/编辑两栏布局
+---@param options table
+---@return table
+function XiYuanLayout:create_compose_layout(options)
+    options = options or {}
+    return {
+        type = XiYuanLayout.TYPE.VERTICAL,
+        children = {
+            { widget = "compose_toolbar", height = 48 },
+            {
+                type = XiYuanLayout.TYPE.HORIZONTAL,
+                children = {
+                    { widget = "editor", expand = true },
+                    { widget = "side_panel", width = options.panel_width or 280 },
+                },
+            },
+            { widget = "compose_statusbar", height = 28 },
+        },
+    }
+end
+
+--- 创建搜索布局
+---@return table
+function XiYuanLayout:create_search_layout()
+    return {
+        type = XiYuanLayout.TYPE.VERTICAL,
+        children = {
+            { widget = "search_header", height = 64 },
+            { widget = "search_results", expand = true },
+        },
+    }
+end
+
+--- 创建通讯录布局
+---@return table
+function XiYuanLayout:create_contacts_layout()
+    return {
+        type = XiYuanLayout.TYPE.HORIZONTAL,
+        children = {
+            { widget = "contact_groups", width = 200 },
+            { widget = "contact_list",   width = 300 },
+            { widget = "contact_detail", expand = true },
+        },
+    }
+end
+
+--- 创建日历面板布局
+---@return table
+function XiYuanLayout:create_calendar_layout()
+    return {
+        type = XiYuanLayout.TYPE.VERTICAL,
+        children = {
+            { widget = "calendar_header", height = 48 },
+            { widget = "calendar_grid",   expand = true },
+        },
+    }
+end
+
+--- 创建规则管理布局
+---@return table
+function XiYuanLayout:create_rules_layout()
+    return {
+        type = XiYuanLayout.TYPE.HORIZONTAL,
+        children = {
+            { widget = "rule_list", width = 320 },
+            { widget = "rule_editor", expand = true },
         },
     }
 end

@@ -2,12 +2,14 @@
 //
 // 暴露 C ABI 函数供 Flutter FFI 调用。
 // 数据格式: JSON 字符串 (免代码生成，跨语言类型安全)。
+//
+// V3.4.0: 统一使用 LuaHost::global()，不再自建 Lua VM。
+//         ext.mail_* 由 ext_mail.lua 适配层提供服务。
 
+use crate::lua_host::LuaHost;
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use serde_json::{json, Value};
-
-use crate::LUA_VM;
 
 /// Flutter → Rust 统一入口
 /// 参数: JSON {"method": "mail.list", "args": {...}}
@@ -59,13 +61,12 @@ fn handle_init() -> Result<Value, String> {
 
 fn handle_mail_list(args: &Value) -> Result<Value, String> {
     let folder = args["folder"].as_str().unwrap_or("INBOX");
-    let _limit = args["limit"].as_u64().unwrap_or(50);
-    let _offset = args["offset"].as_u64().unwrap_or(0);
+    let limit = args["limit"].as_u64().unwrap_or(50);
+    let offset = args["offset"].as_u64().unwrap_or(0);
 
-    // 通过 Lua VM 调用 ext.mail.list(folder, limit, offset)
     call_lua(&format!(
         "return ext.mail_list('{}', {}, {})",
-        folder, _limit, _offset
+        folder, limit, offset
     ))
 }
 
@@ -93,21 +94,15 @@ fn handle_account_info() -> Result<Value, String> {
     call_lua("return ext.account_info()")
 }
 
-// ── Lua 调用 ──
-
-static LUA_VM: std::sync::OnceLock<mlua::Lua> = std::sync::OnceLock::new();
+// ── Lua 调用（统一使用 LuaHost::global()） ──
 
 fn call_lua(script: &str) -> Result<Value, String> {
-    let lua = LUA_VM.get_or_init(|| {
-        let lua = mlua::Lua::new();
-        crate::register_modules(&lua).ok();
-        lua
-    });
+    let host = LuaHost::global();
+    let lua = host.lua();
 
     let result: mlua::Value = lua.load(script).eval()
         .map_err(|e| format!("Lua error: {}", e))?;
 
-    // mlua Value → serde_json Value
     mlua_to_json(lua, &result)
 }
 
@@ -117,25 +112,23 @@ fn mlua_to_json(lua: &mlua::Lua, value: &mlua::Value) -> Result<Value, String> {
         mlua::Value::Boolean(b) => Value::Bool(*b),
         mlua::Value::Integer(i) => json!(*i),
         mlua::Value::Number(n) => json!(*n),
-        mlua::Value::String(s) => Value::String(s.to_str().unwrap_or("").to_string()),
+        mlua::Value::String(s) => Value::String(s.to_string_lossy().to_string()),
         mlua::Value::Table(t) => {
             let mut arr = Vec::new();
-            let mut obj = serde_json::Map::new();
-            let mut is_arr = true;
             for i in 1u32.. {
-                let v: Option<mlua::Value> = t.get(i).ok();
-                match v {
-                    Some(v) => arr.push(mlua_to_json(lua, &v)?),
-                    None => break,
+                match t.get::<Option<mlua::Value>>(i) {
+                    Ok(Some(v)) => arr.push(mlua_to_json(lua, &v)?),
+                    _ => break,
                 }
             }
             if !arr.is_empty() {
                 Value::Array(arr)
             } else {
+                let mut obj = serde_json::Map::new();
                 for pair in t.pairs::<mlua::Value, mlua::Value>() {
                     if let Ok((k, v)) = pair {
                         let key = match k {
-                            mlua::Value::String(s) => s.to_str().unwrap_or("").to_string(),
+                            mlua::Value::String(s) => s.to_string_lossy().to_string(),
                             mlua::Value::Integer(i) => i.to_string(),
                             _ => continue,
                         };

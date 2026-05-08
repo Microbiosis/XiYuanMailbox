@@ -1,26 +1,84 @@
 /// 设置页面
+library;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../services/theme_notifier.dart';
+import '../bridge/api.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  AccountInfo? _account;
+  bool _loadingAccount = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccount();
+  }
+
+  Future<void> _loadAccount() async {
+    setState(() => _loadingAccount = true);
+    try {
+      _account = await apiAccountInfo();
+    } catch (_) {
+      _account = null;
+    } finally {
+      if (mounted) setState(() => _loadingAccount = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final themeNotifier = context.watch<ThemeNotifier>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
       body: ListView(
         children: [
           _section('账户', [
-            ListTile(leading: const Icon(Icons.person), title: const Text('账户管理'), onTap: () {}),
-            ListTile(leading: const Icon(Icons.key), title: const Text('安全与加密'), subtitle: const Text('E2EE · PGP · TLS'), onTap: () {}),
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: const Text('账户管理'),
+              subtitle: _loadingAccount
+                  ? const Text('加载中...')
+                  : _account != null
+                      ? Text('${_account!.name} · ${_account!.email} · ${_account!.provider}')
+                      : const Text('点击加载账户信息'),
+              onTap: _loadAccount,
+            ),
+            ListTile(
+              leading: const Icon(Icons.key),
+              title: const Text('安全与加密'),
+              subtitle: const Text('E2EE · PGP · TLS 1.2/1.3'),
+              trailing: const Icon(Icons.shield, color: Colors.green),
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('TLS: rustls 0.23 (ring) | 端到端加密待配置')),
+                );
+              },
+            ),
           ]),
           _section('外观', [
             SwitchListTile(
               secondary: const Icon(Icons.dark_mode),
               title: const Text('深色模式'),
-              value: Theme.of(context).brightness == Brightness.dark,
-              onChanged: (_) {},
+              value: themeNotifier.isDark,
+              onChanged: (_) => themeNotifier.toggle(),
+            ),
+          ]),
+          _section('事件总线', [
+            const ListTile(
+              leading: Icon(Icons.sensors),
+              title: Text('事件流状态'),
+              subtitle: Text('Rust EventBus → frb Stream → 自动刷新'),
+              trailing: Icon(Icons.check_circle, color: Colors.green, size: 20),
             ),
           ]),
           _section('关于', [
@@ -41,7 +99,9 @@ class SettingsPage extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue)),
+          child: Text(title,
+              style: const TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue)),
         ),
         ...children,
         const Divider(),

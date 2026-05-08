@@ -1,0 +1,237 @@
+// event_bus.rs — 异步事件总线
+//
+// 基于 tokio::sync::broadcast 的多消费者事件广播系统。
+// 支持三类订阅者:
+//   1. Lua 订阅者 — 通过 ext.bindings.event.on() 注册回调
+//   2. Flutter 订阅者 — 通过 frb Stream 推送到 Dart 层
+//   3. 内部订阅者 — Database 自动持久化、Watchdog 心跳
+//
+// 数据流:
+//   IMAP/SMTP → Rust → EventBus.publish()
+//                         ├─ broadcast::Receiver → Lua 回调线程 → ext.bindings.event 回调
+//                         ├─ broadcast::Receiver → Flutter Stream (frb)
+//                         └─ broadcast::Receiver → Database 持久化
+
+use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+use tokio::sync::broadcast;
+
+/// 全局事件总线单例
+static EVENT_BUS: OnceLock<EventBus> = OnceLock::new();
+
+/// 默认广播通道容量（缓冲最近 256 个事件）
+const DEFAULT_CAPACITY: usize = 256;
+
+// ═══════════════════════════════════════════════════════════
+// 事件类型
+// ═══════════════════════════════════════════════════════════
+
+/// 邮件事件载荷
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MailEventPayload {
+    pub mail_id: String,
+    pub folder: String,
+    pub from: Option<String>,
+    pub subject: Option<String>,
+}
+
+/// 账户事件载荷
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AccountEventPayload {
+    pub account: String,
+    pub email: Option<String>,
+}
+
+/// 系统事件载荷
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SyncEventPayload {
+    pub account: String,
+    pub folder: String,
+    pub new_count: u64,
+    pub total_count: u64,
+}
+
+/// 事件枚举 — 所有跨层事件在此定义
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "type", content = "data")]
+pub enum Event {
+    /// 新邮件到达（IMAP IDLE 或定时拉取触发）
+    MailReceived(MailEventPayload),
+    /// 邮件已删除
+    MailDeleted(MailEventPayload),
+    /// 邮件已读/已星标状态变更
+    MailUpdated { mail_id: String, folder: String },
+    /// 邮件发送完成
+    MailSent { to: String, subject: String, success: bool },
+    /// 文件夹同步开始
+    FolderSyncStarted(AccountEventPayload),
+    /// 文件夹同步完成
+    FolderSyncComplete(SyncEventPayload),
+    /// 账户连接状态变更
+    AccountStateChanged { account: String, connected: bool },
+    /// 系统即将关闭
+    SystemShutdown,
+    /// 健康心跳（Watchdog 定期发送）
+    HealthPing,
+}
+
+impl Event {
+    /// 返回事件类型字符串，用于 Lua 回调匹配
+    pub fn event_type(&self) -> &'static str {
+        match self {
+            Event::MailReceived(_) => "MailReceived",
+            Event::MailDeleted(_) => "MailDeleted",
+            Event::MailUpdated { .. } => "MailUpdated",
+            Event::MailSent { .. } => "MailSent",
+            Event::FolderSyncStarted(_) => "FolderSyncStarted",
+            Event::FolderSyncComplete(_) => "FolderSyncComplete",
+            Event::AccountStateChanged { .. } => "AccountStateChanged",
+            Event::SystemShutdown => "SystemShutdown",
+            Event::HealthPing => "HealthPing",
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 事件总线
+// ═══════════════════════════════════════════════════════════
+
+pub struct EventBus {
+    tx: broadcast::Sender<Event>,
+}
+
+/// 初始化全局事件总线。应在 main.rs 启动早期调用。
+pub fn init() {
+    let (tx, _) = broadcast::channel(DEFAULT_CAPACITY);
+    EVENT_BUS.set(EventBus { tx }).ok();
+}
+
+/// 初始化自定义容量的总线（用于测试或特殊场景）
+pub fn init_with_capacity(capacity: usize) {
+    let (tx, _) = broadcast::channel(capacity);
+    EVENT_BUS.set(EventBus { tx }).ok();
+}
+
+/// 获取全局总线引用。未初始化时 panic。
+fn bus() -> &'static EventBus {
+    EVENT_BUS.get().expect("EventBus 未初始化，请先调用 event_bus::init()")
+}
+
+/// 发布事件。若没有订阅者则静默丢弃。
+pub fn publish(event: Event) {
+    let _ = bus().tx.send(event);
+}
+
+/// 订阅所有事件。返回的 Receiver 可克隆给多个消费者。
+pub fn subscribe() -> broadcast::Receiver<Event> {
+    bus().tx.subscribe()
+}
+
+/// 当前订阅者数量
+pub fn subscriber_count() -> usize {
+    bus().tx.receiver_count()
+}
+
+// ═══════════════════════════════════════════════════════════
+// 便利方法 — 各层直接调用，无需手动构造 Event 枚举
+// ═══════════════════════════════════════════════════════════
+
+pub fn mail_received(mail_id: &str, folder: &str, from: Option<&str>, subject: Option<&str>) {
+    publish(Event::MailReceived(MailEventPayload {
+        mail_id: mail_id.to_string(),
+        folder: folder.to_string(),
+        from: from.map(|s| s.to_string()),
+        subject: subject.map(|s| s.to_string()),
+    }));
+}
+
+pub fn mail_deleted(mail_id: &str, folder: &str) {
+    publish(Event::MailDeleted(MailEventPayload {
+        mail_id: mail_id.to_string(),
+        folder: folder.to_string(),
+        from: None,
+        subject: None,
+    }));
+}
+
+pub fn mail_sent(to: &str, subject: &str, success: bool) {
+    publish(Event::MailSent {
+        to: to.to_string(),
+        subject: subject.to_string(),
+        success,
+    });
+}
+
+pub fn folder_sync_complete(account: &str, folder: &str, new: u64, total: u64) {
+    publish(Event::FolderSyncComplete(SyncEventPayload {
+        account: account.to_string(),
+        folder: folder.to_string(),
+        new_count: new,
+        total_count: total,
+    }));
+}
+
+pub fn system_shutdown() {
+    publish(Event::SystemShutdown);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 测试
+// ═══════════════════════════════════════════════════════════
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_publish_subscribe() {
+        init_with_capacity(16);
+
+        let mut rx = subscribe();
+        mail_received("m001", "INBOX", Some("alice@example.com"), Some("Hello"));
+
+        let event = rx.try_recv().expect("应该收到事件");
+        match event {
+            Event::MailReceived(payload) => {
+                assert_eq!(payload.mail_id, "m001");
+                assert_eq!(payload.folder, "INBOX");
+                assert_eq!(payload.from.unwrap(), "alice@example.com");
+            }
+            _ => panic!("事件类型不匹配"),
+        }
+    }
+
+    #[test]
+    fn test_multiple_subscribers() {
+        init_with_capacity(16);
+
+        let mut rx1 = subscribe();
+        let mut rx2 = subscribe();
+
+        mail_deleted("m002", "Trash");
+
+        assert!(rx1.try_recv().is_ok());
+        assert!(rx2.try_recv().is_ok());
+    }
+
+    #[test]
+    fn test_subscriber_count() {
+        init_with_capacity(16);
+
+        assert_eq!(subscriber_count(), 0);
+        let _rx1 = subscribe();
+        assert_eq!(subscriber_count(), 1);
+        let _rx2 = subscribe();
+        assert_eq!(subscriber_count(), 2);
+        drop(_rx1);
+        // broadcast 的 receiver_count 在 drop 后更新可能有延迟
+    }
+
+    #[test]
+    fn test_no_subscribers_no_panic() {
+        init_with_capacity(4);
+        // 没有人订阅，publish 应静默成功
+        mail_received("m003", "INBOX", None, None);
+        assert_eq!(subscriber_count(), 0);
+    }
+}

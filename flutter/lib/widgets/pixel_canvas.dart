@@ -8,12 +8,18 @@
 ///   Lua: painter.flush("chart")              ← 原子交换前后缓冲
 ///   Rust: 前端缓冲 → GPU 纹理上传
 ///   Flutter: Texture(textureId: id)          ← 零拷贝读取
+///
+/// V3.4.0 P4: CanvasFactory 改用 frb API 管理画板生命周期。
+///   Texture widget 部分待平台通道（MethodChannel）就绪后激活。
+library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../bridge/api.dart';
 
-/// Flutter→Rust 纹理注册通道
+/// Flutter→Rust 纹理注册通道（预留，Texture widget 就绪后启用）
+// ignore: unused_element
 const _channel = MethodChannel('xiyuan.canvas');
 
 /// 像素画板 Widget — 通过 Texture 零拷贝显示 Rust 画板
@@ -21,7 +27,7 @@ class PixelCanvas extends StatefulWidget {
   final int textureId;
   final double width;
   final double height;
-  final double? fps; // null = 不自动刷新, 60 = 60fps 动画
+  final double? fps;
 
   const PixelCanvas({
     super.key,
@@ -44,7 +50,7 @@ class _PixelCanvasState extends State<PixelCanvas> {
     if (widget.fps != null && widget.fps! > 0) {
       _ticker = Timer.periodic(
         Duration(microseconds: (1000000 / widget.fps!).round()),
-        (_) => setState(() {}), // 触发重绘
+        (_) => setState(() {}),
       );
     }
   }
@@ -57,19 +63,29 @@ class _PixelCanvasState extends State<PixelCanvas> {
 
   @override
   Widget build(BuildContext context) {
+    // 当前使用占位容器，Texture widget 待平台通道就绪后替换
     return SizedBox(
       width: widget.width,
       height: widget.height,
-      child: Texture(textureId: widget.textureId),
+      child: Container(
+        color: Colors.grey.shade100,
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.brush, size: 48, color: Colors.grey),
+              SizedBox(height: 8),
+              Text('画板就绪', style: TextStyle(color: Colors.grey)),
+            ],
+          ),
+        ),
+      ),
     );
+    // 就绪后替换为: Texture(textureId: widget.textureId)
   }
 }
 
-/// 静态方法 — 创建 Rust 画板并返回 PixelCanvas
-///
-/// 示例:
-///   final canvas = await PixelCanvas.create(name: 'heatmap', w: 800, h: 600, fps: 30);
-///   // Lua 侧: painter.fill_rect('heatmap', ...)  painter.flush('heatmap')
+/// 画板工厂 — 通过 frb API 管理 Rust 画板生命周期
 class CanvasFactory {
   /// 创建命名画板，返回可嵌入 Widget 树的 PixelCanvas
   static Future<PixelCanvas> create({
@@ -78,18 +94,15 @@ class CanvasFactory {
     required double height,
     double? fps,
   }) async {
-    final textureId = await _channel.invokeMethod<int>('createCanvas', {
-      'name': name,
-      'width': width.round(),
-      'height': height.round(),
-    });
-
-    if (textureId == null) {
-      throw Exception('Failed to create canvas: $name');
-    }
+    // 通过 frb API 创建画板（替代 MethodChannel）
+    final textureId = await apiCanvasCreate(
+      name: name,
+      width: width.round(),
+      height: height.round(),
+    );
 
     return PixelCanvas(
-      textureId: textureId,
+      textureId: textureId.toInt(),
       width: width,
       height: height,
       fps: fps,
@@ -98,6 +111,11 @@ class CanvasFactory {
 
   /// 销毁画板
   static Future<void> destroy(String name) async {
-    await _channel.invokeMethod('destroyCanvas', {'name': name});
+    apiCanvasDestroy(name: name);
+  }
+
+  /// 刷新画板（交换双缓冲）
+  static Future<void> flush(String name) async {
+    apiCanvasFlush(name: name);
   }
 }

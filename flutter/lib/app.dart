@@ -1,18 +1,25 @@
 /// XiYuanApp — Flutter MaterialApp 根组件
+library;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'pages/inbox.dart';
 import 'pages/compose.dart';
 import 'pages/settings.dart';
+import 'pages/mail_detail.dart';
+import 'services/theme_notifier.dart';
 
 class XiYuanApp extends StatelessWidget {
   const XiYuanApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final themeNotifier = context.watch<ThemeNotifier>();
+
     return MaterialApp(
       title: 'XiYuan Mailbox',
       debugShowCheckedModeBanner: false,
+      themeMode: themeNotifier.mode,
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF1A73E8),
@@ -27,6 +34,7 @@ class XiYuanApp extends StatelessWidget {
       routes: {
         '/compose': (_) => const ComposePage(),
         '/settings': (_) => const SettingsPage(),
+        '/detail': (_) => const MailDetailPage(),
       },
     );
   }

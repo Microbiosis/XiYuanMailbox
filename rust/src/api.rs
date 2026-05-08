@@ -13,16 +13,24 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MailInfo {
     pub id: String,
+    #[serde(default)]
     pub message_id: Option<String>,
     pub from: String,
     pub to: String,
+    #[serde(default)]
     pub cc: Option<String>,
     pub subject: String,
+    #[serde(default)]
     pub body: Option<String>,
+    #[serde(default)]
     pub date: Option<String>,
+    #[serde(default)]
     pub is_read: bool,
+    #[serde(default)]
     pub is_starred: bool,
+    #[serde(default)]
     pub tags: Vec<String>,
+    #[serde(default)]
     pub attachments: Vec<AttachmentInfo>,
 }
 
@@ -31,6 +39,7 @@ pub struct AttachmentInfo {
     pub filename: String,
     pub mime_type: String,
     pub size: u64,
+    #[serde(default)]
     pub content_id: Option<String>,
 }
 
@@ -44,6 +53,7 @@ pub struct AccountInfo {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SearchResult {
+    #[serde(default)]
     pub mails: Vec<MailInfo>,
     pub total: u64,
 }
@@ -60,10 +70,26 @@ pub struct SendResult {
 //
 // 每个函数在 Lua 沙箱线程中执行，Lua 不知道 Flutter 存在。
 
-/// 初始化后端
+/// 初始化后端（使用默认路径）
 pub fn api_init() -> anyhow::Result<String> {
+    api_init_with_root(".".to_string())
+}
+
+/// 初始化后端并设置数据根路径（Android 沙箱 / PC 用户目录）
+///
+/// Flutter 端通过 path_provider 获取路径后调用此函数。
+/// 所有数据（SQLite、日志、缓存）将存储在此路径下。
+pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
     let host = LuaHost::global();
+    // 将根路径注入 Lua 全局，供 XiYuanPaths 等服务使用
+    host.exec(&format!("_XIYUAN_DATA_ROOT = '{}'", root_path))?;
     host.exec("return 'Coral 3.4.0'")
+}
+
+/// 获取当前数据根路径
+pub fn api_data_root() -> anyhow::Result<String> {
+    let host = LuaHost::global();
+    host.exec("return _XIYUAN_DATA_ROOT or '.'")
 }
 
 /// 获取收件箱
@@ -123,4 +149,39 @@ pub fn api_account_info() -> anyhow::Result<AccountInfo> {
 pub fn api_health_check() -> anyhow::Result<String> {
     let host = LuaHost::global();
     host.exec("return 'ok'")
+}
+
+// ═══════════════════════════════════════════════════════════
+// 事件总线 API（Flutter 拉取模式 → 后续改为 frb Stream）
+// ═══════════════════════════════════════════════════════════
+
+/// 拉取所有挂起事件（Flutter 轮询调用）
+pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
+    // 直接访问 EventBus 的 broadcast Receiver，收集当前所有可用事件
+    let mut rx = crate::event_bus::subscribe();
+    let mut events = Vec::new();
+
+    loop {
+        match rx.try_recv() {
+            Ok(event) => {
+                events.push(serde_json::to_value(&event)?);
+            }
+            Err(tokio::sync::broadcast::error::TryRecvError::Empty) => break,
+            Err(tokio::sync::broadcast::error::TryRecvError::Closed) => break,
+            Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {
+                // 跳过落后的事件，继续尝试
+                continue;
+            }
+        }
+    }
+
+    Ok(events)
+}
+
+/// 从 Flutter 侧发布事件（例如：用户操作触发）
+pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Result<bool> {
+    let full_json = format!(r#"{{"type":"{}","data":{}}}"#, event_type, payload_json);
+    let event: crate::event_bus::Event = serde_json::from_str(&full_json)?;
+    crate::event_bus::publish(event);
+    Ok(true)
 }

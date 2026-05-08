@@ -1,4 +1,5 @@
 /// 写邮件页面
+library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';

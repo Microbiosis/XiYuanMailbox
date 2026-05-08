@@ -1,0 +1,13 @@
+[toolchain]
+channel = "1.85"
+targets = [
+    # 宿主编译
+    "x86_64-pc-windows-msvc",
+    # Linux 交叉编译 (cargo-zigbuild)
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "riscv64gc-unknown-linux-gnu",
+    # macOS 交叉编译 (需 macOS SDK)
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

@@ -200,7 +200,7 @@ mod tests {
         // 验证 WAL 模式
         let journal_mode: String = db.query_row(
             "PRAGMA journal_mode",
-            [],
+            rusqlite::params![],
             |row| row.get(0),
         ).unwrap();
         assert_eq!(journal_mode.to_lowercase(), "wal");
@@ -231,7 +231,7 @@ mod tests {
 
         let name: String = db.query_row(
             "SELECT name FROM test WHERE id = 1",
-            [],
+            rusqlite::params![],
             |row| row.get(0),
         ).unwrap();
         assert_eq!(name, "hello");

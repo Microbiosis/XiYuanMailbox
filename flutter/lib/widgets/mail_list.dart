@@ -1,10 +1,11 @@
 /// 邮件列表组件
+library;
 
 import 'package:flutter/material.dart';
-import '../models/mail.dart';
+import '../bridge/api.dart';
 
 class MailList extends StatelessWidget {
-  final List<Mail> mails;
+  final List<MailInfo> mails;
   final VoidCallback onRefresh;
 
   const MailList({super.key, required this.mails, required this.onRefresh});
@@ -15,7 +16,9 @@ class MailList extends StatelessWidget {
       return ListView(
         children: const [
           SizedBox(height: 120),
-          Center(child: Text('收件箱为空', style: TextStyle(color: Colors.grey, fontSize: 16))),
+          Center(
+              child: Text('收件箱为空',
+                  style: TextStyle(color: Colors.grey, fontSize: 16))),
         ],
       );
     }
@@ -31,45 +34,49 @@ class MailList extends StatelessWidget {
 }
 
 class _MailTile extends StatelessWidget {
-  final Mail mail;
+  final MailInfo mail;
   const _MailTile(this.mail);
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: mail.isRead ? Colors.grey.shade200 : Colors.blue.shade50,
+        backgroundColor:
+            mail.isRead ? Colors.grey.shade200 : Colors.blue.shade50,
         child: Text(mail.from.isNotEmpty ? mail.from[0].toUpperCase() : '?',
-            style: TextStyle(fontWeight: FontWeight.bold, color: mail.isRead ? Colors.grey : Colors.blue)),
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: mail.isRead ? Colors.grey : Colors.blue)),
       ),
       title: Text(mail.subject,
-          style: TextStyle(fontWeight: mail.isRead ? FontWeight.normal : FontWeight.bold),
-          maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(mail.from, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Text(_formatDate(mail.date), style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-      onTap: () => _showDetail(context),
-    );
-  }
-
-  void _showDetail(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(mail.subject),
-        content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('发件人: ${mail.from}'),
-            Text('收件人: ${mail.to}'),
-            const Divider(),
-            Text(mail.body ?? '(无正文)'),
-          ]),
-        ),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭'))],
+          style: TextStyle(
+              fontWeight: mail.isRead ? FontWeight.normal : FontWeight.bold),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis),
+      subtitle:
+          Text(mail.from, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (mail.isStarred)
+            const Icon(Icons.star, color: Colors.amber, size: 16),
+          const SizedBox(width: 4),
+          if (mail.attachments.isNotEmpty)
+            const Icon(Icons.attachment, color: Colors.grey, size: 16),
+          const SizedBox(width: 8),
+          Text(_formatDate(mail.date),
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        ],
       ),
+      onTap: () {
+        Navigator.pushNamed(context, '/detail', arguments: mail);
+      },
     );
   }
 
-  String _formatDate(DateTime? dt) {
+  String _formatDate(String? dateStr) {
+    if (dateStr == null) return '';
+    final dt = DateTime.tryParse(dateStr);
     if (dt == null) return '';
     final now = DateTime.now();
     if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {

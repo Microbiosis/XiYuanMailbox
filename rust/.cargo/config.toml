@@ -1,4 +1,23 @@
-# 跨平台交叉编译目标配置
+# 跨平台交叉编译配置
+#
+# V3.4.0: 推荐使用 cargo-zigbuild 进行交叉编译。
+# Zig 自带宇宙级 C/C++ 交叉编译器，无需为每个目标安装 GNU 交叉工具链。
+#
+# 前置要求: cargo install cargo-zigbuild && 安装 Zig ≥ 0.13
+# 编译命令: cargo zigbuild --target <triple> --release
+#
+# ── 已验证目标 ──
+#   x86_64-unknown-linux-gnu      ✅ Linux x86_64
+#   aarch64-unknown-linux-gnu     ✅ Linux ARM64 (树莓派 4/5, 鲲鹏)
+#   riscv64gc-unknown-linux-gnu   ⚠️ 需 Zig ≥ 0.14 (Zig 0.13 有 bug)
+#   x86_64-apple-darwin           ⚠️ 需 macOS SDK (不可在 Windows 上链接)
+#   aarch64-apple-darwin          ⚠️ 需 macOS SDK (不可在 Windows 上链接)
+#   aarch64-pc-windows-msvc       ⚠️ 需 MSVC ARM64 工具链或 zigbuild
+#   aarch64-linux-android         ⚠️ 需 Android NDK
+
+# ── GNU 链接器配置（无 zigbuild 时的备选方案）──
+# 使用前需安装对应的交叉编译工具链:
+#   apt install gcc-aarch64-linux-gnu gcc-riscv64-linux-gnu
 
 [target.x86_64-unknown-linux-gnu]
 linker = "x86_64-linux-gnu-gcc"
@@ -9,21 +28,20 @@ linker = "aarch64-linux-gnu-gcc"
 [target.armv7-unknown-linux-gnueabihf]
 linker = "arm-linux-gnueabihf-gcc"
 
+[target.riscv64gc-unknown-linux-gnu]
+linker = "riscv64-linux-gnu-gcc"
+
+# macOS 交叉编译（仅在 macOS 宿主机上有效）
 [target.x86_64-apple-darwin]
 linker = "x86_64-apple-darwin20.4-cc"
 
 [target.aarch64-apple-darwin]
 linker = "aarch64-apple-darwin20.4-cc"
 
+# ── 宿主编译优化 ──
 [target.x86_64-pc-windows-msvc]
-linker = "x86_64-w64-mingw32-gcc"
-
-[target.aarch64-pc-windows-msvc]
-linker = "aarch64-w64-mingw32-gcc"
-
-[target.riscv64gc-unknown-linux-gnu]
-linker = "riscv64-linux-gnu-gcc"
-
-# 默认构建使用宿主编译
-[build]
 rustflags = ["-C", "target-cpu=native"]
+
+# 默认构建
+[build]
+rustflags = []

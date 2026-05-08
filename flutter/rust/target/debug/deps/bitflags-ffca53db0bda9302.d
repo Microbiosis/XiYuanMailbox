@@ -1,0 +1,11 @@
+D:\Github\XiYuanMailbox\flutter\rust\target\debug\deps\bitflags-ffca53db0bda9302.d: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\iter.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\parser.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\traits.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\public.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\internal.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\external.rs
+
+D:\Github\XiYuanMailbox\flutter\rust\target\debug\deps\libbitflags-ffca53db0bda9302.rmeta: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\iter.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\parser.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\traits.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\public.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\internal.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\external.rs
+
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\lib.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\iter.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\parser.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\traits.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\public.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\internal.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\bitflags-2.11.1\src\external.rs:

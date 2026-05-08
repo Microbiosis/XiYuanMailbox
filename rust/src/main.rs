@@ -102,6 +102,12 @@ fn main() -> anyhow::Result<()> {
     let _db = init_database()?;
 
     // ═══════════════════════════════════════════════════════
+    // 阶段 1.5：初始化事件总线
+    // ═══════════════════════════════════════════════════════
+    xiyuan_core::event_bus::init();
+    info!("EventBus 已初始化");
+
+    // ═══════════════════════════════════════════════════════
     // 阶段 2：创建看门狗并启动监控线程
     // ═══════════════════════════════════════════════════════
     let watchdog = Arc::new(xiyuan_core::watchdog::Watchdog::new(
@@ -386,7 +392,7 @@ fn build_lua_vm(args: &Args) -> anyhow::Result<Lua> {
 
 fn embed_lua_modules(lua: &Lua, args: &Args) -> anyhow::Result<()> {
     let preload: mlua::Table = lua.globals()
-        .get::<_, mlua::Table>("package")?
+        .get::<mlua::Table>("package")?
         .get("preloaded")?;
 
     let mut count = 0;
@@ -431,13 +437,14 @@ fn embed_dir(
                 let source_owned = source.to_string();
 
                 let lua_ref = lua;
+                let mod_name = module_path.clone();
                 preload.set(
                     module_path.clone(),
                     lua_ref.create_function(move |lua, _: ()| {
                         lua.load(&source_owned).eval::<mlua::Value>()
                             .map_err(|e| {
                                 mlua::Error::external(format!(
-                                    "module '{}' load error: {}", module_path, e
+                                    "module '{}' load error: {}", mod_name, e
                                 ))
                             })
                     })?,

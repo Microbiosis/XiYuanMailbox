@@ -1,0 +1,10 @@
+D:\Github\XiYuanMailbox\rust\target\debug\deps\libmlua_sys-bda8d8e889481b3e.rmeta: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\macros.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\mod.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lauxlib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lua.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lualib.rs
+
+D:\Github\XiYuanMailbox\rust\target\debug\deps\mlua_sys-bda8d8e889481b3e.d: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\macros.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\mod.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lauxlib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lua.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lualib.rs
+
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lib.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\macros.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\mod.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lauxlib.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lua.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\mlua-sys-0.10.0\src\lua55\lualib.rs:

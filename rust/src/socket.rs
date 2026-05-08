@@ -1,5 +1,6 @@
 // socket.rs — 异步 Socket 模块
 // tokio 异步 I/O，create_module 模式，recv 缓冲区复用。
+// mlua 0.11: add_async_method → add_method + block_on
 
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods, Value};
 use std::sync::Arc;
@@ -33,70 +34,83 @@ fn get_recv_buf(size: usize) -> Vec<u8> {
     })
 }
 
+fn rt() -> tokio::runtime::Handle {
+    tokio::runtime::Handle::current()
+}
+
 impl UserData for XiYuanSocket {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_async_method("connect", |_lua, this, (host, port): (String, u16)| async move {
-            let stream = TcpStream::connect(format!("{}:{}", host, port)).await
+        methods.add_method("connect", |_lua, this, (host, port): (String, u16)| {
+            let stream = rt().block_on(TcpStream::connect(format!("{}:{}", host, port)))
                 .map_err(mlua::Error::external)?;
-            *this.inner.lock().await = SocketInner::Tcp(Some(stream));
+            rt().block_on(async { *this.inner.lock().await = SocketInner::Tcp(Some(stream)) });
             Ok(true)
         });
 
-        methods.add_async_method("bind", |_lua, this, (host, port): (String, u16)| async move {
-            let listener = TcpListener::bind(format!("{}:{}", host, port)).await
+        methods.add_method("bind", |_lua, this, (host, port): (String, u16)| {
+            let listener = rt().block_on(TcpListener::bind(format!("{}:{}", host, port)))
                 .map_err(mlua::Error::external)?;
-            *this.inner.lock().await = SocketInner::TcpListener(Some(listener));
+            rt().block_on(async { *this.inner.lock().await = SocketInner::TcpListener(Some(listener)) });
             Ok(true)
         });
 
-        methods.add_async_method("accept", |lua, this, (): ()| async move {
-            let mut inner = this.inner.lock().await;
-            if let SocketInner::TcpListener(Some(ref mut l)) = *inner {
-                let (stream, _) = l.accept().await.map_err(mlua::Error::external)?;
-                let new_sock = lua.create_userdata(XiYuanSocket {
-                    inner: Mutex::new(SocketInner::Tcp(Some(stream))),
-                })?;
-                Ok(Value::UserData(new_sock))
-            } else {
-                Err(mlua::Error::external("not a listener"))
-            }
-        });
-
-        methods.add_async_method("send", |_lua, this, data: mlua::String| async move {
-            let mut inner = this.inner.lock().await;
-            if let SocketInner::Tcp(Some(ref mut s)) = *inner {
-                let bytes = data.as_bytes();
-                s.write_all(bytes).await.map_err(mlua::Error::external)?;
-                Ok(bytes.len() as i64)
-            } else {
-                Err(mlua::Error::external("not connected"))
-            }
-        });
-
-        methods.add_async_method("recv", |_lua, this, size: Option<usize>| async move {
-            let len = size.unwrap_or(4096);
-            let mut buf = get_recv_buf(len);  // 线程局部缓冲池
-
-            let mut inner = this.inner.lock().await;
-            if let SocketInner::Tcp(Some(ref mut s)) = *inner {
-                match s.read(&mut buf).await {
-                    Ok(0) => Ok(Value::Nil),
-                    Ok(n) => {
-                        buf.truncate(n);
-                        Ok(Value::String(mlua::String::from(buf)))
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                        Ok(Value::Nil)
-                    }
-                    Err(e) => Err(mlua::Error::external(e)),
+        methods.add_method("accept", |lua, this, (): ()| {
+            let stream = rt().block_on(async {
+                let mut inner = this.inner.lock().await;
+                if let SocketInner::TcpListener(Some(ref mut l)) = *inner {
+                    let (stream, _) = l.accept().await.map_err(mlua::Error::external)?;
+                    Ok::<_, mlua::Error>(stream)
+                } else {
+                    Err(mlua::Error::external("not a listener"))
                 }
-            } else {
-                Err(mlua::Error::external("not connected"))
-            }
+            })?;
+            let new_sock = lua.create_userdata(XiYuanSocket {
+                inner: Mutex::new(SocketInner::Tcp(Some(stream))),
+            })?;
+            Ok(Value::UserData(new_sock))
         });
 
-        methods.add_async_method("close", |_lua, this, (): ()| async move {
-            *this.inner.lock().await = SocketInner::Closed;
+        methods.add_method("send", |_lua, this, data: mlua::String| {
+            let bytes = data.as_bytes().to_vec();
+            let n = rt().block_on(async {
+                let mut inner = this.inner.lock().await;
+                if let SocketInner::Tcp(Some(ref mut s)) = *inner {
+                    s.write_all(&bytes).await.map_err(mlua::Error::external)?;
+                    Ok(bytes.len() as i64)
+                } else {
+                    Err(mlua::Error::external("not connected"))
+                }
+            })?;
+            Ok(n)
+        });
+
+        methods.add_method("recv", |lua, this, size: Option<usize>| {
+            let len = size.unwrap_or(4096);
+            let mut buf = get_recv_buf(len);
+
+            let result = rt().block_on(async {
+                let mut inner = this.inner.lock().await;
+                if let SocketInner::Tcp(Some(ref mut s)) = *inner {
+                    match s.read(&mut buf).await {
+                        Ok(0) => Ok(Value::Nil),
+                        Ok(n) => {
+                            buf.truncate(n);
+                            Ok(Value::String(lua.create_string(&buf)?))
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            Ok(Value::Nil)
+                        }
+                        Err(e) => Err(mlua::Error::external(e)),
+                    }
+                } else {
+                    Err(mlua::Error::external("not connected"))
+                }
+            })?;
+            Ok(result)
+        });
+
+        methods.add_method("close", |_lua, this, (): ()| {
+            rt().block_on(async { *this.inner.lock().await = SocketInner::Closed });
             Ok(true)
         });
 
@@ -118,8 +132,9 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
         })
     })?)?;
 
-    m.set("connect", lua.create_async_function(|lua, (host, port): (String, u16)| async move {
-        let stream = TcpStream::connect(format!("{}:{}", host, port)).await
+    let h = rt();
+    m.set("connect", lua.create_function(move |lua, (host, port): (String, u16)| {
+        let stream = h.block_on(TcpStream::connect(format!("{}:{}", host, port)))
             .map_err(mlua::Error::external)?;
         lua.create_userdata(XiYuanSocket {
             inner: Mutex::new(SocketInner::Tcp(Some(stream))),

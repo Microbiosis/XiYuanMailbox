@@ -1,0 +1,11 @@
+D:\Github\XiYuanMailbox\rust\target\debug\deps\socket2-4a1fb7a0fd4ef09e.d: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockaddr.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\socket.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockref.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sys\windows.rs
+
+D:\Github\XiYuanMailbox\rust\target\debug\deps\libsocket2-4a1fb7a0fd4ef09e.rlib: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockaddr.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\socket.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockref.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sys\windows.rs
+
+D:\Github\XiYuanMailbox\rust\target\debug\deps\libsocket2-4a1fb7a0fd4ef09e.rmeta: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockaddr.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\socket.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockref.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sys\windows.rs
+
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\lib.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockaddr.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\socket.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sockref.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\socket2-0.6.3\src\sys\windows.rs:

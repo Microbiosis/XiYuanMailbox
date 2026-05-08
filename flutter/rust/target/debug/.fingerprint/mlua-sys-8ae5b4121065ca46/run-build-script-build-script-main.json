@@ -1,0 +1,1 @@
+{"rustc":8891013984288978370,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[941258570136046543,"build_script_main",false,6278766326965675177]],"local":[{"RerunIfChanged":{"output":"debug\\build\\mlua-sys-8ae5b4121065ca46\\output","paths":["build"]}}],"rustflags":["--cfg","frb_expand"],"config":0,"compile_kind":0}

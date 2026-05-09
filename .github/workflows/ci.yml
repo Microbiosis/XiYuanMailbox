@@ -94,19 +94,29 @@ jobs:
         run: |
           PASSED=0
           FAILED=0
+          FAILED_TESTS=""
           for test_file in tests/unit/*/test_*.lua tests/unit/*/*/test_*.lua; do
             [ -f "$test_file" ] || continue
             echo "Running: $test_file"
-            if lua "$test_file" 2>&1 | tee /tmp/test-out.txt | grep -q "0 failed"; then
+            OUTPUT=$(lua "$test_file" 2>&1)
+            EXIT_CODE=$?
+            echo "$OUTPUT"
+            # 检查多种成功模式：exit 0 + 无 "FAIL" 关键词
+            if [ "$EXIT_CODE" -eq 0 ] && ! echo "$OUTPUT" | grep -qE '[1-9][0-9]* failed'; then
               PASSED=$((PASSED + 1))
             else
               FAILED=$((FAILED + 1))
-              echo "::error file=$test_file::Test failed"
-              cat /tmp/test-out.txt
+              FAILED_TESTS="$FAILED_TESTS  $test_file"$'\n'
+              echo "::error file=$test_file::Test failed (exit=$EXIT_CODE)"
             fi
+            echo "---"
           done
           echo "=== Results: $PASSED passed, $FAILED failed ==="
-          [ "$FAILED" -eq 0 ] || exit 1
+          if [ "$FAILED" -gt 0 ]; then
+            echo "Failed tests:"
+            echo "$FAILED_TESTS"
+            exit 1
+          fi
 
       - name: Lua syntax check (all modules)
         run: |

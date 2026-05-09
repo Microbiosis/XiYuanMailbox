@@ -145,6 +145,20 @@ pub fn api_account_info() -> anyhow::Result<AccountInfo> {
     Ok(info)
 }
 
+/// 切换星标状态
+pub fn api_toggle_star(mail_id: String) -> anyhow::Result<bool> {
+    let host = LuaHost::global();
+    let result: String = host.exec(&format!("return tostring(ext.mail_toggle_star('{}'))", mail_id))?;
+    Ok(result == "true")
+}
+
+/// 切换已读状态
+pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
+    let host = LuaHost::global();
+    let result: String = host.exec(&format!("return tostring(ext.mail_toggle_read('{}'))", mail_id))?;
+    Ok(result == "true")
+}
+
 /// 健康检查
 pub fn api_health_check() -> anyhow::Result<String> {
     let host = LuaHost::global();

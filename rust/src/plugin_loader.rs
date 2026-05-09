@@ -264,30 +264,30 @@ pub fn load_plugin_into_sandbox(
         .map_err(|_| "沙箱未初始化".to_string())?;
 
     // 为该插件克隆独立的 _ENV
-    let plugin_env = lua.create_table()?;
+    let plugin_env = lua.create_table().map_err(|e| format!("{e}"))?;
 
     // ═══════════════════════════════════════════════════════
     // 注入插件身份和权限（xiyuan.plugin.api.permissions 读取）
     // ═══════════════════════════════════════════════════════
-    plugin_env.set("_XIYUAN_PLUGIN_ID", plugin_id.to_string())?;
+    plugin_env.set("_XIYUAN_PLUGIN_ID", plugin_id.to_string()).map_err(|e| format!("{e}"))?;
 
-    let perms_table = lua.create_table_with_capacity(permissions.len() as i32, 0)?;
+    let perms_table = lua.create_table_with_capacity(permissions.len(), 0).map_err(|e| format!("{e}"))?;
     for (i, p) in permissions.iter().enumerate() {
-        perms_table.set(i as i32 + 1, p.as_str())?;
+        perms_table.set(i + 1, p.as_str()).map_err(|e| format!("{e}"))?;
     }
-    plugin_env.set("_XIYUAN_PLUGIN_PERMISSIONS", perms_table)?;
+    plugin_env.set("_XIYUAN_PLUGIN_PERMISSIONS", perms_table).map_err(|e| format!("{e}"))?;
 
     // __index → sandbox（在白名单中查找）
-    let mt = lua.create_table()?;
-    mt.set("__index", sandbox)?;
+    let mt = lua.create_table().map_err(|e| format!("{e}"))?;
+    mt.set("__index", sandbox).map_err(|e| format!("{e}"))?;
     // __newindex → plugin_env（新变量写入插件自身 _ENV）
-    mt.set("__newindex", plugin_env.clone())?;
-    mt.set("__metatable", "sandbox")?;
+    mt.set("__newindex", plugin_env.clone()).map_err(|e| format!("{e}"))?;
+    mt.set("__metatable", "sandbox").map_err(|e| format!("{e}"))?;
     plugin_env.set_metatable(Some(mt));
 
     lua.load(source)
         .set_name(&format!("@plugin:{plugin_name}"))
-        .set_environment(plugin_env)?
+        .set_environment(plugin_env)
         .exec()
         .map_err(|e| format!("插件 '{plugin_name}' 执行失败: {e}"))
 }

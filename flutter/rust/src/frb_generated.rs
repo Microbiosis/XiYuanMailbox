@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
                     default_rust_auto_opaque = RustAutoOpaqueMoi,
                 );
                 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-                pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 493004873;
+                pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 626482678;
             
 
 // Section: executor
@@ -197,6 +197,24 @@ let api_body = <String>::sse_decode(&mut deserializer);
 let api_cc = <Option<String>>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
                     transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
                          let output_ok = crate::api::api_send_mail(api_to, api_subject, api_body, api_cc)?;   Ok(output_ok)
+                    })())
+                } })
+            }fn wire__crate__api__api_toggle_read_impl(port_: flutter_rust_bridge::for_generated::MessagePort,ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,rust_vec_len_: i32,data_len_: i32)  {
+                FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_toggle_read", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { 
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_mail_id = <String>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::api_toggle_read(api_mail_id)?;   Ok(output_ok)
+                    })())
+                } })
+            }fn wire__crate__api__api_toggle_star_impl(port_: flutter_rust_bridge::for_generated::MessagePort,ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,rust_vec_len_: i32,data_len_: i32)  {
+                FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_toggle_star", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { 
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_mail_id = <String>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::api_toggle_star(api_mail_id)?;   Ok(output_ok)
                     })())
                 } })
             }
@@ -366,6 +384,8 @@ return crate::api::SendResult{success: var_success, message: var_message};}
 14 => wire__crate__api__api_init_with_root_impl(port, ptr, rust_vec_len, data_len),
 15 => wire__crate__api__api_search_mails_impl(port, ptr, rust_vec_len, data_len),
 16 => wire__crate__api__api_send_mail_impl(port, ptr, rust_vec_len, data_len),
+17 => wire__crate__api__api_toggle_read_impl(port, ptr, rust_vec_len, data_len),
+18 => wire__crate__api__api_toggle_star_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
                 }

@@ -181,7 +181,9 @@ impl WebDavClient {
         // TLS 握手（如果是 https）
         if self.use_tls {
             let connector = tokio_rustls::TlsConnector::from(Arc::new(tls_config()));
-            let domain = rustls_pki_types::ServerName::try_from(self.host.as_str())
+            let host_owned = self.host.clone();
+            let domain = rustls_pki_types::ServerName::try_from(host_owned.as_str())
+                .map(|s| s.to_owned())
                 .map_err(|e| format!("域名解析失败: {e}"))?;
             let mut stream = tokio::time::timeout(HTTP_TIMEOUT, connector.connect(domain, stream))
                 .await
@@ -306,8 +308,7 @@ impl WebDavClient {
             let name = path.file_name().unwrap().to_string_lossy();
 
             if path.is_dir() {
-                let sub = synced;
-                synced += self.sync_dir_push(&path, &format!("{remote_dir}/{name}")).await?;
+                synced += Box::pin(self.sync_dir_push(&path, &format!("{remote_dir}/{name}"))).await?;
             } else {
                 self.sync_file(&path, &format!("{remote_dir}/{name}")).await?;
                 synced += 1;
@@ -419,10 +420,9 @@ fn extract_xml(xml: &str, tag: &str) -> Option<String> {
 pub(crate) fn tls_config() -> rustls::ClientConfig {
     let mut roots = rustls::RootCertStore::empty();
     // 加载系统根证书
-    if let Ok(certs) = rustls_native_certs::load_native_certs() {
-        for cert in certs {
-            roots.add(cert).ok();
-        }
+    let certs_result = rustls_native_certs::load_native_certs();
+    for cert in certs_result.certs {
+        roots.add(cert).ok();
     }
     rustls::ClientConfig::builder()
         .with_root_certificates(roots)
@@ -443,8 +443,8 @@ fn base64_encode(data: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(CHARS[((n >> 18) & 0x3F) as usize] as char);
         out.push(CHARS[((n >> 12) & 0x3F) as usize] as char);
-        out.push(if chunk.len() > 1 { CHARS[((n >> 6) & 0x3F) as usize] as char } else { b'=' as u8 } as char);
-        out.push(if chunk.len() > 2 { CHARS[(n & 0x3F) as usize] as char } else { b'=' as u8 } as char);
+        out.push(if chunk.len() > 1 { CHARS[((n >> 6) & 0x3F) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { CHARS[(n & 0x3F) as usize] as char } else { '=' });
     }
     out
 }
@@ -519,7 +519,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
             }
         }).map_err(mlua::Error::external)?;
 
-        let t = lua.create_table_with_capacity(entries.len() as i32, 0)?;
+        let t = lua.create_table_with_capacity(entries.len(), 0)?;
         for (i, e) in entries.iter().enumerate() {
             let row = lua.create_table()?;
             row.set("name", e.name.as_str())?;

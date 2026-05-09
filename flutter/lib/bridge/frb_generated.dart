@@ -68,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 493004873;
+  int get rustContentHash => 626482678;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -118,6 +118,10 @@ abstract class RustLibApi extends BaseApi {
       required String subject,
       required String body,
       String? cc});
+
+  Future<bool> crateApiApiToggleRead({required String mailId});
+
+  Future<bool> crateApiApiToggleStar({required String mailId});
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -522,6 +526,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiApiSendMailConstMeta => const TaskConstMeta(
         debugName: "api_send_mail",
         argNames: ["to", "subject", "body", "cc"],
+      );
+
+  @override
+  Future<bool> crateApiApiToggleRead({required String mailId}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_String(mailId, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 17, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_bool,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiApiToggleReadConstMeta,
+      argValues: [mailId],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiApiToggleReadConstMeta => const TaskConstMeta(
+        debugName: "api_toggle_read",
+        argNames: ["mailId"],
+      );
+
+  @override
+  Future<bool> crateApiApiToggleStar({required String mailId}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_String(mailId, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 18, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_bool,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiApiToggleStarConstMeta,
+      argValues: [mailId],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiApiToggleStarConstMeta => const TaskConstMeta(
+        debugName: "api_toggle_star",
+        argNames: ["mailId"],
       );
 
   @protected

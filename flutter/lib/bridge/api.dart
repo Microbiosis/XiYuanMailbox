@@ -50,6 +50,14 @@ Future<SearchResult> apiSearchMails({required String query}) =>
 Future<AccountInfo> apiAccountInfo() =>
     RustLib.instance.api.crateApiApiAccountInfo();
 
+/// 切换星标状态
+Future<bool> apiToggleStar({required String mailId}) =>
+    RustLib.instance.api.crateApiApiToggleStar(mailId: mailId);
+
+/// 切换已读状态
+Future<bool> apiToggleRead({required String mailId}) =>
+    RustLib.instance.api.crateApiApiToggleRead(mailId: mailId);
+
 /// 健康检查
 Future<String> apiHealthCheck() =>
     RustLib.instance.api.crateApiApiHealthCheck();

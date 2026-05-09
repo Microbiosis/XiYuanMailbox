@@ -28,13 +28,19 @@ XiYuanOAuth.__index = XiYuanOAuth
 XiYuanOAuth.__name = "XiYuanOAuth"
 
 -- 常量从 OAuth2 继承
-XiYuanOAuth.TYPE = { AUTHORIZATION_CODE = "authorization_code", IMPLICIT = "implicit" }
-XiYuanOAuth.GRANT_TYPE = {
+XiYuanOAuth.TYPE = XiYuanOAuth2.TYPE or { AUTHORIZATION_CODE = "authorization_code", IMPLICIT = "implicit", REFRESH_TOKEN = "refresh_token", CLIENT_CREDENTIALS = "client_credentials" }
+XiYuanOAuth.GRANT_TYPE = XiYuanOAuth2.GRANT_TYPE or {
     AUTHORIZATION_CODE = "authorization_code",
     REFRESH_TOKEN = "refresh_token",
     CLIENT_CREDENTIALS = "client_credentials",
+    PASSWORD = "password",
 }
-XiYuanOAuth.PROVIDER = XiYuanOAuth2.PROVIDER
+-- 将 PROVIDER 值映射为配置对象（兼容直接访问 .name/.auth_url 的测试）
+XiYuanOAuth.PROVIDER = {}
+XiYuanOAuth.PROVIDER_CONFIG = XiYuanOAuth2.PROVIDER_CONFIG or {}
+for k, v in pairs(XiYuanOAuth2.PROVIDER) do
+    XiYuanOAuth.PROVIDER[k] = XiYuanOAuth2.PROVIDER_CONFIG[v] or { name = k }
+end
 
 ------------------------------------------------------------------------------
 -- 构造函数（创建 OAuth2 实例并包装）
@@ -43,7 +49,12 @@ XiYuanOAuth.PROVIDER = XiYuanOAuth2.PROVIDER
 function XiYuanOAuth.new(options)
     local self = setmetatable({}, XiYuanOAuth)
     -- 内部委托给 OAuth2 实例
-    self._oauth2 = XiYuanOAuth2.new(options)
+    local oauth2 = XiYuanOAuth2.new(options)
+    self._oauth2 = oauth2
+    -- 委托字段访问到 OAuth2 实例（兼容直接访问 _client_id 等私有字段）
+    self._client_id = oauth2._client_id
+    self._client_secret = oauth2._client_secret
+    self._redirect_uri = oauth2._redirect_uri
     return self
 end
 
@@ -55,11 +66,19 @@ function XiYuanOAuth:get_authorization_url(options)
     return self._oauth2:get_authorization_url(options)
 end
 
+function XiYuanOAuth:build_auth_url(options)
+    return self._oauth2:get_authorization_url(options)
+end
+
 function XiYuanOAuth:exchange_code(code)
     return self._oauth2:exchange_code(code)
 end
 
 function XiYuanOAuth:refresh(refresh_token)
+    return self._oauth2:refresh_token(refresh_token)
+end
+
+function XiYuanOAuth:refresh_token(refresh_token)
     return self._oauth2:refresh_token(refresh_token)
 end
 

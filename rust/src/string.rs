@@ -2,7 +2,7 @@
 //
 // Rust 标准库已提供绝大多数功能，这里提供 Lua 绑定的适配层。
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
+use mlua::{Lua, Result as LuaResult, Table};
 
 use crate::buffer::Buffer;
 

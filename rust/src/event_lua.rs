@@ -58,7 +58,13 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
 // ═══════════════════════════════════════════════════════════
 
 fn start_bridge() {
-    let mut rx = event_bus::subscribe();
+    let mut rx = match event_bus::try_subscribe() {
+        Some(r) => r,
+        None => {
+            tracing::debug!("EventBus 未初始化，跳过 Lua 事件桥接");
+            return;
+        }
+    };
 
     std::thread::Builder::new()
         .name("event-bridge".into())
@@ -78,7 +84,16 @@ fn start_bridge() {
                         break;
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                        tracing::warn!("事件桥接落后 {} 个事件", n);
+                        tracing::warn!("事件桥接落后 {} 个事件，注入 FullResync", n);
+                        // 注入 FullResync 到 Lua 事件队列，强制 Lua 侧全量同步
+                        if let Some(queue) = PENDING.get() {
+                            if let Ok(mut q) = queue.lock() {
+                                q.push_back(Event::FullResync {
+                                    lost_count: n,
+                                    reason: format!("broadcast overflow: {n} events dropped"),
+                                });
+                            }
+                        }
                     }
                 }
             }
@@ -244,6 +259,10 @@ fn event_to_lua_table(lua: &Lua, event: &Event) -> LuaResult<Value> {
         Event::AccountStateChanged { account, connected } => {
             table.set("account", account.as_str())?;
             table.set("connected", *connected)?;
+        }
+        Event::FullResync { ref lost_count, ref reason } => {
+            table.set("lost_count", *lost_count)?;
+            table.set("reason", reason.as_str())?;
         }
         Event::SystemShutdown | Event::HealthPing => {}
     }

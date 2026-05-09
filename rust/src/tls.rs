@@ -19,6 +19,7 @@ pub struct XiYuanTls {
 }
 
 /// mlua 0.11: 外类型不能直接 UserData，需要包装
+#[allow(dead_code)]
 struct TlsConfigHolder(Arc<ClientConfig>);
 impl UserData for TlsConfigHolder {}
 
@@ -55,7 +56,7 @@ impl UserData for XiYuanTls {
             let mut guard = this.stream.lock().unwrap();
             if let Some(ref mut s) = *guard {
                 let bytes = data.as_bytes().to_vec();
-                let n = rt().block_on(s.write_all(&bytes)).map_err(mlua::Error::external)?;
+                let _n = rt().block_on(s.write_all(&bytes)).map_err(mlua::Error::external)?;
                 Ok(bytes.len() as i64)
             } else {
                 Err(mlua::Error::external("not connected"))

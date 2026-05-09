@@ -6,13 +6,15 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// 初始化后端（使用默认路径）
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
 
-/// 初始化后端并设置数据根路径
-/// Flutter 端通过 path_provider 获取沙箱路径后调用此函数
+/// 初始化后端并设置数据根路径（Android 沙箱 / PC 用户目录）
+///
+/// Flutter 端通过 path_provider 获取路径后调用此函数。
+/// 所有数据（SQLite、日志、缓存）将存储在此路径下。
 Future<String> apiInitWithRoot({required String rootPath}) =>
     RustLib.instance.api.crateApiApiInitWithRoot(rootPath: rootPath);
 
@@ -62,23 +64,34 @@ Future<bool> apiToggleRead({required String mailId}) =>
 Future<String> apiHealthCheck() =>
     RustLib.instance.api.crateApiApiHealthCheck();
 
+/// 审查插件源码（安全管道第 1-2-3 步）— 只解析不执行
+///
+/// Flutter 端应先调用此函数获取插件信息和权限列表，
+/// 展示权限弹窗给用户确认，确认后再调用 api_plugin_install。
+Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
+    RustLib.instance.api.crateApiApiPluginInspect(sourceCode: sourceCode);
+
+/// 安装已审查通过的插件（安全管道第 4 步）
+///
+/// 调用前必须确保 api_plugin_inspect 返回 passed=true，
+/// 且用户在 Flutter UI 中已确认授权。
+Future<bool> apiPluginInstall({required String sourceCode}) =>
+    RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
+
 /// 拉取所有挂起事件（Flutter 轮询调用）
-Future<List<String>> apiEventPoll() =>
+///
+/// 当检测到 Lagged（消息丢失超过 256 条缓冲区上限）时，
+/// 在返回结果中前置一个 FullResync 事件，通知 Flutter 侧执行全量刷新。
+Future<List<Value>> apiEventPoll() =>
     RustLib.instance.api.crateApiApiEventPoll();
 
-/// 从 Flutter 侧发布事件
+/// 从 Flutter 侧发布事件（例如：用户操作触发）
 Future<bool> apiEventPublish(
         {required String eventType, required String payloadJson}) =>
     RustLib.instance.api.crateApiApiEventPublish(
         eventType: eventType, payloadJson: payloadJson);
 
 /// 创建像素画板 — 返回 texture_id 供 Flutter Texture widget 使用
-///
-/// 画板创建后，Lua 侧可通过 painter.* API 绘图：
-///   painter.fill_rect(name, x, y, w, h, r, g, b)
-///   painter.flush(name)
-///
-/// Flutter 侧通过 PixelCanvas(textureId: id) 零拷贝渲染。
 Future<BigInt> apiCanvasCreate(
         {required String name, required int width, required int height}) =>
     RustLib.instance.api
@@ -92,27 +105,8 @@ Future<void> apiCanvasDestroy({required String name}) =>
 Future<void> apiCanvasFlush({required String name}) =>
     RustLib.instance.api.crateApiApiCanvasFlush(name: name);
 
-/// 审查插件源码（安全管道第 1-2-3 步）
-Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
-    RustLib.instance.api.crateApiApiPluginInspect(sourceCode: sourceCode);
-
-/// 安装已审查通过的插件（安全管道第 4 步）
-Future<bool> apiPluginInstall({required String sourceCode}) =>
-    RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
-
-/// 实时事件流 — Rust EventBus → frb Stream → Dart Stream
-///
-/// Flutter 侧通过 `await apiEventStream()` 获取 `Stream<String>`，
-/// 每个事件以 JSON 字符串推送，无需轮询。
-///
-/// 使用方式 (Dart):
-///   final stream = await apiEventStream();
-///   stream.listen((json) {
-///     final event = jsonDecode(json);
-///     if (event['type'] == 'MailReceived') refreshInbox();
-///   });
-Stream<String> apiEventStream() =>
-    RustLib.instance.api.crateApiApiEventStream();
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner< Value>>
+abstract class Value implements RustOpaqueInterface {}
 
 class AccountInfo {
   final String name;

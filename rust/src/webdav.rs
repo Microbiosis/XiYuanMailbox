@@ -12,13 +12,12 @@
 //   3. 冲突时以最后修改时间戳为准（乐观锁）
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::sync::Mutex;
-use tracing::{info, debug, warn, error};
+use tracing::{info, debug, warn};
 
 // ═══════════════════════════════════════════════════════════
 // HTTP/1.1 微型实现（仅覆盖 WebDAV 所需的 5 个方法）
@@ -28,6 +27,7 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// HTTP 响应
 #[derive(Debug)]
+#[allow(dead_code)]
 struct HttpResponse {
     status: u16,
     headers: HashMap<String, String>,
@@ -101,6 +101,7 @@ fn build_request(
 // ═══════════════════════════════════════════════════════════
 
 #[derive(Clone)]
+#[allow(dead_code)]
 pub struct WebDavClient {
     /// 服务器基础 URL: https://dav.example.com/remote.php/webdav
     server_url: String,
@@ -139,7 +140,7 @@ impl WebDavClient {
         };
 
         // Basic auth
-        use std::fmt::Write;
+        
         let auth = base64_encode(format!("{username}:{password}").as_bytes());
 
         info!("WebDAV 客户端已配置: {host}:{port}{root_path}");
@@ -389,10 +390,10 @@ fn parse_propfind(xml: &[u8]) -> Result<Vec<WebDavEntry>, String> {
             .unwrap_or(0);
         let modified = extract_xml(fragment, "d:getlastmodified");
 
-        // 跳过根路径自身
-        if !name.is_empty() && !name.ends_with('/') {
+        // 跳过空路径
+        if !name.is_empty() {
             entries.push(WebDavEntry {
-                name: name.trim_start_matches('/').to_string(),
+                name: name.trim_matches('/').to_string(),
                 is_directory: is_dir,
                 size,
                 modified,

@@ -1,13 +1,13 @@
-// database.rs — SQLite Write Actor
+// database.rs — SQLite Write Actor（带背压控制）
 //
-// 架构（无向后兼容包袱，从第一性原理出发）：
+// 架构：
 //
 //   Lua VM-1 ──┐
-//   Lua VM-2 ──┤    cmd_tx (unbounded)     ┌─────────────────────┐
-//   Lua VM-3 ──┼──────────────────────────►│  Write Actor Thread  │
-//   Flutter  ──┘                           │  (独占写连接)        │
-//                                           │  busy_timeout=30s   │
-//   Lua VM-1 ──┐                           └─────────────────────┘
+//   Lua VM-2 ──┤    cmd_tx (bounded=1000)   ┌─────────────────────┐
+//   Lua VM-3 ──┼──────────blocking_send────►│  Write Actor Thread  │
+//   Flutter  ──┘          ↑ 满时阻塞调用者    │  (独占写连接)        │
+//                          │ 天然背压          │  busy_timeout=30s   │
+//   Lua VM-1 ──┐                             └─────────────────────┘
 //   Lua VM-2 ──┤   read pool [0..2]
 //   Lua VM-3 ──┼── round-robin ──► WAL 并发读（不阻塞写）
 //   Flutter  ──┘
@@ -15,14 +15,15 @@
 // 保证：
 //   - 写操作永远串行化 → SQLITE_BUSY 不可能发生
 //   - 读操作利用 WAL 多读者特性 → 零写阻塞
-//   - channel 提供天然背压 → 不会 OOM
+//   - bounded(1000) channel → 信满箱时调用者阻塞 → 天然背压
+//   - 内存上限 = 1000 * sizeof(Cmd) ≈ 100KB → 不会 OOM
 
 use rusqlite::{Connection, types::Value};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
-use tracing::{info, debug, warn, error};
+use tracing::info;
 
 // ═══════════════════════════════════════════════════════════
 // 命令
@@ -55,8 +56,8 @@ enum Cmd {
 const READ_POOL_SIZE: usize = 3;
 
 pub struct Database {
-    /// 写命令发送端（unbounded = 永不阻塞发送方）
-    cmd_tx: mpsc::UnboundedSender<Cmd>,
+    /// 写命令发送端（bounded=1000，满时阻塞调用者实现背压）
+    cmd_tx: mpsc::Sender<Cmd>,
     /// 只读连接池
     readers: [Arc<Mutex<Connection>>; READ_POOL_SIZE],
     /// round-robin 游标
@@ -96,8 +97,8 @@ impl Database {
             [Arc::new(Mutex::new(c0)), Arc::new(Mutex::new(c1)), Arc::new(Mutex::new(c2))]
         };
 
-        // 启动写线程
-        let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
+        // 启动写线程（bounded=1000，超过背压时调用者阻塞）
+        let (cmd_tx, cmd_rx) = mpsc::channel(1000);
         std::thread::Builder::new()
             .name("db-writer".into())
             .spawn(move || writer_loop(write_conn, cmd_rx))
@@ -117,7 +118,7 @@ impl Database {
     pub fn exec(&self, sql: &str, params: &[Value]) -> DbResult<usize> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
+            .blocking_send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -125,7 +126,7 @@ impl Database {
     pub fn batch(&self, statements: &[String]) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .send(Cmd::Batch { statements: statements.to_vec(), reply })
+            .blocking_send(Cmd::Batch { statements: statements.to_vec(), reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -133,7 +134,7 @@ impl Database {
     pub fn checkpoint(&self) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .send(Cmd::Checkpoint { reply })
+            .blocking_send(Cmd::Checkpoint { reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -141,7 +142,7 @@ impl Database {
     pub fn close(&self) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .send(Cmd::Close { reply })
+            .blocking_send(Cmd::Close { reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -189,7 +190,7 @@ impl Database {
 // 写线程
 // ═══════════════════════════════════════════════════════════
 
-fn writer_loop(mut conn: Connection, mut rx: mpsc::UnboundedReceiver<Cmd>) {
+fn writer_loop(conn: Connection, mut rx: mpsc::Receiver<Cmd>) {
     loop {
         let cmd = match rx.blocking_recv() {
             Some(c) => c,

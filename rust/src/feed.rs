@@ -24,14 +24,13 @@
 //   }
 
 use crate::manifest::{self, Manifest, Permission};
-use crate::plugin_loader;
 use mlua::{Lua, Result as LuaResult, Table};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::io::Read;
-use std::path::{Path, PathBuf};
+
+use std::path::PathBuf;
 use std::sync::RwLock;
-use tracing::{info, debug, warn, error};
+use tracing::{info, debug};
 
 // ═══════════════════════════════════════════════════════════
 // 订阅源数据结构

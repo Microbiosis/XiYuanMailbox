@@ -6,6 +6,10 @@
 use crate::lua_host::LuaHost;
 use serde::{Deserialize, Serialize};
 
+// frb codegen 需要 serde_json::Value 在 api 模块作用域内
+#[doc(hidden)]
+pub use serde_json::Value;
+
 // ═══════════════════════════════════════════════════════════
 // 数据模型（frb 自动生成对应的 Dart 类）
 // ═══════════════════════════════════════════════════════════
@@ -98,6 +102,10 @@ pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Resul
     let json: String = host.exec(&format!(
         "return ext.mail_list('{}', {}, {})", folder, limit, offset
     ))?;
+    // ext_mail.lua 可能返回错误对象 `{"error":{...}}`，此时返回空数组
+    if json.contains("\"error\"") {
+        return Ok(Vec::new());
+    }
     let mails: Vec<MailInfo> = serde_json::from_str(&json)?;
     Ok(mails)
 }
@@ -106,6 +114,9 @@ pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Resul
 pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
     let host = LuaHost::global();
     let json: String = host.exec(&format!("return ext.mail_get('{}')", mail_id))?;
+    if json.contains("\"error\"") {
+        return Err(anyhow::anyhow!("邮件不存在或账户未配置"));
+    }
     let mail: MailInfo = serde_json::from_str(&json)?;
     Ok(mail)
 }
@@ -118,6 +129,9 @@ pub fn api_send_mail(to: String, subject: String, body: String, cc: Option<Strin
         "return ext.mail_send({{ to = '{}', subject = '{}', body = '{}', cc = {} }})",
         to, subject, body, cc_json
     ))?;
+    if json.contains("\"error\"") {
+        return Ok(SendResult { success: false, message: Some("账户未配置，发送失败".into()) });
+    }
     let result: SendResult = serde_json::from_str(&json)?;
     Ok(result)
 }
@@ -133,6 +147,9 @@ pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
 pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
     let host = LuaHost::global();
     let json: String = host.exec(&format!("return ext.mail_search('{}')", query))?;
+    if json.contains("\"error\"") {
+        return Ok(SearchResult { mails: Vec::new(), total: 0 });
+    }
     let result: SearchResult = serde_json::from_str(&json)?;
     Ok(result)
 }
@@ -221,10 +238,13 @@ pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
 // ═══════════════════════════════════════════════════════════
 
 /// 拉取所有挂起事件（Flutter 轮询调用）
+///
+/// 当检测到 Lagged（消息丢失超过 256 条缓冲区上限）时，
+/// 在返回结果中前置一个 FullResync 事件，通知 Flutter 侧执行全量刷新。
 pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
-    // 直接访问 EventBus 的 broadcast Receiver，收集当前所有可用事件
     let mut rx = crate::event_bus::subscribe();
     let mut events = Vec::new();
+    let mut lagged_count: u64 = 0;
 
     loop {
         match rx.try_recv() {
@@ -233,11 +253,19 @@ pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
             }
             Err(tokio::sync::broadcast::error::TryRecvError::Empty) => break,
             Err(tokio::sync::broadcast::error::TryRecvError::Closed) => break,
-            Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {
-                // 跳过落后的事件，继续尝试
+            Err(tokio::sync::broadcast::error::TryRecvError::Lagged(n)) => {
+                lagged_count += n;
                 continue;
             }
         }
+    }
+
+    if lagged_count > 0 {
+        let resync = crate::event_bus::Event::FullResync {
+            lost_count: lagged_count,
+            reason: format!("broadcast buffer overflow: {} events dropped", lagged_count),
+        };
+        events.insert(0, serde_json::to_value(&resync)?);
     }
 
     Ok(events)
@@ -249,4 +277,27 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
     let event: crate::event_bus::Event = serde_json::from_str(&full_json)?;
     crate::event_bus::publish(event);
     Ok(true)
+}
+
+// ═══════════════════════════════════════════════════════════
+// Canvas API（Lua 绘图 → Rust 双缓冲 → Flutter Texture）
+// ═══════════════════════════════════════════════════════════
+
+/// 创建像素画板 — 返回 texture_id 供 Flutter Texture widget 使用
+pub fn api_canvas_create(name: String, width: u32, height: u32) -> u64 {
+    crate::canvas::global_canvas().create(&name, width, height)
+}
+
+/// 销毁像素画板
+pub fn api_canvas_destroy(name: String) {
+    crate::canvas::global_canvas().destroy(&name);
+}
+
+/// 刷新指定画板（交换前后缓冲）
+pub fn api_canvas_flush(name: String) {
+    if let Some(buf) = crate::canvas::global_canvas().get(&name) {
+        if let Ok(mut guard) = buf.lock() {
+            guard.flush();
+        }
+    }
 }

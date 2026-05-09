@@ -619,11 +619,16 @@ end
 
 --- 检查路径是否存在
 function XiYuanMaildir:_exists(path)
-    local f = io.open(path, "r")
-    if f then
-        f:close()
-        return true
-    end
+    -- 先尝试文件检测，再尝试目录检测
+    local mode = lfs and lfs.attributes(path, "mode")
+    if mode then return mode == "directory" or mode == "file" end
+    -- 无 lfs 时回退：检查能否写入临时文件
+    local probe = path .. "/.xiyuan_exists_test"
+    local f, err = io.open(probe, "w")
+    if f then f:close(); os.remove(probe); return true end
+    -- 可能是文件（非目录）：直接尝试打开
+    f, err = io.open(path, "r")
+    if f then f:close(); return true end
     return false
 end
 

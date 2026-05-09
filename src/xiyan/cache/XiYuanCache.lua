@@ -431,7 +431,7 @@ function XiYuanCache:_evict_one()
     local key_to_evict
 
     if eviction == XiYuanCache.EVICTION.LRU then
-        -- 扫描找到第一个有效键（跳过已删除的幽灵引用）
+        self:_compact_access_order()
         local store = self._store
         for i = 1, #self._access_order do
             local k = self._access_order[i]
@@ -502,23 +502,30 @@ function XiYuanCache:_update_access_order(key)
     end
 end
 
---- 压缩访问顺序（O(n) 一次性移除已删除键的幽灵引用）
+--- 压缩并去重访问顺序：移除已删除键 + 每个键只保留最后出现位置
 function XiYuanCache:_compact_access_order()
     local store = self._store
     local src = self._access_order
-    local count = self._stats.current_size
-    if count <= 0 then
+    if self._stats.current_size <= 0 then
         self._access_order = {}
         return
     end
-    local dst = table.create(count, 0)
+    -- 反向扫描，用 seen 表去重（保留最后一次出现 = 最近访问）
+    local seen = {}
+    local unique = table.create(#src, 0)
     local n = 0
-    for i = 1, #src do
+    for i = #src, 1, -1 do
         local k = src[i]
-        if store[k] then
+        if store[k] and not seen[k] then
+            seen[k] = true
             n = n + 1
-            dst[n] = k
+            unique[n] = k
         end
+    end
+    -- 反转恢复原始顺序（最久未访问在 index 1）
+    local dst = table.create(n, 0)
+    for i = 1, n do
+        dst[i] = unique[n - i + 1]
     end
     self._access_order = dst
 end

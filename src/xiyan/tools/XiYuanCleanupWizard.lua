@@ -607,6 +607,15 @@ function XiYuanCleanupWizard:confirm()
     return true
 end
 
+function XiYuanCleanupWizard:_make_error(message)
+    local result = { success = false, errors = {{ error = message }} }
+    if self._session then
+        self._session.result = result
+        self._session.step = XiYuanCleanupWizard.STEP.COMPLETE
+    end
+    return result
+end
+
 function XiYuanCleanupWizard:execute(mail_lookup_callback)
     if not self._session then
         return nil

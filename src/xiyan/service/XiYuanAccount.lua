@@ -158,10 +158,17 @@ function XiYuanAccount.new(config)
     for k, v in pairs(DEFAULTS) do
         self._config[k] = config and config[k] or v
     end
+    -- email/name 在 DEFAULTS 中值为 nil（pairs 不迭代），需显式设置
+    self._config.email = config and config.email or DEFAULTS.email
+    self._config.name = config and config.name or DEFAULTS.name
 
     self.id = config and config.id or self:_generate_id()
     self.type = self._config.type
     self.state = self._config.state
+
+    -- 兼容测试的直接字段访问
+    self._email = self._config.email
+    self._name = self._config.name
 
     -- 客户端实例
     self._imap = nil

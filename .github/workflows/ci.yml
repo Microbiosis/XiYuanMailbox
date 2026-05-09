@@ -77,7 +77,7 @@ jobs:
           curl -sSL "https://www.lua.org/ftp/lua-${{ env.LUA_VERSION }}.tar.gz" -o lua.tar.gz
           tar -xzf lua.tar.gz
           cd "lua-${{ env.LUA_VERSION }}"
-          make -j$(nproc) linux-readline MYCFLAGS="-fPIC" MYLIBS="-lreadline"
+          make -j$(nproc) linux
           make install INSTALL_TOP=/tmp/lua-install
           echo "/tmp/lua-install/bin" >> $GITHUB_PATH
 
@@ -164,7 +164,7 @@ jobs:
           curl -sSL "https://www.lua.org/ftp/lua-${{ env.LUA_VERSION }}.tar.gz" -o lua.tar.gz
           tar -xzf lua.tar.gz
           cd "lua-${{ env.LUA_VERSION }}"
-          make -j$(nproc) linux-readline MYCFLAGS="-fPIC" MYLIBS="-lreadline"
+          make -j$(nproc) linux
           make install INSTALL_TOP=/tmp/lua-install
           echo "/tmp/lua-install/bin" >> $GITHUB_PATH
 

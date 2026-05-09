@@ -24,6 +24,7 @@ XiYuanOAuth2.__index = XiYuanOAuth2
 XiYuanOAuth2.PROVIDER = {
     GOOGLE = "google",
     MICROSOFT = "microsoft",
+    OUTLOOK = "outlook",
     YAHOO = "yahoo",
     CUSTOM = "custom",
 }
@@ -46,6 +47,20 @@ XiYuanOAuth2.PROVIDER_CONFIG = {
     },
     [XiYuanOAuth2.PROVIDER.MICROSOFT] = {
         name = "Microsoft",
+        auth_url = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        token_url = "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        revoke_url = "https://login.microsoftonline.com/common/oauth2/v2.0/logout",
+        scopes = {
+            email = "email",
+            profile = "openid profile",
+            mail_read = "Mail.Read",
+            mail_send = "Mail.Send",
+            mail_readwrite = "Mail.ReadWrite",
+            offline_access = "offline_access",
+        },
+    },
+    [XiYuanOAuth2.PROVIDER.OUTLOOK] = {
+        name = "Outlook",
         auth_url = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         token_url = "https://login.microsoftonline.com/common/oauth2/v2.0/token",
         revoke_url = "https://login.microsoftonline.com/common/oauth2/v2.0/logout",

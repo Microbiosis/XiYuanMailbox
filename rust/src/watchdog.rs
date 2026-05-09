@@ -111,7 +111,7 @@ impl Watchdog {
                     let last = match last_heartbeat.lock() {
                         Ok(guard) => *guard,
                         Err(poisoned) => {
-                            let inner = poisoned.into_inner();
+                            let mut inner = poisoned.into_inner();
                             *inner = Instant::now(); // 重置为当前时间，避免误判超时
                             *inner
                         }

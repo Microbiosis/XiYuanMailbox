@@ -60,7 +60,7 @@ fn main() -> anyhow::Result<()> {
     print_banner(mode, args.verbose);
 
     // ── 环境预检 ──
-    preflight()?;
+    preflight().map_err(|e| anyhow::anyhow!("{e}"))?;
 
     // ── 数据库（Write Actor 模式） ──
     let db = xiyuan_core::database::Database::open("data/xiyuan.db")
@@ -252,8 +252,6 @@ fn panic_cleanup(
 // ═══════════════════════════════════════════════════════════
 
 fn init_schema(db: &xiyuan_core::database::Database) -> anyhow::Result<()> {
-    use rusqlite::types::Value;
-
     db.exec(
         "CREATE TABLE IF NOT EXISTS accounts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -378,12 +376,14 @@ fn embed_dir(
                 };
 
                 let src = f.contents().to_vec();
+                let key = mod_path.clone();
+                let err_path = mod_path.clone();
                 preload.set(
-                    &mod_path,
+                    key,
                     lua.create_function(move |lua, _: ()| {
                         let s = String::from_utf8_lossy(&src).to_string();
                         lua.load(&s).eval::<mlua::Value>()
-                            .map_err(|e| mlua::Error::external(format!("{mod_path}: {e}")))
+                            .map_err(|e| mlua::Error::external(format!("{err_path}: {e}")))
                     })?,
                 )?;
                 *count += 1;

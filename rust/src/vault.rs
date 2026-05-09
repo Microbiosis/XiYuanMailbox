@@ -68,7 +68,7 @@ fn keystream(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], counter: u64) -> [u8;
     let mut mac = HmacSha256::new_from_slice(key).expect("HMAC");
     mac.update(nonce);
     mac.update(&counter.to_be_bytes());
-    mac.finalize().into_bytes().into()
+    mac.finalize().into_bytes().as_slice().try_into().unwrap()
 }
 
 /// 加密
@@ -107,7 +107,7 @@ fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
         return Err("密文过短".into());
     }
 
-    let nonce = &encrypted[..NONCE_LEN];
+    let nonce: &[u8; NONCE_LEN] = encrypted[..NONCE_LEN].try_into().map_err(|_| "nonce 长度不足".to_string())?;
     let cipher = &encrypted[NONCE_LEN..encrypted.len() - TAG_LEN];
     let tag = &encrypted[encrypted.len() - TAG_LEN..];
 
@@ -344,7 +344,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
     // vault.get(name) → value / nil, err
     m.set("get", lua.create_function(move |_, name: String| {
-        v.get(&name)
+        v.get(&name).map_err(|e| mlua::Error::external(e))
     })?)?;
 
     // vault.delete(name) → true/false
@@ -355,7 +355,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     // vault.list() → { name1, name2, ... }
     m.set("list", lua.create_function(move |lua, (): ()| {
         let list = v.list();
-        let t = lua.create_table_with_capacity(list.len() as i32, 0)?;
+        let t = lua.create_table_with_capacity(list.len(), 0)?;
         for (i, name) in list.iter().enumerate() {
             t.set(i as i32 + 1, name.as_str())?;
         }

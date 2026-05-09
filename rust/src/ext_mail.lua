@@ -156,6 +156,26 @@ ext.mail_search = function(query)
 end
 
 -- ═══════════════════════════════════════════════════════════
+-- ext.mail_toggle_star(mail_id) → boolean
+-- ═══════════════════════════════════════════════════════════
+
+ext.mail_toggle_star = function(mail_id)
+    -- TODO: 接入 XiYuanAccount:update_message() 更新星标状态
+    -- 当前适配层始终返回 true
+    return true
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- ext.mail_toggle_read(mail_id) → boolean
+-- ═══════════════════════════════════════════════════════════
+
+ext.mail_toggle_read = function(mail_id)
+    -- TODO: 接入 XiYuanAccount:update_message() 更新已读状态
+    -- 当前适配层始终返回 true
+    return true
+end
+
+-- ═══════════════════════════════════════════════════════════
 -- ext.account_info() → JSON object {name, email, provider, connected}
 -- ═══════════════════════════════════════════════════════════
 

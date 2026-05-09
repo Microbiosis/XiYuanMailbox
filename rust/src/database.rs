@@ -63,6 +63,16 @@ pub struct Database {
     cursor: std::sync::atomic::AtomicUsize,
 }
 
+impl Clone for Database {
+    fn clone(&self) -> Self {
+        Self {
+            cmd_tx: self.cmd_tx.clone(),
+            readers: self.readers.clone(),
+            cursor: std::sync::atomic::AtomicUsize::new(0),
+        }
+    }
+}
+
 impl Database {
     // ── 生命周期 ──
 
@@ -108,32 +118,32 @@ impl Database {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
             .send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
-            .map_err(|_| "db-writer 线程已崩溃".into())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+            .map_err(|_| "db-writer 线程已崩溃".to_string())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
 
     pub fn batch(&self, statements: &[String]) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
             .send(Cmd::Batch { statements: statements.to_vec(), reply })
-            .map_err(|_| "db-writer 线程已崩溃".into())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+            .map_err(|_| "db-writer 线程已崩溃".to_string())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
 
     pub fn checkpoint(&self) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
             .send(Cmd::Checkpoint { reply })
-            .map_err(|_| "db-writer 线程已崩溃".into())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+            .map_err(|_| "db-writer 线程已崩溃".to_string())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
 
     pub fn close(&self) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
             .send(Cmd::Close { reply })
-            .map_err(|_| "db-writer 线程已崩溃".into())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+            .map_err(|_| "db-writer 线程已崩溃".to_string())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
 
     // ── 读操作（round-robin 读池） ──

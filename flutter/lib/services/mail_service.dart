@@ -98,6 +98,61 @@ class MailService extends ChangeNotifier {
     }
   }
 
+  Future<void> toggleStar(String mailId) async {
+    try {
+      final newState = await apiToggleStar(mailId: mailId);
+      // 乐观更新本地状态
+      final idx = _inbox.indexWhere((m) => m.id == mailId);
+      if (idx >= 0) {
+        _inbox[idx] = MailInfo(
+          id: _inbox[idx].id,
+          messageId: _inbox[idx].messageId,
+          from: _inbox[idx].from,
+          to: _inbox[idx].to,
+          cc: _inbox[idx].cc,
+          subject: _inbox[idx].subject,
+          body: _inbox[idx].body,
+          date: _inbox[idx].date,
+          isRead: _inbox[idx].isRead,
+          isStarred: newState,
+          tags: _inbox[idx].tags,
+          attachments: _inbox[idx].attachments,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleRead(String mailId) async {
+    try {
+      final newState = await apiToggleRead(mailId: mailId);
+      final idx = _inbox.indexWhere((m) => m.id == mailId);
+      if (idx >= 0) {
+        _inbox[idx] = MailInfo(
+          id: _inbox[idx].id,
+          messageId: _inbox[idx].messageId,
+          from: _inbox[idx].from,
+          to: _inbox[idx].to,
+          cc: _inbox[idx].cc,
+          subject: _inbox[idx].subject,
+          body: _inbox[idx].body,
+          date: _inbox[idx].date,
+          isRead: newState,
+          isStarred: _inbox[idx].isStarred,
+          tags: _inbox[idx].tags,
+          attachments: _inbox[idx].attachments,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
   Future<SearchResult> search(String query) async {
     return apiSearchMails(query: query);
   }

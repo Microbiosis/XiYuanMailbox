@@ -63,19 +63,31 @@ class _PixelCanvasState extends State<PixelCanvas> {
 
   @override
   Widget build(BuildContext context) {
-    // 当前使用占位容器，Texture widget 待平台通道就绪后替换
+    // 画板纹理渲染（当前为占位，待平台 TextureRegistry 对接后替换为 Texture widget）
     return SizedBox(
       width: widget.width,
       height: widget.height,
       child: Container(
-        color: Colors.grey.shade100,
-        child: const Center(
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.brush, size: 48, color: Colors.grey),
-              SizedBox(height: 8),
-              Text('画板就绪', style: TextStyle(color: Colors.grey)),
+              const Icon(Icons.brush, size: 48, color: Colors.grey),
+              const SizedBox(height: 8),
+              Text('纹理 #${widget.textureId}',
+                  style: const TextStyle(color: Colors.grey, fontSize: 12)),
+              Text('${widget.width.toInt()}×${widget.height.toInt()}',
+                  style: const TextStyle(color: Colors.grey, fontSize: 11)),
+              if (widget.fps != null)
+                Text('${widget.fps!.toStringAsFixed(0)} fps',
+                    style: const TextStyle(color: Colors.grey, fontSize: 10)),
+              const SizedBox(height: 4),
+              const Text('Texture widget 待平台通道就绪',
+                  style: TextStyle(color: Colors.grey, fontSize: 10)),
             ],
           ),
         ),

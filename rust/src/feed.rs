@@ -109,7 +109,9 @@ fn http_get_text(url: &str) -> Result<String, String> {
             let connector = tokio_rustls::TlsConnector::from(std::sync::Arc::new(
                 crate::webdav::tls_config()  // reuse WebDAV TLS config
             ));
-            let domain = rustls_pki_types::ServerName::try_from(host.as_str())
+            let host_owned = host.to_string();
+            let domain = rustls_pki_types::ServerName::try_from(host_owned.as_str())
+                .map(|s| s.to_owned())
                 .map_err(|e| format!("域名: {e}"))?;
             let mut tls = connector.connect(domain, stream)
                 .await
@@ -347,9 +349,9 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
                 t.set("plugin_id", r.plugin_id.as_str())?;
                 t.set("message", r.message.as_str())?;
                 t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
-                let perms = lua.create_table_with_capacity(r.permissions.len() as i32, 0)?;
+                let perms = lua.create_table_with_capacity(r.permissions.len(), 0)?;
                 for (i, p) in r.permissions.iter().enumerate() {
-                    perms.set(i as i32 + 1, p.as_str())?;
+                    perms.set(i + 1, p.as_str())?;
                 }
                 t.set("permissions", perms)?;
             }
@@ -363,20 +365,20 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
     // feed.subscribe(feed_url) → true / nil, err
     m.set("subscribe", lua.create_function(move |_, url: String| {
-        reg.subscribe(&url)
+        reg.subscribe(&url).map_err(|e| mlua::Error::external(e))
     })?)?;
 
     // feed.list_installed() → { {id, name, version, ...}, ... }
     m.set("list_installed", lua.create_function(move |lua, (): ()| {
         let installed = reg.list_installed();
-        let t = lua.create_table_with_capacity(installed.len() as i32, 0)?;
+        let t = lua.create_table_with_capacity(installed.len(), 0)?;
         for (i, (id, m)) in installed.iter().enumerate() {
             let row = lua.create_table()?;
             row.set("id", id.as_str())?;
             row.set("name", m.name.as_deref().unwrap_or(""))?;
             row.set("version", m.version.as_deref().unwrap_or(""))?;
             row.set("description", m.description.as_deref().unwrap_or(""))?;
-            t.set(i as i32 + 1, row)?;
+            t.set(i + 1, row)?;
         }
         Ok(t)
     })?)?;
@@ -384,9 +386,9 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     // feed.list_feeds() → { url1, url2, ... }
     m.set("list_feeds", lua.create_function(move |lua, (): ()| {
         let feeds = reg.list_feeds();
-        let t = lua.create_table_with_capacity(feeds.len() as i32, 0)?;
+        let t = lua.create_table_with_capacity(feeds.len(), 0)?;
         for (i, url) in feeds.iter().enumerate() {
-            t.set(i as i32 + 1, url.as_str())?;
+            t.set(i + 1, url.as_str())?;
         }
         Ok(t)
     })?)?;
@@ -395,7 +397,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     m.set("list_available", lua.create_function(move |lua, feed_url: String| {
         let entries = reg.list_available(&feed_url)
             .map_err(mlua::Error::external)?;
-        let t = lua.create_table_with_capacity(entries.len() as i32, 0)?;
+        let t = lua.create_table_with_capacity(entries.len(), 0)?;
         for (i, e) in entries.iter().enumerate() {
             let row = lua.create_table()?;
             row.set("id", e.id.as_str())?;

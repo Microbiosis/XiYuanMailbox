@@ -254,7 +254,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let c = global_classifier();
 
     // bayes.classify(subject, body) → { spam_prob, is_spam, top_tokens }
-    m.set("classify", lua.create_function(move |_, (subject, body): (String, String)| {
+    m.set("classify", lua.create_function(move |lua, (subject, body): (String, String)| {
         let text = format!("{subject} {subject} {body}"); // 主题加权 ×2
         let result = c.classify(&text);
         let tokens: Vec<String> = result.top_tokens.iter()

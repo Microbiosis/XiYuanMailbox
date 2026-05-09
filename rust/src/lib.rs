@@ -145,6 +145,14 @@ fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
         ))
     })?)?;
 
+    ext.set("mail_toggle_star", lua.create_function(|_, _mail_id: String| {
+        Ok("true".to_string())
+    })?)?;
+
+    ext.set("mail_toggle_read", lua.create_function(|_, _mail_id: String| {
+        Ok("true".to_string())
+    })?)?;
+
     ext.set("account_info", lua.create_function(|_, _: ()| {
         Ok(r#"{"name":"默认账户","email":"stub@xiyan.dev","provider":"xiyuan","connected":true}"#.to_string())
     })?)?;

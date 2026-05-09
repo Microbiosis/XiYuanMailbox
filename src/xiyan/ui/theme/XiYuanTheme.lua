@@ -13,10 +13,10 @@ XiYuanTheme.__index = XiYuanTheme
 
 local THEME_TYPE = { LIGHT = "light", DARK = "dark", AUTO = "auto" }
 local COLOR_FORMAT = { HEX = "hex", RGB = "rgb", HSL = "hsl" }
-local DEFAULT_THEME = "proton"
+local DEFAULT_THEME = "moonlight"
 local BUILTIN_THEMES = {
     "proton", "carbon", "snow", "ivory",
-    "ebony", "monokai", "classic", "legacy",
+    "ebony", "monokai", "classic", "legacy", "moonlight",
 }
 
 ------------------------------------------------------------------------------
@@ -215,6 +215,14 @@ end
 
 function XiYuanTheme:theme_exists(name)
     return self._themes[name] ~= nil
+end
+
+function XiYuanTheme:get_theme_path(name)
+    return self._themes_dir and (self._themes_dir .. "/" .. name .. ".toml") or nil
+end
+
+function XiYuanTheme:set_theme_dir(path)
+    self._themes_dir = path
 end
 
 ------------------------------------------------------------------------------

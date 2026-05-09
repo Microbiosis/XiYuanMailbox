@@ -453,7 +453,7 @@ end
 -- @local
 function XiYuanOAuth2:_request_token(data)
     local http = self._http
-    local ok, response = http:post(http, self._provider_config.token_url, data)
+    local ok, response = http:post(self._provider_config.token_url, data)
 
     if not ok then
         return self:_error("network_error", response or "Failed to request token")
@@ -489,10 +489,14 @@ end
 -- @local
 function XiYuanOAuth2:_create_http_client()
     local http = {}
+    -- 检测 socket 是否可用
+    local socket_ok, socket_mod = pcall(require, "socket")
 
     function http:post(url, data)
-        -- 简化实现，实际应使用 LuaSocket 或 cURL
-        local socket = require("socket")
+        if not socket_ok then
+            return false, "network unavailable: socket module not found"
+        end
+        local socket = socket_mod
         local https = require("ssl")
 
         -- 解析 URL
@@ -624,7 +628,7 @@ end
 -- @treturn string 编码后的字符串
 -- @local
 function XiYuanOAuth2:_url_encode(str)
-    return (string.gsub(str, "([^%w%-_.~]", function(c)
+    return (string.gsub(str, "([^%w%-_.~])", function(c)
         return string.format("%%%02X", string.byte(c))
     end))
 end
@@ -669,7 +673,7 @@ end
 -- @treturn nil
 -- @local
 function XiYuanOAuth2:_error(error_type, message)
-    return nil, {
+    return false, {
         error = error_type,
         message = message,
     }

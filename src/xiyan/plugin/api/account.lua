@@ -1,107 +1,81 @@
---[[
-account.lua - XiYuan Mailbox 账户 API 接口
+-- account.lua — 账户 API（权限检查 + ext 转发）
 
-汐源邮箱 - 潮汐之源，连接无限
+local Permissions = require("xiyan.plugin.api.permissions")
+local json = require("ext.bindings.json")
 
-定义插件可用的账户操作 API。
-]]
+local AccountAPI = {}
+AccountAPI.__index = AccountAPI
 
-local XiYuanAccountAPI = {}
-XiYuanAccountAPI.__index = XiYuanAccountAPI
-
---- 创建账户 API 实例 (绑定到特定插件)
--- @tparam string plugin_id 插件 ID
--- @tparam table sandbox 插件沙箱
--- @treturn XiYuanAccountAPI
-function XiYuanAccountAPI.new(plugin_id, sandbox)
-    local self = setmetatable({}, XiYuanAccountAPI)
-    self._plugin_id = plugin_id
-    self._sandbox = sandbox
-    return self
+function AccountAPI.new(plugin_id, sandbox)
+    return setmetatable({ _plugin_id = plugin_id, _sandbox = sandbox }, AccountAPI)
 end
 
-------------------------------------------------------------------------------
--- 账户 API
-------------------------------------------------------------------------------
-
---- 获取所有账户
--- @treturn table 账户列表
-function XiYuanAccountAPI:list()
-    return {}
+function AccountAPI:list()
+    Permissions.check("mail.read")
+    local raw = ext.account_list()
+    return json.parse(raw)
 end
 
---- 获取账户
--- @tparam string account_id 账户 ID
--- @treturn table|nil 账户对象
-function XiYuanAccountAPI:get(account_id)
-    return nil
+function AccountAPI:get(account_id)
+    Permissions.check("mail.read")
+    local raw = ext.account_get(account_id)
+    return json.parse(raw)
 end
 
---- 获取默认账户
--- @treturn table|nil 默认账户
-function XiYuanAccountAPI:get_default()
+function AccountAPI:get_default()
     local accounts = self:list()
-    for _, account in ipairs(accounts) do
-        if account.is_default then
-            return account
-        end
+    for _, a in ipairs(accounts) do
+        if a.is_default then return a end
     end
     return accounts[1]
 end
 
---- 创建账户
--- @tparam table config 账户配置
--- @treturn table|nil, string 成功返回账户，否则返回错误信息
-function XiYuanAccountAPI:create(config)
-    return nil, "Not implemented"
+function AccountAPI:create(config)
+    Permissions.check("mail.write")
+    local raw = ext.account_create(config)
+    local result = json.parse(raw)
+    if result.success then return result.account else return nil, result.message end
 end
 
---- 更新账户
--- @tparam string account_id 账户 ID
--- @tparam table config 账户配置
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanAccountAPI:update(account_id, config)
-    return false, "Not implemented"
+function AccountAPI:update(account_id, config)
+    Permissions.check("mail.write")
+    local raw = ext.account_update(account_id, config)
+    local result = json.parse(raw)
+    return result.success, result.message
 end
 
---- 删除账户
--- @tparam string account_id 账户 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanAccountAPI:delete(account_id)
-    return false, "Not implemented"
+function AccountAPI:delete(account_id)
+    Permissions.check("mail.write")
+    local raw = ext.account_delete(account_id)
+    local result = json.parse(raw)
+    return result.success, result.message
 end
 
---- 验证账户
--- @tparam string account_id 账户 ID
--- @tparam string password 密码
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanAccountAPI:verify(account_id, password)
-    return false, "Not implemented"
+function AccountAPI:verify(account_id, password)
+    Permissions.check("mail.read")
+    local raw = ext.account_verify(account_id, password)
+    local result = json.parse(raw)
+    return result.success, result.message
 end
 
---- 测试连接
--- @tparam string account_id 账户 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanAccountAPI:test_connection(account_id)
-    return false, "Not implemented"
+function AccountAPI:test_connection(account_id)
+    Permissions.check("network")
+    local raw = ext.account_test(account_id)
+    local result = json.parse(raw)
+    return result.success, result.message
 end
 
---- 同步账户
--- @tparam string account_id 账户 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanAccountAPI:sync(account_id)
-    return false, "Not implemented"
+function AccountAPI:sync(account_id)
+    Permissions.check("network")
+    local raw = ext.account_sync(account_id)
+    local result = json.parse(raw)
+    return result.success, result.message
 end
 
---- 获取账户状态
--- @tparam string account_id 账户 ID
--- @treturn table 状态信息
-function XiYuanAccountAPI:get_status(account_id)
-    return {
-        connected = false,
-        last_sync = nil,
-        error = nil,
-    }
+function AccountAPI:get_status(account_id)
+    Permissions.check("mail.read")
+    local raw = ext.account_status(account_id)
+    return json.parse(raw)
 end
 
-return XiYuanAccountAPI
+return AccountAPI

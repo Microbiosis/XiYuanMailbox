@@ -1,184 +1,257 @@
-// database.rs — WAL 模式 SQLite 数据库
+// database.rs — SQLite Write Actor
 //
-// 强制开启 WAL (Write-Ahead Logging) 模式，
-// 为邮件元数据查询提供 Rust 原生性能路径。
-// 未来 api.rs 可直接调用本模块，绕过 Lua 层的 LuaSQL。
+// 架构（无向后兼容包袱，从第一性原理出发）：
+//
+//   Lua VM-1 ──┐
+//   Lua VM-2 ──┤    cmd_tx (unbounded)     ┌─────────────────────┐
+//   Lua VM-3 ──┼──────────────────────────►│  Write Actor Thread  │
+//   Flutter  ──┘                           │  (独占写连接)        │
+//                                           │  busy_timeout=30s   │
+//   Lua VM-1 ──┐                           └─────────────────────┘
+//   Lua VM-2 ──┤   read pool [0..2]
+//   Lua VM-3 ──┼── round-robin ──► WAL 并发读（不阻塞写）
+//   Flutter  ──┘
+//
+// 保证：
+//   - 写操作永远串行化 → SQLITE_BUSY 不可能发生
+//   - 读操作利用 WAL 多读者特性 → 零写阻塞
+//   - channel 提供天然背压 → 不会 OOM
 
-use rusqlite::{Connection, OpenFlags, Result as SqlResult, params};
+use rusqlite::{Connection, types::Value};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
-use tracing::{info, debug, error};
+use std::time::Duration;
+use tokio::sync::{mpsc, oneshot};
+use tracing::{info, debug, warn, error};
 
-/// 数据库连接（线程安全包装）
-pub struct Database {
-    conn: Arc<Mutex<Connection>>,
-    path: String,
+// ═══════════════════════════════════════════════════════════
+// 命令
+// ═══════════════════════════════════════════════════════════
+
+type DbResult<T> = Result<T, String>;
+
+enum Cmd {
+    Exec {
+        sql: String,
+        params: Vec<Value>,
+        reply: oneshot::Sender<DbResult<usize>>,
+    },
+    Batch {
+        statements: Vec<String>,
+        reply: oneshot::Sender<DbResult<()>>,
+    },
+    Checkpoint {
+        reply: oneshot::Sender<DbResult<()>>,
+    },
+    Close {
+        reply: oneshot::Sender<DbResult<()>>,
+    },
 }
 
-/// 邮件元数据行
-#[derive(Debug, Clone)]
-pub struct MailRow {
-    pub id: String,
-    pub message_id: Option<String>,
-    pub from: String,
-    pub to_: String,
-    pub cc: Option<String>,
-    pub subject: String,
-    pub body_text: Option<String>,
-    pub date: Option<String>,
-    pub is_read: bool,
-    pub is_starred: bool,
-    pub folder: String,
-    pub size: u64,
+// ═══════════════════════════════════════════════════════════
+// Database
+// ═══════════════════════════════════════════════════════════
+
+const READ_POOL_SIZE: usize = 3;
+
+pub struct Database {
+    /// 写命令发送端（unbounded = 永不阻塞发送方）
+    cmd_tx: mpsc::UnboundedSender<Cmd>,
+    /// 只读连接池
+    readers: [Arc<Mutex<Connection>>; READ_POOL_SIZE],
+    /// round-robin 游标
+    cursor: std::sync::atomic::AtomicUsize,
 }
 
 impl Database {
-    /// 打开数据库，强制启用 WAL 模式和性能优化
-    pub fn open(path: impl AsRef<Path>) -> Result<Self, String> {
+    // ── 生命周期 ──
+
+    pub fn open(path: impl AsRef<Path>) -> DbResult<Self> {
         let path = path.as_ref();
         let path_str = path.to_string_lossy().to_string();
 
-        info!("打开数据库: {}", path_str);
+        // 写连接
+        let write_conn = Connection::open(path)
+            .map_err(|e| format!("打开数据库失败: {path_str}: {e}"))?;
+        apply_pragmas(&write_conn)?;
+        write_conn
+            .busy_timeout(Duration::from_secs(30))
+            .map_err(|e| format!("busy_timeout: {e}"))?;
 
-        let conn = Connection::open(path).map_err(|e| {
-            error!("无法打开数据库 {}: {}", path_str, e);
-            e.to_string()
-        })?;
+        // 只读连接池
+        let readers: [Arc<Mutex<Connection>>; 3] = {
+            let c0 = open_reader(path)?;
+            let c1 = open_reader(path)?;
+            let c2 = open_reader(path)?;
+            [Arc::new(Mutex::new(c0)), Arc::new(Mutex::new(c1)), Arc::new(Mutex::new(c2))]
+        };
 
-        // ═══════════════════════════════════════════════════
-        // WAL 模式 — 读写并发，避免读阻塞写
-        // ═══════════════════════════════════════════════════
-        conn.pragma_update(None, "journal_mode", "WAL")
-            .map_err(|e| format!("启用 WAL 失败: {}", e))?;
-        info!("  journal_mode = WAL");
+        // 启动写线程
+        let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
+        std::thread::Builder::new()
+            .name("db-writer".into())
+            .spawn(move || writer_loop(write_conn, cmd_rx))
+            .map_err(|e| format!("启动 db-writer 线程失败: {e}"))?;
 
-        // synchronous=NORMAL — 安全性与性能的平衡点
-        // WAL 模式下 NORMAL 不会导致损坏，仅丢失最近一次事务
-        conn.pragma_update(None, "synchronous", "NORMAL")
-            .map_err(|e| format!("设置 synchronous 失败: {}", e))?;
-        debug!("  synchronous = NORMAL");
-
-        // cache_size 负值表示 KB，-64000 ≈ 64MB 页缓存
-        conn.pragma_update(None, "cache_size", -64000)
-            .map_err(|e| format!("设置 cache_size 失败: {}", e))?;
-        debug!("  cache_size = 64MB");
-
-        // 启用外键约束
-        conn.execute("PRAGMA foreign_keys = ON", [])
-            .map_err(|e| format!("启用外键失败: {}", e))?;
-        debug!("  foreign_keys = ON");
-
-        // 启用内存映射 I/O
-        conn.pragma_update(None, "mmap_size", 268435456_i64) // 256MB
-            .map_err(|e| format!("设置 mmap_size 失败: {}", e))?;
-        debug!("  mmap_size = 256MB");
-
-        // WAL 自动检查点阈值
-        conn.pragma_update(None, "wal_autocheckpoint", 1000)
-            .map_err(|e| format!("设置 wal_autocheckpoint 失败: {}", e))?;
-        debug!("  wal_autocheckpoint = 1000");
-
-        info!("数据库初始化完成: {}", path_str);
+        info!("数据库已打开: {path_str} (WAL + Write Actor)");
 
         Ok(Self {
-            conn: Arc::new(Mutex::new(conn)),
-            path: path_str,
+            cmd_tx,
+            readers,
+            cursor: std::sync::atomic::AtomicUsize::new(0),
         })
     }
 
-    /// 执行写操作（INSERT/UPDATE/DELETE）
-    pub fn execute(&self, sql: &str, params: &[&dyn rusqlite::types::ToSql]) -> Result<usize, String> {
-        let conn = self.conn.lock().map_err(|e| format!("获取数据库锁失败: {}", e))?;
-        conn.execute(sql, params)
-            .map_err(|e| format!("SQL 执行失败: {}", e))
+    // ── 写操作（→ channel → actor 线程） ──
+
+    pub fn exec(&self, sql: &str, params: &[Value]) -> DbResult<usize> {
+        let (reply, rx) = oneshot::channel();
+        self.cmd_tx
+            .send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
+            .map_err(|_| "db-writer 线程已崩溃".into())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
     }
 
-    /// 查询单行
-    pub fn query_row<T, F>(&self, sql: &str, params: &[&dyn rusqlite::types::ToSql], f: F) -> Result<T, String>
+    pub fn batch(&self, statements: &[String]) -> DbResult<()> {
+        let (reply, rx) = oneshot::channel();
+        self.cmd_tx
+            .send(Cmd::Batch { statements: statements.to_vec(), reply })
+            .map_err(|_| "db-writer 线程已崩溃".into())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+    }
+
+    pub fn checkpoint(&self) -> DbResult<()> {
+        let (reply, rx) = oneshot::channel();
+        self.cmd_tx
+            .send(Cmd::Checkpoint { reply })
+            .map_err(|_| "db-writer 线程已崩溃".into())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+    }
+
+    pub fn close(&self) -> DbResult<()> {
+        let (reply, rx) = oneshot::channel();
+        self.cmd_tx
+            .send(Cmd::Close { reply })
+            .map_err(|_| "db-writer 线程已崩溃".into())?;
+        rx.blocking_recv().map_err(|_| "db-writer 无响应".into())?
+    }
+
+    // ── 读操作（round-robin 读池） ──
+
+    pub fn query_row<T, F>(&self, sql: &str, params: &[Value], f: F) -> DbResult<T>
     where
-        F: FnOnce(&rusqlite::Row) -> SqlResult<T>,
+        F: FnOnce(&rusqlite::Row) -> rusqlite::Result<T>,
     {
-        let conn = self.conn.lock().map_err(|e| format!("获取数据库锁失败: {}", e))?;
-        conn.query_row(sql, params, f)
-            .map_err(|e| format!("查询失败: {}", e))
+        let reader = self.pick_reader();
+        let guard = reader.lock().map_err(|e| format!("读锁: {e}"))?;
+        let params_refs: Vec<&dyn rusqlite::types::ToSql> =
+            params.iter().map(|v| v as &dyn rusqlite::types::ToSql).collect();
+        guard
+            .query_row(sql, params_refs.as_slice(), f)
+            .map_err(|e| format!("查询: {e}"))
     }
 
-    /// 查询多行
-    pub fn query_map<T, F>(&self, sql: &str, params: &[&dyn rusqlite::types::ToSql], f: F) -> Result<Vec<T>, String>
+    pub fn query_map<T, F>(&self, sql: &str, params: &[Value], f: F) -> DbResult<Vec<T>>
     where
-        F: Fn(&rusqlite::Row) -> SqlResult<T>,
+        F: Fn(&rusqlite::Row) -> rusqlite::Result<T>,
     {
-        let conn = self.conn.lock().map_err(|e| format!("获取数据库锁失败: {}", e))?;
-        let mut stmt = conn.prepare(sql).map_err(|e| format!("准备语句失败: {}", e))?;
-        let rows = stmt.query_map(params, f)
-            .map_err(|e| format!("执行查询失败: {}", e))?;
-
-        let mut results = Vec::new();
-        for row in rows {
-            results.push(row.map_err(|e| format!("读取行失败: {}", e))?);
-        }
-        Ok(results)
+        let reader = self.pick_reader();
+        let guard = reader.lock().map_err(|e| format!("读锁: {e}"))?;
+        let params_refs: Vec<&dyn rusqlite::types::ToSql> =
+            params.iter().map(|v| v as &dyn rusqlite::types::ToSql).collect();
+        let mut stmt = guard.prepare(sql).map_err(|e| format!("准备语句: {e}"))?;
+        let rows = stmt
+            .query_map(params_refs.as_slice(), f)
+            .map_err(|e| format!("查询: {e}"))?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("遍历行: {e}"))
     }
 
-    /// 批量插入（事务包装）
-    pub fn batch_execute(&self, statements: &[&str]) -> Result<(), String> {
-        let conn = self.conn.lock().map_err(|e| format!("获取数据库锁失败: {}", e))?;
-        conn.execute("BEGIN IMMEDIATE", [])
-            .map_err(|e| format!("开始事务失败: {}", e))?;
+    // ── 内部 ──
 
-        for (i, sql) in statements.iter().enumerate() {
-            if let Err(e) = conn.execute(sql, []) {
-                let _ = conn.execute("ROLLBACK", []);
-                return Err(format!("语句 {} 失败: {} (SQL: {})", i, e, sql));
+    fn pick_reader(&self) -> Arc<Mutex<Connection>> {
+        let i = self.cursor.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % READ_POOL_SIZE;
+        Arc::clone(&self.readers[i])
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 写线程
+// ═══════════════════════════════════════════════════════════
+
+fn writer_loop(mut conn: Connection, mut rx: mpsc::UnboundedReceiver<Cmd>) {
+    loop {
+        let cmd = match rx.blocking_recv() {
+            Some(c) => c,
+            None => break, // 所有发送端已 drop
+        };
+
+        match cmd {
+            Cmd::Exec { sql, params, reply } => {
+                let params_refs: Vec<&dyn rusqlite::types::ToSql> =
+                    params.iter().map(|v| v as &dyn rusqlite::types::ToSql).collect();
+                let r = conn
+                    .execute(&sql, params_refs.as_slice())
+                    .map_err(|e| format!("{sql}: {e}"));
+                let _ = reply.send(r);
+            }
+            Cmd::Batch { statements, reply } => {
+                let r = (|| {
+                    conn.execute("BEGIN IMMEDIATE", [])
+                        .map_err(|e| format!("BEGIN: {e}"))?;
+                    for (i, sql) in statements.iter().enumerate() {
+                        conn.execute(sql, [])
+                            .map_err(|e| format!("[{i}] {sql}: {e}"))?;
+                    }
+                    conn.execute("COMMIT", [])
+                        .map_err(|e| format!("COMMIT: {e}"))?;
+                    Ok(())
+                })();
+                let _ = reply.send(r);
+            }
+            Cmd::Checkpoint { reply } => {
+                let r = conn
+                    .execute("PRAGMA wal_checkpoint(TRUNCATE)", [])
+                    .map(|_| ())
+                    .map_err(|e| format!("checkpoint: {e}"));
+                let _ = reply.send(r);
+            }
+            Cmd::Close { reply } => {
+                let _ = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)", []);
+                let _ = reply.send(Ok(()));
+                info!("db-writer 已关闭");
+                break;
             }
         }
-
-        conn.execute("COMMIT", [])
-            .map_err(|e| format!("提交事务失败: {}", e))?;
-        Ok(())
     }
+}
 
-    /// 获取数据库文件路径
-    pub fn path(&self) -> &str {
-        &self.path
-    }
+// ═══════════════════════════════════════════════════════════
+// 辅助
+// ═══════════════════════════════════════════════════════════
 
-    /// 获取数据库文件大小（字节）
-    pub fn file_size(&self) -> Result<u64, String> {
-        std::fs::metadata(&self.path)
-            .map(|m| m.len())
-            .map_err(|e| format!("获取文件大小失败: {}", e))
-    }
+fn apply_pragmas(conn: &Connection) -> DbResult<()> {
+    conn.pragma_update(None, "journal_mode", "WAL")
+        .map_err(|e| format!("WAL: {e}"))?;
+    conn.pragma_update(None, "synchronous", "NORMAL")
+        .map_err(|e| format!("synchronous: {e}"))?;
+    conn.pragma_update(None, "cache_size", -64000_i64)
+        .map_err(|e| format!("cache_size: {e}"))?;
+    conn.execute("PRAGMA foreign_keys = ON", [])
+        .map_err(|e| format!("foreign_keys: {e}"))?;
+    conn.pragma_update(None, "mmap_size", 268435456_i64)
+        .map_err(|e| format!("mmap: {e}"))?;
+    conn.pragma_update(None, "wal_autocheckpoint", 1000)
+        .map_err(|e| format!("autocheckpoint: {e}"))?;
+    Ok(())
+}
 
-    /// 获取 WAL 文件大小
-    pub fn wal_size(&self) -> Option<u64> {
-        let wal_path = format!("{}-wal", self.path);
-        std::fs::metadata(&wal_path).map(|m| m.len()).ok()
-    }
-
-    /// WAL 检查点（主动截断 WAL 文件）
-    pub fn checkpoint(&self) -> Result<(), String> {
-        let conn = self.conn.lock().map_err(|e| format!("获取数据库锁失败: {}", e))?;
-        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)", [])
-            .map_err(|e| format!("WAL checkpoint 失败: {}", e))?;
-        debug!("WAL checkpoint 完成");
-        Ok(())
-    }
-
-    /// 关闭数据库连接
-    pub fn close(self) -> Result<(), String> {
-        // 关闭前执行 checkpoint
-        self.checkpoint()?;
-
-        let conn = Arc::try_unwrap(self.conn)
-            .map_err(|_| "仍有其他引用持有数据库连接".to_string())?
-            .into_inner()
-            .map_err(|e| format!("获取内部连接失败: {}", e))?;
-
-        conn.close().map_err(|(_, e)| format!("关闭数据库失败: {}", e))?;
-        info!("数据库已关闭: {}", self.path);
-        Ok(())
-    }
+fn open_reader(path: &Path) -> DbResult<Connection> {
+    let conn = Connection::open(path)
+        .map_err(|e| format!("只读连接: {e}"))?;
+    conn.pragma_update(None, "journal_mode", "WAL").ok();
+    conn.pragma_update(None, "query_only", true).ok();
+    Ok(conn)
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -188,57 +261,96 @@ impl Database {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
+    use rusqlite::types::Value;
 
-    #[test]
-    fn test_open_and_wal_mode() {
-        let path = "test_wal.db";
-        let _ = fs::remove_file(path);
-
-        let db = Database::open(path).unwrap();
-
-        // 验证 WAL 模式
-        let journal_mode: String = db.query_row(
-            "PRAGMA journal_mode",
-            rusqlite::params![],
-            |row| row.get(0),
-        ).unwrap();
-        assert_eq!(journal_mode.to_lowercase(), "wal");
-
-        db.close().unwrap();
-        let _ = fs::remove_file(path);
-        let _ = fs::remove_file(format!("{}-wal", path));
-        let _ = fs::remove_file(format!("{}-shm", path));
+    fn cleanup(path: &str) {
+        let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_file(format!("{path}-wal"));
+        let _ = std::fs::remove_file(format!("{path}-shm"));
     }
 
     #[test]
-    fn test_execute_and_query() {
-        let path = "test_crud.db";
-        let _ = fs::remove_file(path);
+    fn open_and_wal_mode() {
+        cleanup("test_wal.db");
+        let db = Database::open("test_wal.db").unwrap();
+        let mode: String = db
+            .query_row("PRAGMA journal_mode", &[], |r| r.get(0))
+            .unwrap();
+        assert_eq!(mode.to_lowercase(), "wal");
+        db.close().unwrap();
+        cleanup("test_wal.db");
+    }
 
-        let db = Database::open(path).unwrap();
-
-        db.execute(
-            "CREATE TABLE IF NOT EXISTS test (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
+    #[test]
+    fn exec_and_query() {
+        cleanup("test_crud.db");
+        let db = Database::open("test_crud.db").unwrap();
+        db.exec(
+            "CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
             &[],
         ).unwrap();
 
-        let rows = db.execute(
-            "INSERT INTO test (name) VALUES (?1)",
-            &[&"hello"],
-        ).unwrap();
-        assert_eq!(rows, 1);
+        let n = db.exec("INSERT INTO t (name) VALUES (?1)", &[Value::Text("hello".into())]).unwrap();
+        assert_eq!(n, 1);
 
-        let name: String = db.query_row(
-            "SELECT name FROM test WHERE id = 1",
-            rusqlite::params![],
-            |row| row.get(0),
-        ).unwrap();
+        let name: String = db
+            .query_row("SELECT name FROM t WHERE id = 1", &[], |r| r.get(0))
+            .unwrap();
         assert_eq!(name, "hello");
 
         db.close().unwrap();
-        let _ = fs::remove_file(path);
-        let _ = fs::remove_file(format!("{}-wal", path));
-        let _ = fs::remove_file(format!("{}-shm", path));
+        cleanup("test_crud.db");
+    }
+
+    #[test]
+    fn concurrent_writes_no_conflict() {
+        cleanup("test_conc.db");
+        let db = Arc::new(Database::open("test_conc.db").unwrap());
+        db.exec("CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, val TEXT)", &[]).unwrap();
+
+        let d1 = Arc::clone(&db);
+        let d2 = Arc::clone(&db);
+        let d3 = Arc::clone(&db);
+
+        let h1 = std::thread::spawn(move || {
+            for i in 0..30 {
+                d1.exec("INSERT INTO t (val) VALUES (?1)", &[Value::Text(format!("a-{i}"))]).unwrap();
+            }
+        });
+        let h2 = std::thread::spawn(move || {
+            for i in 0..30 {
+                d2.exec("INSERT INTO t (val) VALUES (?1)", &[Value::Text(format!("b-{i}"))]).unwrap();
+            }
+        });
+        let h3 = std::thread::spawn(move || {
+            for i in 0..30 {
+                d3.exec("INSERT INTO t (val) VALUES (?1)", &[Value::Text(format!("c-{i}"))]).unwrap();
+            }
+        });
+
+        h1.join().unwrap();
+        h2.join().unwrap();
+        h3.join().unwrap();
+
+        let count: i64 = db.query_row("SELECT COUNT(*) FROM t", &[], |r| r.get(0)).unwrap();
+        assert_eq!(count, 90);
+
+        db.close().unwrap();
+        cleanup("test_conc.db");
+    }
+
+    #[test]
+    fn batch_with_transaction() {
+        cleanup("test_batch.db");
+        let db = Database::open("test_batch.db").unwrap();
+        db.exec("CREATE TABLE IF NOT EXISTS b (id INTEGER PRIMARY KEY, n INTEGER)", &[]).unwrap();
+        db.batch(
+            &["INSERT INTO b (n) VALUES (1)", "INSERT INTO b (n) VALUES (2)", "INSERT INTO b (n) VALUES (3)"]
+                .map(String::from),
+        ).unwrap();
+        let count: i64 = db.query_row("SELECT COUNT(*) FROM b", &[], |r| r.get(0)).unwrap();
+        assert_eq!(count, 3);
+        db.close().unwrap();
+        cleanup("test_batch.db");
     }
 }

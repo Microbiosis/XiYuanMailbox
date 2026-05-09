@@ -55,6 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  PluginInspectResult dco_decode_plugin_inspect_result(dynamic raw);
+
+  @protected
   SearchResult dco_decode_search_result(dynamic raw);
 
   @protected
@@ -109,6 +112,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  PluginInspectResult sse_decode_plugin_inspect_result(
+      SseDeserializer deserializer);
 
   @protected
   SearchResult sse_decode_search_result(SseDeserializer deserializer);
@@ -171,6 +178,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plugin_inspect_result(
+      PluginInspectResult self, SseSerializer serializer);
 
   @protected
   void sse_encode_search_result(SearchResult self, SseSerializer serializer);

@@ -9,6 +9,32 @@ use crate::frb_generated::StreamSink;
 // 数据模型（frb 自动生成对应的 Dart 类）
 // ═══════════════════════════════════════════════════════════
 
+/// 插件审查结果
+#[derive(Clone, Debug)]
+pub struct PluginInspectResult {
+    pub name: String,
+    pub id: String,
+    pub version: Option<String>,
+    pub permissions: Vec<String>,
+    pub risk_level: u8,
+    pub passed: bool,
+    pub error: Option<String>,
+}
+
+impl From<xiyuan_core::api::PluginInspectResult> for PluginInspectResult {
+    fn from(r: xiyuan_core::api::PluginInspectResult) -> Self {
+        PluginInspectResult {
+            name: r.name,
+            id: r.id,
+            version: r.version,
+            permissions: r.permissions,
+            risk_level: r.risk_level,
+            passed: r.passed,
+            error: r.error,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct MailInfo {
     pub id: String,
@@ -220,6 +246,16 @@ pub fn api_canvas_flush(name: String) {
             board.flush();
         }
     }
+}
+
+/// 审查插件源码（安全管道第 1-2-3 步）
+pub fn api_plugin_inspect(source_code: String) -> PluginInspectResult {
+    xiyuan_core::api::api_plugin_inspect(source_code).into()
+}
+
+/// 安装已审查通过的插件（安全管道第 4 步）
+pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
+    xiyuan_core::api::api_plugin_install(source_code)
 }
 
 /// 实时事件流 — Rust EventBus → frb Stream → Dart Stream

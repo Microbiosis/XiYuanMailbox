@@ -7,6 +7,7 @@ import 'pages/inbox.dart';
 import 'pages/compose.dart';
 import 'pages/settings.dart';
 import 'pages/mail_detail.dart';
+import 'pages/plugin_manager.dart';
 import 'services/theme_notifier.dart';
 
 class XiYuanApp extends StatelessWidget {
@@ -35,6 +36,7 @@ class XiYuanApp extends StatelessWidget {
         '/compose': (_) => const ComposePage(),
         '/settings': (_) => const SettingsPage(),
         '/detail': (_) => const MailDetailPage(),
+        '/plugins': (_) => const PluginManagerPage(),
       },
     );
   }

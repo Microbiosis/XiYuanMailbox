@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// 初始化后端（使用默认路径）
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
@@ -91,6 +91,14 @@ Future<void> apiCanvasDestroy({required String name}) =>
 /// 刷新指定画板（交换前后缓冲）
 Future<void> apiCanvasFlush({required String name}) =>
     RustLib.instance.api.crateApiApiCanvasFlush(name: name);
+
+/// 审查插件源码（安全管道第 1-2-3 步）
+Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
+    RustLib.instance.api.crateApiApiPluginInspect(sourceCode: sourceCode);
+
+/// 安装已审查通过的插件（安全管道第 4 步）
+Future<bool> apiPluginInstall({required String sourceCode}) =>
+    RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
 
 /// 实时事件流 — Rust EventBus → frb Stream → Dart Stream
 ///
@@ -226,6 +234,50 @@ class MailInfo {
           isStarred == other.isStarred &&
           tags == other.tags &&
           attachments == other.attachments;
+}
+
+/// 插件审查结果
+class PluginInspectResult {
+  final String name;
+  final String id;
+  final String? version;
+  final List<String> permissions;
+  final int riskLevel;
+  final bool passed;
+  final String? error;
+
+  const PluginInspectResult({
+    required this.name,
+    required this.id,
+    this.version,
+    required this.permissions,
+    required this.riskLevel,
+    required this.passed,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      id.hashCode ^
+      version.hashCode ^
+      permissions.hashCode ^
+      riskLevel.hashCode ^
+      passed.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginInspectResult &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          id == other.id &&
+          version == other.version &&
+          permissions == other.permissions &&
+          riskLevel == other.riskLevel &&
+          passed == other.passed &&
+          error == other.error;
 }
 
 class SearchResult {

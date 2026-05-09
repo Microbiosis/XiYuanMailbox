@@ -35,12 +35,25 @@ XiYuanOAuth.GRANT_TYPE = XiYuanOAuth2.GRANT_TYPE or {
     CLIENT_CREDENTIALS = "client_credentials",
     PASSWORD = "password",
 }
--- 将 PROVIDER 值映射为配置对象（兼容直接访问 .name/.auth_url 的测试）
-XiYuanOAuth.PROVIDER = {}
-XiYuanOAuth.PROVIDER_CONFIG = XiYuanOAuth2.PROVIDER_CONFIG or {}
+-- 将 PROVIDER 值映射为配置对象，同时保留原始字符串键
+XiYuanOAuth._PROVIDER_KEYS = {}
 for k, v in pairs(XiYuanOAuth2.PROVIDER) do
-    XiYuanOAuth.PROVIDER[k] = XiYuanOAuth2.PROVIDER_CONFIG[v] or { name = k }
+    XiYuanOAuth._PROVIDER_KEYS[k] = v
 end
+XiYuanOAuth.PROVIDER = setmetatable({}, {
+    __index = function(_, k)
+        local key = XiYuanOAuth._PROVIDER_KEYS[k]
+        if key then
+            local cfg = XiYuanOAuth2.PROVIDER_CONFIG[key] or {}
+            cfg._id = key  -- 保留原始字符串 ID
+            return cfg
+        end
+    end,
+    __pairs = function()
+        return pairs(XiYuanOAuth._PROVIDER_KEYS)
+    end,
+})
+XiYuanOAuth.PROVIDER_CONFIG = XiYuanOAuth2.PROVIDER_CONFIG or {}
 
 ------------------------------------------------------------------------------
 -- 构造函数（创建 OAuth2 实例并包装）
@@ -48,8 +61,16 @@ end
 
 function XiYuanOAuth.new(options)
     local self = setmetatable({}, XiYuanOAuth)
-    -- 内部委托给 OAuth2 实例
-    local oauth2 = XiYuanOAuth2.new(options)
+    -- 如果 provider 是包装后的配置表，提取原始字符串 ID
+    local opts = {}
+    for k, v in pairs(options or {}) do
+        if k == "provider" and type(v) == "table" and v._id then
+            opts[k] = v._id
+        else
+            opts[k] = v
+        end
+    end
+    local oauth2 = XiYuanOAuth2.new(opts)
     self._oauth2 = oauth2
     -- 委托字段访问到 OAuth2 实例（兼容直接访问 _client_id 等私有字段）
     self._client_id = oauth2._client_id
@@ -104,6 +125,15 @@ function XiYuanOAuth:revoke(token)
     return self._oauth2:revoke_token(token or self._oauth2:get_token())
 end
 
+-- 委托 OAuth2 私有方法（测试兼容）
+function XiYuanOAuth:_url_encode(str)
+    return self._oauth2:_url_encode(str)
+end
+
+function XiYuanOAuth:_encode_params(params)
+    return self._oauth2:_encode_params(params)
+end
+
 function XiYuanOAuth:save_token(path)
     return self._oauth2:save_token(path)
 end
@@ -129,11 +159,7 @@ function XiYuanOAuth:_generate_state()
 end
 
 function XiYuanOAuth:_encode_params(params)
-    return XiYuanOAuth2._encode_params and XiYuanOAuth2._encode_params(params) or ""
-end
-
-function XiYuanOAuth:_url_encode(str)
-    return XiYuanOAuth2._url_encode and XiYuanOAuth2._url_encode(str) or str
+    return self._oauth2:_encode_params(params)
 end
 
 function XiYuanOAuth:_url_decode(str)

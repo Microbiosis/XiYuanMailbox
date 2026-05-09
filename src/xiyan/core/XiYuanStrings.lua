@@ -27,6 +27,9 @@ XiYuanStrings.lua - XiYuan Mailbox 字符串处理模块
 local XiYuanStrings = {}
 XiYuanStrings.__index = XiYuanStrings
 
+-- 初始化随机数种子（模块加载时执行一次）
+math.randomseed(os.time())
+
 ------------------------------------------------------------------------------
 -- 常量定义
 ------------------------------------------------------------------------------
@@ -985,11 +988,13 @@ end
 -- @tparam string email 邮箱地址
 -- @treturn boolean 是否有效
 function XiYuanStrings.is_valid_email(email)
-    if email == nil or email == "" then
-        return false
-    end
-    local pattern = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+%.[a-zA-Z]{2,}$"
-    return email:match(pattern) ~= nil
+    if email == nil or email == "" then return false end
+    local _, _, domain = email:find("^[%w._%%+-]+@(.+)$")
+    if not domain then return false end
+    return domain:find("%.") ~= nil
+        and domain:match("%.[%a][%a]+$") ~= nil
+        and not domain:find("^%.") and not domain:find("%.$")
+        and not domain:find("%.%.")
 end
 
 --- 提取邮箱域名 @en Extract email domain
@@ -1025,13 +1030,13 @@ end
 -- @tparam string address 邮箱地址
 -- @treturn string 显示名称
 function XiYuanStrings.extract_display_name(address)
-    if address == nil or address == "" then
-        return ""
-    end
-    local name = address:match("^%s*[\"']?(.+?)[\"']?%s*<")
-    if name then
-        return name:gsub("^[\"']+(.-)[\"']+$", "%1"):match("^%s*(.-)%s*$") or name
-    end
+    if address == nil or address == "" then return nil end
+    local name = address:match('^%s*"(.-)"%s*<') or address:match("^%s*'(.-)'%s*<")
+    if name then return name end
+    -- 无引号的 Name <email> 格式
+    name = address:match("^%s*(.-)%s*<")
+    if name then return name:match("^%s*(.-)%s*$") end
+    if address:find("@") then return nil end
     return address:match("^%s*(.-)%s*$") or ""
 end
 
@@ -1043,7 +1048,6 @@ function XiYuanStrings.random(length, charset)
     length = length or 16
     charset = charset or "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
     local result = {}
-    math.randomseed(os.time())
     for i = 1, length do
         local idx = math.random(1, #charset)
         result[i] = charset:sub(idx, idx)
@@ -1072,7 +1076,7 @@ end
 --- 生成 UUID v4 @en Generate UUID v4
 -- @treturn string UUID 字符串
 function XiYuanStrings.uuid()
-    math.randomseed(os.time())
+    math.randomseed((os.time() * 1000 + (os.clock() * 1000000) % 1000000))
     local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
     return template:gsub("[xy]", function(c)
         local v = (c == "x") and math.random(0, 15) or math.random(8, 11)
@@ -1138,11 +1142,13 @@ end
 -- @tparam string email 邮箱地址
 -- @treturn boolean 是否有效
 function XiYuanStrings.is_valid_email(email)
-    if email == nil or email == "" then
-        return false
-    end
-    local pattern = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+%.[a-zA-Z]{2,}$"
-    return email:match(pattern) ~= nil
+    if email == nil or email == "" then return false end
+    local _, _, domain = email:find("^[%w._%%+-]+@(.+)$")
+    if not domain then return false end
+    return domain:find("%.") ~= nil
+        and domain:match("%.[%a][%a]+$") ~= nil
+        and not domain:find("^%.") and not domain:find("%.$")
+        and not domain:find("%.%.")
 end
 
 --- 提取邮箱域名 @en Extract email domain
@@ -1178,13 +1184,13 @@ end
 -- @tparam string address 邮箱地址
 -- @treturn string 显示名称
 function XiYuanStrings.extract_display_name(address)
-    if address == nil or address == "" then
-        return ""
-    end
-    local name = address:match("^%s*[\"']?(.+?)[\"']?%s*<")
-    if name then
-        return name:gsub("^[\"']+(.-)[\"']+$", "%1"):match("^%s*(.-)%s*$") or name
-    end
+    if address == nil or address == "" then return nil end
+    local name = address:match('^%s*"(.-)"%s*<') or address:match("^%s*'(.-)'%s*<")
+    if name then return name end
+    -- 无引号的 Name <email> 格式
+    name = address:match("^%s*(.-)%s*<")
+    if name then return name:match("^%s*(.-)%s*$") end
+    if address:find("@") then return nil end
     return address:match("^%s*(.-)%s*$") or ""
 end
 
@@ -1200,7 +1206,6 @@ function XiYuanStrings.random(length, charset)
     length = length or 16
     charset = charset or "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
     local result = {}
-    math.randomseed(os.time())
     for i = 1, length do
         local idx = math.random(1, #charset)
         result[i] = charset:sub(idx, idx)
@@ -1229,7 +1234,7 @@ end
 --- 生成 UUID v4 @en Generate UUID v4
 -- @treturn string UUID 字符串
 function XiYuanStrings.uuid()
-    math.randomseed(os.time())
+    math.randomseed((os.time() * 1000 + (os.clock() * 1000000) % 1000000))
     local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
     return template:gsub("[xy]", function(c)
         local v = (c == "x") and math.random(0, 15) or math.random(8, 11)

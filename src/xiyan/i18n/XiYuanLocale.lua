@@ -478,7 +478,7 @@ function XiYuanLocale:format_time(ts, format)
     local h, mi, s = date.hour, date.min, date.sec
     local hour12 = h
     local ampm = "AM"
-    if format:find("%%p", 1, true) then
+    if format:find("%p", 1, true) then
         if h == 0 then hour12 = 12
         elseif h > 12 then hour12 = h - 12; ampm = "PM"
         elseif h == 12 then ampm = "PM"

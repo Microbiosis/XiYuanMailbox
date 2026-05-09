@@ -173,8 +173,9 @@ function XiYuanI18n:_parse_locale(locale)
     locale = locale:gsub("-", "_")
 
     -- 尝试直接匹配
-    if XiYuanI18n.LANG[locale:upper():gsub("_", "_")] then
-        return locale:lower()
+    local upper_locale = locale:upper()
+    if XiYuanI18n.LANG[upper_locale] then
+        return XiYuanI18n.LANG[upper_locale]  -- 返回规范形式（如 "zh_CN"）
     end
 
     -- 尝试语言匹配

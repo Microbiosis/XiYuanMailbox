@@ -99,8 +99,8 @@ impl MailCache {
 
     /// 缓存命中率 (0.0 ~ 1.0)
     pub fn hit_rate(&self) -> f64 {
-        let hits = *self.hits.lock().unwrap_or(&0) as f64;
-        let misses = *self.misses.lock().unwrap_or(&0) as f64;
+        let hits = self.hits.lock().map(|g| *g).unwrap_or(0) as f64;
+        let misses = self.misses.lock().map(|g| *g).unwrap_or(0) as f64;
         let total = hits + misses;
         if total == 0.0 { 0.0 } else { hits / total }
     }
@@ -110,8 +110,8 @@ impl MailCache {
         CacheStats {
             size: self.len(),
             capacity: self.inner.lock().map(|c| c.cap().get()).unwrap_or(0),
-            hits: *self.hits.lock().unwrap_or(&0),
-            misses: *self.misses.lock().unwrap_or(&0),
+            hits: self.hits.lock().map(|g| *g).unwrap_or(0),
+            misses: self.misses.lock().map(|g| *g).unwrap_or(0),
             hit_rate: self.hit_rate(),
         }
     }

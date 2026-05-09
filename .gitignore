@@ -14,6 +14,10 @@ ext/build/
 build/
 dist/
 release/
+rust/target/
+flutter/rust/target/
+flutter/build/
+flutter/.dart_tool/
 
 # 日志
 logs/
@@ -41,3 +45,12 @@ test-results/
 # 操作系统
 .DS_Store
 Thumbs.db
+
+# Windows 保留设备名 (禁止误输出产生的文件)
+NUL
+nul
+
+# 测试数据库 (运行时产生)
+*.db
+*.db-wal
+*.db-shm

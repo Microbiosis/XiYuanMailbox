@@ -1,4 +1,5 @@
 /// 邮件数据模型
+library;
 
 class Mail {
   final String id;

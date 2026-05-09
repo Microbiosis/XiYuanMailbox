@@ -39,12 +39,11 @@ fn lua_to_serde(lua: &Lua, value: &Value) -> LuaResult<serde_json::Value> {
         Value::Boolean(b) => serde_json::Value::Bool(*b),
         Value::Integer(i) => (*i).into(),
         Value::Number(n) => {
-            n.as_f64()
-                .and_then(serde_json::Number::from_f64)
+            serde_json::Number::from_f64(*n)
                 .map(serde_json::Value::Number)
                 .unwrap_or(serde_json::Value::Null)
         }
-        Value::String(s) => serde_json::Value::String(s.to_str()?.to_string()),
+        Value::String(s) => serde_json::Value::String(s.to_string_lossy().to_string()),
         Value::Table(t) => {
             if is_array(t)? {
                 let len = t.raw_len();
@@ -58,7 +57,7 @@ fn lua_to_serde(lua: &Lua, value: &Value) -> LuaResult<serde_json::Value> {
                 for pair in t.pairs::<Value, Value>() {
                     let (k, v) = pair?;
                     let key = match &k {
-                        Value::String(s) => s.to_str()?.to_string(),
+                        Value::String(s) => s.to_string_lossy().to_string(),
                         Value::Integer(i) => i.to_string(),
                         _ => continue,
                     };

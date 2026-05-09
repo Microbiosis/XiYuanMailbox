@@ -51,9 +51,16 @@ impl Watchdog {
     }
 
     /// 记录一次心跳（Lua 宿主每帧或每次命令执行时调用）
+    /// Panic 后 Mutex 可能被毒化；使用 recover_with 自动解毒
     pub fn heartbeat(&self) {
-        if let Ok(mut last) = self.last_heartbeat.lock() {
-            *last = Instant::now();
+        match self.last_heartbeat.lock() {
+            Ok(mut last) => *last = Instant::now(),
+            Err(poisoned) => {
+                // Mutex 被毒化 — 自动恢复（爆雷点⑤缓解）
+                tracing::warn!("Watchdog: Mutex 已毒化，自动恢复");
+                let mut last = poisoned.into_inner();
+                *last = Instant::now();
+            }
         }
         // 收到心跳就清除重启信号
         self.restart_signal.store(false, Ordering::SeqCst);
@@ -99,9 +106,16 @@ impl Watchdog {
                     break;
                 }
 
-                // 检查心跳超时
+                // 检查心跳超时（Mutex 毒化时自动恢复）
                 let elapsed = {
-                    let last = *last_heartbeat.lock().unwrap();
+                    let last = match last_heartbeat.lock() {
+                        Ok(guard) => *guard,
+                        Err(poisoned) => {
+                            let mut inner = poisoned.into_inner();
+                            *inner = Instant::now(); // 重置为当前时间，避免误判超时
+                            *inner
+                        }
+                    };
                     Instant::now().duration_since(last)
                 };
 
@@ -170,8 +184,8 @@ mod tests {
         // 启动监控
         let _handle = wd.start_monitoring();
 
-        // 等待超时
-        thread::sleep(Duration::from_millis(500));
+        // 等待超时（监控线程每 500ms 检查一次，需等完整周期）
+        thread::sleep(Duration::from_millis(1200));
 
         assert!(wd.restart_needed());
         assert!(wd.timeout_count() >= 1);

@@ -3,7 +3,6 @@
 // Rust 的 Vec<u8> 自带自动扩容和所有权管理，
 // 无需手工 realloc、检查 SIZE_MAX 溢出。
 
-use std::fmt::Write;
 
 /// 字符串构建缓冲区
 pub struct Buffer {

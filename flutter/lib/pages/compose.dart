@@ -1,8 +1,10 @@
 /// 写邮件页面
+library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/mail_service.dart';
+import '../utils/breakpoints.dart';
 
 class ComposePage extends StatefulWidget {
   const ComposePage({super.key});
@@ -53,25 +55,70 @@ class _ComposePageState extends State<ComposePage> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            TextField(controller: _toCtrl, decoration: const InputDecoration(labelText: '收件人', hintText: 'email@example.com')),
-            const SizedBox(height: 8),
-            TextField(controller: _subjectCtrl, decoration: const InputDecoration(labelText: '主题')),
-            const SizedBox(height: 8),
-            Expanded(
-              child: TextField(
-                controller: _bodyCtrl,
-                maxLines: null,
-                expands: true,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: const InputDecoration(labelText: '正文', border: OutlineInputBorder()),
+      body: LayoutBuilder(
+        builder: (ctx, constraints) {
+          final hPadding = Breakpoints.horizontalPadding(context);
+          final compact = constraints.maxWidth < 400;
+          return SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: compact ? double.infinity : 640,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: _toCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '收件人',
+                      hintText: 'email@example.com',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _subjectCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '主题',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: compact ? 200 : 300,
+                    ),
+                    child: TextField(
+                      controller: _bodyCtrl,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      decoration: const InputDecoration(
+                        labelText: '正文',
+                        border: OutlineInputBorder(),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (compact)
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton.icon(
+                        onPressed: _sending ? null : _send,
+                        icon: _sending
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.send),
+                        label: const Text('发送'),
+                      ),
+                    ),
+                ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

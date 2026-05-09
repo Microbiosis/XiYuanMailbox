@@ -189,3 +189,169 @@ static CANVAS_MGR: OnceLock<CanvasManager> = OnceLock::new();
 pub fn global_canvas() -> &'static CanvasManager {
     CANVAS_MGR.get_or_init(CanvasManager::new)
 }
+
+// ═══════════════════════════════════════════════════════════
+// 爆雷点⑥缓解：零拷贝 FFI 像素传输
+//
+// flutter_rust_bridge 的 Vec<u8> 传输每帧会复制 8MB+ 数据（1080p RGBA）。
+// 解决：通过 extern "C" 暴露前端缓冲区的原始指针给 Flutter TextureRegistry，
+// GPU 直接映射这块内存为纹理，完全消除 CPU 侧拷贝。
+//
+// Flutter 侧集成步骤：
+//   1. 用 TextureRegistry 注册纹理
+//   2. 在 markFrameAvailable 回调中调用 xiyuan_canvas_lock(name)
+//      获取 (ptr, width, height) 三元组
+//   3. 用 ui.PixelBuffer 直接 wrap 该指针
+//   4. 渲染完毕后调用 xiyuan_canvas_unlock(name) 通知 Rust 可写入后端缓冲区
+// ═══════════════════════════════════════════════════════════
+
+/// 画板信息（通过 FFI 传给 Flutter）
+#[repr(C)]
+pub struct CanvasInfo {
+    /// 前端缓冲区指针（RGBA8888，width * height * 4 字节）
+    pub data_ptr: *const u8,
+    /// 宽度（像素）
+    pub width: u32,
+    /// 高度（像素）
+    pub height: u32,
+    /// 数据长度（字节）
+    pub data_len: usize,
+}
+
+/// 获取画板的前端缓冲区信息（零拷贝，直接返回指针）
+/// Flutter 侧通过 TextureRegistry 映射此指针为 GPU 纹理
+///
+/// 安全性：调用方在 canvas_unlock 之前不能释放或修改返回的指针数据。
+/// Rust 侧的 flush() 在 canvas_unlock 被调用前不会交换缓冲区。
+pub fn canvas_lock(name: &str) -> Option<CanvasInfo> {
+    global_canvas().get(name).and_then(|buf| {
+        buf.lock().ok().map(|guard| {
+            let front = guard.front_buffer();
+            CanvasInfo {
+                data_ptr: front.as_ptr(),
+                width: guard.width(),
+                height: guard.height(),
+                data_len: front.len(),
+            }
+        })
+    })
+}
+
+/// 通知 Rust 侧：Flutter 已完成本帧渲染，可以安全交换前后缓冲区
+/// 下一帧调用 canvas_lock 将获得新数据
+pub fn canvas_unlock(name: &str) -> bool {
+    if let Some(buf) = global_canvas().get(name) {
+        if let Ok(mut guard) = buf.lock() {
+            guard.flush();
+            return true;
+        }
+    }
+    false
+}
+
+/// 获取画板尺寸（不锁定缓冲区）
+pub fn canvas_size(name: &str) -> Option<(u32, u32)> {
+    global_canvas().get(name).and_then(|buf| {
+        buf.lock().ok().map(|guard| (guard.width(), guard.height()))
+    })
+}
+
+/// 列出所有活跃画板名称
+pub fn canvas_list() -> Vec<String> {
+    global_canvas()
+        .canvases
+        .read()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect()
+}
+
+// ═══════════════════════════════════════════════════════════
+// extern "C" FFI 入口（供 Flutter 通过 dart:ffi 直接调用）
+// ═══════════════════════════════════════════════════════════
+
+use std::ffi::CStr;
+use std::os::raw::c_char;
+
+/// FFI: 锁定画板，返回前端缓冲区指针信息
+///
+/// 返回的指针在 xiyuan_canvas_unlock 调用前持续有效。
+/// Flutter 侧应通过 Pointer<Uint8> 接收，并用 TextureRegistry 映射。
+#[no_mangle]
+pub extern "C" fn xiyuan_canvas_lock(
+    name_ptr: *const c_char,
+    out_width: *mut u32,
+    out_height: *mut u32,
+    out_len: *mut usize,
+) -> *const u8 {
+    if name_ptr.is_null() || out_width.is_null() || out_height.is_null() || out_len.is_null() {
+        return std::ptr::null();
+    }
+
+    let name = unsafe {
+        match CStr::from_ptr(name_ptr).to_str() {
+            Ok(s) => s.to_string(),
+            Err(_) => return std::ptr::null(),
+        }
+    };
+
+    match canvas_lock(&name) {
+        Some(info) => {
+            unsafe {
+                *out_width = info.width;
+                *out_height = info.height;
+                *out_len = info.data_len;
+            }
+            info.data_ptr
+        }
+        None => std::ptr::null(),
+    }
+}
+
+/// FFI: 解锁画板，允许 Rust 侧交换前后缓冲区
+#[no_mangle]
+pub extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
+    if name_ptr.is_null() {
+        return false;
+    }
+
+    let name = unsafe {
+        match CStr::from_ptr(name_ptr).to_str() {
+            Ok(s) => s.to_string(),
+            Err(_) => return false,
+        }
+    };
+
+    canvas_unlock(&name)
+}
+
+/// FFI: 获取画板尺寸
+#[no_mangle]
+pub extern "C" fn xiyuan_canvas_size(
+    name_ptr: *const c_char,
+    out_width: *mut u32,
+    out_height: *mut u32,
+) -> bool {
+    if name_ptr.is_null() || out_width.is_null() || out_height.is_null() {
+        return false;
+    }
+
+    let name = unsafe {
+        match CStr::from_ptr(name_ptr).to_str() {
+            Ok(s) => s.to_string(),
+            Err(_) => return false,
+        }
+    };
+
+    match canvas_size(&name) {
+        Some((w, h)) => {
+            unsafe {
+                *out_width = w;
+                *out_height = h;
+            }
+            true
+        }
+        None => false,
+    }
+}

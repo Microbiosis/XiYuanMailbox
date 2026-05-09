@@ -1,6 +1,7 @@
 // hash.rs — 哈希模块
 // 纯 Rust sha2/sha1/md-5/hmac，create_module 模式。
 
+use anyhow;
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods};
 use sha2::{Sha256, Sha384, Sha512, Digest};
 use hmac::{Hmac, Mac};
@@ -107,18 +108,18 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     // hmac(algo, data, key) -> hex
     m.set("hmac", lua.create_function(|_, (algo, data, key): (String, mlua::String, mlua::String)| {
         let data = data.as_bytes();
-        let key = key.as_bytes();
+        let key = &*key.as_bytes();
         let hex = match algo.as_str() {
             "sha256" => {
                 let mut mac = HmacSha256::new_from_slice(key)
-                    .map_err(|e| mlua::Error::external(e.to_string()))?;
-                mac.update(data);
+                    .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?;
+                mac.update(&data);
                 format!("{:x}", mac.finalize().into_bytes())
             }
             "sha512" => {
                 let mut mac = HmacSha512::new_from_slice(key)
-                    .map_err(|e| mlua::Error::external(e.to_string()))?;
-                mac.update(data);
+                    .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?;
+                mac.update(&data);
                 format!("{:x}", mac.finalize().into_bytes())
             }
             _ => return Err(mlua::Error::external(format!("unsupported HMAC: {}", algo))),

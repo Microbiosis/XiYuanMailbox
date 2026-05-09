@@ -34,7 +34,3 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  fonts:
-    - family: XiYuanIcons
-      fonts:
-        - asset: assets/fonts/XiYuanIcons.ttf

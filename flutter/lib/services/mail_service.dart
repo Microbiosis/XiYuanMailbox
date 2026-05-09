@@ -7,7 +7,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../bridge/api.dart';
 
@@ -15,46 +14,50 @@ class MailService extends ChangeNotifier {
   List<MailInfo> _inbox = [];
   bool _loading = false;
   String? _error;
-  StreamSubscription<String>? _eventSub;
+  Timer? _pollTimer;
 
   List<MailInfo> get inbox => _inbox;
   bool get loading => _loading;
   String? get error => _error;
 
-  /// 启动实时事件监听 — Rust EventBus → frb Stream → 自动刷新 UI
+  /// 启动事件轮询 — 每 2 秒拉取 Rust EventBus 挂起事件（P3 将升级为 frb Stream 推送）
   void startEventListening() {
-    _eventSub?.cancel();
-    _eventSub = apiEventStream().listen(_onEvent);
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) => _pollEvents());
   }
 
-  void _onEvent(String json) {
+  Future<void> _pollEvents() async {
     try {
-      final event = jsonDecode(json) as Map<String, dynamic>;
-      final type = event['type'] as String? ?? '';
+      final events = await apiEventPoll();
+      for (final event in events) {
+        final type = (event as dynamic)['type'] as String? ?? '';
 
-      // 邮件相关事件 → 自动刷新收件箱
-      switch (type) {
-        case 'MailReceived':
-        case 'MailDeleted':
-        case 'MailUpdated':
-        case 'MailSent':
-        case 'FolderSyncComplete':
-          loadInbox();
-        case 'AccountStateChanged':
-        case 'FolderSyncStarted':
-        case 'SystemShutdown':
-        case 'HealthPing':
-          break; // 暂不处理，后续扩展
+        switch (type) {
+          case 'FullResync':
+            // 消息丢失 — 全量刷新所有数据
+            loadInbox();
+          case 'MailReceived':
+          case 'MailDeleted':
+          case 'MailUpdated':
+          case 'MailSent':
+          case 'FolderSyncComplete':
+            loadInbox();
+          case 'AccountStateChanged':
+          case 'FolderSyncStarted':
+          case 'SystemShutdown':
+          case 'HealthPing':
+            break;
+        }
       }
     } catch (_) {
-      // 忽略反序列化错误
+      // 忽略轮询错误
     }
   }
 
-  /// 停止事件监听（App 进入后台等场景）
+  /// 停止事件监听
   void stopEventListening() {
-    _eventSub?.cancel();
-    _eventSub = null;
+    _pollTimer?.cancel();
+    _pollTimer = null;
   }
 
   Future<void> loadInbox() async {
@@ -101,7 +104,6 @@ class MailService extends ChangeNotifier {
   Future<void> toggleStar(String mailId) async {
     try {
       final newState = await apiToggleStar(mailId: mailId);
-      // 乐观更新本地状态
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
         _inbox[idx] = MailInfo(

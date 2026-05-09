@@ -20,7 +20,7 @@
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::path::Path;
 use tracing::{info, warn, error, debug};
-use crate::manifest::{self, Manifest};
+use crate::manifest::{self};
 
 /// 插件加载结果（含 manifest 信息）
 pub struct PluginLoadResult {
@@ -78,7 +78,7 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
 
     // 4. 提取权限
     let permissions: Vec<String> = manifest.permissions.iter()
-        .map(|p| format!("{p:?}").to_lowercase().replace("::", "."))
+        .map(|p| p.to_str().to_string())
         .collect();
 
     debug!(
@@ -136,7 +136,7 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
 
     // 4. 提取权限列表
     let permissions: Vec<String> = manifest.permissions.iter()
-        .map(|p| format!("{p:?}").to_lowercase().replace("::", "."))
+        .map(|p| p.to_str().to_string())
         .collect();
 
     Ok(PluginLoadResult {
@@ -157,7 +157,7 @@ pub fn install_plugin_source(lua: &Lua, source: &str) -> Result<(), String> {
     let plugin_id = manifest.id.unwrap_or_else(|| plugin_name.clone());
 
     let permissions: Vec<String> = manifest.permissions.iter()
-        .map(|p| format!("{p:?}").to_lowercase().replace("::", "."))
+        .map(|p| p.to_str().to_string())
         .collect();
 
     (|| -> Result<(), String> {
@@ -352,7 +352,7 @@ pub fn load_plugin_into_sandbox(
     // __newindex → plugin_env（新变量写入插件自身 _ENV）
     mt.set("__newindex", plugin_env.clone()).map_err(|e| format!("{e}"))?;
     mt.set("__metatable", "sandbox").map_err(|e| format!("{e}"))?;
-    plugin_env.set_metatable(Some(mt));
+    let _ = plugin_env.set_metatable(Some(mt));
 
     lua.load(source)
         .set_name(&format!("@plugin:{plugin_name}"))

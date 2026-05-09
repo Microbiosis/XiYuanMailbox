@@ -12,7 +12,7 @@
 //     当前 HMAC 方案在纯本地存储场景下安全等价位足够。
 
 use mlua::{Lua, Result as LuaResult, Table};
-use sha2::{Sha256, Digest};
+use sha2::Sha256;
 use hmac::{Hmac, Mac};
 use std::sync::RwLock;
 use std::collections::HashMap;
@@ -29,7 +29,7 @@ const NONCE_LEN: usize = 16;
 const TAG_LEN: usize = 32;
 const KEY_LEN: usize = 32;
 const ITERATIONS: u32 = 100_000;
-const KEYSTREAM_CHUNK: usize = 64; // SHA-256 输出长度
+const KEYSTREAM_CHUNK: usize = 32; // SHA-256 输出 32 字节
 
 /// HKDF 派生主密钥
 fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
@@ -263,7 +263,7 @@ impl Vault {
 }
 
 fn base64_encode(data: &[u8]) -> String {
-    use std::fmt::Write;
+    
     const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len() * 4 / 3 + 4);
     for chunk in data.chunks(3) {
@@ -442,13 +442,14 @@ mod tests {
     fn test_vault_export_import() {
         let v = Vault::new();
         v.init("pw");
+        let salt = v.get_salt().unwrap();
         v.store("key1", "secret1").unwrap();
         v.store("key2", "secret2").unwrap();
 
         let exported = v.export_encrypted();
 
         let v2 = Vault::new();
-        v2.init("pw");
+        v2.init_with_salt("pw", &salt).unwrap();
         v2.import_encrypted(&exported).unwrap();
 
         assert_eq!(v2.get("key1").unwrap(), "secret1");

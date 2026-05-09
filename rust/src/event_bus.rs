@@ -13,11 +13,10 @@
 //                         └─ broadcast::Receiver → Database 持久化
 
 use serde::{Deserialize, Serialize};
-use std::sync::OnceLock;
 use tokio::sync::broadcast;
 
-/// 全局事件总线单例
-static EVENT_BUS: OnceLock<EventBus> = OnceLock::new();
+/// 全局事件总线单例（Mutex 允许测试中重新初始化）
+static EVENT_BUS: std::sync::Mutex<Option<EventBus>> = std::sync::Mutex::new(None);
 
 /// 默认广播通道容量（缓冲最近 256 个事件）
 const DEFAULT_CAPACITY: usize = 256;
@@ -69,6 +68,8 @@ pub enum Event {
     FolderSyncComplete(SyncEventPayload),
     /// 账户连接状态变更
     AccountStateChanged { account: String, connected: bool },
+    /// 消息滞后 — 订阅者处理太慢，N 条事件已丢失，必须全量同步
+    FullResync { lost_count: u64, reason: String },
     /// 系统即将关闭
     SystemShutdown,
     /// 健康心跳（Watchdog 定期发送）
@@ -86,6 +87,7 @@ impl Event {
             Event::FolderSyncStarted(_) => "FolderSyncStarted",
             Event::FolderSyncComplete(_) => "FolderSyncComplete",
             Event::AccountStateChanged { .. } => "AccountStateChanged",
+            Event::FullResync { .. } => "FullResync",
             Event::SystemShutdown => "SystemShutdown",
             Event::HealthPing => "HealthPing",
         }
@@ -101,35 +103,42 @@ pub struct EventBus {
 }
 
 /// 初始化全局事件总线。应在 main.rs 启动早期调用。
-pub fn init() {
-    let (tx, _) = broadcast::channel(DEFAULT_CAPACITY);
-    EVENT_BUS.set(EventBus { tx }).ok();
-}
+pub fn init() { init_with_capacity(DEFAULT_CAPACITY); }
 
-/// 初始化自定义容量的总线（用于测试或特殊场景）
+/// 初始化自定义容量的总线（测试可多次调用以重新初始化）
 pub fn init_with_capacity(capacity: usize) {
     let (tx, _) = broadcast::channel(capacity);
-    EVENT_BUS.set(EventBus { tx }).ok();
+    *EVENT_BUS.lock().unwrap() = Some(EventBus { tx });
 }
 
 /// 获取全局总线引用。未初始化时 panic。
-fn bus() -> &'static EventBus {
-    EVENT_BUS.get().expect("EventBus 未初始化，请先调用 event_bus::init()")
+fn bus() -> std::sync::MutexGuard<'static, Option<EventBus>> {
+    let guard = EVENT_BUS.lock().unwrap();
+    if guard.is_none() { panic!("EventBus 未初始化，请先调用 event_bus::init()"); }
+    guard
 }
 
 /// 发布事件。若没有订阅者则静默丢弃。
 pub fn publish(event: Event) {
-    let _ = bus().tx.send(event);
+    if let Some(ref b) = *EVENT_BUS.lock().unwrap() {
+        let _ = b.tx.send(event);
+    }
 }
 
-/// 订阅所有事件。返回的 Receiver 可克隆给多个消费者。
+/// 订阅所有事件。未初始化时 panic。
 pub fn subscribe() -> broadcast::Receiver<Event> {
-    bus().tx.subscribe()
+    bus().as_ref().unwrap().tx.subscribe()
+}
+
+/// 安全订阅 — EventBus 未初始化时返回 None
+pub fn try_subscribe() -> Option<broadcast::Receiver<Event>> {
+    EVENT_BUS.lock().unwrap().as_ref().map(|b| b.tx.subscribe())
 }
 
 /// 当前订阅者数量
 pub fn subscriber_count() -> usize {
-    bus().tx.receiver_count()
+    EVENT_BUS.lock().unwrap().as_ref()
+        .map(|b| b.tx.receiver_count()).unwrap_or(0)
 }
 
 // ═══════════════════════════════════════════════════════════

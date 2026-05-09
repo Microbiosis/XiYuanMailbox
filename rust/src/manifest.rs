@@ -75,6 +75,23 @@ impl Permission {
             Permission::BayesTrain => 1,
         }
     }
+
+    /// 返回权限的字符串表示（如 "mail.read"）
+    pub fn to_str(&self) -> &'static str {
+        match self {
+            Permission::Network => "network",
+            Permission::VaultRead => "vault.read",
+            Permission::VaultWrite => "vault.write",
+            Permission::MailRead => "mail.read",
+            Permission::MailWrite => "mail.write",
+            Permission::MailSend => "mail.send",
+            Permission::FileRead => "file.read",
+            Permission::FileWrite => "file.write",
+            Permission::Notification => "notification",
+            Permission::BayesClassify => "bayes.classify",
+            Permission::BayesTrain => "bayes.train",
+        }
+    }
 }
 
 /// 域名反转 ID 的校验结果

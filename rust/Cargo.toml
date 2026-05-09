@@ -21,7 +21,7 @@ bundled = ["mlua/vendored"]
 # 模块模式：作为 Lua 动态库，由宿主机 Lua 加载
 module = ["mlua/module"]
 # Flutter 桥接：flutter_rust_bridge 生成 Dart 类型绑定
-flutter = ["flutter_rust_bridge"]
+flutter = []
 
 [dependencies]
 mlua = { version = "0.11.6", features = ["lua55", "send"] }
@@ -76,7 +76,7 @@ rusqlite = { version = "0.31", features = ["bundled"] }
 lru = "0.12"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
-flutter_rust_bridge = { version = "2", optional = true }
+flutter_rust_bridge = "=2.12.0"
 
 [build-dependencies]
 pkg-config = "0.3"

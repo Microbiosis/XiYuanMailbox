@@ -280,6 +280,33 @@ function XiYuanApp:init(options)
         self._log:warn("邮件服务加载失败")
     end
 
+    -- 初始化活跃账户（从配置读取，无配置时创建空实例供 ext_mail.lua 委托）
+    if account_service then
+        local account_config = self._config:get("account")
+        if account_config and account_config.email then
+            local ok, acct = pcall(account_service.new, account_config)
+            if ok and acct then
+                _G._XIYUAN_ACTIVE_ACCOUNT = acct
+                self._services.active_account = acct
+                self._log:info(string.format("活跃账户: %s (%s)",
+                    account_config.email, account_config.provider or "unknown"))
+            else
+                self._log:warn("账户创建失败: " .. tostring(acct))
+            end
+        else
+            -- 创建未配置账户实例（ext_mail.lua 将返回清晰的状态提示）
+            local ok, acct = pcall(account_service.new, {
+                name = "未配置",
+                email = "",
+                provider = "none",
+            })
+            if ok and acct then
+                _G._XIYUAN_ACTIVE_ACCOUNT = acct
+                self._log:info("活跃账户: 待配置（ext_mail.lua 已就绪）")
+            end
+        end
+    end
+
     -- 模块加载阶段结束，触发 GC 清理临时对象
     if self._gc then
         self._gc:collect()

@@ -37,7 +37,14 @@ thread_local! {
     static BUF: std::cell::RefCell<Vec<u8>> = std::cell::RefCell::new(vec![0u8; 65536]);
 }
 
-fn rt() -> tokio::runtime::Handle { tokio::runtime::Handle::current() }
+fn rt() -> tokio::runtime::Handle {
+    tokio::runtime::Handle::try_current().unwrap_or_else(|_| {
+        static RT: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
+        RT.get_or_init(|| tokio::runtime::Runtime::new().expect("tokio runtime"))
+            .handle()
+            .clone()
+    })
+}
 
 /// block_on + timeout → 一次调用完成异步超时包装
 fn block<T: Send + 'static>(

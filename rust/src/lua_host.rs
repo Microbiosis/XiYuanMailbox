@@ -5,8 +5,8 @@
 
 use anyhow;
 use mlua::Lua;
-use std::sync::{Arc, Mutex, OnceLock};
-use tracing::{debug, error};
+use std::sync::OnceLock;
+use tracing::{debug, error, info};
 
 /// 全局单例 Lua 宿主
 static LUA_HOST: OnceLock<LuaHost> = OnceLock::new();
@@ -60,13 +60,19 @@ impl LuaHost {
 
             let (tx, _rx) = crossbeam::channel::unbounded();
 
+            // VM 预热池 — 5 个预挂载 VM，微秒级借用/归还
+            match crate::vm_pool::init(5) {
+                Ok(()) => info!("VM 预热池已就绪: 5 个 VM"),
+                Err(e) => error!("VM 预热池初始化失败: {e}"),
+            }
+
             debug!("LuaHost 沙箱线程已启动");
 
             LuaHost { lua, sender: tx }
         })
     }
 
-    /// 获取底层 Lua VM 引用（供 bridge.rs 等需要直接操作 VM 的模块使用）
+    /// 获取底层 Lua VM 引用
     pub fn lua(&self) -> &Lua {
         &self.lua
     }
@@ -76,7 +82,7 @@ impl LuaHost {
         self.lua
             .load(script)
             .eval::<mlua::Value>()
-            .map(|v| value_to_string(&v))
+            .map(|v| value_to_string_pub(&v))
             .map_err(|e| {
                 error!("Lua exec error: {}", e);
                 anyhow::anyhow!("{}", e)
@@ -90,7 +96,8 @@ impl LuaHost {
     }
 }
 
-fn value_to_string(v: &mlua::Value) -> String {
+/// 将 mlua::Value 转为字符串（供 vm_pool 等模块使用）
+pub fn value_to_string_pub(v: &mlua::Value) -> String {
     match v {
         mlua::Value::Nil => "nil".to_string(),
         mlua::Value::Boolean(b) => b.to_string(),

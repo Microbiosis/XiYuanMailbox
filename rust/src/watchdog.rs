@@ -184,8 +184,8 @@ mod tests {
         // 启动监控
         let _handle = wd.start_monitoring();
 
-        // 等待超时
-        thread::sleep(Duration::from_millis(500));
+        // 等待超时（监控线程每 500ms 检查一次，需等完整周期）
+        thread::sleep(Duration::from_millis(1200));
 
         assert!(wd.restart_needed());
         assert!(wd.timeout_count() >= 1);

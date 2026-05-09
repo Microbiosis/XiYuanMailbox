@@ -1,64 +1,81 @@
 -- ext_mail.lua — ext.mail_* 全局函数适配层
 --
 -- 将 Flutter ↔ Rust api.rs 调用的 ext.mail_* 桥接到
--- xiyuan.service.XiYuanMail 等服务类。
+-- xiyan.service.XiYuanMail / XiYuanAccount 等服务类。
 --
--- 此文件在 LuaHost 初始化时通过 Rust 侧加载，
--- 覆盖 lib.rs 中 register_mail_stubs 设置的 Rust 占位函数。
+-- 此文件在 LuaHost 初始化时由 Rust 侧加载，
+-- 覆盖 lib.rs register_mail_stubs 设置的 Rust 占位函数。
 
 local json = require("ext.bindings.json")
 
 -- ═══════════════════════════════════════════════════════════
--- 内部辅助
+-- 服务层加载（惰性，首次调用时尝试 require）
 -- ═══════════════════════════════════════════════════════════
 
--- 尝试加载 xiyan 服务类（V3.4.0 嵌入模式下可能不存在）
-local function try_service(name)
-    local ok, mod = pcall(require, "xiyan.service." .. name)
-    if ok then
-        return mod
+local _services = nil  -- { mail, account, search }
+local _db_connected = false
+
+local function ensure_services()
+    if _services then return _services end
+    _services = {}
+
+    local ok, mod = pcall(require, "xiyan.service.XiYuanMail")
+    if ok then _services.mail = mod end
+
+    ok, mod = pcall(require, "xiyan.service.XiYuanAccount")
+    if ok then _services.account = mod end
+
+    ok, mod = pcall(require, "xiyan.search.XiYuanSearchEngine")
+    if ok then _services.search = mod end
+
+    -- 尝试从全局获取活跃账户实例（由 init.lua 在 init 阶段注入）
+    if rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT") then
+        _db_connected = true
     end
-    return nil
+
+    return _services
 end
 
-local XiYuanMail = try_service("XiYuanMail")
-local XiYuanAccount = try_service("XiYuanAccount")
+-- ═══════════════════════════════════════════════════════════
+-- 响应构造辅助
+-- ═══════════════════════════════════════════════════════════
+
+local function ok_response(data)
+    return json.encode(data)
+end
+
+local function err_response(code, message)
+    -- 空数组 = 无数据，前端通过字段存在性判断
+    return json.encode({
+        error = { code = code, message = message }
+    })
+end
 
 -- ═══════════════════════════════════════════════════════════
 -- ext.mail_list(folder, limit, offset) → JSON array
 -- ═══════════════════════════════════════════════════════════
 
 ext.mail_list = function(folder, limit, offset)
-    -- TODO: 账户系统接入后，通过 XiYuanAccount.list_messages() 获取真实数据
-    -- 当前返回适配层占位数据，JSON 格式与 Rust MailInfo 结构体一致
     limit = limit or 50
     offset = offset or 0
     folder = folder or "INBOX"
 
-    local mails = {}
-    -- 生成占位邮件，字段对齐 rust/src/api.rs MailInfo 结构体
-    for i = 1, math.min(limit, 3) do
-        local idx = offset + i
-        table.insert(mails, {
-            id = "mail-" .. folder:lower() .. "-" .. idx,
-            message_id = "<Coral-" .. idx .. "@xiyan.dev>",
-            from = "stub@xiyan.dev",
-            to = "you@example.com",
-            cc = nil,
-            subject = "欢迎使用汐源邮箱 (" .. folder .. " #" .. idx .. ")",
-            body = "这是 ext_mail.lua 适配层返回的占位邮件正文。\n\n"
-                .. "架构层级: Flutter → frb → Rust → Lua (ext_mail.lua)\n"
-                .. "下一步: 接入 IMAP/SMTP 获取真实邮件数据。\n\n"
-                .. "EventBus 已就绪，过滤规则引擎待集成。",
-            date = "2026-05-08T10:00:00Z",
-            is_read = (idx % 2 == 0),
-            is_starred = (idx == 1),
-            tags = { "v3.4.0", "coral" },
-            attachments = {}
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+
+    if acct and acct.list_messages then
+        -- 真实账户：委托查询
+        local ok, result = pcall(acct.list_messages, acct, folder, nil, {
+            limit = limit,
+            offset = offset,
         })
+        if ok and result then
+            return json.encode(result)
+        end
     end
 
-    return json.encode(mails)
+    -- 无活跃账户：返回空数组（API 约定兼容 Rust MailInfo 反序列化）
+    return "[]"
 end
 
 -- ═══════════════════════════════════════════════════════════
@@ -66,34 +83,18 @@ end
 -- ═══════════════════════════════════════════════════════════
 
 ext.mail_get = function(mail_id)
-    -- 尝试从内存缓存或数据库获取
-    -- TODO: 接入 XiYuanAccount:get_message()
-    return json.encode({
-        id = mail_id,
-        message_id = "<Coral-" .. mail_id .. "@xiyan.dev>",
-        from = "stub@xiyan.dev",
-        to = "you@example.com",
-        cc = nil,
-        subject = "邮件详情: " .. mail_id,
-        body = "这是 ext_mail.lua 适配层返回的邮件详情正文。\n\n"
-            .. "发件人: stub@xiyan.dev\n"
-            .. "时间: 2026-05-08 10:00:00\n\n"
-            .. "架构层级已验证:\n"
-            .. "  Flutter → frb → Rust → Lua (ext_mail.lua)\n"
-            .. "EventBus: 已就绪，可发布/订阅事件",
-        date = "2026-05-08T10:00:00Z",
-        is_read = true,
-        is_starred = false,
-        tags = { "v3.4.0" },
-        attachments = {
-            {
-                filename = "welcome.txt",
-                mime_type = "text/plain",
-                size = 1024,
-                content_id = nil
-            }
-        }
-    })
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+
+    if acct and acct.get_message then
+        local ok, result = pcall(acct.get_message, acct, nil, mail_id)
+        if ok and result then
+            return json.encode(result)
+        end
+    end
+
+    return err_response("NO_ACCOUNT",
+        "无法获取邮件详情: 账户未配置或邮件不存在。")
 end
 
 -- ═══════════════════════════════════════════════════════════
@@ -101,16 +102,32 @@ end
 -- ═══════════════════════════════════════════════════════════
 
 ext.mail_send = function(params)
-    -- params: { to, subject, body, cc }
-    -- TODO: 接入 XiYuanAccount:send_message()
-    local to = params.to or "(无收件人)"
-    local subject = params.subject or "(无主题)"
+    local to = params.to
+    local subject = params.subject
+    if not to or #to == 0 then
+        return json.encode({ success = false, message = "收件人不能为空" })
+    end
+
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+
+    if acct and acct.send_message then
+        local ok, result = pcall(acct.send_message, acct, {
+            to = to,
+            subject = subject or "",
+            body = params.body or "",
+            cc = params.cc,
+        })
+        if ok then
+            return json.encode({ success = true, message = result })
+        else
+            return json.encode({ success = false, message = tostring(result) })
+        end
+    end
 
     return json.encode({
-        success = true,
-        message = "邮件已通过 ext_mail.lua 适配层发送"
-            .. " | 收件人: " .. to
-            .. " | 主题: " .. subject
+        success = false,
+        message = "发送失败: 未配置 SMTP 账户。请在设置中配置发件服务器。"
     })
 end
 
@@ -119,9 +136,15 @@ end
 -- ═══════════════════════════════════════════════════════════
 
 ext.mail_delete = function(mail_id)
-    -- TODO: 接入 XiYuanAccount:delete_message()
-    -- 返回 Lua boolean (true)
-    return true
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+
+    if acct and acct.delete_message then
+        local ok = pcall(acct.delete_message, acct, nil, mail_id)
+        return ok
+    end
+
+    return false
 end
 
 -- ═══════════════════════════════════════════════════════════
@@ -129,50 +152,53 @@ end
 -- ═══════════════════════════════════════════════════════════
 
 ext.mail_search = function(query)
-    -- 简单搜索实现：生成匹配的占位结果
-    local results = {}
-
-    if query and #query > 0 then
-        table.insert(results, {
-            id = "search-" .. query:gsub("%s+", "-"),
-            message_id = "<search@xiyan.dev>",
-            from = "search@xiyan.dev",
-            to = "you@example.com",
-            cc = nil,
-            subject = "搜索结果: " .. query,
-            body = "搜索匹配到的占位邮件。查询: " .. query,
-            date = "2026-05-08T10:00:00Z",
-            is_read = false,
-            is_starred = false,
-            tags = {},
-            attachments = {}
-        })
+    if not query or #query == 0 then
+        return json.encode({ mails = {}, total = 0 })
     end
 
-    return json.encode({
-        mails = results,
-        total = #results
-    })
+    ensure_services()
+
+    -- 优先使用搜索引擎（全文索引）
+    if _services.search then
+        local ok, result = pcall(_services.search.search, _services.search, query)
+        if ok and result then
+            return json.encode({ mails = result, total = #result })
+        end
+    end
+
+    -- 降级到账户搜索
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+    if acct and acct.list_messages then
+        local ok, result = pcall(acct.list_messages, acct, nil,
+            { keyword = query }, { limit = 50 })
+        if ok and result then
+            return json.encode({ mails = result, total = #result })
+        end
+    end
+
+    return json.encode({ mails = {}, total = 0 })
 end
 
 -- ═══════════════════════════════════════════════════════════
--- ext.mail_toggle_star(mail_id) → boolean
+-- ext.mail_toggle_star / ext.mail_toggle_read
 -- ═══════════════════════════════════════════════════════════
+
+local function toggle_flag(mail_id, flag)
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+    if acct and acct.toggle_flag then
+        local ok = pcall(acct.toggle_flag, acct, nil, mail_id, flag)
+        return ok
+    end
+    return false
+end
 
 ext.mail_toggle_star = function(mail_id)
-    -- TODO: 接入 XiYuanAccount:update_message() 更新星标状态
-    -- 当前适配层始终返回 true
-    return true
+    return toggle_flag(mail_id, "\\Flagged")
 end
 
--- ═══════════════════════════════════════════════════════════
--- ext.mail_toggle_read(mail_id) → boolean
--- ═══════════════════════════════════════════════════════════
-
 ext.mail_toggle_read = function(mail_id)
-    -- TODO: 接入 XiYuanAccount:update_message() 更新已读状态
-    -- 当前适配层始终返回 true
-    return true
+    return toggle_flag(mail_id, "\\Seen")
 end
 
 -- ═══════════════════════════════════════════════════════════
@@ -180,17 +206,28 @@ end
 -- ═══════════════════════════════════════════════════════════
 
 ext.account_info = function()
-    -- TODO: 从 XiYuanAccount 实例获取真实账户信息
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+
+    if acct and acct.get_config then
+        local cfg = acct:get_config()
+        return json.encode({
+            name = cfg.name or "未命名",
+            email = cfg.email or "",
+            provider = cfg.provider or "unknown",
+            connected = acct:is_connected() or false,
+        })
+    end
+
     return json.encode({
-        name = "汐源邮箱用户",
-        email = "user@xiyan.dev",
-        provider = "xiyan",
-        connected = true
+        name = "未配置",
+        email = "",
+        provider = "none",
+        connected = false,
     })
 end
 
--- 返回模块表（让 require("ext_mail") 可用）
 return {
     _VERSION = "3.4.0",
-    _NAME = "ext_mail 适配层",
+    _NAME = "ext_mail 适配层（委托 Lua 服务层）",
 }

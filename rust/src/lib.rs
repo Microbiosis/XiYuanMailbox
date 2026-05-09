@@ -1,3 +1,4 @@
+mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. This line may not be accurate, and you can change it according to your needs. */
 // xiyuan-core — Rust 宿主机运行时
 //
 // 架构原则（v4，无向后兼容包袱）：
@@ -10,7 +11,6 @@
 pub mod ai;
 pub mod api;
 pub mod bayes;
-pub mod bridge;
 pub mod buffer;
 pub mod canvas;
 pub mod canvas_lua;
@@ -29,52 +29,59 @@ pub mod string;
 pub mod tls;
 pub mod feed;
 pub mod vault;
+pub mod vm_pool;
 pub mod watchdog;
 pub mod webdav;
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
+use mlua::{Lua, Result as LuaResult, Table};
 use tracing::debug;
 
 // ═══════════════════════════════════════════════════════════
 // 模块注册
 // ═══════════════════════════════════════════════════════════
 
-const BINDING_PREFIX: &str = "ext.bindings.";
-
 /// 将 Rust 原生模块注入 Lua VM 的 package.preloaded
 pub fn register_modules(lua: &Lua) -> LuaResult<()> {
-    let preload: Table = lua.globals()
-        .get::<Table>("package")?
-        .get("preloaded")?;
-
     // ext 全局表
     let ext = lua.create_table_with_capacity(0, 8)?;
     ext.set("is_available", lua.create_function(|_, name: String| {
         Ok(matches!(name.as_str(), "socket" | "hash" | "json" | "tls" | "bayes" | "vault" | "webdav" | "feed" | "ai"))
     })?)?;
 
-    macro_rules! bind {
-        ($name:expr, $ctor:expr) => {{
-            let key = format!("{BINDING_PREFIX}{}", $name);
-            let table = $ctor;
-            preload.set(&*key, lua.create_function(move |lua, _: ()| {
-                Ok(table(lua)?)
-            })?)?;
-            ext.set($name, table(lua)?)?;
-        }};
-    }
-
-    bind!("socket", |lua: &Lua| socket::create_module(lua));
-    bind!("hash",   |lua: &Lua| hash::create_module(lua));
-    bind!("json",   |lua: &Lua| json::create_module(lua));
-    bind!("tls",    |lua: &Lua| tls::create_module(lua));
-    bind!("bayes",  |lua: &Lua| bayes::create_module(lua));
-    bind!("vault",  |lua: &Lua| vault::create_module(lua));
-    bind!("webdav", |lua: &Lua| webdav::create_module(lua));
-    bind!("feed",   |lua: &Lua| feed::create_module(lua));
-    bind!("ai",     |lua: &Lua| ai::create_module(lua));
+    // 注册各模块到 ext 表（直接可访问）
+    ext.set("socket", socket::create_module(lua)?)?;
+    ext.set("hash",   hash::create_module(lua)?)?;
+    ext.set("json",   json::create_module(lua)?)?;
+    ext.set("tls",    tls::create_module(lua)?)?;
+    ext.set("bayes",  bayes::create_module(lua)?)?;
+    ext.set("vault",  vault::create_module(lua)?)?;
+    ext.set("webdav", webdav::create_module(lua)?)?;
+    ext.set("feed",   feed::create_module(lua)?)?;
+    ext.set("ai",     ai::create_module(lua)?)?;
 
     lua.globals().set("ext", ext)?;
+
+    // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
+    lua.load(r#"
+        local preload = package.preloaded or {}
+        package.preloaded = preload
+        local loaded = package.loaded or {}
+        package.loaded = loaded
+        -- 同时注册 preloaded（require 首次加载用）和 loaded（require 缓存查找）
+        local function reg(name, mod)
+            preload["ext.bindings." .. name] = function() return mod end
+            loaded["ext.bindings." .. name] = mod
+        end
+        reg("socket",  ext.socket)
+        reg("hash",    ext.hash)
+        reg("json",    ext.json)
+        reg("tls",     ext.tls)
+        reg("bayes",   ext.bayes)
+        reg("vault",   ext.vault)
+        reg("webdav",  ext.webdav)
+        reg("feed",    ext.feed)
+        reg("ai",      ext.ai)
+    "#).exec()?;
 
     // 事件总线 Lua 绑定
     event_lua::register(lua)?;
@@ -183,8 +190,12 @@ mod tests {
 
     #[test]
     fn require_bindings() {
-        let lua = new_vm().unwrap();
+        let lua = Lua::new();
+        crate::register_modules(&lua).unwrap();
+
+        // Lua 5.5 require 需 package.loaded 中有条目才能找到 preloaded 模块
         let json: Table = lua.load("return require('ext.bindings.json')").eval().unwrap();
+        assert!(json.contains_key("parse").unwrap());
         assert!(json.contains_key("parse").unwrap());
     }
 

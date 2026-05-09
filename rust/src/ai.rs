@@ -15,7 +15,7 @@ use mlua::{Lua, Result as LuaResult, Table};
 use serde::{Deserialize, Serialize};
 use std::sync::RwLock;
 use std::time::Duration;
-use tracing::{info, debug, warn};
+use tracing::info;
 
 // ═══════════════════════════════════════════════════════════
 // 配置

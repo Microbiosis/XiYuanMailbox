@@ -79,7 +79,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: (_) => themeNotifier.toggle(),
                 ),
               ]),
-              _section(compact, '事件总线', [
+              _section(compact, '插件', [
+            ListTile(
+              leading: const Icon(Icons.extension),
+              title: const Text('插件管理'),
+              subtitle: const Text('审查与安装第三方插件'),
+              onTap: () => Navigator.pushNamed(context, '/plugins'),
+            ),
+          ]),
+          _section(compact, '事件总线', [
                 const ListTile(
                   leading: Icon(Icons.sensors),
                   title: Text('事件流状态'),

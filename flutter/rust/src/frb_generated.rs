@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
                     default_rust_auto_opaque = RustAutoOpaqueMoi,
                 );
                 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-                pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 626482678;
+                pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 535387255;
             
 
 // Section: executor
@@ -176,6 +176,24 @@ let api_offset = <u32>::sse_decode(&mut deserializer);deserializer.end(); move |
             let api_root_path = <String>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
                     transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
                          let output_ok = crate::api::api_init_with_root(api_root_path)?;   Ok(output_ok)
+                    })())
+                } })
+            }fn wire__crate__api__api_plugin_inspect_impl(port_: flutter_rust_bridge::for_generated::MessagePort,ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,rust_vec_len_: i32,data_len_: i32)  {
+                FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_plugin_inspect", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { 
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_source_code = <String>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, ()>((move ||  {
+                         let output_ok = Result::<_,()>::Ok(crate::api::api_plugin_inspect(api_source_code))?;   Ok(output_ok)
+                    })())
+                } })
+            }fn wire__crate__api__api_plugin_install_impl(port_: flutter_rust_bridge::for_generated::MessagePort,ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,rust_vec_len_: i32,data_len_: i32)  {
+                FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_plugin_install", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { 
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_source_code = <String>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::api_plugin_install(api_source_code)?;   Ok(output_ok)
                     })())
                 } })
             }fn wire__crate__api__api_search_mails_impl(port_: flutter_rust_bridge::for_generated::MessagePort,ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,rust_vec_len_: i32,data_len_: i32)  {
@@ -321,6 +339,18 @@ return crate::api::MailInfo{id: var_id, message_id: var_messageId, from: var_fro
             }}
                 }
                 
+                impl SseDecode for crate::api::PluginInspectResult {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut var_name = <String>::sse_decode(deserializer);
+let mut var_id = <String>::sse_decode(deserializer);
+let mut var_version = <Option<String>>::sse_decode(deserializer);
+let mut var_permissions = <Vec<String>>::sse_decode(deserializer);
+let mut var_riskLevel = <u8>::sse_decode(deserializer);
+let mut var_passed = <bool>::sse_decode(deserializer);
+let mut var_error = <Option<String>>::sse_decode(deserializer);
+return crate::api::PluginInspectResult{name: var_name, id: var_id, version: var_version, permissions: var_permissions, risk_level: var_riskLevel, passed: var_passed, error: var_error};}
+                }
+                
                 impl SseDecode for crate::api::SearchResult {
                     // Codec=Sse (Serialization based), see doc to use other codecs
                     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {let mut var_mails = <Vec<crate::api::MailInfo>>::sse_decode(deserializer);
@@ -382,10 +412,12 @@ return crate::api::SendResult{success: var_success, message: var_message};}
 12 => wire__crate__api__api_health_check_impl(port, ptr, rust_vec_len, data_len),
 13 => wire__crate__api__api_init_impl(port, ptr, rust_vec_len, data_len),
 14 => wire__crate__api__api_init_with_root_impl(port, ptr, rust_vec_len, data_len),
-15 => wire__crate__api__api_search_mails_impl(port, ptr, rust_vec_len, data_len),
-16 => wire__crate__api__api_send_mail_impl(port, ptr, rust_vec_len, data_len),
-17 => wire__crate__api__api_toggle_read_impl(port, ptr, rust_vec_len, data_len),
-18 => wire__crate__api__api_toggle_star_impl(port, ptr, rust_vec_len, data_len),
+15 => wire__crate__api__api_plugin_inspect_impl(port, ptr, rust_vec_len, data_len),
+16 => wire__crate__api__api_plugin_install_impl(port, ptr, rust_vec_len, data_len),
+17 => wire__crate__api__api_search_mails_impl(port, ptr, rust_vec_len, data_len),
+18 => wire__crate__api__api_send_mail_impl(port, ptr, rust_vec_len, data_len),
+19 => wire__crate__api__api_toggle_read_impl(port, ptr, rust_vec_len, data_len),
+20 => wire__crate__api__api_toggle_star_impl(port, ptr, rust_vec_len, data_len),
                         _ => unreachable!(),
                     }
                 }
@@ -462,6 +494,26 @@ self.attachments.into_into_dart().into_dart()
             impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::MailInfo {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::MailInfo> for crate::api::MailInfo {
             fn into_into_dart(self) -> crate::api::MailInfo {
+                self
+            }
+        }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+            impl flutter_rust_bridge::IntoDart for crate::api::PluginInspectResult {
+                fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+                    [
+                    self.name.into_into_dart().into_dart(),
+self.id.into_into_dart().into_dart(),
+self.version.into_into_dart().into_dart(),
+self.permissions.into_into_dart().into_dart(),
+self.risk_level.into_into_dart().into_dart(),
+self.passed.into_into_dart().into_dart(),
+self.error.into_into_dart().into_dart()
+                ].into_dart()
+                }
+            }
+            impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::PluginInspectResult {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::PluginInspectResult> for crate::api::PluginInspectResult {
+            fn into_into_dart(self) -> crate::api::PluginInspectResult {
                 self
             }
         }
@@ -578,6 +630,17 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::SendResult> for crate::api::S
                 if let Some(value) = self {
                     <String>::sse_encode(value, serializer);
                 }}
+                }
+                
+                impl SseEncode for crate::api::PluginInspectResult {
+                    // Codec=Sse (Serialization based), see doc to use other codecs
+                    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {<String>::sse_encode(self.name, serializer);
+<String>::sse_encode(self.id, serializer);
+<Option<String>>::sse_encode(self.version, serializer);
+<Vec<String>>::sse_encode(self.permissions, serializer);
+<u8>::sse_encode(self.risk_level, serializer);
+<bool>::sse_encode(self.passed, serializer);
+<Option<String>>::sse_encode(self.error, serializer);}
                 }
                 
                 impl SseEncode for crate::api::SearchResult {

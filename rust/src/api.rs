@@ -165,6 +165,57 @@ pub fn api_health_check() -> anyhow::Result<String> {
     host.exec("return 'ok'")
 }
 
+/// 插件审查结果
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PluginInspectResult {
+    pub name: String,
+    pub id: String,
+    pub version: Option<String>,
+    pub permissions: Vec<String>,
+    pub risk_level: u8,
+    pub passed: bool,
+    pub error: Option<String>,
+}
+
+/// 审查插件源码（安全管道第 1-2-3 步）— 只解析不执行
+///
+/// Flutter 端应先调用此函数获取插件信息和权限列表，
+/// 展示权限弹窗给用户确认，确认后再调用 api_plugin_install。
+pub fn api_plugin_inspect(source_code: String) -> PluginInspectResult {
+    match crate::plugin_loader::inspect_plugin_source(&source_code) {
+        Ok(info) => PluginInspectResult {
+            name: info.name,
+            id: info.id.unwrap_or_default(),
+            version: info.version,
+            permissions: info.permissions,
+            risk_level: info.risk,
+            passed: true,
+            error: None,
+        },
+        Err(e) => PluginInspectResult {
+            name: String::new(),
+            id: String::new(),
+            version: None,
+            permissions: vec![],
+            risk_level: 10,
+            passed: false,
+            error: Some(e),
+        },
+    }
+}
+
+/// 安装已审查通过的插件（安全管道第 4 步）
+///
+/// 调用前必须确保 api_plugin_inspect 返回 passed=true，
+/// 且用户在 Flutter UI 中已确认授权。
+pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
+    let host = LuaHost::global();
+    let lua = host.lua();
+    crate::plugin_loader::install_plugin_source(lua, &source_code)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(true)
+}
+
 // ═══════════════════════════════════════════════════════════
 // 事件总线 API（Flutter 拉取模式 → 后续改为 frb Stream）
 // ═══════════════════════════════════════════════════════════

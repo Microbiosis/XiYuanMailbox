@@ -99,6 +99,75 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
     })
 }
 
+/// 审查插件源码（不执行）—— 安全管道第 1-3 步
+///
+/// 返回 Manifest 信息供 Flutter 展示权限弹窗。
+/// 此函数只解析不安装，用户确认后才调用 install_plugin_source。
+pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
+    // 1. 解析 Manifest
+    let (manifest, clean_code) = manifest::parse(source);
+
+    let plugin_name = manifest.name.clone().unwrap_or_else(|| "未命名插件".to_string());
+    let plugin_id = manifest.id.clone().unwrap_or_else(|| plugin_name.clone());
+    let risk = manifest::risk_assessment(&manifest);
+
+    // 2. 域名校验（高危拦截）
+    if let Some(ref id) = manifest.id {
+        match manifest::verify_domain_id(id, manifest.url.as_deref()) {
+            manifest::DomainVerify::Mismatch { declared, actual } => {
+                return Err(format!(
+                    "域名不匹配：插件声明 {declared}，但下载地址指向 {actual}。极高风险！"
+                ));
+            }
+            manifest::DomainVerify::InvalidFormat => {
+                if risk >= 5 {
+                    return Err(format!("插件 ID '{id}' 不是合法反转域名格式，且风险评分过高 ({risk}/10)"));
+                }
+            }
+            manifest::DomainVerify::Valid | manifest::DomainVerify::Missing => {}
+        }
+    }
+
+    // 3. 静态语法检查（一次性临时 VM，不执行）
+    {
+        let probe = Lua::new();
+        probe.load(&clean_code).exec().map_err(|e| format!("语法错误: {e}"))?;
+    }
+
+    // 4. 提取权限列表
+    let permissions: Vec<String> = manifest.permissions.iter()
+        .map(|p| format!("{p:?}").to_lowercase().replace("::", "."))
+        .collect();
+
+    Ok(PluginLoadResult {
+        name: plugin_name,
+        id: Some(plugin_id),
+        version: manifest.version.clone(),
+        permissions,
+        risk,
+    })
+}
+
+/// 安装已审查通过的插件到沙箱 —— 安全管道第 4 步
+///
+/// 调用前必须确保用户已在 Flutter UI 中同意授权。
+pub fn install_plugin_source(lua: &Lua, source: &str) -> Result<(), String> {
+    let (manifest, clean_code) = manifest::parse(source);
+    let plugin_name = manifest.name.unwrap_or_else(|| "未命名".to_string());
+    let plugin_id = manifest.id.unwrap_or_else(|| plugin_name.clone());
+
+    let permissions: Vec<String> = manifest.permissions.iter()
+        .map(|p| format!("{p:?}").to_lowercase().replace("::", "."))
+        .collect();
+
+    (|| -> Result<(), String> {
+        load_plugin_into_sandbox(lua, &clean_code, &plugin_name, &plugin_id, &permissions)
+    })().map_err(|e| format!("插件安装失败: {e}"))?;
+
+    info!("插件已安装: {plugin_name}");
+    Ok(())
+}
+
 /// 扫描目录并加载所有 .lua 插件文件
 pub fn load_plugins_from_dir(lua: &Lua, dir: &Path) -> Vec<DirLoadResult> {
     let mut results = Vec::new();

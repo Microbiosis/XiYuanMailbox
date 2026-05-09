@@ -184,7 +184,52 @@ release:
 		.; \
 	echo "$(GREEN)Release package created: release/xiyuan-mailbox-$$VERSION.tar.gz$(NC)"
 
+# ── Rust 交叉编译目标（需要 cargo-zigbuild + Zig ≥ 0.13）──
+
+RUST_DIR := rust
+ZIGBUILD := cargo zigbuild
+
+rust-build:
+	@echo "$(GREEN)编译 Rust 宿主编译 (Windows MSVC)...$(NC)"
+	@cd $(RUST_DIR) && cargo build --release
+	@echo "$(GREEN)Rust 编译完成$(NC)"
+
+rust-linux-x86_64:
+	@echo "$(GREEN)交叉编译 Linux x86_64 (cargo-zigbuild)...$(NC)"
+	@cd $(RUST_DIR) && $(ZIGBUILD) --target x86_64-unknown-linux-gnu --release
+	@echo "$(GREEN)产出: $(RUST_DIR)/target/x86_64-unknown-linux-gnu/release/xiyuan$(NC)"
+
+rust-linux-arm64:
+	@echo "$(GREEN)交叉编译 Linux ARM64 (cargo-zigbuild)...$(NC)"
+	@cd $(RUST_DIR) && $(ZIGBUILD) --target aarch64-unknown-linux-gnu --release
+	@echo "$(GREEN)产出: $(RUST_DIR)/target/aarch64-unknown-linux-gnu/release/xiyuan$(NC)"
+
+rust-riscv64:
+	@echo "$(GREEN)交叉编译 RISC-V Linux (需 Zig ≥ 0.14)...$(NC)"
+	@cd $(RUST_DIR) && $(ZIGBUILD) --target riscv64gc-unknown-linux-gnu --release
+	@echo "$(GREEN)产出: $(RUST_DIR)/target/riscv64gc-unknown-linux-gnu/release/xiyuan$(NC)"
+
+rust-macos-arm64:
+	@echo "$(GREEN)交叉编译 macOS ARM64 (需 macOS SDK)...$(NC)"
+	@cd $(RUST_DIR) && $(ZIGBUILD) --target aarch64-apple-darwin --release
+	@echo "$(GREEN)产出: $(RUST_DIR)/target/aarch64-apple-darwin/release/xiyuan$(NC)"
+
+rust-cross-all: rust-linux-x86_64 rust-linux-arm64
+	@echo "$(GREEN)全部交叉编译完成！$(NC)"
+
+# Flutter bridge DLL
+flutter-dll:
+	@echo "$(GREEN)编译 Flutter 桥接 DLL...$(NC)"
+	@cd flutter/rust && cargo build --release
+	@echo "$(GREEN)产出: flutter/rust/target/release/xiyuan_flutter_bridge.dll$(NC)"
+
+# Flutter App
+flutter-run:
+	@echo "$(GREEN)启动 Flutter 应用...$(NC)"
+	@cd flutter && flutter run -d windows
+
 # Version info
 version:
-	@echo "XiYuan Mailbox V3.3.0"
-	@$(LUA) -v
+	@echo "XiYuan Mailbox V3.4.0"
+	@rustc -V 2>/dev/null || echo "Rust 未安装"
+	@$(LUA) -v 2>/dev/null || echo "Lua 未安装"

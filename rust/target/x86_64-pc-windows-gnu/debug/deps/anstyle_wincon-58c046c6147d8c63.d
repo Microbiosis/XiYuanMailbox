@@ -1,0 +1,10 @@
+D:\Github\XiYuanMailbox\rust\target\x86_64-pc-windows-gnu\debug\deps\anstyle_wincon-58c046c6147d8c63.d: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\ansi.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\stream.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\windows.rs
+
+D:\Github\XiYuanMailbox\rust\target\x86_64-pc-windows-gnu\debug\deps\libanstyle_wincon-58c046c6147d8c63.rlib: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\ansi.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\stream.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\windows.rs
+
+D:\Github\XiYuanMailbox\rust\target\x86_64-pc-windows-gnu\debug\deps\libanstyle_wincon-58c046c6147d8c63.rmeta: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\ansi.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\stream.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\windows.rs
+
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\lib.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\ansi.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\stream.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-wincon-3.0.11\src\windows.rs:

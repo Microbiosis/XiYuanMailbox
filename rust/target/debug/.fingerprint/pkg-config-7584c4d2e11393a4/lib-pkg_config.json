@@ -1,0 +1,1 @@
+{"rustc":12488743700189009532,"features":"[]","declared_features":"[]","target":4588055084852603002,"profile":2225463790103693989,"path":13044272301505631121,"deps":[],"local":[{"CheckDepInfo":{"dep_info":"debug\\.fingerprint\\pkg-config-7584c4d2e11393a4\\dep-lib-pkg_config","checksum":false}}],"rustflags":["-C","target-cpu=native"],"config":2069994364910194474,"compile_kind":0}

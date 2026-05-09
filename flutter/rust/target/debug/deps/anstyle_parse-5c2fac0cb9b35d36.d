@@ -1,0 +1,9 @@
+D:\Github\XiYuanMailbox\flutter\rust\target\debug\deps\anstyle_parse-5c2fac0cb9b35d36.d: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\params.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\mod.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\definitions.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\table.rs
+
+D:\Github\XiYuanMailbox\flutter\rust\target\debug\deps\libanstyle_parse-5c2fac0cb9b35d36.rmeta: C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\lib.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\params.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\mod.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\definitions.rs C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\table.rs
+
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\lib.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\params.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\mod.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\definitions.rs:
+C:\Users\Weish\.cargo\registry\src\mirrors.ustc.edu.cn-38d0e5eb5da2abae\anstyle-parse-1.0.0\src\state\table.rs:

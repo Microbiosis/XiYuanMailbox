@@ -89,6 +89,8 @@ jobs:
         run: lua -v
 
       - name: Run Lua unit tests
+        env:
+          LUA_PATH: "./src/?.lua;./src/?/init.lua;;"
         run: |
           PASSED=0
           FAILED=0

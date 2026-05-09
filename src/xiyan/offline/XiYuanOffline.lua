@@ -720,9 +720,6 @@ function XiYuanOffline:_serialize(data)
             end
         end
     end
-            end
-        end
-    end
 
     n = n + 1
     parts[n] = "}"

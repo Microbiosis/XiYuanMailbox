@@ -3,9 +3,10 @@
 // Lua 运行在独立线程中，通过 channel 接收命令、返回结果。
 // Lua 被隔离在沙箱内：它不知道 Flutter 的存在，不访问 UI 句柄。
 
+use anyhow;
 use mlua::Lua;
-use std::sync::{Arc, Mutex, OnceLock};
-use tracing::{debug, error};
+use std::sync::OnceLock;
+use tracing::{debug, error, info};
 
 /// 全局单例 Lua 宿主
 static LUA_HOST: OnceLock<LuaHost> = OnceLock::new();
@@ -50,7 +51,20 @@ impl LuaHost {
                 end
             "#).exec().ok();
 
+            // 加载 ext_mail.lua 适配层 — 用 Lua 实现覆盖 Rust 占位函数
+            // api.rs 调用的 ext.mail_list / ext.mail_get 等从此由 Lua 侧提供服务
+            match lua.load(include_str!("ext_mail.lua")).exec() {
+                Ok(_) => debug!("ext_mail.lua 适配层已加载，ext.mail_* 函数已注册"),
+                Err(e) => debug!("ext_mail.lua 加载失败（将使用 Rust 占位）: {}", e),
+            }
+
             let (tx, _rx) = crossbeam::channel::unbounded();
+
+            // VM 预热池 — 5 个预挂载 VM，微秒级借用/归还
+            match crate::vm_pool::init(5) {
+                Ok(()) => info!("VM 预热池已就绪: 5 个 VM"),
+                Err(e) => error!("VM 预热池初始化失败: {e}"),
+            }
 
             debug!("LuaHost 沙箱线程已启动");
 
@@ -58,32 +72,38 @@ impl LuaHost {
         })
     }
 
+    /// 获取底层 Lua VM 引用
+    pub fn lua(&self) -> &Lua {
+        &self.lua
+    }
+
     /// 在 Lua VM 中执行脚本并返回字符串结果
-    pub fn exec(&self, script: &str) -> Result<String, String> {
+    pub fn exec(&self, script: &str) -> anyhow::Result<String> {
         self.lua
             .load(script)
             .eval::<mlua::Value>()
-            .map(|v| value_to_string(&v))
+            .map(|v| value_to_string_pub(&v))
             .map_err(|e| {
                 error!("Lua exec error: {}", e);
-                e.to_string()
+                anyhow::anyhow!("{}", e)
             })
     }
 
     /// 执行脚本并获取 JSON 反序列化的结果
-    pub fn exec_json<T: serde::de::DeserializeOwned>(&self, script: &str) -> Result<T, String> {
+    pub fn exec_json<T: serde::de::DeserializeOwned>(&self, script: &str) -> anyhow::Result<T> {
         let json_str = self.exec(script)?;
-        serde_json::from_str(&json_str).map_err(|e| e.to_string())
+        Ok(serde_json::from_str(&json_str)?)
     }
 }
 
-fn value_to_string(v: &mlua::Value) -> String {
+/// 将 mlua::Value 转为字符串（供 vm_pool 等模块使用）
+pub fn value_to_string_pub(v: &mlua::Value) -> String {
     match v {
         mlua::Value::Nil => "nil".to_string(),
         mlua::Value::Boolean(b) => b.to_string(),
         mlua::Value::Integer(i) => i.to_string(),
         mlua::Value::Number(n) => n.to_string(),
-        mlua::Value::String(s) => s.to_str().unwrap_or("").to_string(),
+        mlua::Value::String(s) => s.to_string_lossy().to_string(),
         mlua::Value::Table(_) => {
             // 简化的表序列化
             serde_json::to_string(&mlua_value_to_json(v)).unwrap_or_else(|_| "{}".to_string())
@@ -98,13 +118,12 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
         mlua::Value::Boolean(b) => serde_json::Value::Bool(*b),
         mlua::Value::Integer(i) => serde_json::Value::Number((*i).into()),
         mlua::Value::Number(n) => {
-            n.as_f64()
-                .and_then(serde_json::Number::from_f64)
+            serde_json::Number::from_f64(*n)
                 .map(serde_json::Value::Number)
                 .unwrap_or(serde_json::Value::Null)
         }
         mlua::Value::String(s) => {
-            serde_json::Value::String(s.to_str().unwrap_or("").to_string())
+            serde_json::Value::String(s.to_string_lossy().to_string())
         }
         mlua::Value::Table(t) => {
             // 检测数组 vs 对象
@@ -112,7 +131,7 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
             if has_key_1 {
                 let mut arr = Vec::new();
                 for i in 1u32.. {
-                    if let Ok(Some(v)) = t.get::<_, Option<mlua::Value>>(i) {
+                    if let Ok(Some(v)) = t.get::<Option<mlua::Value>>(i) {
                         arr.push(mlua_value_to_json(&v));
                     } else {
                         break;
@@ -121,17 +140,16 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
                 serde_json::Value::Array(arr)
             } else {
                 let mut obj = serde_json::Map::new();
-                if let Ok(pairs) = t.clone().pairs::<mlua::Value, mlua::Value>() {
-                    for pair in pairs {
-                        if let Ok((k, v)) = pair {
-                            let key = match &k {
-                                mlua::Value::String(s) => s.to_str().unwrap_or("").to_string(),
-                                mlua::Value::Integer(i) => i.to_string(),
-                                _ => continue,
-                            };
-                            obj.insert(key, mlua_value_to_json(&v));
-                        }
-                    }
+                let t_clone = t.clone();
+                let pairs = t_clone.pairs::<mlua::Value, mlua::Value>();
+                for pair in pairs {
+                    let Ok((k, v)) = pair else { continue; };
+                    let key = match &k {
+                        mlua::Value::String(s) => s.to_string_lossy().to_string(),
+                        mlua::Value::Integer(i) => i.to_string(),
+                        _ => continue,
+                    };
+                    obj.insert(key, mlua_value_to_json(&v));
                 }
                 serde_json::Value::Object(obj)
             }

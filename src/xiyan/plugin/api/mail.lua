@@ -1,123 +1,87 @@
---[[
-mail.lua - XiYuan Mailbox 邮件 API 接口
+-- mail.lua — 邮件 API（权限检查 + ext 转发）
 
-汐源邮箱 - 潮汐之源，连接无限
+local Permissions = require("xiyan.plugin.api.permissions")
+local json = require("ext.bindings.json")
 
-定义插件可用的邮件操作 API。
-]]
+local MailAPI = {}
+MailAPI.__index = MailAPI
 
-local XiYuanMailAPI = {}
-XiYuanMailAPI.__index = XiYuanMailAPI
-
---- 创建邮件 API 实例 (绑定到特定插件)
--- @tparam string plugin_id 插件 ID
--- @tparam table sandbox 插件沙箱
--- @treturn XiYuanMailAPI
-function XiYuanMailAPI.new(plugin_id, sandbox)
-    local self = setmetatable({}, XiYuanMailAPI)
-    self._plugin_id = plugin_id
-    self._sandbox = sandbox
-    return self
+function MailAPI.new(plugin_id, sandbox)
+    return setmetatable({ _plugin_id = plugin_id, _sandbox = sandbox }, MailAPI)
 end
 
-------------------------------------------------------------------------------
--- 邮件 API
-------------------------------------------------------------------------------
-
---- 获取邮件
--- @tparam string mail_id 邮件 ID
--- @treturn table|nil 邮件对象
-function XiYuanMailAPI:get(mail_id)
-    -- 由实现类提供
-    return nil
+function MailAPI:get(mail_id)
+    Permissions.check("mail.read")
+    local raw = ext.mail_get(mail_id)
+    return json.parse(raw)
 end
 
---- 列出邮件
--- @tparam table query 查询条件
--- @tparam number offset 偏移
--- @tparam number limit 限制
--- @treturn table 邮件列表
-function XiYuanMailAPI:list(query, offset, limit)
+function MailAPI:list(query, offset, limit)
+    Permissions.check("mail.read")
     query = query or {}
-    offset = offset or 0
-    limit = limit or 50
-
-    -- 由实现类提供
-    return {}
+    local folder = query.folder or "INBOX"
+    local raw = ext.mail_list(folder, limit or 50, offset or 0)
+    return json.parse(raw)
 end
 
---- 获取邮件数量
--- @tparam table query 查询条件
--- @treturn number 数量
-function XiYuanMailAPI:count(query)
-    query = query or {}
-    return 0
+function MailAPI:count(query)
+    Permissions.check("mail.read")
+    local list = self:list(query, 0, 1)
+    return #list
 end
 
---- 发送邮件
--- @tparam table mail 邮件对象
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:send(mail)
-    return false, "Not implemented"
+function MailAPI:send(mail)
+    Permissions.check("mail.send")
+    local raw = ext.mail_send(mail)
+    local result = json.parse(raw)
+    if result.success then
+        return true
+    else
+        return false, result.message or "发送失败"
+    end
 end
 
---- 标记邮件
--- @tparam string mail_id 邮件 ID
--- @tparam table flags 标志
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:flag(mail_id, flags)
-    return false, "Not implemented"
+function MailAPI:flag(mail_id, flags)
+    Permissions.check("mail.write")
+    local raw = ext.mail_update(mail_id, flags)
+    local result = json.parse(raw)
+    return result.success or false, result.message
 end
 
---- 删除邮件
--- @tparam string mail_id 邮件 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:delete(mail_id)
-    return false, "Not implemented"
+function MailAPI:delete(mail_id)
+    Permissions.check("mail.write")
+    local raw = ext.mail_delete(mail_id)
+    return raw == "true", nil
 end
 
---- 移动邮件
--- @tparam string mail_id 邮件 ID
--- @tparam string folder 目标文件夹
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:move(mail_id, folder)
-    return false, "Not implemented"
+function MailAPI:move(mail_id, folder)
+    Permissions.check("mail.write")
+    return self:flag(mail_id, { folder = folder })
 end
 
---- 复制邮件
--- @tparam string mail_id 邮件 ID
--- @tparam string folder 目标文件夹
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:copy(mail_id, folder)
-    return false, "Not implemented"
+function MailAPI:copy(mail_id, folder)
+    Permissions.check("mail.write")
+    return self:flag(mail_id, { copy_to = folder })
 end
 
---- 标记为已读
--- @tparam string mail_id 邮件 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:mark_read(mail_id)
-    return self:flag(mail_id, { seen = true })
+function MailAPI:mark_read(mail_id)
+    Permissions.check("mail.write")
+    return self:flag(mail_id, { is_read = true })
 end
 
---- 标记为未读
--- @tparam string mail_id 邮件 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:mark_unread(mail_id)
-    return self:flag(mail_id, { seen = false })
+function MailAPI:mark_unread(mail_id)
+    Permissions.check("mail.write")
+    return self:flag(mail_id, { is_read = false })
 end
 
---- 添加星标
--- @tparam string mail_id 邮件 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:add_star(mail_id)
-    return self:flag(mail_id, { flagged = true })
+function MailAPI:add_star(mail_id)
+    Permissions.check("mail.write")
+    return self:flag(mail_id, { is_starred = true })
 end
 
---- 移除星标
--- @tparam string mail_id 邮件 ID
--- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
-function XiYuanMailAPI:remove_star(mail_id)
-    return self:flag(mail_id, { flagged = false })
+function MailAPI:remove_star(mail_id)
+    Permissions.check("mail.write")
+    return self:flag(mail_id, { is_starred = false })
 end
 
-return XiYuanMailAPI
+return MailAPI

@@ -21,10 +21,10 @@ bundled = ["mlua/vendored"]
 # 模块模式：作为 Lua 动态库，由宿主机 Lua 加载
 module = ["mlua/module"]
 # Flutter 桥接：flutter_rust_bridge 生成 Dart 类型绑定
-flutter = ["flutter_rust_bridge"]
+flutter = []
 
 [dependencies]
-mlua = { version = "0.10", features = ["lua54", "send"] }
+mlua = { version = "0.11.6", features = ["lua55", "send"] }
 
 # 异步运行时
 tokio = { version = "1", features = ["full"] }
@@ -39,14 +39,18 @@ sha1 = "0.10"
 md-5 = "0.10"
 hmac = "0.12"
 
-# TLS
-tokio-rustls = "0.26"
-rustls = "0.23"
+# TLS (ring = 纯 Rust 加密后端，无 aws-lc-rs C 编译)
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-pemfile = "2"
 rustls-native-certs = "0.8"
+rustls-pki-types = "1"
 
 # 线程通信
 crossbeam = "0.8"
+
+# 随机数
+rand = "0.8"
 
 # 字节序
 byteorder = "1"
@@ -65,14 +69,14 @@ clap = { version = "4", features = ["derive"] }
 # 编译期嵌入 Lua 源码目录 → 130+ 模块直接塞进 .exe 数据段
 include_dir = "0.7"
 
-# SQLite 数据库 (bundled 模式：编译期静态链接 SQLite)
+# SQLite 数据库 (bundled = 编译期静态链接，跨平台一致性)
 rusqlite = { version = "0.31", features = ["bundled"] }
 
 # LRU 内存缓存（最近阅读邮件解析结果）
 lru = "0.12"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
-flutter_rust_bridge = { version = "2", optional = true }
+flutter_rust_bridge = "=2.12.0"
 
 [build-dependencies]
 pkg-config = "0.3"

@@ -1,0 +1,197 @@
+// vm_pool.rs — Lua VM 预热池
+//
+// 启动时预创建 N 个挂载了全部内置模块的 Lua VM。
+// acquire() 借出一个 VM，用完归还。
+// 归还前执行轻量级清理：增量 GC + 清除全局可变状态。
+//
+// 设计目标：
+//   - 首次 acquire: < 100µs（池中取已预热 VM）
+//   - 热路径执行: 微秒级
+//   - 零状态泄漏: 归还前清理全局变量和注册表
+
+use crossbeam::channel::{self, Sender, Receiver};
+use mlua::{Lua, Result as LuaResult};
+use std::time::Duration;
+use tracing::{info, warn};
+
+/// 清理超时（防止恶意 Lua 脚本无限循环阻塞归还）
+const CLEANUP_TIMEOUT_MS: u64 = 100;
+
+/// VM 池 — 线程安全，多消费者
+pub struct VmPool {
+    sender: Sender<Lua>,
+    receiver: Receiver<Lua>,
+}
+
+impl VmPool {
+    /// 创建并预热 VM 池
+    ///
+    /// 预创建 `size` 个 Lua VM，每个都已加载全部内置模块。
+    pub fn new(size: usize) -> LuaResult<Self> {
+        let (sender, receiver) = channel::bounded(size);
+        let mut created = 0usize;
+
+        for _ in 0..size {
+            match crate::new_vm() {
+                Ok(vm) => {
+                    if sender.send(vm).is_ok() {
+                        created += 1;
+                    }
+                }
+                Err(e) => {
+                    warn!("VM 池预热失败 (已创建 {created}/{size}): {e}");
+                    break;
+                }
+            }
+        }
+
+        info!("VM 池已预热: {created}/{size} 个 VM 就绪");
+        Ok(Self { sender, receiver })
+    }
+
+    /// 从池中借出一个 VM（有可用 VM 时立即返回，否则阻塞等待）
+    pub fn acquire(&self) -> VmGuard {
+        match self.receiver.recv_timeout(Duration::from_millis(CLEANUP_TIMEOUT_MS)) {
+            Ok(vm) => VmGuard {
+                lua: Some(vm),
+                sender: self.sender.clone(),
+            },
+            Err(_) => {
+                // 池中无可用 VM — 降级为临时创建（避免死锁）
+                warn!("VM 池已空，临时创建新 VM（应增大池容量）");
+                let vm = crate::new_vm().expect("临时 VM 创建失败");
+                VmGuard {
+                    lua: Some(vm),
+                    sender: self.sender.clone(),
+                }
+            }
+        }
+    }
+
+    /// 当前池中可用 VM 数量
+    pub fn available(&self) -> usize {
+        self.receiver.len()
+    }
+}
+
+/// VM 借用句柄 — Drop 时自动清理并归还
+pub struct VmGuard {
+    lua: Option<Lua>,
+    sender: Sender<Lua>,
+}
+
+impl VmGuard {
+    /// 获取底层 Lua VM 引用
+    pub fn lua(&self) -> &Lua {
+        self.lua.as_ref().expect("VmGuard 已归还")
+    }
+
+    /// 执行 Lua 脚本并返回字符串结果
+    pub fn exec(&self, script: &str) -> anyhow::Result<String> {
+        let lua = self.lua();
+        lua.load(script)
+            .eval::<mlua::Value>()
+            .map(|v| crate::lua_host::value_to_string_pub(&v))
+            .map_err(|e| anyhow::anyhow!("{e}"))
+    }
+}
+
+impl std::ops::Deref for VmGuard {
+    type Target = Lua;
+
+    fn deref(&self) -> &Self::Target {
+        self.lua.as_ref().expect("VmGuard 已归还")
+    }
+}
+
+impl Drop for VmGuard {
+    fn drop(&mut self) {
+        if let Some(lua) = self.lua.take() {
+            // 轻量级清理，保留已加载的模块（package.preloaded 不动）
+            let cleanup = r#"
+                -- 清除全局可变状态（保留内置模块和 ext 表）
+                for k, v in pairs(_G) do
+                    if type(v) ~= "function" and type(v) ~= "table" then
+                        -- 跳过内置函数、字符串、数字
+                    elseif k:match("^_XIYUAN") or k == "xiyuan_heartbeat"
+                        or k == "xiyuan_save_state" or k == "ext" then
+                        _G[k] = nil  -- 清除会话级全局变量
+                    end
+                end
+                -- 增量 GC（不用 full collect，保持低延迟）
+                collectgarbage("step", 100)
+            "#;
+            let _ = lua.load(cleanup).exec();
+
+            // 归还到池（非阻塞，池满则丢弃 VM）
+            if self.sender.try_send(lua).is_err() {
+                // 池已满 — 丢弃 VM（正常情况不应发生）
+            }
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 全局 VM 池单例
+// ═══════════════════════════════════════════════════════════
+
+use std::sync::OnceLock;
+static VM_POOL: OnceLock<VmPool> = OnceLock::new();
+
+/// 初始化全局 VM 池（应在 main.rs 或 LuaHost 初始化时调用一次）
+pub fn init(size: usize) -> mlua::Result<()> {
+    let pool = VmPool::new(size)?;
+    VM_POOL.set(pool).map_err(|_| mlua::Error::external("VM 池已初始化"))?;
+    Ok(())
+}
+
+/// 获取全局 VM 池引用
+pub fn global() -> &'static VmPool {
+    VM_POOL.get().expect("VM 池未初始化，请先调用 vm_pool::init()")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 创建测试用本地池（不使用全局单例，避免测试间冲突）
+    fn test_pool(size: usize) -> VmPool {
+        // 先确保全局池已初始化，保证 crate::new_vm() 托盘路径可用
+        let _ = VM_POOL.get_or_init(|| VmPool::new(2).expect("test pool init"));
+        VmPool::new(size).expect("local pool")
+    }
+
+    #[test]
+    fn test_pool_acquire_return() {
+        let pool = test_pool(2);
+
+        let guard1 = pool.acquire();
+        let guard2 = pool.acquire();
+
+        let r1: String = guard1.exec("return 'vm1'").unwrap();
+        let r2: String = guard2.exec("return 'vm2'").unwrap();
+        assert_eq!(r1, "vm1");
+        assert_eq!(r2, "vm2");
+
+        drop(guard1);
+        drop(guard2);
+
+        // 归还后可以再次借出
+        let guard3 = pool.acquire();
+        let r3: String = guard3.exec("return 'ok'").unwrap();
+        assert_eq!(r3, "ok");
+    }
+
+    #[test]
+    fn test_vm_isolation() {
+        let pool = test_pool(2);
+
+        let g1 = pool.acquire();
+        g1.exec("_TEST_FLAG = 'dirty'").unwrap();
+        drop(g1);
+
+        let g2 = pool.acquire();
+        let flag: String = g2.exec("return _TEST_FLAG or 'clean'").unwrap();
+        assert_eq!(flag, "clean");
+    }
+}

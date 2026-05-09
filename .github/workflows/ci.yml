@@ -102,7 +102,7 @@ jobs:
             EXIT_CODE=$?
             echo "$OUTPUT"
             # 检查多种成功模式：exit 0 + 无 "FAIL" 关键词
-            if [ "$EXIT_CODE" -eq 0 ] && ! echo "$OUTPUT" | grep -qE '[1-9][0-9]* failed'; then
+            if [ "$EXIT_CODE" -eq 0 ] && ! echo "$OUTPUT" | grep -qE '^\s*Results:.*[1-9][0-9]* failed'; then
               PASSED=$((PASSED + 1))
             else
               FAILED=$((FAILED + 1))

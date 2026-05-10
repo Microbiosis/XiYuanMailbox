@@ -87,9 +87,6 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("ai",      ext.ai)
     "#).exec()?;
 
-    // 事件总线 Lua 绑定
-    event_lua::register(lua)?;
-
     // 占位 mail_* 函数（Lua 业务层接入后覆盖）
     register_mail_stubs(lua)?;
 

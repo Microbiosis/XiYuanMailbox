@@ -75,13 +75,15 @@ function XiYuanMaildir.new(path, options)
 
     -- 检查或创建
     if not self:_exists(path) then
-        if self._options.create then
-            local ok, err = self:_create()
-            if not ok then
-                return nil, err
-            end
-        else
+        if not self._options.create then
             return nil, "path does not exist: " .. path
+        end
+    end
+    -- create=true 时确保 Maildir 子目录存在
+    if self._options.create then
+        local ok, err = self:_create()
+        if not ok then
+            return nil, err
         end
     end
 

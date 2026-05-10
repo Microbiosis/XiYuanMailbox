@@ -61,7 +61,7 @@ impl LuaHost {
             .map(|v| value_to_string(&v))
             .map_err(|e| {
                 error!("Lua exec error: {e}");
-                anyhow::anyhow!("{e}",)
+                anyhow::anyhow!("{e}")
             })
     }
 

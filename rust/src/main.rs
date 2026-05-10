@@ -8,19 +8,11 @@
 //   5. 双轨制插件：核心嵌入二进制 + 第三方文件系统动态加载
 
 use clap::Parser;
-use include_dir::{include_dir, Dir};
-use mlua::Lua;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 use std::time::Duration;
 use tracing::{info, warn, error, debug};
 use tracing_subscriber::EnvFilter;
-
-// ═══════════════════════════════════════════════════════════
-// 编译期嵌入 Lua 源码
-// ═══════════════════════════════════════════════════════════
-
-static LUA_SOURCES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../src");
 
 // ═══════════════════════════════════════════════════════════
 // 崩溃恢复
@@ -142,8 +134,7 @@ fn session(
         info!("Lua 路径: {p}");
     }
 
-    // 嵌入核心 Lua 模块
-    embed_core(&lua)?;
+    // 核心 Lua 模块已在 xiyuan_core::new_vm() 中自动嵌入
 
     // ═══════════════════════════════════════════════════════
     // 从 settings 表恢复持久化状态
@@ -334,64 +325,6 @@ fn save_setting(db: &xiyuan_core::database::Database, key: &str, value: &str) ->
         ],
     )
     .map(|_| ())
-}
-
-fn embed_core(lua: &Lua) -> anyhow::Result<()> {
-    let preload: mlua::Table = lua.globals()
-        .get::<mlua::Table>("package")?
-        .get("preloaded")?;
-
-    let mut count = 0usize;
-    embed_dir(lua, &LUA_SOURCES, "", &preload, &mut count)?;
-    info!("已嵌入 {count} 个 Lua 核心模块到内存");
-    Ok(())
-}
-
-fn embed_dir(
-    lua: &Lua,
-    dir: &Dir<'_>,
-    prefix: &str,
-    preload: &mlua::Table,
-    count: &mut usize,
-) -> mlua::Result<()> {
-    for entry in dir.entries() {
-        match entry {
-            include_dir::DirEntry::Dir(sub) => {
-                let p = if prefix.is_empty() {
-                    sub.path().to_string_lossy().into_owned()
-                } else {
-                    format!("{}/{}", prefix, sub.path().to_string_lossy())
-                };
-                embed_dir(lua, sub, &p, preload, count)?;
-            }
-            include_dir::DirEntry::File(f) => {
-                let path = f.path().to_string_lossy();
-                if !path.ends_with(".lua") { continue; }
-
-                let mod_path = if prefix.is_empty() {
-                    path.replace('/', ".").trim_end_matches(".lua").to_string()
-                } else {
-                    let rel = path.strip_prefix(&format!("{prefix}/")).unwrap_or(&path);
-                    format!("{prefix}.{}", rel.replace('/', ".").trim_end_matches(".lua"))
-                };
-
-                let src = f.contents().to_vec();
-                let key = mod_path.clone();
-                let err_path = mod_path.clone();
-                preload.set(
-                    key,
-                    lua.create_function(move |lua, _: ()| {
-                        let s = String::from_utf8_lossy(&src).to_string();
-                        lua.load(&s).eval::<mlua::Value>()
-                            .map_err(|e| mlua::Error::external(format!("{err_path}: {e}")))
-                    })?,
-                )?;
-                *count += 1;
-                debug!("  embedded: {mod_path}");
-            }
-        }
-    }
-    Ok(())
 }
 
 // ═══════════════════════════════════════════════════════════

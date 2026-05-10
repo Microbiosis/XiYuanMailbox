@@ -1,11 +1,11 @@
 mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 // xiyuan-core — Rust 宿主机运行时
 //
-// 架构原则（v4，无向后兼容包袱）：
-//   - 不再缓存/复用 Lua VM。每次请求创建新 VM，用完即弃。
-//     创建开销 < 3ms（模块全在二进制内，无文件 I/O），
-//     换来零状态泄漏的绝对保证。
-//   - 所有 Rust 暴露给 Lua 的函数必须有超时。
+// 架构原则（v5，V3.4.1 安全加固）：
+//   - API 调用: VmPool 瞬态 VM — 每次请求借独立 VM，用完归还（零状态泄漏）。
+//   - API 初始化: LuaHost 单例 — 仅用于全局配置（DATA_ROOT），不用于业务调用。
+//   - 主会话: main.rs 创建独立 VM — 与 API 路径完全隔离。
+//   - 模块嵌入: include_dir! 编译期焊死 Lua 源码至 package.preloaded。
 //   - 数据库写入单线程化，读取走连接池。
 
 pub mod ai;
@@ -33,8 +33,12 @@ pub mod vm_pool;
 pub mod watchdog;
 pub mod webdav;
 
+use include_dir::{include_dir, Dir};
 use mlua::{Lua, Result as LuaResult, Table};
 use tracing::debug;
+
+/// 编译期嵌入 Lua 源码目录（130+ 模块焊进二进制数据段）
+static LUA_SOURCES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../src");
 
 // ═══════════════════════════════════════════════════════════
 // 模块注册
@@ -96,7 +100,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
 // 瞬态 VM
 // ═══════════════════════════════════════════════════════════
 
-/// 创建全新的 Lua VM，注册所有原生模块
+/// 创建全新的 Lua VM，注册所有原生模块 + Lua 业务层源码
 /// 每次调用都是干净的新 VM，零状态泄漏
 pub fn new_vm() -> LuaResult<Lua> {
     let lua = Lua::new();
@@ -110,7 +114,10 @@ pub fn new_vm() -> LuaResult<Lua> {
 
     register_modules(&lua)?;
 
-    // 加载 ext_mail.lua 适配层
+    // 嵌入 Lua 业务层源码（130+ 模块 → package.preloaded）
+    embed_core(&lua).map_err(|e| mlua::Error::external(format!("{e}")))?;
+
+    // 加载 ext_mail.lua 适配层（覆盖 Rust 占位函数）
     match lua.load(include_str!("ext_mail.lua")).exec() {
         Ok(_) => debug!("ext_mail.lua 已加载"),
         Err(e) => debug!("ext_mail.lua 加载失败（使用占位）: {e}"),
@@ -164,6 +171,68 @@ fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
         Ok(r#"{"name":"默认账户","email":"stub@xiyan.dev","provider":"xiyuan","connected":true}"#.to_string())
     })?)?;
 
+    Ok(())
+}
+
+// ═══════════════════════════════════════════════════════════
+// Lua 源码嵌入（编译期焊进二进制，零文件 I/O）
+// ═══════════════════════════════════════════════════════════
+
+/// 将编译期嵌入的 Lua 模块注册到 package.preloaded
+fn embed_core(lua: &Lua) -> anyhow::Result<()> {
+    let preload: Table = lua.globals()
+        .get::<Table>("package")?
+        .get("preloaded")?;
+
+    let mut count = 0usize;
+    embed_dir(lua, &LUA_SOURCES, "", &preload, &mut count)?;
+    debug!("已嵌入 {count} 个 Lua 核心模块到内存");
+    Ok(())
+}
+
+fn embed_dir(
+    lua: &Lua,
+    dir: &Dir<'_>,
+    prefix: &str,
+    preload: &Table,
+    count: &mut usize,
+) -> mlua::Result<()> {
+    for entry in dir.entries() {
+        match entry {
+            include_dir::DirEntry::Dir(sub) => {
+                let p = if prefix.is_empty() {
+                    sub.path().to_string_lossy().into_owned()
+                } else {
+                    format!("{}/{}", prefix, sub.path().to_string_lossy())
+                };
+                embed_dir(lua, sub, &p, preload, count)?;
+            }
+            include_dir::DirEntry::File(f) => {
+                let path = f.path().to_string_lossy();
+                if !path.ends_with(".lua") { continue; }
+
+                let mod_path = if prefix.is_empty() {
+                    path.replace('/', ".").trim_end_matches(".lua").to_string()
+                } else {
+                    let rel = path.strip_prefix(&format!("{prefix}/")).unwrap_or(&path);
+                    format!("{prefix}.{}", rel.replace('/', ".").trim_end_matches(".lua"))
+                };
+
+                let src = f.contents().to_vec();
+                let key = mod_path.clone();
+                let err_path = mod_path.clone();
+                preload.set(
+                    key,
+                    lua.create_function(move |lua, _: ()| {
+                        let s = String::from_utf8_lossy(&src).to_string();
+                        lua.load(&s).eval::<mlua::Value>()
+                            .map_err(|e| mlua::Error::external(format!("{err_path}: {e}")))
+                    })?,
+                )?;
+                *count += 1;
+            }
+        }
+    }
     Ok(())
 }
 

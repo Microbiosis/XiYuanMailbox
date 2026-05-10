@@ -48,12 +48,12 @@ text = "#E0E0F0"
 text_secondary = "#A0A0C0"
 ]]
 local function ensure_file(dir, name, content)
-    os.execute('mkdir -p "' .. dir .. '" 2>/dev/null')
+    os.execute('mkdir -p ' .. dir .. ' 2>/dev/null')
     local f = io.open(dir .. "/" .. name, "w")
     if f then f:write(content); f:close()
     else
         -- 回退：直接尝试创建文件（目录可能已存在）
-        os.execute('mkdir "' .. dir .. '" 2>/dev/null')
+        os.execute('mkdir ' .. dir .. ' 2>/dev/null')
         f = io.open(dir .. "/" .. name, "w")
         if f then f:write(content); f:close() end
     end

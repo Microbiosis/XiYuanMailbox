@@ -12,9 +12,9 @@
 //
 // 回调用 mlua::RegistryKey 保存，可跨线程安全持有，drain 时恢复。
 
-use anyhow;
 use crate::event_bus::{self, Event};
-use mlua::{Function, Lua, Result as LuaResult, RegistryKey, Table, Value};
+use anyhow;
+use mlua::{Function, Lua, RegistryKey, Result as LuaResult, Table, Value};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
@@ -24,7 +24,8 @@ const MAX_PENDING: usize = 8192;
 static PENDING: std::sync::OnceLock<Mutex<VecDeque<Event>>> = std::sync::OnceLock::new();
 
 /// 全局回调注册表: event_type → [RegistryKey, ...]
-static CALLBACKS: std::sync::OnceLock<Mutex<HashMap<String, Vec<RegistryKey>>>> = std::sync::OnceLock::new();
+static CALLBACKS: std::sync::OnceLock<Mutex<HashMap<String, Vec<RegistryKey>>>> =
+    std::sync::OnceLock::new();
 
 /// 桥接线程是否已启动
 static BRIDGE_STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
@@ -83,7 +84,8 @@ fn start_bridge() {
                                 // 容量保护：满时丢弃最旧事件（防 OOM）
                                 while q.len() >= MAX_PENDING {
                                     q.pop_front();
-                                    DROPPED_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                    DROPPED_COUNT
+                                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                                 }
                                 q.push_back(event);
                             }
@@ -100,8 +102,11 @@ fn start_bridge() {
                                 // 清空队列，只保留 FullResync（避免旧事件排队）
                                 q.clear();
                                 q.push_back(Event::FullResync {
-                                    lost_count: n + DROPPED_COUNT.swap(0, std::sync::atomic::Ordering::Relaxed),
-                                    reason: format!("broadcast overflow: {n} events dropped, queue cleared"),
+                                    lost_count: n + DROPPED_COUNT
+                                        .swap(0, std::sync::atomic::Ordering::Relaxed),
+                                    reason: format!(
+                                        "broadcast overflow: {n} events dropped, queue cleared"
+                                    ),
                                 });
                             }
                         }
@@ -179,11 +184,7 @@ fn event_drain(lua: &Lua, _: ()) -> LuaResult<u32> {
                     match lua.registry_value::<Function>(key) {
                         Ok(func) => {
                             if let Err(e) = func.call::<()>(event_table.clone()) {
-                                tracing::warn!(
-                                    "Lua 事件回调执行失败 [{}]: {}",
-                                    event_type,
-                                    e
-                                );
+                                tracing::warn!("Lua 事件回调执行失败 [{}]: {}", event_type, e);
                             }
                         }
                         Err(_) => {
@@ -250,7 +251,11 @@ fn event_to_lua_table(lua: &Lua, event: &Event) -> LuaResult<Value> {
             table.set("mail_id", mail_id.as_str())?;
             table.set("folder", folder.as_str())?;
         }
-        Event::MailSent { to, subject, success } => {
+        Event::MailSent {
+            to,
+            subject,
+            success,
+        } => {
             table.set("to", to.as_str())?;
             table.set("subject", subject.as_str())?;
             table.set("success", *success)?;
@@ -271,7 +276,10 @@ fn event_to_lua_table(lua: &Lua, event: &Event) -> LuaResult<Value> {
             table.set("account", account.as_str())?;
             table.set("connected", *connected)?;
         }
-        Event::FullResync { ref lost_count, ref reason } => {
+        Event::FullResync {
+            ref lost_count,
+            ref reason,
+        } => {
             table.set("lost_count", *lost_count)?;
             table.set("reason", reason.as_str())?;
         }

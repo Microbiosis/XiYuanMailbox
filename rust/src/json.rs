@@ -7,26 +7,38 @@ use mlua::{Lua, Result as LuaResult, Table, Value};
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table_with_capacity(0, 5)?;
 
-    m.set("parse", lua.create_function(|lua, s: String| {
-        let parsed: serde_json::Value = serde_json::from_str(&s)
-            .map_err(|e| mlua::Error::external(format!("parse error: {}", e)))?;
-        serde_to_lua(lua, &parsed)
-    })?)?;
+    m.set(
+        "parse",
+        lua.create_function(|lua, s: String| {
+            let parsed: serde_json::Value = serde_json::from_str(&s)
+                .map_err(|e| mlua::Error::external(format!("parse error: {}", e)))?;
+            serde_to_lua(lua, &parsed)
+        })?,
+    )?;
 
-    m.set("stringify", lua.create_function(|lua, value: Value| {
-        let json_val = lua_to_serde(lua, &value)?;
-        serde_json::to_string(&json_val)
-            .map_err(|e| mlua::Error::external(format!("stringify error: {}", e)))
-    })?)?;
+    m.set(
+        "stringify",
+        lua.create_function(|lua, value: Value| {
+            let json_val = lua_to_serde(lua, &value)?;
+            serde_json::to_string(&json_val)
+                .map_err(|e| mlua::Error::external(format!("stringify error: {}", e)))
+        })?,
+    )?;
 
-    m.set("encode", lua.create_function(|lua, value: Value| {
-        serde_json::to_string(&lua_to_serde(lua, &value)?)
-            .map_err(|e| mlua::Error::external(format!("encode error: {}", e)))
-    })?)?;
+    m.set(
+        "encode",
+        lua.create_function(|lua, value: Value| {
+            serde_json::to_string(&lua_to_serde(lua, &value)?)
+                .map_err(|e| mlua::Error::external(format!("encode error: {}", e)))
+        })?,
+    )?;
 
-    m.set("validate", lua.create_function(|_, s: String| {
-        Ok(serde_json::from_str::<serde_json::Value>(&s).is_ok())
-    })?)?;
+    m.set(
+        "validate",
+        lua.create_function(|_, s: String| {
+            Ok(serde_json::from_str::<serde_json::Value>(&s).is_ok())
+        })?,
+    )?;
 
     Ok(m)
 }
@@ -39,11 +51,9 @@ fn lua_to_serde(lua: &Lua, value: &Value) -> LuaResult<serde_json::Value> {
         Value::Nil => serde_json::Value::Null,
         Value::Boolean(b) => serde_json::Value::Bool(*b),
         Value::Integer(i) => (*i).into(),
-        Value::Number(n) => {
-            serde_json::Number::from_f64(*n)
-                .map(serde_json::Value::Number)
-                .unwrap_or(serde_json::Value::Null)
-        }
+        Value::Number(n) => serde_json::Number::from_f64(*n)
+            .map(serde_json::Value::Number)
+            .unwrap_or(serde_json::Value::Null),
         Value::String(s) => serde_json::Value::String(s.to_string_lossy().to_string()),
         Value::Table(t) => {
             if is_array(t)? {
@@ -79,9 +89,13 @@ fn serde_to_lua(lua: &Lua, value: &serde_json::Value) -> LuaResult<Value> {
         serde_json::Value::Null => Value::Nil,
         serde_json::Value::Bool(b) => Value::Boolean(*b),
         serde_json::Value::Number(n) => {
-            if let Some(i) = n.as_i64() { Value::Integer(i) }
-            else if let Some(f) = n.as_f64() { Value::Number(f) }
-            else { Value::Nil }
+            if let Some(i) = n.as_i64() {
+                Value::Integer(i)
+            } else if let Some(f) = n.as_f64() {
+                Value::Number(f)
+            } else {
+                Value::Nil
+            }
         }
         serde_json::Value::String(s) => Value::String(lua.create_string(s)?),
         serde_json::Value::Array(arr) => {
@@ -102,6 +116,8 @@ fn serde_to_lua(lua: &Lua, value: &serde_json::Value) -> LuaResult<Value> {
 }
 
 fn is_array(t: &Table) -> LuaResult<bool> {
-    if t.raw_len() == 0 { return Ok(false); }
+    if t.raw_len() == 0 {
+        return Ok(false);
+    }
     t.contains_key(1)
 }

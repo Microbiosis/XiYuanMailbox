@@ -97,11 +97,13 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                     maxLines: 8,
                     decoration: const InputDecoration(
                       labelText: '插件源码（Lua）',
-                      hintText: '--@name: 邮件翻译\n--@id: com.github.user.translator\n--@permission: network\n\nreturn { run = function() end }',
+                      hintText:
+                          '--@name: 邮件翻译\n--@id: com.github.user.translator\n--@permission: network\n\nreturn { run = function() end }',
                       border: OutlineInputBorder(),
                       alignLabelWithHint: true,
                     ),
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                    style:
+                        const TextStyle(fontFamily: 'monospace', fontSize: 13),
                   ),
                   const SizedBox(height: 16),
 
@@ -109,7 +111,10 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                   FilledButton.icon(
                     onPressed: _inspecting ? null : _inspect,
                     icon: _inspecting
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.security),
                     label: const Text('审查插件'),
                   ),
@@ -128,7 +133,10 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                         children: [
                           Icon(Icons.warning_amber, color: Colors.red.shade700),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(_error!, style: TextStyle(color: Colors.red.shade700))),
+                          Expanded(
+                              child: Text(_error!,
+                                  style:
+                                      TextStyle(color: Colors.red.shade700))),
                         ],
                       ),
                     ),
@@ -139,12 +147,18 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                     _buildResultCard(_inspectResult!),
                     const SizedBox(height: 16),
                     FilledButton.icon(
-                      onPressed: _installing ? null : () => _showConfirmDialog(context),
+                      onPressed: _installing
+                          ? null
+                          : () => _showConfirmDialog(context),
                       icon: _installing
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.download),
                       label: const Text('安装插件'),
-                      style: FilledButton.styleFrom(backgroundColor: Colors.green),
+                      style:
+                          FilledButton.styleFrom(backgroundColor: Colors.green),
                     ),
                   ],
                 ],
@@ -173,15 +187,22 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
               children: [
                 const Icon(Icons.verified, color: Colors.green),
                 const SizedBox(width: 8),
-                Expanded(child: Text(r.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                Expanded(
+                    child: Text(r.name,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16))),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: riskColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text('风险 ${r.riskLevel}/10',
-                      style: TextStyle(color: riskColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                      style: TextStyle(
+                          color: riskColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12)),
                 ),
               ],
             ),
@@ -189,10 +210,12 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
             _infoLine('ID', r.id),
             if (r.version != null) _infoLine('版本', r.version!),
             const SizedBox(height: 8),
-            const Text('申请权限：', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+            const Text('申请权限：',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
             const SizedBox(height: 4),
             if (r.permissions.isEmpty)
-              const Text('  · 无特殊权限', style: TextStyle(color: Colors.green, fontSize: 13))
+              const Text('  · 无特殊权限',
+                  style: TextStyle(color: Colors.green, fontSize: 13))
             else
               ...r.permissions.map((p) => Padding(
                     padding: const EdgeInsets.only(left: 8),
@@ -200,7 +223,9 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                       children: [
                         Icon(_permIcon(p), size: 14, color: _permColor(p)),
                         const SizedBox(width: 4),
-                        Text(p, style: TextStyle(color: _permColor(p), fontSize: 13)),
+                        Text(p,
+                            style:
+                                TextStyle(color: _permColor(p), fontSize: 13)),
                       ],
                     ),
                   )),
@@ -215,7 +240,10 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: Row(
         children: [
-          SizedBox(width: 48, child: Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12))),
+          SizedBox(
+              width: 48,
+              child: Text(label,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
         ],
       ),
@@ -244,25 +272,29 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                     Icon(Icons.warning, color: Colors.red.shade700, size: 18),
                     const SizedBox(width: 8),
                     const Expanded(
-                      child: Text('⚠️ 高风险插件，请确认来源可信', style: TextStyle(fontSize: 12)),
+                      child: Text('⚠️ 高风险插件，请确认来源可信',
+                          style: TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
               ),
-            Text('将授予以下权限：', style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
+            Text('将授予以下权限：',
+                style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
             const SizedBox(height: 8),
             ..._inspectResult!.permissions.map((p) => Padding(
                   padding: const EdgeInsets.only(left: 8, bottom: 4),
                   child: Row(children: [
                     Icon(_permIcon(p), size: 16, color: _permColor(p)),
                     const SizedBox(width: 6),
-                    Text(p, style: TextStyle(fontSize: 13, color: _permColor(p))),
+                    Text(p,
+                        style: TextStyle(fontSize: 13, color: _permColor(p))),
                   ]),
                 )),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
           FilledButton(
             onPressed: () {
               Navigator.pop(ctx);
@@ -276,16 +308,30 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
   }
 
   IconData _permIcon(String perm) {
-    if (perm.contains('network')) return Icons.wifi;
-    if (perm.contains('vault')) return Icons.vpn_key;
-    if (perm.contains('mail.read') || perm.contains('mail.write')) return Icons.email;
-    if (perm.contains('mail.send')) return Icons.send;
-    if (perm.contains('file')) return Icons.folder;
+    if (perm.contains('network')) {
+      return Icons.wifi;
+    }
+    if (perm.contains('vault')) {
+      return Icons.vpn_key;
+    }
+    if (perm.contains('mail.read') || perm.contains('mail.write')) {
+      return Icons.email;
+    }
+    if (perm.contains('mail.send')) {
+      return Icons.send;
+    }
+    if (perm.contains('file')) {
+      return Icons.folder;
+    }
     return Icons.check_circle_outline;
   }
 
   Color _permColor(String perm) {
-    if (perm.contains('network') || perm.contains('vault.write') || perm.contains('mail.send')) return Colors.orange;
+    if (perm.contains('network') ||
+        perm.contains('vault.write') ||
+        perm.contains('mail.send')) {
+      return Colors.orange;
+    }
     return Colors.blueGrey;
   }
 }

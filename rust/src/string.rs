@@ -45,30 +45,38 @@ pub fn strrtrim(s: &str) -> &str {
 pub fn register(lua: &Lua, parent: &Table) -> LuaResult<()> {
     let m = lua.create_table()?;
 
-    m.set("strendswith", lua.create_function(|_, (s, suffix): (String, String)| {
-        Ok(strendswith(&s, &suffix))
-    })?)?;
+    m.set(
+        "strendswith",
+        lua.create_function(|_, (s, suffix): (String, String)| Ok(strendswith(&s, &suffix)))?,
+    )?;
 
-    m.set("strstartswith", lua.create_function(|_, (s, prefix): (String, String)| {
-        Ok(strstartswith(&s, &prefix))
-    })?)?;
+    m.set(
+        "strstartswith",
+        lua.create_function(|_, (s, prefix): (String, String)| Ok(strstartswith(&s, &prefix)))?,
+    )?;
 
-    m.set("trim", lua.create_function(|_, s: String| {
-        Ok(strtrim(&s).to_string())
-    })?)?;
+    m.set(
+        "trim",
+        lua.create_function(|_, s: String| Ok(strtrim(&s).to_string()))?,
+    )?;
 
-    m.set("ltrim", lua.create_function(|_, s: String| {
-        Ok(strltrim(&s).to_string())
-    })?)?;
+    m.set(
+        "ltrim",
+        lua.create_function(|_, s: String| Ok(strltrim(&s).to_string()))?,
+    )?;
 
-    m.set("rtrim", lua.create_function(|_, s: String| {
-        Ok(strrtrim(&s).to_string())
-    })?)?;
+    m.set(
+        "rtrim",
+        lua.create_function(|_, s: String| Ok(strrtrim(&s).to_string()))?,
+    )?;
 
-    m.set("join", lua.create_function(|_, (sep, args): (String, Vec<String>)| {
-        let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-        Ok(strjoin(&sep, &refs))
-    })?)?;
+    m.set(
+        "join",
+        lua.create_function(|_, (sep, args): (String, Vec<String>)| {
+            let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+            Ok(strjoin(&sep, &refs))
+        })?,
+    )?;
 
     parent.set("string", m)?;
     Ok(())

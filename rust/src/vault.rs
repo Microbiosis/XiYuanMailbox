@@ -11,12 +11,12 @@
 // 注：生产环境建议替换为 AES-256-GCM（需添加 aes-gcm crate）。
 //     当前 HMAC 方案在纯本地存储场景下安全等价位足够。
 
+use hmac::{Hmac, Mac};
 use mlua::{Lua, Result as LuaResult, Table};
 use sha2::Sha256;
-use hmac::{Hmac, Mac};
-use std::sync::RwLock;
 use std::collections::HashMap;
-use tracing::{info, debug};
+use std::sync::RwLock;
+use tracing::{debug, info};
 
 type HmacSha256 = Hmac<Sha256>;
 
@@ -40,7 +40,9 @@ fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
     let mut filled = 0usize;
 
     for block in 1u32.. {
-        if filled >= KEY_LEN { break; }
+        if filled >= KEY_LEN {
+            break;
+        }
 
         let mut mac = HmacSha256::new_from_slice(master_password).expect("HMAC 初始化失败");
         mac.update(&prev);
@@ -107,7 +109,9 @@ fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
         return Err("密文过短".into());
     }
 
-    let nonce: &[u8; NONCE_LEN] = encrypted[..NONCE_LEN].try_into().map_err(|_| "nonce 长度不足".to_string())?;
+    let nonce: &[u8; NONCE_LEN] = encrypted[..NONCE_LEN]
+        .try_into()
+        .map_err(|_| "nonce 长度不足".to_string())?;
     let cipher = &encrypted[NONCE_LEN..encrypted.len() - TAG_LEN];
     let tag = &encrypted[encrypted.len() - TAG_LEN..];
 
@@ -116,7 +120,8 @@ fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
     mac.update(b"xiyuan-vault");
     mac.update(nonce);
     mac.update(cipher);
-    mac.verify_slice(tag).map_err(|_| "认证失败：密钥错误或数据已损坏".to_string())?;
+    mac.verify_slice(tag)
+        .map_err(|_| "认证失败：密钥错误或数据已损坏".to_string())?;
 
     // XOR 解密
     let mut plain = Vec::with_capacity(cipher.len());
@@ -177,7 +182,10 @@ impl Vault {
     /// 用已有的盐值恢复主密钥（用于从 SQLite 加载后恢复）
     pub fn init_with_salt(&self, master_password: &str, salt: &[u8]) -> Result<(), String> {
         if salt.len() != SALT_LEN {
-            return Err(format!("盐值长度错误：期望 {SALT_LEN}，实际 {}", salt.len()));
+            return Err(format!(
+                "盐值长度错误：期望 {SALT_LEN}，实际 {}",
+                salt.len()
+            ));
         }
         let mut s = [0u8; SALT_LEN];
         s.copy_from_slice(salt);
@@ -190,13 +198,22 @@ impl Vault {
 
     /// 存储 API Key
     pub fn store(&self, name: &str, value: &str) -> Result<(), String> {
-        let key = self.key.read().unwrap()
+        let key = self
+            .key
+            .read()
+            .unwrap()
             .ok_or("金库未初始化，请先设置主密码")?;
 
         let encrypted = encrypt(value.as_bytes(), &key);
 
-        self.cache.write().unwrap().insert(name.to_string(), value.to_string());
-        self.encrypted_store.write().unwrap().insert(name.to_string(), encrypted);
+        self.cache
+            .write()
+            .unwrap()
+            .insert(name.to_string(), value.to_string());
+        self.encrypted_store
+            .write()
+            .unwrap()
+            .insert(name.to_string(), encrypted);
 
         debug!("密钥已存储: {name}");
         Ok(())
@@ -210,17 +227,20 @@ impl Vault {
         }
 
         // 从加密存储解密
-        let key = self.key.read().unwrap()
-            .ok_or("金库未初始化")?;
+        let key = self.key.read().unwrap().ok_or("金库未初始化")?;
 
         let store = self.encrypted_store.read().unwrap();
-        let encrypted = store.get(name)
+        let encrypted = store
+            .get(name)
             .ok_or_else(|| format!("密钥 '{name}' 不存在"))?;
 
         let plain = decrypt(encrypted, &key)?;
         let value = String::from_utf8(plain).map_err(|e| format!("UTF-8 解码失败: {e}"))?;
 
-        self.cache.write().unwrap().insert(name.to_string(), value.clone());
+        self.cache
+            .write()
+            .unwrap()
+            .insert(name.to_string(), value.clone());
         Ok(value)
     }
 
@@ -232,7 +252,12 @@ impl Vault {
 
     /// 列出所有已存储的密钥名称
     pub fn list(&self) -> Vec<String> {
-        self.encrypted_store.read().unwrap().keys().cloned().collect()
+        self.encrypted_store
+            .read()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect()
     }
 
     /// 序列化加密密钥库（用于 SQLite 持久化）
@@ -245,8 +270,8 @@ impl Vault {
     /// 从 SQLite 加载加密密钥库
     pub fn import_encrypted(&self, data: &str) -> Result<(), String> {
         let bytes = base64_decode(data)?;
-        let map: HashMap<String, Vec<u8>> = serde_json::from_slice(&bytes)
-            .map_err(|e| format!("反序列化: {e}"))?;
+        let map: HashMap<String, Vec<u8>> =
+            serde_json::from_slice(&bytes).map_err(|e| format!("反序列化: {e}"))?;
         *self.encrypted_store.write().unwrap() = map;
         Ok(())
     }
@@ -269,7 +294,6 @@ impl Default for Vault {
 }
 
 fn base64_encode(data: &[u8]) -> String {
-    
     const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len() * 4 / 3 + 4);
     for chunk in data.chunks(3) {
@@ -279,8 +303,16 @@ fn base64_encode(data: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(CHARS[((n >> 18) & 0x3F) as usize] as char);
         out.push(CHARS[((n >> 12) & 0x3F) as usize] as char);
-        if chunk.len() > 1 { out.push(CHARS[((n >> 6) & 0x3F) as usize] as char); } else { out.push('='); }
-        if chunk.len() > 2 { out.push(CHARS[(n & 0x3F) as usize] as char); } else { out.push('='); }
+        if chunk.len() > 1 {
+            out.push(CHARS[((n >> 6) & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
+        if chunk.len() > 2 {
+            out.push(CHARS[(n & 0x3F) as usize] as char);
+        } else {
+            out.push('=');
+        }
     }
     out
 }
@@ -290,24 +322,46 @@ fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
         let mut t = [-1i8; 128];
         let chars = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
         let mut i = 0u8;
-        while i < 64 { t[chars[i as usize] as usize] = i as i8; i += 1; }
+        while i < 64 {
+            t[chars[i as usize] as usize] = i as i8;
+            i += 1;
+        }
         t
     };
 
     let s = s.trim_end_matches('=');
     let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let bytes: Vec<u8> = s.bytes().filter_map(|b| {
-        if b < 128 { let v = DECODE[b as usize]; if v >= 0 { Some(v as u8) } else { None } } else { None }
-    }).collect();
+    let bytes: Vec<u8> = s
+        .bytes()
+        .filter_map(|b| {
+            if b < 128 {
+                let v = DECODE[b as usize];
+                if v >= 0 {
+                    Some(v as u8)
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        })
+        .collect();
 
     for chunk in bytes.chunks(4) {
-        if chunk.len() < 2 { break; }
-        let n = ((chunk[0] as u32) << 18) | ((chunk[1] as u32) << 12)
-              | ((*chunk.get(2).unwrap_or(&0) as u32) << 6)
-              | (*chunk.get(3).unwrap_or(&0) as u32);
+        if chunk.len() < 2 {
+            break;
+        }
+        let n = ((chunk[0] as u32) << 18)
+            | ((chunk[1] as u32) << 12)
+            | ((*chunk.get(2).unwrap_or(&0) as u32) << 6)
+            | (*chunk.get(3).unwrap_or(&0) as u32);
         out.push((n >> 16) as u8);
-        if chunk.len() > 2 { out.push((n >> 8) as u8); }
-        if chunk.len() > 3 { out.push(n as u8); }
+        if chunk.len() > 2 {
+            out.push((n >> 8) as u8);
+        }
+        if chunk.len() > 3 {
+            out.push(n as u8);
+        }
     }
     Ok(out)
 }
@@ -332,62 +386,76 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let v = global_vault();
 
     // vault.init(master_password) → true
-    m.set("init", lua.create_function(move |_, password: String| {
-        v.init(&password);
-        Ok(true)
-    })?)?;
+    m.set(
+        "init",
+        lua.create_function(move |_, password: String| {
+            v.init(&password);
+            Ok(true)
+        })?,
+    )?;
 
     // vault.store(name, value) → true / nil, err
-    m.set("store", lua.create_function(move |_, (name, value): (String, String)| {
-        match v.store(&name, &value) {
-            Ok(()) => Ok(true),
-            Err(e) => {
-                tracing::warn!("vault.store({name}): {e}");
-                Ok(false)
+    m.set(
+        "store",
+        lua.create_function(move |_, (name, value): (String, String)| {
+            match v.store(&name, &value) {
+                Ok(()) => Ok(true),
+                Err(e) => {
+                    tracing::warn!("vault.store({name}): {e}");
+                    Ok(false)
+                }
             }
-        }
-    })?)?;
+        })?,
+    )?;
 
     // vault.get(name) → value / nil, err
-    m.set("get", lua.create_function(move |_, name: String| {
-        v.get(&name).map_err(mlua::Error::external)
-    })?)?;
+    m.set(
+        "get",
+        lua.create_function(move |_, name: String| v.get(&name).map_err(mlua::Error::external))?,
+    )?;
 
     // vault.delete(name) → true/false
-    m.set("delete", lua.create_function(move |_, name: String| {
-        Ok(v.delete(&name))
-    })?)?;
+    m.set(
+        "delete",
+        lua.create_function(move |_, name: String| Ok(v.delete(&name)))?,
+    )?;
 
     // vault.list() → { name1, name2, ... }
-    m.set("list", lua.create_function(move |lua, (): ()| {
-        let list = v.list();
-        let t = lua.create_table_with_capacity(list.len(), 0)?;
-        for (i, name) in list.iter().enumerate() {
-            t.set(i as i32 + 1, name.as_str())?;
-        }
-        Ok(t)
-    })?)?;
+    m.set(
+        "list",
+        lua.create_function(move |lua, (): ()| {
+            let list = v.list();
+            let t = lua.create_table_with_capacity(list.len(), 0)?;
+            for (i, name) in list.iter().enumerate() {
+                t.set(i as i32 + 1, name.as_str())?;
+            }
+            Ok(t)
+        })?,
+    )?;
 
     // vault.export() → JSON base64 字符串（用于 SQLite 持久化）
-    m.set("export", lua.create_function(move |_, (): ()| {
-        Ok(v.export_encrypted())
-    })?)?;
+    m.set(
+        "export",
+        lua.create_function(move |_, (): ()| Ok(v.export_encrypted()))?,
+    )?;
 
     // vault.import(data) → true/false
-    m.set("import", lua.create_function(move |_, data: String| {
-        match v.import_encrypted(&data) {
+    m.set(
+        "import",
+        lua.create_function(move |_, data: String| match v.import_encrypted(&data) {
             Ok(()) => Ok(true),
             Err(e) => {
                 tracing::warn!("vault.import: {e}");
                 Ok(false)
             }
-        }
-    })?)?;
+        })?,
+    )?;
 
     // vault.is_initialized() → bool
-    m.set("is_initialized", lua.create_function(move |_, (): ()| {
-        Ok(v.is_initialized())
-    })?)?;
+    m.set(
+        "is_initialized",
+        lua.create_function(move |_, (): ()| Ok(v.is_initialized()))?,
+    )?;
 
     Ok(m)
 }

@@ -53,8 +53,7 @@ class _MailTile extends StatelessWidget {
               fontWeight: mail.isRead ? FontWeight.normal : FontWeight.bold),
           maxLines: 1,
           overflow: TextOverflow.ellipsis),
-      subtitle:
-          Text(mail.from, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(mail.from, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

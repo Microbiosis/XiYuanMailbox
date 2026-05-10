@@ -18,7 +18,7 @@
 //   - bounded(1000) channel + try_send → 满时立即报错不阻塞 → 防 UI 冻结
 //   - 内存上限 = 1000 * sizeof(Cmd) ≈ 100KB → 不会 OOM
 
-use rusqlite::{Connection, types::Value};
+use rusqlite::{types::Value, Connection};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -82,8 +82,8 @@ impl Database {
         let path_str = path.to_string_lossy().to_string();
 
         // 写连接
-        let write_conn = Connection::open(path)
-            .map_err(|e| format!("打开数据库失败: {path_str}: {e}"))?;
+        let write_conn =
+            Connection::open(path).map_err(|e| format!("打开数据库失败: {path_str}: {e}"))?;
         apply_pragmas(&write_conn)?;
         write_conn
             .busy_timeout(Duration::from_secs(30))
@@ -94,7 +94,11 @@ impl Database {
             let c0 = open_reader(path)?;
             let c1 = open_reader(path)?;
             let c2 = open_reader(path)?;
-            [Arc::new(Mutex::new(c0)), Arc::new(Mutex::new(c1)), Arc::new(Mutex::new(c2))]
+            [
+                Arc::new(Mutex::new(c0)),
+                Arc::new(Mutex::new(c1)),
+                Arc::new(Mutex::new(c2)),
+            ]
         };
 
         // 启动写线程（bounded=1000，超过背压时调用者阻塞）
@@ -118,17 +122,26 @@ impl Database {
     pub fn exec(&self, sql: &str, params: &[Value]) -> DbResult<usize> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .try_send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
+            .try_send(Cmd::Exec {
+                sql: sql.into(),
+                params: params.to_vec(),
+                reply,
+            })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
+        rx.blocking_recv()
+            .map_err(|_| "db-writer 无响应".to_string())?
     }
 
     pub fn batch(&self, statements: &[String]) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .try_send(Cmd::Batch { statements: statements.to_vec(), reply })
+            .try_send(Cmd::Batch {
+                statements: statements.to_vec(),
+                reply,
+            })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
+        rx.blocking_recv()
+            .map_err(|_| "db-writer 无响应".to_string())?
     }
 
     pub fn checkpoint(&self) -> DbResult<()> {
@@ -136,7 +149,8 @@ impl Database {
         self.cmd_tx
             .try_send(Cmd::Checkpoint { reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
+        rx.blocking_recv()
+            .map_err(|_| "db-writer 无响应".to_string())?
     }
 
     pub fn close(&self) -> DbResult<()> {
@@ -144,7 +158,8 @@ impl Database {
         self.cmd_tx
             .try_send(Cmd::Close { reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
-        rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
+        rx.blocking_recv()
+            .map_err(|_| "db-writer 无响应".to_string())?
     }
 
     // ── 读操作（round-robin 读池） ──
@@ -155,8 +170,10 @@ impl Database {
     {
         let reader = self.pick_reader();
         let guard = reader.lock().map_err(|e| format!("读锁: {e}"))?;
-        let params_refs: Vec<&dyn rusqlite::types::ToSql> =
-            params.iter().map(|v| v as &dyn rusqlite::types::ToSql).collect();
+        let params_refs: Vec<&dyn rusqlite::types::ToSql> = params
+            .iter()
+            .map(|v| v as &dyn rusqlite::types::ToSql)
+            .collect();
         guard
             .query_row(sql, params_refs.as_slice(), f)
             .map_err(|e| format!("查询: {e}"))
@@ -168,8 +185,10 @@ impl Database {
     {
         let reader = self.pick_reader();
         let guard = reader.lock().map_err(|e| format!("读锁: {e}"))?;
-        let params_refs: Vec<&dyn rusqlite::types::ToSql> =
-            params.iter().map(|v| v as &dyn rusqlite::types::ToSql).collect();
+        let params_refs: Vec<&dyn rusqlite::types::ToSql> = params
+            .iter()
+            .map(|v| v as &dyn rusqlite::types::ToSql)
+            .collect();
         let mut stmt = guard.prepare(sql).map_err(|e| format!("准备语句: {e}"))?;
         let rows = stmt
             .query_map(params_refs.as_slice(), f)
@@ -181,7 +200,10 @@ impl Database {
     // ── 内部 ──
 
     fn pick_reader(&self) -> Arc<Mutex<Connection>> {
-        let i = self.cursor.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % READ_POOL_SIZE;
+        let i = self
+            .cursor
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            % READ_POOL_SIZE;
         Arc::clone(&self.readers[i])
     }
 }
@@ -199,8 +221,10 @@ fn writer_loop(conn: Connection, mut rx: mpsc::Receiver<Cmd>) {
 
         match cmd {
             Cmd::Exec { sql, params, reply } => {
-                let params_refs: Vec<&dyn rusqlite::types::ToSql> =
-                    params.iter().map(|v| v as &dyn rusqlite::types::ToSql).collect();
+                let params_refs: Vec<&dyn rusqlite::types::ToSql> = params
+                    .iter()
+                    .map(|v| v as &dyn rusqlite::types::ToSql)
+                    .collect();
                 let r = conn
                     .execute(&sql, params_refs.as_slice())
                     .map_err(|e| format!("{sql}: {e}"));
@@ -258,8 +282,7 @@ fn apply_pragmas(conn: &Connection) -> DbResult<()> {
 }
 
 fn open_reader(path: &Path) -> DbResult<Connection> {
-    let conn = Connection::open(path)
-        .map_err(|e| format!("只读连接: {e}"))?;
+    let conn = Connection::open(path).map_err(|e| format!("只读连接: {e}"))?;
     conn.pragma_update(None, "journal_mode", "WAL").ok();
     conn.pragma_update(None, "query_only", true).ok();
     Ok(conn)
@@ -299,9 +322,15 @@ mod tests {
         db.exec(
             "CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
             &[],
-        ).unwrap();
+        )
+        .unwrap();
 
-        let n = db.exec("INSERT INTO t (name) VALUES (?1)", &[Value::Text("hello".into())]).unwrap();
+        let n = db
+            .exec(
+                "INSERT INTO t (name) VALUES (?1)",
+                &[Value::Text("hello".into())],
+            )
+            .unwrap();
         assert_eq!(n, 1);
 
         let name: String = db
@@ -317,7 +346,11 @@ mod tests {
     fn concurrent_writes_no_conflict() {
         cleanup("test_conc.db");
         let db = Arc::new(Database::open("test_conc.db").unwrap());
-        db.exec("CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, val TEXT)", &[]).unwrap();
+        db.exec(
+            "CREATE TABLE IF NOT EXISTS t (id INTEGER PRIMARY KEY, val TEXT)",
+            &[],
+        )
+        .unwrap();
 
         let d1 = Arc::clone(&db);
         let d2 = Arc::clone(&db);
@@ -325,17 +358,29 @@ mod tests {
 
         let h1 = std::thread::spawn(move || {
             for i in 0..30 {
-                d1.exec("INSERT INTO t (val) VALUES (?1)", &[Value::Text(format!("a-{i}"))]).unwrap();
+                d1.exec(
+                    "INSERT INTO t (val) VALUES (?1)",
+                    &[Value::Text(format!("a-{i}"))],
+                )
+                .unwrap();
             }
         });
         let h2 = std::thread::spawn(move || {
             for i in 0..30 {
-                d2.exec("INSERT INTO t (val) VALUES (?1)", &[Value::Text(format!("b-{i}"))]).unwrap();
+                d2.exec(
+                    "INSERT INTO t (val) VALUES (?1)",
+                    &[Value::Text(format!("b-{i}"))],
+                )
+                .unwrap();
             }
         });
         let h3 = std::thread::spawn(move || {
             for i in 0..30 {
-                d3.exec("INSERT INTO t (val) VALUES (?1)", &[Value::Text(format!("c-{i}"))]).unwrap();
+                d3.exec(
+                    "INSERT INTO t (val) VALUES (?1)",
+                    &[Value::Text(format!("c-{i}"))],
+                )
+                .unwrap();
             }
         });
 
@@ -343,7 +388,9 @@ mod tests {
         h2.join().unwrap();
         h3.join().unwrap();
 
-        let count: i64 = db.query_row("SELECT COUNT(*) FROM t", &[], |r| r.get(0)).unwrap();
+        let count: i64 = db
+            .query_row("SELECT COUNT(*) FROM t", &[], |r| r.get(0))
+            .unwrap();
         assert_eq!(count, 90);
 
         db.close().unwrap();
@@ -354,12 +401,23 @@ mod tests {
     fn batch_with_transaction() {
         cleanup("test_batch.db");
         let db = Database::open("test_batch.db").unwrap();
-        db.exec("CREATE TABLE IF NOT EXISTS b (id INTEGER PRIMARY KEY, n INTEGER)", &[]).unwrap();
+        db.exec(
+            "CREATE TABLE IF NOT EXISTS b (id INTEGER PRIMARY KEY, n INTEGER)",
+            &[],
+        )
+        .unwrap();
         db.batch(
-            &["INSERT INTO b (n) VALUES (1)", "INSERT INTO b (n) VALUES (2)", "INSERT INTO b (n) VALUES (3)"]
-                .map(String::from),
-        ).unwrap();
-        let count: i64 = db.query_row("SELECT COUNT(*) FROM b", &[], |r| r.get(0)).unwrap();
+            &[
+                "INSERT INTO b (n) VALUES (1)",
+                "INSERT INTO b (n) VALUES (2)",
+                "INSERT INTO b (n) VALUES (3)",
+            ]
+            .map(String::from),
+        )
+        .unwrap();
+        let count: i64 = db
+            .query_row("SELECT COUNT(*) FROM b", &[], |r| r.get(0))
+            .unwrap();
         assert_eq!(count, 3);
         db.close().unwrap();
         cleanup("test_batch.db");

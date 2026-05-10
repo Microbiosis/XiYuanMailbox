@@ -4,34 +4,39 @@
 // 后端缓冲区：Lua 通过 mlua 绘图 API 写入
 // flush() 原子交换前后缓冲区，消除撕裂
 
-use std::sync::atomic::{AtomicU64, AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
 use tracing::debug;
 
 /// RGBA 像素
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Pixel {
-    pub r: u8, pub g: u8, pub b: u8, pub a: u8,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub a: u8,
 }
 
 impl Pixel {
-    pub const fn new(r: u8, g: u8, b: u8, a: u8) -> Self { Self { r, g, b, a } }
+    pub const fn new(r: u8, g: u8, b: u8, a: u8) -> Self {
+        Self { r, g, b, a }
+    }
     pub const WHITE: Self = Self::new(255, 255, 255, 255);
     pub const BLACK: Self = Self::new(0, 0, 0, 255);
-    pub const RED:   Self = Self::new(255, 0, 0, 255);
+    pub const RED: Self = Self::new(255, 0, 0, 255);
     pub const GREEN: Self = Self::new(0, 255, 0, 255);
-    pub const BLUE:  Self = Self::new(0, 0, 255, 255);
+    pub const BLUE: Self = Self::new(0, 0, 255, 255);
 }
 
 /// RGBA 双缓冲像素缓冲区
 pub struct PixelBuffer {
-    width:  u32,
+    width: u32,
     height: u32,
     /// 前端缓冲 (Flutter 读取)
     front: Vec<u8>,
     /// 后端缓冲 (Lua 写入)
-    back:  Vec<u8>,
+    back: Vec<u8>,
     /// 是否脏（后端有未同步的写入）
     dirty: AtomicBool,
 }
@@ -40,18 +45,21 @@ impl PixelBuffer {
     pub fn new(width: u32, height: u32) -> Self {
         let size = (width * height * 4) as usize;
         Self {
-            width, height,
-            front: vec![255u8; size],  // 白色背景
-            back:  vec![255u8; size],
+            width,
+            height,
+            front: vec![255u8; size], // 白色背景
+            back: vec![255u8; size],
             dirty: AtomicBool::new(false),
         }
     }
 
     /// 在后端缓冲区设置像素 (Lua 调用)
     pub fn set_pixel(&mut self, x: u32, y: u32, pixel: Pixel) {
-        if x >= self.width || y >= self.height { return; }
+        if x >= self.width || y >= self.height {
+            return;
+        }
         let idx = ((y * self.width + x) * 4) as usize;
-        self.back[idx]     = pixel.r;
+        self.back[idx] = pixel.r;
         self.back[idx + 1] = pixel.g;
         self.back[idx + 2] = pixel.b;
         self.back[idx + 3] = pixel.a;
@@ -78,7 +86,7 @@ impl PixelBuffer {
     /// 无边界检查的像素写入（内部使用）
     fn set_pixel_fast(&mut self, x: u32, y: u32, pixel: Pixel) {
         let idx = ((y * self.width + x) * 4) as usize;
-        self.back[idx]     = pixel.r;
+        self.back[idx] = pixel.r;
         self.back[idx + 1] = pixel.g;
         self.back[idx + 2] = pixel.b;
         self.back[idx + 3] = pixel.a;
@@ -98,10 +106,18 @@ impl PixelBuffer {
             if x >= 0 && y >= 0 && (x as u32) < self.width && (y as u32) < self.height {
                 self.set_pixel_fast(x as u32, y as u32, pixel);
             }
-            if x == x1 && y == y1 { break; }
+            if x == x1 && y == y1 {
+                break;
+            }
             let e2 = 2 * err;
-            if e2 >= dy { err += dy; x += sx; }
-            if e2 <= dx { err += dx; y += sy; }
+            if e2 >= dy {
+                err += dy;
+                x += sx;
+            }
+            if e2 <= dx {
+                err += dx;
+                y += sy;
+            }
         }
         self.dirty.store(true, Ordering::Release);
     }
@@ -118,13 +134,17 @@ impl PixelBuffer {
         &self.front
     }
 
-    pub fn width(&self) -> u32 { self.width }
-    pub fn height(&self) -> u32 { self.height }
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+    pub fn height(&self) -> u32 {
+        self.height
+    }
 
     /// 清空后端缓冲区
     pub fn clear(&mut self, pixel: Pixel) {
         for i in (0..self.back.len()).step_by(4) {
-            self.back[i]     = pixel.r;
+            self.back[i] = pixel.r;
             self.back[i + 1] = pixel.g;
             self.back[i + 2] = pixel.b;
             self.back[i + 3] = pixel.a;
@@ -158,13 +178,15 @@ impl Default for CanvasManager {
 }
 
 impl CanvasManager {
-
     /// 创建画板，返回 texture_id (Flutter 用它绑定 Texture widget)
     pub fn create(&self, name: &str, width: u32, height: u32) -> u64 {
         let buf = Arc::new(Mutex::new(PixelBuffer::new(width, height)));
         let id = self.next_texture_id.fetch_add(1, Ordering::Relaxed);
         self.canvases.write().unwrap().insert(name.to_string(), buf);
-        debug!("Canvas '{}' created: {}x{}, texture_id={}", name, width, height, id);
+        debug!(
+            "Canvas '{}' created: {}x{}, texture_id={}",
+            name, width, height, id
+        );
         id
     }
 
@@ -260,9 +282,9 @@ pub fn canvas_unlock(name: &str) -> bool {
 
 /// 获取画板尺寸（不锁定缓冲区）
 pub fn canvas_size(name: &str) -> Option<(u32, u32)> {
-    global_canvas().get(name).and_then(|buf| {
-        buf.lock().ok().map(|guard| (guard.width(), guard.height()))
-    })
+    global_canvas()
+        .get(name)
+        .and_then(|buf| buf.lock().ok().map(|guard| (guard.width(), guard.height())))
 }
 
 /// 列出所有活跃画板名称

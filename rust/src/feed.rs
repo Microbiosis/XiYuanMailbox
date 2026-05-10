@@ -30,7 +30,7 @@ use std::collections::HashMap;
 
 use std::path::PathBuf;
 use std::sync::RwLock;
-use tracing::{info, debug};
+use tracing::{debug, info};
 
 // ═══════════════════════════════════════════════════════════
 // 订阅源数据结构
@@ -137,7 +137,8 @@ fn http_get_text(url: &str) -> Result<String, String> {
 }
 
 fn parse_http_body(raw: &[u8]) -> Result<String, String> {
-    let header_end = raw.windows(4)
+    let header_end = raw
+        .windows(4)
         .position(|w| w == b"\r\n\r\n")
         .ok_or("无效 HTTP 响应")?;
 
@@ -202,11 +203,17 @@ impl PluginRegistry {
         // 3. 域名校验
         if let Some(ref id) = manifest.id {
             let verify = manifest::verify_domain_id(id, Some(url));
-            if let manifest::DomainVerify::Mismatch { ref declared, ref actual } = verify {
+            if let manifest::DomainVerify::Mismatch {
+                ref declared,
+                ref actual,
+            } = verify
+            {
                 return Ok(InstallResult {
                     success: false,
                     plugin_id: id.clone(),
-                    message: format!("⚠️ 高危拦截：声明域名 '{declared}' 与下载域名 '{actual}' 不匹配"),
+                    message: format!(
+                        "⚠️ 高危拦截：声明域名 '{declared}' 与下载域名 '{actual}' 不匹配"
+                    ),
                     risk_level: Some(10),
                     permissions: permissions_as_strings(&manifest.permissions),
                 });
@@ -215,7 +222,9 @@ impl PluginRegistry {
 
         // 4. 风险评分
         let risk = manifest::risk_assessment(&manifest);
-        let perms: Vec<String> = manifest.permissions.iter()
+        let perms: Vec<String> = manifest
+            .permissions
+            .iter()
             .map(|p| format!("{p:?}"))
             .collect();
 
@@ -245,14 +254,14 @@ impl PluginRegistry {
         // 6. 写入本地文件
         let plugin_path = self.plugin_dir.join(format!("{plugin_id}.lua"));
         if let Some(parent) = plugin_path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("创建目录: {e}"))?;
+            std::fs::create_dir_all(parent).map_err(|e| format!("创建目录: {e}"))?;
         }
-        std::fs::write(&plugin_path, &clean_code)
-            .map_err(|e| format!("写入文件: {e}"))?;
+        std::fs::write(&plugin_path, &clean_code).map_err(|e| format!("写入文件: {e}"))?;
 
         // 7. 注册
-        self.installed.write().unwrap()
+        self.installed
+            .write()
+            .unwrap()
             .insert(plugin_id.clone(), (plugin_path.clone(), manifest));
 
         info!("插件已安装: {plugin_name} (风险 {risk}/10)");
@@ -270,11 +279,13 @@ impl PluginRegistry {
         info!("订阅源: {feed_url}");
 
         let json = http_get_text(feed_url)?;
-        let feed: SubscriptionFeed = serde_json::from_str(&json)
-            .map_err(|e| format!("订阅源格式错误: {e}"))?;
+        let feed: SubscriptionFeed =
+            serde_json::from_str(&json).map_err(|e| format!("订阅源格式错误: {e}"))?;
 
         debug!("订阅源 '{}': {} 个插件", feed.name, feed.plugins.len());
-        self.subscriptions.write().unwrap()
+        self.subscriptions
+            .write()
+            .unwrap()
             .insert(feed_url.to_string(), feed);
 
         Ok(())
@@ -282,7 +293,9 @@ impl PluginRegistry {
 
     /// 列出已安装的插件
     pub fn list_installed(&self) -> Vec<(String, Manifest)> {
-        self.installed.read().unwrap()
+        self.installed
+            .read()
+            .unwrap()
             .iter()
             .map(|(id, (_, m))| (id.clone(), m.clone()))
             .collect()
@@ -302,12 +315,19 @@ impl PluginRegistry {
     }
 
     /// 从订阅源安装指定插件
-    pub fn install_from_feed(&self, feed_url: &str, plugin_id: &str) -> Result<InstallResult, String> {
+    pub fn install_from_feed(
+        &self,
+        feed_url: &str,
+        plugin_id: &str,
+    ) -> Result<InstallResult, String> {
         let subs = self.subscriptions.read().unwrap();
-        let feed = subs.get(feed_url)
+        let feed = subs
+            .get(feed_url)
             .ok_or_else(|| format!("未订阅该源: {feed_url}"))?;
 
-        let entry = feed.plugins.iter()
+        let entry = feed
+            .plugins
+            .iter()
             .find(|p| p.id == plugin_id)
             .ok_or_else(|| format!("插件 '{plugin_id}' 不在该订阅源中"))?;
 
@@ -339,94 +359,113 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let reg = global_registry();
 
     // feed.install(url) → { success, plugin_id, message, risk_level, permissions }
-    m.set("install", lua.create_function(move |lua, url: String| {
-        let result = reg.install_from_url(&url);
-        let t = lua.create_table_with_capacity(0, 5)?;
-        match result {
-            Ok(r) => {
-                t.set("success", r.success)?;
-                t.set("plugin_id", r.plugin_id.as_str())?;
-                t.set("message", r.message.as_str())?;
-                t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
-                let perms = lua.create_table_with_capacity(r.permissions.len(), 0)?;
-                for (i, p) in r.permissions.iter().enumerate() {
-                    perms.set(i + 1, p.as_str())?;
+    m.set(
+        "install",
+        lua.create_function(move |lua, url: String| {
+            let result = reg.install_from_url(&url);
+            let t = lua.create_table_with_capacity(0, 5)?;
+            match result {
+                Ok(r) => {
+                    t.set("success", r.success)?;
+                    t.set("plugin_id", r.plugin_id.as_str())?;
+                    t.set("message", r.message.as_str())?;
+                    t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
+                    let perms = lua.create_table_with_capacity(r.permissions.len(), 0)?;
+                    for (i, p) in r.permissions.iter().enumerate() {
+                        perms.set(i + 1, p.as_str())?;
+                    }
+                    t.set("permissions", perms)?;
                 }
-                t.set("permissions", perms)?;
+                Err(e) => {
+                    t.set("success", false)?;
+                    t.set("message", e.as_str())?;
+                }
             }
-            Err(e) => {
-                t.set("success", false)?;
-                t.set("message", e.as_str())?;
-            }
-        }
-        Ok(t)
-    })?)?;
+            Ok(t)
+        })?,
+    )?;
 
     // feed.subscribe(feed_url) → true / nil, err
-    m.set("subscribe", lua.create_function(move |_, url: String| {
-        reg.subscribe(&url).map_err(mlua::Error::external)
-    })?)?;
+    m.set(
+        "subscribe",
+        lua.create_function(move |_, url: String| {
+            reg.subscribe(&url).map_err(mlua::Error::external)
+        })?,
+    )?;
 
     // feed.list_installed() → { {id, name, version, ...}, ... }
-    m.set("list_installed", lua.create_function(move |lua, (): ()| {
-        let installed = reg.list_installed();
-        let t = lua.create_table_with_capacity(installed.len(), 0)?;
-        for (i, (id, m)) in installed.iter().enumerate() {
-            let row = lua.create_table()?;
-            row.set("id", id.as_str())?;
-            row.set("name", m.name.as_deref().unwrap_or(""))?;
-            row.set("version", m.version.as_deref().unwrap_or(""))?;
-            row.set("description", m.description.as_deref().unwrap_or(""))?;
-            t.set(i + 1, row)?;
-        }
-        Ok(t)
-    })?)?;
+    m.set(
+        "list_installed",
+        lua.create_function(move |lua, (): ()| {
+            let installed = reg.list_installed();
+            let t = lua.create_table_with_capacity(installed.len(), 0)?;
+            for (i, (id, m)) in installed.iter().enumerate() {
+                let row = lua.create_table()?;
+                row.set("id", id.as_str())?;
+                row.set("name", m.name.as_deref().unwrap_or(""))?;
+                row.set("version", m.version.as_deref().unwrap_or(""))?;
+                row.set("description", m.description.as_deref().unwrap_or(""))?;
+                t.set(i + 1, row)?;
+            }
+            Ok(t)
+        })?,
+    )?;
 
     // feed.list_feeds() → { url1, url2, ... }
-    m.set("list_feeds", lua.create_function(move |lua, (): ()| {
-        let feeds = reg.list_feeds();
-        let t = lua.create_table_with_capacity(feeds.len(), 0)?;
-        for (i, url) in feeds.iter().enumerate() {
-            t.set(i + 1, url.as_str())?;
-        }
-        Ok(t)
-    })?)?;
+    m.set(
+        "list_feeds",
+        lua.create_function(move |lua, (): ()| {
+            let feeds = reg.list_feeds();
+            let t = lua.create_table_with_capacity(feeds.len(), 0)?;
+            for (i, url) in feeds.iter().enumerate() {
+                t.set(i + 1, url.as_str())?;
+            }
+            Ok(t)
+        })?,
+    )?;
 
     // feed.list_available(feed_url) → { {id, name, version, desc}, ... }
-    m.set("list_available", lua.create_function(move |lua, feed_url: String| {
-        let entries = reg.list_available(&feed_url)
-            .map_err(mlua::Error::external)?;
-        let t = lua.create_table_with_capacity(entries.len(), 0)?;
-        for (i, e) in entries.iter().enumerate() {
-            let row = lua.create_table()?;
-            row.set("id", e.id.as_str())?;
-            row.set("name", e.name.as_str())?;
-            row.set("version", e.version.as_str())?;
-            row.set("description", e.description.as_deref().unwrap_or(""))?;
-            row.set("download_url", e.download_url.as_str())?;
-            t.set(i as i32 + 1, row)?;
-        }
-        Ok(t)
-    })?)?;
+    m.set(
+        "list_available",
+        lua.create_function(move |lua, feed_url: String| {
+            let entries = reg
+                .list_available(&feed_url)
+                .map_err(mlua::Error::external)?;
+            let t = lua.create_table_with_capacity(entries.len(), 0)?;
+            for (i, e) in entries.iter().enumerate() {
+                let row = lua.create_table()?;
+                row.set("id", e.id.as_str())?;
+                row.set("name", e.name.as_str())?;
+                row.set("version", e.version.as_str())?;
+                row.set("description", e.description.as_deref().unwrap_or(""))?;
+                row.set("download_url", e.download_url.as_str())?;
+                t.set(i as i32 + 1, row)?;
+            }
+            Ok(t)
+        })?,
+    )?;
 
     // feed.install_from_feed(feed_url, plugin_id) → 同 install
-    m.set("install_from_feed", lua.create_function(move |lua, (feed_url, plugin_id): (String, String)| {
-        let result = reg.install_from_feed(&feed_url, &plugin_id);
-        let t = lua.create_table_with_capacity(0, 5)?;
-        match result {
-            Ok(r) => {
-                t.set("success", r.success)?;
-                t.set("plugin_id", r.plugin_id.as_str())?;
-                t.set("message", r.message.as_str())?;
-                t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
+    m.set(
+        "install_from_feed",
+        lua.create_function(move |lua, (feed_url, plugin_id): (String, String)| {
+            let result = reg.install_from_feed(&feed_url, &plugin_id);
+            let t = lua.create_table_with_capacity(0, 5)?;
+            match result {
+                Ok(r) => {
+                    t.set("success", r.success)?;
+                    t.set("plugin_id", r.plugin_id.as_str())?;
+                    t.set("message", r.message.as_str())?;
+                    t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
+                }
+                Err(e) => {
+                    t.set("success", false)?;
+                    t.set("message", e.as_str())?;
+                }
             }
-            Err(e) => {
-                t.set("success", false)?;
-                t.set("message", e.as_str())?;
-            }
-        }
-        Ok(t)
-    })?)?;
+            Ok(t)
+        })?,
+    )?;
 
     Ok(m)
 }
@@ -499,7 +538,9 @@ return {}
 
         // 手动注册（模拟 install 流程的步骤 7）
         let (m, _) = crate::manifest::parse(source);
-        reg.installed.write().unwrap()
+        reg.installed
+            .write()
+            .unwrap()
             .insert("com.test.p".into(), (path, m));
 
         let installed = reg.list_installed();

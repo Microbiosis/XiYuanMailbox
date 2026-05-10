@@ -61,7 +61,11 @@ pub enum Event {
     /// 邮件已读/已星标状态变更
     MailUpdated { mail_id: String, folder: String },
     /// 邮件发送完成
-    MailSent { to: String, subject: String, success: bool },
+    MailSent {
+        to: String,
+        subject: String,
+        success: bool,
+    },
     /// 文件夹同步开始
     FolderSyncStarted(AccountEventPayload),
     /// 文件夹同步完成
@@ -82,9 +86,16 @@ impl Event {
     pub fn is_valid_event_type(name: &str) -> bool {
         matches!(
             name,
-            "MailReceived" | "MailDeleted" | "MailUpdated" | "MailSent"
-                | "FolderSyncStarted" | "FolderSyncComplete" | "AccountStateChanged"
-                | "FullResync" | "SystemShutdown" | "HealthPing"
+            "MailReceived"
+                | "MailDeleted"
+                | "MailUpdated"
+                | "MailSent"
+                | "FolderSyncStarted"
+                | "FolderSyncComplete"
+                | "AccountStateChanged"
+                | "FullResync"
+                | "SystemShutdown"
+                | "HealthPing"
         )
     }
 
@@ -124,7 +135,9 @@ fn lock_bus() -> std::sync::MutexGuard<'static, Option<EventBus>> {
 }
 
 /// 初始化全局事件总线。应在 main.rs 启动早期调用。
-pub fn init() { init_with_capacity(DEFAULT_CAPACITY); }
+pub fn init() {
+    init_with_capacity(DEFAULT_CAPACITY);
+}
 
 /// 初始化自定义容量的总线（测试可多次调用以重新初始化）
 pub fn init_with_capacity(capacity: usize) {
@@ -160,7 +173,9 @@ pub fn try_subscribe() -> Option<broadcast::Receiver<Event>> {
 
 /// 当前订阅者数量
 pub fn subscriber_count() -> usize {
-    EVENT_BUS.lock().ok()
+    EVENT_BUS
+        .lock()
+        .ok()
         .and_then(|g| g.as_ref().map(|b| b.tx.receiver_count()))
         .unwrap_or(0)
 }

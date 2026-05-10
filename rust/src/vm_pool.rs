@@ -9,7 +9,7 @@
 //   - 热路径执行: 微秒级
 //   - 零状态泄漏: 归还前清理全局变量和注册表
 
-use crossbeam::channel::{self, Sender, Receiver};
+use crossbeam::channel::{self, Receiver, Sender};
 use mlua::{Lua, Result as LuaResult};
 use std::time::Duration;
 use tracing::{info, warn};
@@ -51,7 +51,10 @@ impl VmPool {
 
     /// 从池中借出一个 VM（有可用 VM 时立即返回，否则阻塞等待）
     pub fn acquire(&self) -> VmGuard {
-        match self.receiver.recv_timeout(Duration::from_millis(CLEANUP_TIMEOUT_MS)) {
+        match self
+            .receiver
+            .recv_timeout(Duration::from_millis(CLEANUP_TIMEOUT_MS))
+        {
             Ok(vm) => VmGuard {
                 lua: Some(vm),
                 sender: self.sender.clone(),
@@ -141,13 +144,17 @@ static VM_POOL: OnceLock<VmPool> = OnceLock::new();
 /// 初始化全局 VM 池（应在 main.rs 或 LuaHost 初始化时调用一次）
 pub fn init(size: usize) -> mlua::Result<()> {
     let pool = VmPool::new(size)?;
-    VM_POOL.set(pool).map_err(|_| mlua::Error::external("VM 池已初始化"))?;
+    VM_POOL
+        .set(pool)
+        .map_err(|_| mlua::Error::external("VM 池已初始化"))?;
     Ok(())
 }
 
 /// 获取全局 VM 池引用
 pub fn global() -> &'static VmPool {
-    VM_POOL.get().expect("VM 池未初始化，请先调用 vm_pool::init()")
+    VM_POOL
+        .get()
+        .expect("VM 池未初始化，请先调用 vm_pool::init()")
 }
 
 /// 安全获取全局 VM 池引用（未初始化时返回 None）

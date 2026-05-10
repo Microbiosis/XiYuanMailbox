@@ -55,7 +55,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: _loadingAccount
                       ? const Text('加载中...')
                       : _account != null
-                          ? Text('${_account!.name} · ${_account!.email} · ${_account!.provider}')
+                          ? Text(
+                              '${_account!.name} · ${_account!.email} · ${_account!.provider}')
                           : const Text('点击加载账户信息'),
                   onTap: _loadAccount,
                 ),
@@ -66,7 +67,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   trailing: const Icon(Icons.shield, color: Colors.green),
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('TLS: rustls 0.23 (ring) | 端到端加密待配置')),
+                      const SnackBar(
+                          content: Text('TLS: rustls 0.23 (ring) | 端到端加密待配置')),
                     );
                   },
                 ),
@@ -80,26 +82,28 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ]),
               _section(compact, '插件', [
-            ListTile(
-              leading: const Icon(Icons.extension),
-              title: const Text('插件管理'),
-              subtitle: const Text('审查与安装第三方插件'),
-              onTap: () => Navigator.pushNamed(context, '/plugins'),
-            ),
-          ]),
-          _section(compact, '事件总线', [
+                ListTile(
+                  leading: const Icon(Icons.extension),
+                  title: const Text('插件管理'),
+                  subtitle: const Text('审查与安装第三方插件'),
+                  onTap: () => Navigator.pushNamed(context, '/plugins'),
+                ),
+              ]),
+              _section(compact, '事件总线', [
                 const ListTile(
                   leading: Icon(Icons.sensors),
                   title: Text('事件流状态'),
                   subtitle: Text('Rust EventBus → frb Stream → 自动刷新'),
-                  trailing: Icon(Icons.check_circle, color: Colors.green, size: 20),
+                  trailing:
+                      Icon(Icons.check_circle, color: Colors.green, size: 20),
                 ),
               ]),
               _section(compact, '关于', [
                 const ListTile(
                   leading: Icon(Icons.info),
                   title: Text('XiYuan Mailbox'),
-                  subtitle: Text('V3.4.0 "Coral"\nRust 宿主机 · Lua 5.5 · Flutter'),
+                  subtitle:
+                      Text('V3.4.0 "Coral"\nRust 宿主机 · Lua 5.5 · Flutter'),
                 ),
               ]),
             ],
@@ -118,7 +122,9 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: EdgeInsets.fromLTRB(edgePad, 16, edgePad, 8),
           child: Text(title,
               style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue)),
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue)),
         ),
         ...children,
         const Divider(),

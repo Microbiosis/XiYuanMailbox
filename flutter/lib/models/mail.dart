@@ -39,7 +39,9 @@ class Mail {
       cc: json['cc'] as String?,
       subject: json['subject'] as String? ?? '(无主题)',
       body: json['body'] as String?,
-      date: json['date'] != null ? DateTime.tryParse(json['date'] as String) : null,
+      date: json['date'] != null
+          ? DateTime.tryParse(json['date'] as String)
+          : null,
       isRead: json['is_read'] as bool? ?? false,
       isStarred: json['is_starred'] as bool? ?? false,
       tags: (json['tags'] as List?)?.cast<String>() ?? [],

@@ -285,17 +285,17 @@ return { run = translate }
     #[test]
     fn test_verify_domain_valid() {
         assert_eq!(
-            verify_domain_id("com.github.alice.plugin", Some("https://github.com/alice/plugin")),
+            verify_domain_id(
+                "com.github.alice.plugin",
+                Some("https://github.com/alice/plugin")
+            ),
             DomainVerify::Valid
         );
     }
 
     #[test]
     fn test_verify_domain_mismatch() {
-        let result = verify_domain_id(
-            "com.github.alice.plugin",
-            Some("https://evil.com/plugin"),
-        );
+        let result = verify_domain_id("com.github.alice.plugin", Some("https://evil.com/plugin"));
         assert!(matches!(result, DomainVerify::Mismatch { .. }));
     }
 
@@ -338,7 +338,13 @@ return { run = translate }
 
     #[test]
     fn test_extract_domain() {
-        assert_eq!(extract_domain("https://github.com/user/repo"), Some("github.com".into()));
-        assert_eq!(extract_domain("https://gitlab.com/x/y"), Some("gitlab.com".into()));
+        assert_eq!(
+            extract_domain("https://github.com/user/repo"),
+            Some("github.com".into())
+        );
+        assert_eq!(
+            extract_domain("https://gitlab.com/x/y"),
+            Some("gitlab.com".into())
+        );
     }
 }

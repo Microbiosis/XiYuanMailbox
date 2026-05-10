@@ -7,7 +7,10 @@ use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods, Value};
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio_rustls::{TlsConnector, rustls::{self, ClientConfig, RootCertStore}};
+use tokio_rustls::{
+    rustls::{self, ClientConfig, RootCertStore},
+    TlsConnector,
+};
 
 fn rt() -> tokio::runtime::Handle {
     tokio::runtime::Handle::current()
@@ -25,38 +28,44 @@ impl UserData for TlsConfigHolder {}
 
 impl UserData for XiYuanTls {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("connect", |_lua, this, (_fd, hostname): (i64, Option<String>)| {
-            let host = hostname.unwrap_or_default();
-            let mut root_store = RootCertStore::empty();
-            for cert in rustls_native_certs::load_native_certs().certs {
-                root_store.add(cert).ok();
-            }
+        methods.add_method(
+            "connect",
+            |_lua, this, (_fd, hostname): (i64, Option<String>)| {
+                let host = hostname.unwrap_or_default();
+                let mut root_store = RootCertStore::empty();
+                for cert in rustls_native_certs::load_native_certs().certs {
+                    root_store.add(cert).ok();
+                }
 
-            let config = ClientConfig::builder()
-                .with_root_certificates(root_store)
-                .with_no_client_auth();
+                let config = ClientConfig::builder()
+                    .with_root_certificates(root_store)
+                    .with_no_client_auth();
 
-            let connector = TlsConnector::from(Arc::new(config));
-            let domain = rustls::pki_types::ServerName::try_from(host.as_str())
-                .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?
-                .to_owned();
+                let connector = TlsConnector::from(Arc::new(config));
+                let domain = rustls::pki_types::ServerName::try_from(host.as_str())
+                    .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?
+                    .to_owned();
 
-            let tcp = rt().block_on(TcpStream::connect(format!("{}:443", host)))
-                .map_err(mlua::Error::external)?;
+                let tcp = rt()
+                    .block_on(TcpStream::connect(format!("{}:443", host)))
+                    .map_err(mlua::Error::external)?;
 
-            let tls_stream = rt().block_on(connector.connect(domain, tcp))
-                .map_err(mlua::Error::external)?;
+                let tls_stream = rt()
+                    .block_on(connector.connect(domain, tcp))
+                    .map_err(mlua::Error::external)?;
 
-            *this.stream.lock().unwrap() = Some(tls_stream);
-            *this.connected.lock().unwrap() = true;
-            Ok(true)
-        });
+                *this.stream.lock().unwrap() = Some(tls_stream);
+                *this.connected.lock().unwrap() = true;
+                Ok(true)
+            },
+        );
 
         methods.add_method("send", |_lua, this, data: mlua::String| {
             let mut guard = this.stream.lock().unwrap();
             if let Some(ref mut s) = *guard {
                 let bytes = data.as_bytes().to_vec();
-                rt().block_on(s.write_all(&bytes)).map_err(mlua::Error::external)?;
+                rt().block_on(s.write_all(&bytes))
+                    .map_err(mlua::Error::external)?;
                 Ok(bytes.len() as i64)
             } else {
                 Err(mlua::Error::external("not connected"))
@@ -71,7 +80,10 @@ impl UserData for XiYuanTls {
             if let Some(ref mut s) = *guard {
                 match rt().block_on(s.read(&mut buf)) {
                     Ok(0) => Ok(Value::Nil),
-                    Ok(n) => { buf.truncate(n); Ok(Value::String(lua.create_string(&buf)?)) }
+                    Ok(n) => {
+                        buf.truncate(n);
+                        Ok(Value::String(lua.create_string(&buf)?))
+                    }
                     Err(e) => Err(mlua::Error::external(e)),
                 }
             } else {
@@ -87,7 +99,11 @@ impl UserData for XiYuanTls {
 
         methods.add_method("__tostring", |_, this, (): ()| {
             let role = "client";
-            let status = if *this.connected.lock().unwrap() { "connected" } else { "disconnected" };
+            let status = if *this.connected.lock().unwrap() {
+                "connected"
+            } else {
+                "disconnected"
+            };
             Ok(format!("tls: {} ({})", role, status))
         });
     }
@@ -96,20 +112,26 @@ impl UserData for XiYuanTls {
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table_with_capacity(0, 2)?;
 
-    m.set("new_context", lua.create_function(|lua, _server: Option<bool>| {
-        let root_store = RootCertStore::empty();
-        let config = ClientConfig::builder()
-            .with_root_certificates(root_store)
-            .with_no_client_auth();
-        lua.create_userdata(TlsConfigHolder(Arc::new(config)))
-    })?)?;
+    m.set(
+        "new_context",
+        lua.create_function(|lua, _server: Option<bool>| {
+            let root_store = RootCertStore::empty();
+            let config = ClientConfig::builder()
+                .with_root_certificates(root_store)
+                .with_no_client_auth();
+            lua.create_userdata(TlsConfigHolder(Arc::new(config)))
+        })?,
+    )?;
 
-    m.set("connect", lua.create_function(|lua, (_fd, _host): (i64, Option<String>)| {
-        lua.create_userdata(XiYuanTls {
-            stream: Mutex::new(None),
-            connected: Mutex::new(false),
-        })
-    })?)?;
+    m.set(
+        "connect",
+        lua.create_function(|lua, (_fd, _host): (i64, Option<String>)| {
+            lua.create_userdata(XiYuanTls {
+                stream: Mutex::new(None),
+                connected: Mutex::new(false),
+            })
+        })?,
+    )?;
 
     Ok(m)
 }

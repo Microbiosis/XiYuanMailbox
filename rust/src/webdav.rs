@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tracing::{info, debug, warn};
+use tracing::{debug, info, warn};
 
 // ═══════════════════════════════════════════════════════════
 // HTTP/1.1 微型实现（仅覆盖 WebDAV 所需的 5 个方法）
@@ -37,7 +37,9 @@ struct HttpResponse {
 /// 解析 HTTP 响应
 fn parse_response(raw: &[u8]) -> Result<HttpResponse, String> {
     // 找 \r\n\r\n 分隔头部和正文
-    let header_end = raw.windows(4).position(|w| w == b"\r\n\r\n")
+    let header_end = raw
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
         .ok_or("未找到 HTTP 头部结束标记")?;
 
     let header_bytes = &raw[..header_end];
@@ -52,7 +54,9 @@ fn parse_response(raw: &[u8]) -> Result<HttpResponse, String> {
     if parts.len() < 2 {
         return Err(format!("无效状态行: {status_line}"));
     }
-    let status: u16 = parts[1].parse().map_err(|_| format!("无效状态码: {}", parts[1]))?;
+    let status: u16 = parts[1]
+        .parse()
+        .map_err(|_| format!("无效状态码: {}", parts[1]))?;
 
     let mut headers = HashMap::new();
     for line in lines {
@@ -61,7 +65,11 @@ fn parse_response(raw: &[u8]) -> Result<HttpResponse, String> {
         }
     }
 
-    Ok(HttpResponse { status, headers, body })
+    Ok(HttpResponse {
+        status,
+        headers,
+        body,
+    })
 }
 
 /// 构建 HTTP/1.1 请求
@@ -129,7 +137,8 @@ impl WebDavClient {
         };
 
         // 分离 host[:port]/path
-        let (host_port, root_path) = rest.split_once('/')
+        let (host_port, root_path) = rest
+            .split_once('/')
             .map(|(h, p)| (h, format!("/{p}")))
             .unwrap_or((rest, "/".into()));
 
@@ -140,7 +149,7 @@ impl WebDavClient {
         };
 
         // Basic auth
-        
+
         let auth = base64_encode(format!("{username}:{password}").as_bytes());
 
         info!("WebDAV 客户端已配置: {host}:{port}{root_path}");
@@ -165,7 +174,9 @@ impl WebDavClient {
     ) -> Result<HttpResponse, String> {
         let full_path = format!("{}{}", self.root_path, remote_path);
         let raw = build_request(
-            method, &full_path, &self.host,
+            method,
+            &full_path,
+            &self.host,
             Some(&self.auth_header),
             body.map(|_| "application/octet-stream"),
             body,
@@ -191,14 +202,26 @@ impl WebDavClient {
                 .map_err(|_| "TLS 握手超时".to_string())?
                 .map_err(|e| format!("TLS 握手失败: {e}"))?;
 
-            stream.write_all(&raw).await.map_err(|e| format!("发送失败: {e}"))?;
+            stream
+                .write_all(&raw)
+                .await
+                .map_err(|e| format!("发送失败: {e}"))?;
             let mut buf = Vec::new();
-            stream.read_to_end(&mut buf).await.map_err(|e| format!("接收失败: {e}"))?;
+            stream
+                .read_to_end(&mut buf)
+                .await
+                .map_err(|e| format!("接收失败: {e}"))?;
             parse_response(&buf)
         } else {
-            stream.write_all(&raw).await.map_err(|e| format!("发送失败: {e}"))?;
+            stream
+                .write_all(&raw)
+                .await
+                .map_err(|e| format!("发送失败: {e}"))?;
             let mut buf = Vec::new();
-            stream.read_to_end(&mut buf).await.map_err(|e| format!("接收失败: {e}"))?;
+            stream
+                .read_to_end(&mut buf)
+                .await
+                .map_err(|e| format!("接收失败: {e}"))?;
             parse_response(&buf)
         }
     }
@@ -210,7 +233,10 @@ impl WebDavClient {
         let resp = self.request("PUT", remote_path, Some(data), None).await?;
         match resp.status {
             200 | 201 | 204 => {
-                debug!("WebDAV PUT: {remote_path} ({:.1}KB)", data.len() as f64 / 1024.0);
+                debug!(
+                    "WebDAV PUT: {remote_path} ({:.1}KB)",
+                    data.len() as f64 / 1024.0
+                );
                 Ok(())
             }
             401 => Err("认证失败：用户名或密码错误".into()),
@@ -224,7 +250,10 @@ impl WebDavClient {
         let resp = self.request("GET", remote_path, None, None).await?;
         match resp.status {
             200 => {
-                debug!("WebDAV GET: {remote_path} ({:.1}KB)", resp.body.len() as f64 / 1024.0);
+                debug!(
+                    "WebDAV GET: {remote_path} ({:.1}KB)",
+                    resp.body.len() as f64 / 1024.0
+                );
                 Ok(resp.body)
             }
             404 => Err(format!("文件不存在: {remote_path}")),
@@ -243,7 +272,9 @@ impl WebDavClient {
                     <d:resourcetype/>
                 </d:prop>
             </d:propfind>"#;
-        let resp = self.request("PROPFIND", remote_path, Some(body.as_bytes()), Some("1")).await?;
+        let resp = self
+            .request("PROPFIND", remote_path, Some(body.as_bytes()), Some("1"))
+            .await?;
 
         if resp.status == 207 {
             parse_propfind(&resp.body)
@@ -279,11 +310,7 @@ impl WebDavClient {
     // ── 同步 ──
 
     /// 同步单个文件（本地 → 远程，以本地为准）
-    pub async fn sync_file(
-        &self,
-        local_path: &Path,
-        remote_path: &str,
-    ) -> Result<(), String> {
+    pub async fn sync_file(&self, local_path: &Path, remote_path: &str) -> Result<(), String> {
         let data = tokio::fs::read(local_path)
             .await
             .map_err(|e| format!("读取本地文件 {}: {e}", local_path.display()))?;
@@ -291,11 +318,7 @@ impl WebDavClient {
     }
 
     /// 同步目录（递归，本地 → 远程）
-    pub async fn sync_dir_push(
-        &self,
-        local_dir: &Path,
-        remote_dir: &str,
-    ) -> Result<usize, String> {
+    pub async fn sync_dir_push(&self, local_dir: &Path, remote_dir: &str) -> Result<usize, String> {
         let remote_dir = remote_dir.trim_end_matches('/');
         self.mkdir(remote_dir).await.ok();
 
@@ -304,14 +327,20 @@ impl WebDavClient {
             .await
             .map_err(|e| format!("读取目录 {}: {e}", local_dir.display()))?;
 
-        while let Some(entry) = entries.next_entry().await.map_err(|e| format!("遍历: {e}"))? {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| format!("遍历: {e}"))?
+        {
             let path = entry.path();
             let name = path.file_name().unwrap().to_string_lossy();
 
             if path.is_dir() {
-                synced += Box::pin(self.sync_dir_push(&path, &format!("{remote_dir}/{name}"))).await?;
+                synced +=
+                    Box::pin(self.sync_dir_push(&path, &format!("{remote_dir}/{name}"))).await?;
             } else {
-                self.sync_file(&path, &format!("{remote_dir}/{name}")).await?;
+                self.sync_file(&path, &format!("{remote_dir}/{name}"))
+                    .await?;
                 synced += 1;
             }
         }
@@ -321,11 +350,7 @@ impl WebDavClient {
     }
 
     /// 从远程拉取整个目录到本地
-    pub async fn sync_dir_pull(
-        &self,
-        remote_dir: &str,
-        local_dir: &Path,
-    ) -> Result<usize, String> {
+    pub async fn sync_dir_pull(&self, remote_dir: &str, local_dir: &Path) -> Result<usize, String> {
         tokio::fs::create_dir_all(local_dir)
             .await
             .map_err(|e| format!("创建目录 {}: {e}", local_dir.display()))?;
@@ -378,7 +403,8 @@ fn parse_propfind(xml: &[u8]) -> Result<Vec<WebDavEntry>, String> {
     let mut pos = 0usize;
     while let Some(start) = text[pos..].find("<d:response>") {
         let s = pos + start;
-        let e = text[s..].find("</d:response>")
+        let e = text[s..]
+            .find("</d:response>")
             .map(|i| s + i + "</d:response>".len())
             .unwrap_or(text.len());
 
@@ -444,8 +470,16 @@ fn base64_encode(data: &[u8]) -> String {
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(CHARS[((n >> 18) & 0x3F) as usize] as char);
         out.push(CHARS[((n >> 12) & 0x3F) as usize] as char);
-        out.push(if chunk.len() > 1 { CHARS[((n >> 6) & 0x3F) as usize] as char } else { '=' });
-        out.push(if chunk.len() > 2 { CHARS[(n & 0x3F) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            CHARS[((n >> 6) & 0x3F) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            CHARS[(n & 0x3F) as usize] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -467,97 +501,123 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table_with_capacity(0, 6)?;
 
     // webdav.connect(url, username, password) → true/false
-    m.set("connect", lua.create_function(move |_, (url, user, pass): (String, String, String)| {
-        let client = WebDavClient::new(&url, &user, &pass)
-            .map_err(mlua::Error::external)?;
+    m.set(
+        "connect",
+        lua.create_function(move |_, (url, user, pass): (String, String, String)| {
+            let client = WebDavClient::new(&url, &user, &pass).map_err(mlua::Error::external)?;
 
-        let cell = WEBDAV_CLIENT.get_or_init(|| tokio::sync::Mutex::new(None));
-        let rt = tokio::runtime::Handle::current();
-        rt.block_on(async { *cell.lock().await = Some(client) });
+            let cell = WEBDAV_CLIENT.get_or_init(|| tokio::sync::Mutex::new(None));
+            let rt = tokio::runtime::Handle::current();
+            rt.block_on(async { *cell.lock().await = Some(client) });
 
-        info!("WebDAV 已连接: {url}");
-        Ok(true)
-    })?)?;
+            info!("WebDAV 已连接: {url}");
+            Ok(true)
+        })?,
+    )?;
 
     // webdav.put(remote_path, content) → true
-    m.set("put", lua.create_function(move |_, (path, data): (String, mlua::String)| {
-        let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
-        let rt = tokio::runtime::Handle::current();
-        let bytes = data.as_bytes().to_vec();
-        rt.block_on(async {
-            let guard = cell.lock().await;
-            match guard.as_ref() {
-                Some(c) => c.put(&path, &bytes).await,
-                None => Err("未连接".into()),
-            }
-        }).map_err(mlua::Error::external)?;
-        Ok(true)
-    })?)?;
+    m.set(
+        "put",
+        lua.create_function(move |_, (path, data): (String, mlua::String)| {
+            let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
+            let rt = tokio::runtime::Handle::current();
+            let bytes = data.as_bytes().to_vec();
+            rt.block_on(async {
+                let guard = cell.lock().await;
+                match guard.as_ref() {
+                    Some(c) => c.put(&path, &bytes).await,
+                    None => Err("未连接".into()),
+                }
+            })
+            .map_err(mlua::Error::external)?;
+            Ok(true)
+        })?,
+    )?;
 
     // webdav.get(remote_path) → content
-    m.set("get", lua.create_function(move |lua, path: String| {
-        let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
-        let rt = tokio::runtime::Handle::current();
-        let data = rt.block_on(async {
-            let guard = cell.lock().await;
-            match guard.as_ref() {
-                Some(c) => c.get(&path).await,
-                None => Err("未连接".into()),
-            }
-        }).map_err(mlua::Error::external)?;
-        lua.create_string(&data).map(mlua::Value::String)
-    })?)?;
+    m.set(
+        "get",
+        lua.create_function(move |lua, path: String| {
+            let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
+            let rt = tokio::runtime::Handle::current();
+            let data = rt
+                .block_on(async {
+                    let guard = cell.lock().await;
+                    match guard.as_ref() {
+                        Some(c) => c.get(&path).await,
+                        None => Err("未连接".into()),
+                    }
+                })
+                .map_err(mlua::Error::external)?;
+            lua.create_string(&data).map(mlua::Value::String)
+        })?,
+    )?;
 
     // webdav.list(remote_dir) → { {name, is_dir, size}, ... }
-    m.set("list", lua.create_function(move |lua, path: String| {
-        let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
-        let rt = tokio::runtime::Handle::current();
-        let entries = rt.block_on(async {
-            let guard = cell.lock().await;
-            match guard.as_ref() {
-                Some(c) => c.list(&path).await,
-                None => Err("未连接".into()),
-            }
-        }).map_err(mlua::Error::external)?;
+    m.set(
+        "list",
+        lua.create_function(move |lua, path: String| {
+            let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
+            let rt = tokio::runtime::Handle::current();
+            let entries = rt
+                .block_on(async {
+                    let guard = cell.lock().await;
+                    match guard.as_ref() {
+                        Some(c) => c.list(&path).await,
+                        None => Err("未连接".into()),
+                    }
+                })
+                .map_err(mlua::Error::external)?;
 
-        let t = lua.create_table_with_capacity(entries.len(), 0)?;
-        for (i, e) in entries.iter().enumerate() {
-            let row = lua.create_table()?;
-            row.set("name", e.name.as_str())?;
-            row.set("is_dir", e.is_directory)?;
-            row.set("size", e.size)?;
-            t.set(i as i32 + 1, row)?;
-        }
-        Ok(t)
-    })?)?;
+            let t = lua.create_table_with_capacity(entries.len(), 0)?;
+            for (i, e) in entries.iter().enumerate() {
+                let row = lua.create_table()?;
+                row.set("name", e.name.as_str())?;
+                row.set("is_dir", e.is_directory)?;
+                row.set("size", e.size)?;
+                t.set(i as i32 + 1, row)?;
+            }
+            Ok(t)
+        })?,
+    )?;
 
     // webdav.sync_push(local_dir, remote_dir) → synced_count
-    m.set("sync_push", lua.create_function(move |_, (local, remote): (String, String)| {
-        let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
-        let rt = tokio::runtime::Handle::current();
-        let n = rt.block_on(async {
-            let guard = cell.lock().await;
-            match guard.as_ref() {
-                Some(c) => c.sync_dir_push(Path::new(&local), &remote).await,
-                None => Err("未连接".into()),
-            }
-        }).map_err(mlua::Error::external)?;
-        Ok(n as i64)
-    })?)?;
+    m.set(
+        "sync_push",
+        lua.create_function(move |_, (local, remote): (String, String)| {
+            let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
+            let rt = tokio::runtime::Handle::current();
+            let n = rt
+                .block_on(async {
+                    let guard = cell.lock().await;
+                    match guard.as_ref() {
+                        Some(c) => c.sync_dir_push(Path::new(&local), &remote).await,
+                        None => Err("未连接".into()),
+                    }
+                })
+                .map_err(mlua::Error::external)?;
+            Ok(n as i64)
+        })?,
+    )?;
 
     // webdav.sync_pull(remote_dir, local_dir) → synced_count
-    m.set("sync_pull", lua.create_function(move |_, (remote, local): (String, String)| {
-        let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
-        let rt = tokio::runtime::Handle::current();
-        let n = rt.block_on(async {
-            let guard = cell.lock().await;
-            match guard.as_ref() {
-                Some(c) => c.sync_dir_pull(&remote, Path::new(&local)).await,
-                None => Err("未连接".into()),
-            }
-        }).map_err(mlua::Error::external)?;
-        Ok(n as i64)
-    })?)?;
+    m.set(
+        "sync_pull",
+        lua.create_function(move |_, (remote, local): (String, String)| {
+            let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
+            let rt = tokio::runtime::Handle::current();
+            let n = rt
+                .block_on(async {
+                    let guard = cell.lock().await;
+                    match guard.as_ref() {
+                        Some(c) => c.sync_dir_pull(&remote, Path::new(&local)).await,
+                        None => Err("未连接".into()),
+                    }
+                })
+                .map_err(mlua::Error::external)?;
+            Ok(n as i64)
+        })?,
+    )?;
 
     Ok(m)
 }
@@ -581,7 +641,15 @@ mod tests {
 
     #[test]
     fn test_build_request() {
-        let req = build_request("GET", "/remote.php/webdav/", "example.com", Some("dXNlcjpwYXNz"), None, None, None);
+        let req = build_request(
+            "GET",
+            "/remote.php/webdav/",
+            "example.com",
+            Some("dXNlcjpwYXNz"),
+            None,
+            None,
+            None,
+        );
         let s = String::from_utf8_lossy(&req);
         assert!(s.contains("GET /remote.php/webdav/ HTTP/1.1"));
         assert!(s.contains("Host: example.com"));
@@ -590,7 +658,8 @@ mod tests {
 
     #[test]
     fn test_webdav_config_parse() {
-        let c = WebDavClient::new("https://dav.example.com/remote.php/webdav", "user", "pass").unwrap();
+        let c =
+            WebDavClient::new("https://dav.example.com/remote.php/webdav", "user", "pass").unwrap();
         assert_eq!(c.host, "dav.example.com");
         assert_eq!(c.port, 443);
         assert!(c.use_tls);

@@ -135,8 +135,10 @@ impl BayesClassifier {
                 ham_score += p_ham.ln();
 
                 // 区分度 = |P(spam|token) - 0.5| * 词频
-                let conditional = ws.spam_count as f64 / (ws.spam_count + ws.ham_count).max(1) as f64;
-                let discriminative = (conditional - 0.5).abs() * (ws.spam_count + ws.ham_count) as f64;
+                let conditional =
+                    ws.spam_count as f64 / (ws.spam_count + ws.ham_count).max(1) as f64;
+                let discriminative =
+                    (conditional - 0.5).abs() * (ws.spam_count + ws.ham_count) as f64;
                 token_probs.push((token.clone(), discriminative));
             }
         }
@@ -183,14 +185,18 @@ impl BayesClassifier {
 
     /// 从序列化数据恢复模型
     pub fn deserialize_model(&self, json: &str) -> Result<(), String> {
-        let model: BayesModel = serde_json::from_str(json)
-            .map_err(|e| format!("反序列化失败: {e}"))?;
+        let model: BayesModel =
+            serde_json::from_str(json).map_err(|e| format!("反序列化失败: {e}"))?;
         let mut words = self.words.write().unwrap();
         *words = model.words;
         *self.spam_total.write().unwrap() = model.spam_total;
         *self.ham_total.write().unwrap() = model.ham_total;
-        info!("贝叶斯模型已加载: {} 垃圾 / {} 正常 / {} 词",
-            model.spam_total, model.ham_total, words.len());
+        info!(
+            "贝叶斯模型已加载: {} 垃圾 / {} 正常 / {} 词",
+            model.spam_total,
+            model.ham_total,
+            words.len()
+        );
         Ok(())
     }
 }
@@ -217,19 +223,108 @@ pub struct ClassifierStats {
 fn is_stop_word(word: &str) -> bool {
     matches!(
         word,
-        "the" | "a" | "an" | "is" | "are" | "was" | "were" | "be" | "been"
-        | "being" | "have" | "has" | "had" | "do" | "does" | "did" | "will"
-        | "would" | "could" | "should" | "may" | "might" | "can" | "shall"
-        | "i" | "me" | "my" | "we" | "our" | "you" | "your" | "he" | "him"
-        | "his" | "she" | "her" | "it" | "its" | "they" | "them" | "their"
-        | "this" | "that" | "these" | "those" | "am" | "of" | "in" | "to"
-        | "for" | "on" | "with" | "at" | "by" | "from" | "as" | "into"
-        | "and" | "but" | "or" | "not" | "no" | "so" | "if" | "then" | "than"
-        | "also" | "very" | "just" | "about" | "up" | "out" | "all"
-        | "的" | "是" | "了" | "在" | "和" | "也" | "就" | "都" | "而"
-        | "及" | "与" | "着" | "或" | "一个" | "没有" | "我们" | "你们"
-        | "他们" | "它们" | "这个" | "那个" | "这些" | "那些"
-        | "http" | "https" | "www" | "com" | "org" | "html"
+        "the"
+            | "a"
+            | "an"
+            | "is"
+            | "are"
+            | "was"
+            | "were"
+            | "be"
+            | "been"
+            | "being"
+            | "have"
+            | "has"
+            | "had"
+            | "do"
+            | "does"
+            | "did"
+            | "will"
+            | "would"
+            | "could"
+            | "should"
+            | "may"
+            | "might"
+            | "can"
+            | "shall"
+            | "i"
+            | "me"
+            | "my"
+            | "we"
+            | "our"
+            | "you"
+            | "your"
+            | "he"
+            | "him"
+            | "his"
+            | "she"
+            | "her"
+            | "it"
+            | "its"
+            | "they"
+            | "them"
+            | "their"
+            | "this"
+            | "that"
+            | "these"
+            | "those"
+            | "am"
+            | "of"
+            | "in"
+            | "to"
+            | "for"
+            | "on"
+            | "with"
+            | "at"
+            | "by"
+            | "from"
+            | "as"
+            | "into"
+            | "and"
+            | "but"
+            | "or"
+            | "not"
+            | "no"
+            | "so"
+            | "if"
+            | "then"
+            | "than"
+            | "also"
+            | "very"
+            | "just"
+            | "about"
+            | "up"
+            | "out"
+            | "all"
+            | "的"
+            | "是"
+            | "了"
+            | "在"
+            | "和"
+            | "也"
+            | "就"
+            | "都"
+            | "而"
+            | "及"
+            | "与"
+            | "着"
+            | "或"
+            | "一个"
+            | "没有"
+            | "我们"
+            | "你们"
+            | "他们"
+            | "它们"
+            | "这个"
+            | "那个"
+            | "这些"
+            | "那些"
+            | "http"
+            | "https"
+            | "www"
+            | "com"
+            | "org"
+            | "html"
     )
 }
 
@@ -254,52 +349,62 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let c = global_classifier();
 
     // bayes.classify(subject, body) → { spam_prob, is_spam, top_tokens }
-    m.set("classify", lua.create_function(move |lua, (subject, body): (String, String)| {
-        let text = format!("{subject} {subject} {body}"); // 主题加权 ×2
-        let result = c.classify(&text);
-        let tokens: Vec<String> = result.top_tokens.iter()
-            .map(|(t, _)| t.clone()).collect();
-        let t = lua.create_table_with_capacity(0, 3)?;
-        t.set("spam_prob", result.spam_prob)?;
-        t.set("is_spam", result.is_spam)?;
-        t.set("top_tokens", tokens)?;
-        Ok(t)
-    })?)?;
+    m.set(
+        "classify",
+        lua.create_function(move |lua, (subject, body): (String, String)| {
+            let text = format!("{subject} {subject} {body}"); // 主题加权 ×2
+            let result = c.classify(&text);
+            let tokens: Vec<String> = result.top_tokens.iter().map(|(t, _)| t.clone()).collect();
+            let t = lua.create_table_with_capacity(0, 3)?;
+            t.set("spam_prob", result.spam_prob)?;
+            t.set("is_spam", result.is_spam)?;
+            t.set("top_tokens", tokens)?;
+            Ok(t)
+        })?,
+    )?;
 
     // bayes.train(subject, body, is_spam) → true
-    m.set("train", lua.create_function(move |_, (subject, body, is_spam): (String, String, bool)| {
-        let text = format!("{subject} {body}");
-        c.train(&text, is_spam);
-        debug!("bayes trained: spam={is_spam}");
-        Ok(true)
-    })?)?;
+    m.set(
+        "train",
+        lua.create_function(move |_, (subject, body, is_spam): (String, String, bool)| {
+            let text = format!("{subject} {body}");
+            c.train(&text, is_spam);
+            debug!("bayes trained: spam={is_spam}");
+            Ok(true)
+        })?,
+    )?;
 
     // bayes.stats() → { spam_count, ham_count, word_count, threshold }
-    m.set("stats", lua.create_function(move |lua, (): ()| {
-        let s = c.stats();
-        let t = lua.create_table_with_capacity(0, 4)?;
-        t.set("spam_count", s.spam_count)?;
-        t.set("ham_count", s.ham_count)?;
-        t.set("word_count", s.word_count)?;
-        t.set("threshold", s.threshold)?;
-        Ok(t)
-    })?)?;
+    m.set(
+        "stats",
+        lua.create_function(move |lua, (): ()| {
+            let s = c.stats();
+            let t = lua.create_table_with_capacity(0, 4)?;
+            t.set("spam_count", s.spam_count)?;
+            t.set("ham_count", s.ham_count)?;
+            t.set("word_count", s.word_count)?;
+            t.set("threshold", s.threshold)?;
+            Ok(t)
+        })?,
+    )?;
 
     // bayes.export() → JSON 字符串，用于 SQLite 持久化
-    m.set("export", lua.create_function(move |_, (): ()| {
-        Ok(c.serialize_model())
-    })?)?;
+    m.set(
+        "export",
+        lua.create_function(move |_, (): ()| Ok(c.serialize_model()))?,
+    )?;
 
     // bayes.import(json) → true/false
-    m.set("import", lua.create_function(move |_, json: String| {
-        match c.deserialize_model(&json) {
+    m.set(
+        "import",
+        lua.create_function(move |_, json: String| match c.deserialize_model(&json) {
             Ok(()) => Ok(true),
             Err(e) => {
                 tracing::warn!("bayes.import failed: {e}");
                 Ok(false)
             }
-        }
-    })?)?;
+        })?,
+    )?;
 
     Ok(m)
 }
@@ -382,6 +487,8 @@ mod tests {
     #[test]
     fn test_chinese_tokenization() {
         let tokens = BayesClassifier::tokenize("这是垃圾邮件请勿相信");
-        assert!(tokens.iter().any(|t| t == "垃圾邮件请勿相信" || t.contains("垃圾")));
+        assert!(tokens
+            .iter()
+            .any(|t| t == "垃圾邮件请勿相信" || t.contains("垃圾")));
     }
 }

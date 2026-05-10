@@ -41,7 +41,10 @@ fn main() {
     for path in candidates {
         let header = PathBuf::from(path).join("lua.h");
         if header.exists() {
-            println!("cargo:rustc-link-search=native={}", path.replace("/include/", "/lib/"));
+            println!(
+                "cargo:rustc-link-search=native={}",
+                path.replace("/include/", "/lib/")
+            );
             println!("cargo:rustc-link-lib=lua");
             println!("cargo:include={}", path);
             return;

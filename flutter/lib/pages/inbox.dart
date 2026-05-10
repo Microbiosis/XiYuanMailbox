@@ -53,8 +53,7 @@ class _InboxPageState extends State<InboxPage> {
                     child: Text('错误: ${service.error}',
                         style: const TextStyle(color: Colors.red)))
                 : MailList(
-                    mails: service.inbox,
-                    onRefresh: () => service.loadInbox()),
+                    mails: service.inbox, onRefresh: () => service.loadInbox()),
       ),
       floatingActionButton: isMobile
           ? FloatingActionButton(
@@ -92,8 +91,7 @@ class _MailSearchDelegate extends SearchDelegate {
   Widget buildResults(BuildContext context) => _buildSearchResults(context);
 
   @override
-  Widget buildSuggestions(BuildContext context) =>
-      _buildSearchResults(context);
+  Widget buildSuggestions(BuildContext context) => _buildSearchResults(context);
 
   Widget _buildSearchResults(BuildContext context) {
     return FutureBuilder(

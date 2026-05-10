@@ -18,6 +18,7 @@ pub mod database;
 pub mod error;
 pub mod event_bus;
 pub mod event_lua;
+pub mod feed;
 pub mod hash;
 pub mod json;
 pub mod lru_cache;
@@ -27,7 +28,6 @@ pub mod plugin_loader;
 pub mod socket;
 pub mod string;
 pub mod tls;
-pub mod feed;
 pub mod vault;
 pub mod vm_pool;
 pub mod watchdog;
@@ -48,25 +48,32 @@ static LUA_SOURCES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../src");
 pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     // ext 全局表
     let ext = lua.create_table_with_capacity(0, 8)?;
-    ext.set("is_available", lua.create_function(|_, name: String| {
-        Ok(matches!(name.as_str(), "socket" | "hash" | "json" | "tls" | "bayes" | "vault" | "webdav" | "feed" | "ai"))
-    })?)?;
+    ext.set(
+        "is_available",
+        lua.create_function(|_, name: String| {
+            Ok(matches!(
+                name.as_str(),
+                "socket" | "hash" | "json" | "tls" | "bayes" | "vault" | "webdav" | "feed" | "ai"
+            ))
+        })?,
+    )?;
 
     // 注册各模块到 ext 表（直接可访问）
     ext.set("socket", socket::create_module(lua)?)?;
-    ext.set("hash",   hash::create_module(lua)?)?;
-    ext.set("json",   json::create_module(lua)?)?;
-    ext.set("tls",    tls::create_module(lua)?)?;
-    ext.set("bayes",  bayes::create_module(lua)?)?;
-    ext.set("vault",  vault::create_module(lua)?)?;
+    ext.set("hash", hash::create_module(lua)?)?;
+    ext.set("json", json::create_module(lua)?)?;
+    ext.set("tls", tls::create_module(lua)?)?;
+    ext.set("bayes", bayes::create_module(lua)?)?;
+    ext.set("vault", vault::create_module(lua)?)?;
     ext.set("webdav", webdav::create_module(lua)?)?;
-    ext.set("feed",   feed::create_module(lua)?)?;
-    ext.set("ai",     ai::create_module(lua)?)?;
+    ext.set("feed", feed::create_module(lua)?)?;
+    ext.set("ai", ai::create_module(lua)?)?;
 
     lua.globals().set("ext", ext)?;
 
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
-    lua.load(r#"
+    lua.load(
+        r#"
         local preload = package.preloaded or {}
         package.preloaded = preload
         local loaded = package.loaded or {}
@@ -85,7 +92,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("webdav",  ext.webdav)
         reg("feed",    ext.feed)
         reg("ai",      ext.ai)
-    "#).exec()?;
+    "#,
+    )
+    .exec()?;
 
     // 占位 mail_* 函数（Lua 业务层接入后覆盖）
     register_mail_stubs(lua)?;
@@ -103,11 +112,15 @@ pub fn new_vm() -> LuaResult<Lua> {
     let lua = Lua::new();
 
     // GC 设置为增量模式
-    lua.load(r#"
+    lua.load(
+        r#"
         pcall(collectgarbage, "param", "mode", "incremental")
         pcall(collectgarbage, "param", "stepmul", 300)
         pcall(collectgarbage, "param", "pause", 110)
-    "#).exec().ok();
+    "#,
+    )
+    .exec()
+    .ok();
 
     register_modules(&lua)?;
 
@@ -132,78 +145,93 @@ fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
 
     // 占位函数仅在 ext_mail.lua 加载失败时使用（极罕见），
     // 使用 serde_json 安全序列化避免 JSON 结构注入
-    ext.set("mail_list", lua.create_function(|_, (folder, limit, offset): (String, u32, u32)| {
-        let stub = serde_json::json!([{
-            "id": format!("stub-1-{folder}"),
-            "from": "stub@xiyan.dev",
-            "to": "you@example.com",
-            "subject": format!("汐源邮箱 ({folder}:{offset}/{limit})"),
-            "body": "EventBus 已就绪，等待 Lua 业务层接入。",
-            "date": "2026-05-09T10:00:00Z",
-            "is_read": false,
-            "is_starred": true,
-            "tags": ["v3.4.0"],
-            "attachments": [],
-            "message_id": serde_json::Value::Null,
-            "cc": serde_json::Value::Null,
-        }]);
-        Ok(stub.to_string())
-    })?)?;
-
-    ext.set("mail_get", lua.create_function(|_, _mail_id: String| {
-        let stub = serde_json::json!({
-            "id": "stub-detail",
-            "from": "stub@xiyan.dev",
-            "to": "you@example.com",
-            "subject": "邮件详情",
-            "body": "占位邮件正文。\n\nEventBus 架构已就绪。",
-            "date": "2026-05-09T10:00:00Z",
-            "is_read": true,
-            "is_starred": false,
-            "tags": [],
-            "attachments": [],
-            "message_id": serde_json::Value::Null,
-            "cc": serde_json::Value::Null,
-        });
-        Ok(stub.to_string())
-    })?)?;
-
-    ext.set("mail_send", lua.create_function(|_, _params: Table| {
-        Ok(r#"{"success":true,"message":"占位发送成功"}"#.to_string())
-    })?)?;
-
-    ext.set("mail_delete", lua.create_function(|_, _mail_id: String| {
-        Ok("true".to_string())
-    })?)?;
-
-    ext.set("mail_search", lua.create_function(|_, _query: String| {
-        let stub = serde_json::json!({
-            "mails": [{
-                "id": "search-1",
+    ext.set(
+        "mail_list",
+        lua.create_function(|_, (folder, limit, offset): (String, u32, u32)| {
+            let stub = serde_json::json!([{
+                "id": format!("stub-1-{folder}"),
                 "from": "stub@xiyan.dev",
                 "to": "you@example.com",
-                "subject": "搜索结果",
-                "body": "搜索占位正文",
+                "subject": format!("汐源邮箱 ({folder}:{offset}/{limit})"),
+                "body": "EventBus 已就绪，等待 Lua 业务层接入。",
                 "date": "2026-05-09T10:00:00Z",
                 "is_read": false,
+                "is_starred": true,
+                "tags": ["v3.4.0"],
+                "attachments": [],
+                "message_id": serde_json::Value::Null,
+                "cc": serde_json::Value::Null,
+            }]);
+            Ok(stub.to_string())
+        })?,
+    )?;
+
+    ext.set(
+        "mail_get",
+        lua.create_function(|_, _mail_id: String| {
+            let stub = serde_json::json!({
+                "id": "stub-detail",
+                "from": "stub@xiyan.dev",
+                "to": "you@example.com",
+                "subject": "邮件详情",
+                "body": "占位邮件正文。\n\nEventBus 架构已就绪。",
+                "date": "2026-05-09T10:00:00Z",
+                "is_read": true,
                 "is_starred": false,
                 "tags": [],
                 "attachments": [],
                 "message_id": serde_json::Value::Null,
                 "cc": serde_json::Value::Null,
-            }],
-            "total": 1,
-        });
-        Ok(stub.to_string())
-    })?)?;
+            });
+            Ok(stub.to_string())
+        })?,
+    )?;
 
-    ext.set("mail_toggle_star", lua.create_function(|_, _mail_id: String| {
-        Ok("true".to_string())
-    })?)?;
+    ext.set(
+        "mail_send",
+        lua.create_function(|_, _params: Table| {
+            Ok(r#"{"success":true,"message":"占位发送成功"}"#.to_string())
+        })?,
+    )?;
 
-    ext.set("mail_toggle_read", lua.create_function(|_, _mail_id: String| {
-        Ok("true".to_string())
-    })?)?;
+    ext.set(
+        "mail_delete",
+        lua.create_function(|_, _mail_id: String| Ok("true".to_string()))?,
+    )?;
+
+    ext.set(
+        "mail_search",
+        lua.create_function(|_, _query: String| {
+            let stub = serde_json::json!({
+                "mails": [{
+                    "id": "search-1",
+                    "from": "stub@xiyan.dev",
+                    "to": "you@example.com",
+                    "subject": "搜索结果",
+                    "body": "搜索占位正文",
+                    "date": "2026-05-09T10:00:00Z",
+                    "is_read": false,
+                    "is_starred": false,
+                    "tags": [],
+                    "attachments": [],
+                    "message_id": serde_json::Value::Null,
+                    "cc": serde_json::Value::Null,
+                }],
+                "total": 1,
+            });
+            Ok(stub.to_string())
+        })?,
+    )?;
+
+    ext.set(
+        "mail_toggle_star",
+        lua.create_function(|_, _mail_id: String| Ok("true".to_string()))?,
+    )?;
+
+    ext.set(
+        "mail_toggle_read",
+        lua.create_function(|_, _mail_id: String| Ok("true".to_string()))?,
+    )?;
 
     ext.set("account_info", lua.create_function(|_, _: ()| {
         Ok(r#"{"name":"默认账户","email":"stub@xiyan.dev","provider":"xiyuan","connected":true}"#.to_string())
@@ -218,9 +246,7 @@ fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
 
 /// 将编译期嵌入的 Lua 模块注册到 package.preloaded
 fn embed_core(lua: &Lua) -> anyhow::Result<()> {
-    let preload: Table = lua.globals()
-        .get::<Table>("package")?
-        .get("preloaded")?;
+    let preload: Table = lua.globals().get::<Table>("package")?.get("preloaded")?;
 
     let mut count = 0usize;
     embed_dir(lua, &LUA_SOURCES, "", &preload, &mut count)?;
@@ -247,13 +273,18 @@ fn embed_dir(
             }
             include_dir::DirEntry::File(f) => {
                 let path = f.path().to_string_lossy();
-                if !path.ends_with(".lua") { continue; }
+                if !path.ends_with(".lua") {
+                    continue;
+                }
 
                 let mod_path = if prefix.is_empty() {
                     path.replace('/', ".").trim_end_matches(".lua").to_string()
                 } else {
                     let rel = path.strip_prefix(&format!("{prefix}/")).unwrap_or(&path);
-                    format!("{prefix}.{}", rel.replace('/', ".").trim_end_matches(".lua"))
+                    format!(
+                        "{prefix}.{}",
+                        rel.replace('/', ".").trim_end_matches(".lua")
+                    )
                 };
 
                 let src = f.contents().to_vec();
@@ -263,7 +294,8 @@ fn embed_dir(
                     key,
                     lua.create_function(move |lua, _: ()| {
                         let s = String::from_utf8_lossy(&src).to_string();
-                        lua.load(&s).eval::<mlua::Value>()
+                        lua.load(&s)
+                            .eval::<mlua::Value>()
                             .map_err(|e| mlua::Error::external(format!("{err_path}: {e}")))
                     })?,
                 )?;
@@ -301,7 +333,10 @@ mod tests {
         crate::register_modules(&lua).unwrap();
 
         // Lua 5.5 require 需 package.loaded 中有条目才能找到 preloaded 模块
-        let json: Table = lua.load("return require('ext.bindings.json')").eval().unwrap();
+        let json: Table = lua
+            .load("return require('ext.bindings.json')")
+            .eval()
+            .unwrap();
         assert!(json.contains_key("parse").unwrap());
         assert!(json.contains_key("stringify").unwrap());
     }
@@ -315,7 +350,10 @@ mod tests {
     #[test]
     fn is_available() {
         let lua = new_vm().unwrap();
-        let r: bool = lua.load("return ext.is_available('socket')").eval().unwrap();
+        let r: bool = lua
+            .load("return ext.is_available('socket')")
+            .eval()
+            .unwrap();
         assert!(r);
     }
 }

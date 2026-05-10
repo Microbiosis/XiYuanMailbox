@@ -17,10 +17,10 @@
 //   - 只能通过 xiyuan.plugin.api 接口与宿主交互
 //   - 独立 VM，无法访问其他 VM 的状态
 
+use crate::manifest::{self};
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::path::Path;
-use tracing::{info, warn, error, debug};
-use crate::manifest::{self};
+use tracing::{debug, error, info, warn};
 
 /// 插件加载结果（含 manifest 信息）
 pub struct PluginLoadResult {
@@ -44,13 +44,20 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
         .map_err(|e| format!("无法读取元数据 '{}': {}", path.display(), e))?;
     const MAX_PLUGIN_SIZE: u64 = 512 * 1024;
     if metadata.len() > MAX_PLUGIN_SIZE {
-        return Err(format!("文件过大: {} bytes (最大 {})", metadata.len(), MAX_PLUGIN_SIZE));
+        return Err(format!(
+            "文件过大: {} bytes (最大 {})",
+            metadata.len(),
+            MAX_PLUGIN_SIZE
+        ));
     }
 
     let source = std::fs::read_to_string(path)
         .map_err(|e| format!("无法读取 '{}': {}", path.display(), e))?;
 
-    let plugin_name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("unknown");
+    let plugin_name = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("unknown");
 
     // ═══════════════════════════════════════════════════════
     // 安全管道
@@ -58,13 +65,19 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
 
     // 1. 解析 manifest
     let (manifest, clean_code) = manifest::parse(&source);
-    let plugin_id = manifest.id.clone().unwrap_or_else(|| plugin_name.to_string());
+    let plugin_id = manifest
+        .id
+        .clone()
+        .unwrap_or_else(|| plugin_name.to_string());
     let risk = manifest::risk_assessment(&manifest);
 
     // 2. 域名校验
     if let Some(ref id) = manifest.id {
         if manifest::verify_domain_id(id, None) == manifest::DomainVerify::InvalidFormat {
-            warn!("插件 '{}' ID 格式无效: {}（非反转域名格式）", plugin_name, id);
+            warn!(
+                "插件 '{}' ID 格式无效: {}（非反转域名格式）",
+                plugin_name, id
+            );
         }
     }
 
@@ -77,7 +90,9 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
     }
 
     // 4. 提取权限
-    let permissions: Vec<String> = manifest.permissions.iter()
+    let permissions: Vec<String> = manifest
+        .permissions
+        .iter()
         .map(|p| p.to_str().to_string())
         .collect();
 
@@ -89,7 +104,10 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
     // 5. 加载到沙箱
     load_plugin_into_sandbox(lua, &clean_code, plugin_name, &plugin_id, &permissions)?;
 
-    info!("插件已加载: {plugin_name} (v{})", manifest.version.as_deref().unwrap_or("?"));
+    info!(
+        "插件已加载: {plugin_name} (v{})",
+        manifest.version.as_deref().unwrap_or("?")
+    );
     Ok(PluginLoadResult {
         name: plugin_name.to_string(),
         id: Some(plugin_id),
@@ -107,7 +125,10 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
     // 1. 解析 Manifest
     let (manifest, clean_code) = manifest::parse(source);
 
-    let plugin_name = manifest.name.clone().unwrap_or_else(|| "未命名插件".to_string());
+    let plugin_name = manifest
+        .name
+        .clone()
+        .unwrap_or_else(|| "未命名插件".to_string());
     let plugin_id = manifest.id.clone().unwrap_or_else(|| plugin_name.clone());
     let risk = manifest::risk_assessment(&manifest);
 
@@ -121,7 +142,9 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
             }
             manifest::DomainVerify::InvalidFormat => {
                 if risk >= 5 {
-                    return Err(format!("插件 ID '{id}' 不是合法反转域名格式，且风险评分过高 ({risk}/10)"));
+                    return Err(format!(
+                        "插件 ID '{id}' 不是合法反转域名格式，且风险评分过高 ({risk}/10)"
+                    ));
                 }
             }
             manifest::DomainVerify::Valid | manifest::DomainVerify::Missing => {}
@@ -131,11 +154,16 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
     // 3. 静态语法检查（一次性临时 VM，不执行）
     {
         let probe = Lua::new();
-        probe.load(&clean_code).exec().map_err(|e| format!("语法错误: {e}"))?;
+        probe
+            .load(&clean_code)
+            .exec()
+            .map_err(|e| format!("语法错误: {e}"))?;
     }
 
     // 4. 提取权限列表
-    let permissions: Vec<String> = manifest.permissions.iter()
+    let permissions: Vec<String> = manifest
+        .permissions
+        .iter()
         .map(|p| p.to_str().to_string())
         .collect();
 
@@ -156,13 +184,14 @@ pub fn install_plugin_source(lua: &Lua, source: &str) -> Result<(), String> {
     let plugin_name = manifest.name.unwrap_or_else(|| "未命名".to_string());
     let plugin_id = manifest.id.unwrap_or_else(|| plugin_name.clone());
 
-    let permissions: Vec<String> = manifest.permissions.iter()
+    let permissions: Vec<String> = manifest
+        .permissions
+        .iter()
         .map(|p| p.to_str().to_string())
         .collect();
 
-    {
-        load_plugin_into_sandbox(lua, &clean_code, &plugin_name, &plugin_id, &permissions)
-    }.map_err(|e| format!("插件安装失败: {e}"))?;
+    { load_plugin_into_sandbox(lua, &clean_code, &plugin_name, &plugin_id, &permissions) }
+        .map_err(|e| format!("插件安装失败: {e}"))?;
 
     info!("插件已安装: {plugin_name}");
     Ok(())
@@ -193,7 +222,11 @@ pub fn load_plugins_from_dir(lua: &Lua, dir: &Path) -> Vec<DirLoadResult> {
                 results.push(DirLoadResult::Ok(result));
             }
             Err(e) => {
-                let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("unknown").to_string();
+                let name = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("unknown")
+                    .to_string();
                 error!("加载失败 '{name}': {e}");
                 results.push(DirLoadResult::Err { name, error: e });
             }
@@ -259,16 +292,26 @@ fn build_sandbox_env(lua: &Lua) -> LuaResult<Table> {
     // string 库
     let safe_string = lua.create_table()?;
     let g: Table = lua.globals().get("string")?;
-    for name in &["byte", "char", "find", "format", "gmatch", "gsub", "len", "lower", "match", "rep", "reverse", "sub", "upper"] {
-        if let Ok(v) = g.get::<Value>(*name) { safe_string.set(*name, v)?; }
+    for name in &[
+        "byte", "char", "find", "format", "gmatch", "gsub", "len", "lower", "match", "rep",
+        "reverse", "sub", "upper",
+    ] {
+        if let Ok(v) = g.get::<Value>(*name) {
+            safe_string.set(*name, v)?;
+        }
     }
     env.set("string", safe_string)?;
 
     // math 库（无 randomseed/random 防随机数滥用）
     let safe_math = lua.create_table()?;
     let gm: Table = lua.globals().get("math")?;
-    for name in &["abs", "ceil", "cos", "deg", "exp", "floor", "fmod", "log", "max", "min", "modf", "rad", "sin", "sqrt", "tan", "pi", "huge", "type"] {
-        if let Ok(v) = gm.get::<Value>(*name) { safe_math.set(*name, v)?; }
+    for name in &[
+        "abs", "ceil", "cos", "deg", "exp", "floor", "fmod", "log", "max", "min", "modf", "rad",
+        "sin", "sqrt", "tan", "pi", "huge", "type",
+    ] {
+        if let Ok(v) = gm.get::<Value>(*name) {
+            safe_math.set(*name, v)?;
+        }
     }
     env.set("math", safe_math)?;
 
@@ -276,7 +319,9 @@ fn build_sandbox_env(lua: &Lua) -> LuaResult<Table> {
     let safe_table = lua.create_table()?;
     let gt: Table = lua.globals().get("table")?;
     for name in &["concat", "insert", "move", "pack", "remove", "unpack"] {
-        if let Ok(v) = gt.get::<Value>(*name) { safe_table.set(*name, v)?; }
+        if let Ok(v) = gt.get::<Value>(*name) {
+            safe_table.set(*name, v)?;
+        }
     }
     env.set("table", safe_table)?;
 
@@ -284,16 +329,34 @@ fn build_sandbox_env(lua: &Lua) -> LuaResult<Table> {
     // 白名单：输出（重定向到 tracing）
     // ═══════════════════════════════════════════════════════
 
-    env.set("print", lua.create_function(|_, args: mlua::Variadic<String>| {
-        debug!("[plugin] {}", args.join("\t"));
-        Ok(())
-    })?)?;
+    env.set(
+        "print",
+        lua.create_function(|_, args: mlua::Variadic<String>| {
+            debug!("[plugin] {}", args.join("\t"));
+            Ok(())
+        })?,
+    )?;
 
     // ═══════════════════════════════════════════════════════
     // 白名单：基本类型和流程控制
     // ═══════════════════════════════════════════════════════
 
-    for name in &["type", "pairs", "ipairs", "next", "select", "pcall", "xpcall", "error", "assert", "tostring", "tonumber", "setmetatable", "getmetatable", "rawequal"] {
+    for name in &[
+        "type",
+        "pairs",
+        "ipairs",
+        "next",
+        "select",
+        "pcall",
+        "xpcall",
+        "error",
+        "assert",
+        "tostring",
+        "tonumber",
+        "setmetatable",
+        "getmetatable",
+        "rawequal",
+    ] {
         if let Ok(v) = lua.globals().get::<Value>(*name) {
             env.set(*name, v)?;
         }
@@ -328,7 +391,8 @@ pub fn load_plugin_into_sandbox(
     permissions: &[String],
 ) -> Result<(), String> {
     // 从全局取预构建的沙箱 _ENV
-    let sandbox: Table = lua.globals()
+    let sandbox: Table = lua
+        .globals()
         .get("_XIYUAN_SANDBOX")
         .map_err(|_| "沙箱未初始化".to_string())?;
 
@@ -338,20 +402,30 @@ pub fn load_plugin_into_sandbox(
     // ═══════════════════════════════════════════════════════
     // 注入插件身份和权限（xiyuan.plugin.api.permissions 读取）
     // ═══════════════════════════════════════════════════════
-    plugin_env.set("_XIYUAN_PLUGIN_ID", plugin_id.to_string()).map_err(|e| format!("{e}"))?;
+    plugin_env
+        .set("_XIYUAN_PLUGIN_ID", plugin_id.to_string())
+        .map_err(|e| format!("{e}"))?;
 
-    let perms_table = lua.create_table_with_capacity(permissions.len(), 0).map_err(|e| format!("{e}"))?;
+    let perms_table = lua
+        .create_table_with_capacity(permissions.len(), 0)
+        .map_err(|e| format!("{e}"))?;
     for (i, p) in permissions.iter().enumerate() {
-        perms_table.set(i + 1, p.as_str()).map_err(|e| format!("{e}"))?;
+        perms_table
+            .set(i + 1, p.as_str())
+            .map_err(|e| format!("{e}"))?;
     }
-    plugin_env.set("_XIYUAN_PLUGIN_PERMISSIONS", perms_table).map_err(|e| format!("{e}"))?;
+    plugin_env
+        .set("_XIYUAN_PLUGIN_PERMISSIONS", perms_table)
+        .map_err(|e| format!("{e}"))?;
 
     // __index → sandbox（在白名单中查找）
     let mt = lua.create_table().map_err(|e| format!("{e}"))?;
     mt.set("__index", sandbox).map_err(|e| format!("{e}"))?;
     // __newindex → plugin_env（新变量写入插件自身 _ENV）
-    mt.set("__newindex", plugin_env.clone()).map_err(|e| format!("{e}"))?;
-    mt.set("__metatable", "sandbox").map_err(|e| format!("{e}"))?;
+    mt.set("__newindex", plugin_env.clone())
+        .map_err(|e| format!("{e}"))?;
+    mt.set("__metatable", "sandbox")
+        .map_err(|e| format!("{e}"))?;
     let _ = plugin_env.set_metatable(Some(mt));
 
     // ═══════════════════════════════════════════════════════
@@ -360,7 +434,9 @@ pub fn load_plugin_into_sandbox(
 
     // 执行沙箱初始化脚本（清除基础类型 metatable，设置 GC 限制）
     // 此脚本在沙箱 _ENV 隔离下运行，无法污染宿主 VM
-    let _ = lua.load(r#"
+    let _ = lua
+        .load(
+            r#"
         -- 清除字符串、数字等基础类型的 metatable（防逃逸）
         -- plugin_env.__index 指向的 sandbox 中不应暴露 debug.getmetatable
         local function strip_metatables()
@@ -382,9 +458,10 @@ pub fn load_plugin_into_sandbox(
         collectgarbage("setpause", 200)
 
         strip_metatables()
-    "#)
-    .set_name("@sandbox_init")
-    .exec();
+    "#,
+        )
+        .set_name("@sandbox_init")
+        .exec();
 
     lua.load(source)
         .set_name(format!("@plugin:{plugin_name}"))
@@ -392,7 +469,6 @@ pub fn load_plugin_into_sandbox(
         .exec()
         .map_err(|e| format!("插件 '{plugin_name}' 执行失败: {e}"))
 }
-
 
 /// 获取默认插件搜索路径列表
 ///
@@ -475,11 +551,27 @@ mod tests {
     fn test_sandbox_blocks_escape_attacks() {
         let lua = create_restricted_vm().unwrap();
         let empty: &[String] = &[];
-        assert!(load_plugin_into_sandbox(&lua, "os.execute('rm -rf /')", "t1", "com.t1", empty).is_err());
-        assert!(load_plugin_into_sandbox(&lua, "return _G.os.execute", "t2", "com.t2", empty).is_err());
-        assert!(load_plugin_into_sandbox(&lua, "rawget(os, 'execute')", "t3", "com.t3", empty).is_err());
-        assert!(load_plugin_into_sandbox(&lua, "dofile('/etc/passwd')", "t4", "com.t4", empty).is_err());
-        load_plugin_into_sandbox(&lua, "local n = string.len('hello'); assert(n == 5)", "t5", "com.t5", empty).unwrap();
+        assert!(
+            load_plugin_into_sandbox(&lua, "os.execute('rm -rf /')", "t1", "com.t1", empty)
+                .is_err()
+        );
+        assert!(
+            load_plugin_into_sandbox(&lua, "return _G.os.execute", "t2", "com.t2", empty).is_err()
+        );
+        assert!(
+            load_plugin_into_sandbox(&lua, "rawget(os, 'execute')", "t3", "com.t3", empty).is_err()
+        );
+        assert!(
+            load_plugin_into_sandbox(&lua, "dofile('/etc/passwd')", "t4", "com.t4", empty).is_err()
+        );
+        load_plugin_into_sandbox(
+            &lua,
+            "local n = string.len('hello'); assert(n == 5)",
+            "t5",
+            "com.t5",
+            empty,
+        )
+        .unwrap();
     }
 
     #[test]
@@ -499,16 +591,27 @@ mod tests {
         load_plugin_into_sandbox(
             &lua,
             "local r = ext.bayes.classify('buy now', 'cheap offer'); assert(type(r) == 'table')",
-            "test", "com.test.b", &[],
-        ).unwrap();
+            "test",
+            "com.test.b",
+            &[],
+        )
+        .unwrap();
     }
 
     #[test]
     fn test_load_plugins_from_dir() {
         let lua = create_restricted_vm().unwrap();
         let dir = temp_test_dir("plugins_dir_v2");
-        std::fs::write(dir.join("a.lua"), "--@name:A\n--@id:com.a\n--@version:1\nreturn 1").unwrap();
-        std::fs::write(dir.join("b.lua"), "--@name:B\n--@id:com.b\n--@version:1\nreturn 2").unwrap();
+        std::fs::write(
+            dir.join("a.lua"),
+            "--@name:A\n--@id:com.a\n--@version:1\nreturn 1",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("b.lua"),
+            "--@name:B\n--@id:com.b\n--@version:1\nreturn 2",
+        )
+        .unwrap();
 
         let results = load_plugins_from_dir(&lua, &dir);
         assert_eq!(results.len(), 2);
@@ -525,7 +628,9 @@ mod tests {
         let mut file = std::fs::File::create(&plugin_path).unwrap();
         use std::io::Write;
         writeln!(file, "--@name:big").unwrap();
-        for _ in 0..(600 * 1024) { write!(file, " ").unwrap(); }
+        for _ in 0..(600 * 1024) {
+            write!(file, " ").unwrap();
+        }
         drop(file);
 
         assert!(load_plugin_from_file(&lua, &plugin_path).is_err());

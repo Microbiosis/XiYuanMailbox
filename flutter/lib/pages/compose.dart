@@ -31,10 +31,10 @@ class _ComposePageState extends State<ComposePage> {
     setState(() => _sending = true);
     try {
       await context.read<MailService>().send(
-        to: _toCtrl.text,
-        subject: _subjectCtrl.text,
-        body: _bodyCtrl.text,
-      );
+            to: _toCtrl.text,
+            subject: _subjectCtrl.text,
+            body: _bodyCtrl.text,
+          );
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -50,7 +50,10 @@ class _ComposePageState extends State<ComposePage> {
           TextButton(
             onPressed: _sending ? null : _send,
             child: _sending
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2))
                 : const Text('发送', style: TextStyle(color: Colors.white)),
           ),
         ],
@@ -109,7 +112,11 @@ class _ComposePageState extends State<ComposePage> {
                       child: FilledButton.icon(
                         onPressed: _sending ? null : _send,
                         icon: _sending
-                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
                             : const Icon(Icons.send),
                         label: const Text('发送'),
                       ),

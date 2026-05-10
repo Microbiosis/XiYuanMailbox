@@ -78,9 +78,13 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   _infoRow('收件人', mail.to),
                 ],
                 if (mail.cc != null)
-                  compact ? _infoBlock('抄送', mail.cc!) : _infoRow('抄送', mail.cc!),
+                  compact
+                      ? _infoBlock('抄送', mail.cc!)
+                      : _infoRow('抄送', mail.cc!),
                 if (mail.date != null)
-                  compact ? _infoBlock('时间', _formatDateTime(mail.date!)) : _infoRow('时间', _formatDateTime(mail.date!)),
+                  compact
+                      ? _infoBlock('时间', _formatDateTime(mail.date!))
+                      : _infoRow('时间', _formatDateTime(mail.date!)),
                 const SizedBox(height: 8),
 
                 // 标签
@@ -89,8 +93,10 @@ class _MailDetailPageState extends State<MailDetailPage> {
                     spacing: 6,
                     children: mail.tags
                         .map((t) => Chip(
-                              label: Text(t, style: const TextStyle(fontSize: 12)),
-                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              label:
+                                  Text(t, style: const TextStyle(fontSize: 12)),
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
                               visualDensity: VisualDensity.compact,
                             ))
                         .toList(),
@@ -100,14 +106,17 @@ class _MailDetailPageState extends State<MailDetailPage> {
 
                 // 附件
                 if (mail.attachments.isNotEmpty) ...[
-                  const Text('附件', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  const Text('附件',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   const SizedBox(height: 4),
                   ...mail.attachments.map((a) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.attachment),
                         title: Text(a.filename),
-                        subtitle: Text('${a.mimeType} · ${_formatSize(a.size)}'),
+                        subtitle:
+                            Text('${a.mimeType} · ${_formatSize(a.size)}'),
                       )),
                   const SizedBox(height: 8),
                 ],
@@ -136,8 +145,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
           SizedBox(
               width: 56,
               child: Text(label,
-                  style: const TextStyle(
-                      color: Colors.grey, fontSize: 13))),
+                  style: const TextStyle(color: Colors.grey, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 14))),
         ],
       ),

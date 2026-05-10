@@ -8,7 +8,7 @@
 //   - VM 通过 crate::new_vm() 创建，确保 Lua 业务源码已嵌入 package.preloaded。
 
 use mlua::Lua;
-use tracing::{debug, info, error};
+use tracing::{debug, error, info};
 
 /// 全局单例 Lua 宿主
 static LUA_HOST: std::sync::OnceLock<LuaHost> = std::sync::OnceLock::new();
@@ -22,20 +22,22 @@ impl LuaHost {
     pub fn global() -> &'static LuaHost {
         LUA_HOST.get_or_init(|| {
             // 使用统一 VM 创建路径（含 Lua 源码嵌入 + ext_mail 加载）
-            let lua = crate::new_vm()
-                .expect("Failed to create LuaHost VM");
+            let lua = crate::new_vm().expect("Failed to create LuaHost VM");
 
             // 注册 Lua 绘图 API
-            crate::canvas_lua::register(&lua)
-                .expect("Failed to register canvas Lua API");
+            crate::canvas_lua::register(&lua).expect("Failed to register canvas Lua API");
 
             // 启动应用入口（pcall 容错，轻量模式不阻塞）
-            lua.load(r#"
+            lua.load(
+                r#"
                 local ok, err = pcall(require, "xiyan.init")
                 if not ok then
                     print("[LuaHost] 轻量模式: " .. tostring(err))
                 end
-            "#).exec().ok();
+            "#,
+            )
+            .exec()
+            .ok();
 
             // VM 预热池
             match crate::vm_pool::init(5) {
@@ -96,14 +98,10 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
         mlua::Value::Nil => serde_json::Value::Null,
         mlua::Value::Boolean(b) => serde_json::Value::Bool(*b),
         mlua::Value::Integer(i) => serde_json::Value::Number((*i).into()),
-        mlua::Value::Number(n) => {
-            serde_json::Number::from_f64(*n)
-                .map(serde_json::Value::Number)
-                .unwrap_or(serde_json::Value::Null)
-        }
-        mlua::Value::String(s) => {
-            serde_json::Value::String(s.to_string_lossy().to_string())
-        }
+        mlua::Value::Number(n) => serde_json::Number::from_f64(*n)
+            .map(serde_json::Value::Number)
+            .unwrap_or(serde_json::Value::Null),
+        mlua::Value::String(s) => serde_json::Value::String(s.to_string_lossy().to_string()),
         mlua::Value::Table(t) => {
             let has_key_1: bool = t.contains_key(1).unwrap_or(false);
             if has_key_1 {
@@ -121,7 +119,9 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
                 let t_clone = t.clone();
                 let pairs = t_clone.pairs::<mlua::Value, mlua::Value>();
                 for pair in pairs {
-                    let Ok((k, v)) = pair else { continue; };
+                    let Ok((k, v)) = pair else {
+                        continue;
+                    };
                     let key = match &k {
                         mlua::Value::String(s) => s.to_string_lossy().to_string(),
                         mlua::Value::Integer(i) => i.to_string(),

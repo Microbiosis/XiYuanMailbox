@@ -105,7 +105,11 @@ pub struct SendResult {
 // ═══════════════════════════════════════════════════════════
 
 /// 获取 ext 表中的函数并调用，参数通过 mlua 安全传递
-fn call_ext(lua: &mlua::Lua, fn_name: &str, args: impl mlua::IntoLuaMulti) -> anyhow::Result<String> {
+fn call_ext(
+    lua: &mlua::Lua,
+    fn_name: &str,
+    args: impl mlua::IntoLuaMulti,
+) -> anyhow::Result<String> {
     let ext: Table = lua.globals().get("ext")?;
     let func: mlua::Function = ext.get(fn_name)?;
     let result: mlua::Value = func.call(args)?;
@@ -122,7 +126,10 @@ fn is_error_response(json_str: &str) -> bool {
 }
 
 /// 从 JSON 反序列化，自动处理错误响应（错误时返回 Err）
-fn parse_or_error<T: serde::de::DeserializeOwned>(json_str: &str, err_msg: &str) -> anyhow::Result<T> {
+fn parse_or_error<T: serde::de::DeserializeOwned>(
+    json_str: &str,
+    err_msg: &str,
+) -> anyhow::Result<T> {
     if is_error_response(json_str) {
         return Err(anyhow::anyhow!("{err_msg}"));
     }
@@ -182,7 +189,12 @@ pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
 }
 
 /// 发送邮件 — 用户输入通过 mlua Table 安全传递
-pub fn api_send_mail(to: String, subject: String, body: String, cc: Option<String>) -> anyhow::Result<SendResult> {
+pub fn api_send_mail(
+    to: String,
+    subject: String,
+    body: String,
+    cc: Option<String>,
+) -> anyhow::Result<SendResult> {
     with_vm(|lua| {
         let params = lua.create_table()?;
         params.set("to", to)?;
@@ -193,7 +205,10 @@ pub fn api_send_mail(to: String, subject: String, body: String, cc: Option<Strin
         }
         let json_str = call_ext(lua, "mail_send", params)?;
         if is_error_response(&json_str) {
-            return Ok(SendResult { success: false, message: Some("账户未配置，发送失败".into()) });
+            return Ok(SendResult {
+                success: false,
+                message: Some("账户未配置，发送失败".into()),
+            });
         }
         Ok(serde_json::from_str(&json_str)?)
     })

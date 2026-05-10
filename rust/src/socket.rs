@@ -62,9 +62,15 @@ impl UserData for XiYuanSocket {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         methods.add_method("connect", |_, this, (host, port): (String, u16)| {
             let addr = format!("{host}:{port}");
-            let stream = block(TIMEOUT_CONNECT, async move {
-                TcpStream::connect(&addr).await.map_err(|e| mlua::Error::external(format!("connect {addr}: {e}")))
-            }, "connect")?;
+            let stream = block(
+                TIMEOUT_CONNECT,
+                async move {
+                    TcpStream::connect(&addr)
+                        .await
+                        .map_err(|e| mlua::Error::external(format!("connect {addr}: {e}")))
+                },
+                "connect",
+            )?;
             let inner = Arc::clone(&this.inner);
             rt().block_on(async move { *inner.lock().await = SocketInner::Tcp(Some(stream)) });
             Ok(true)
@@ -72,24 +78,39 @@ impl UserData for XiYuanSocket {
 
         methods.add_method("bind", |_, this, (host, port): (String, u16)| {
             let addr = format!("{host}:{port}");
-            let listener = block(TIMEOUT_BIND, async move {
-                TcpListener::bind(&addr).await.map_err(|e| mlua::Error::external(format!("bind {addr}: {e}")))
-            }, "bind")?;
+            let listener = block(
+                TIMEOUT_BIND,
+                async move {
+                    TcpListener::bind(&addr)
+                        .await
+                        .map_err(|e| mlua::Error::external(format!("bind {addr}: {e}")))
+                },
+                "bind",
+            )?;
             let inner = Arc::clone(&this.inner);
-            rt().block_on(async move { *inner.lock().await = SocketInner::Listener(Some(listener)) });
+            rt().block_on(
+                async move { *inner.lock().await = SocketInner::Listener(Some(listener)) },
+            );
             Ok(true)
         });
 
         methods.add_method("accept", |lua, this, (): ()| {
             let inner = Arc::clone(&this.inner);
-            let stream = block(TIMEOUT_IO, async move {
-                let mut guard = inner.lock().await;
-                match *guard {
-                    SocketInner::Listener(Some(ref mut l)) =>
-                        l.accept().await.map(|(s, _)| s).map_err(|e| mlua::Error::external(format!("accept: {e}"))),
-                    _ => Err(mlua::Error::external("not a listener")),
-                }
-            }, "accept")?;
+            let stream = block(
+                TIMEOUT_IO,
+                async move {
+                    let mut guard = inner.lock().await;
+                    match *guard {
+                        SocketInner::Listener(Some(ref mut l)) => l
+                            .accept()
+                            .await
+                            .map(|(s, _)| s)
+                            .map_err(|e| mlua::Error::external(format!("accept: {e}"))),
+                        _ => Err(mlua::Error::external("not a listener")),
+                    }
+                },
+                "accept",
+            )?;
             let sock = lua.create_userdata(XiYuanSocket {
                 inner: Arc::new(Mutex::new(SocketInner::Tcp(Some(stream)))),
             })?;
@@ -100,14 +121,21 @@ impl UserData for XiYuanSocket {
             let bytes = data.as_bytes().to_vec();
             let n = bytes.len();
             let inner = Arc::clone(&this.inner);
-            block(TIMEOUT_IO, async move {
-                let mut guard = inner.lock().await;
-                match *guard {
-                    SocketInner::Tcp(Some(ref mut s)) =>
-                        s.write_all(&bytes).await.map(|_| n as i64).map_err(|e| mlua::Error::external(format!("send: {e}"))),
-                    _ => Err(mlua::Error::external("not connected")),
-                }
-            }, "send")
+            block(
+                TIMEOUT_IO,
+                async move {
+                    let mut guard = inner.lock().await;
+                    match *guard {
+                        SocketInner::Tcp(Some(ref mut s)) => s
+                            .write_all(&bytes)
+                            .await
+                            .map(|_| n as i64)
+                            .map_err(|e| mlua::Error::external(format!("send: {e}"))),
+                        _ => Err(mlua::Error::external("not connected")),
+                    }
+                },
+                "send",
+            )
         });
 
         methods.add_method("recv", |lua, this, size: Option<usize>| {
@@ -115,22 +143,26 @@ impl UserData for XiYuanSocket {
             let inner = Arc::clone(&this.inner);
 
             // I/O 在 async block 内完成，数据通过 Vec<u8> 传出
-            let result: Result<Vec<u8>, mlua::Error> = block(TIMEOUT_IO, async move {
-                let mut buf = vec![0u8; cap];
-                let mut guard = inner.lock().await;
-                match *guard {
-                    SocketInner::Tcp(Some(ref mut s)) => match s.read(&mut buf).await {
-                        Ok(0) => Ok(Vec::new()),
-                        Ok(n) => {
-                            buf.truncate(n);
-                            Ok(buf)
-                        }
-                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(Vec::new()),
-                        Err(e) => Err(mlua::Error::external(format!("recv: {e}"))),
-                    },
-                    _ => Err(mlua::Error::external("not connected")),
-                }
-            }, "recv");
+            let result: Result<Vec<u8>, mlua::Error> = block(
+                TIMEOUT_IO,
+                async move {
+                    let mut buf = vec![0u8; cap];
+                    let mut guard = inner.lock().await;
+                    match *guard {
+                        SocketInner::Tcp(Some(ref mut s)) => match s.read(&mut buf).await {
+                            Ok(0) => Ok(Vec::new()),
+                            Ok(n) => {
+                                buf.truncate(n);
+                                Ok(buf)
+                            }
+                            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(Vec::new()),
+                            Err(e) => Err(mlua::Error::external(format!("recv: {e}"))),
+                        },
+                        _ => Err(mlua::Error::external("not connected")),
+                    }
+                },
+                "recv",
+            );
 
             match result {
                 Ok(data) if data.is_empty() => Ok(Value::Nil),
@@ -153,20 +185,33 @@ impl UserData for XiYuanSocket {
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table_with_capacity(0, 2)?;
 
-    m.set("create", lua.create_function(|lua, (_d, _t): (Option<String>, Option<String>)| {
-        lua.create_userdata(XiYuanSocket { inner: Arc::new(Mutex::new(SocketInner::Tcp(None))) })
-    })?)?;
+    m.set(
+        "create",
+        lua.create_function(|lua, (_d, _t): (Option<String>, Option<String>)| {
+            lua.create_userdata(XiYuanSocket {
+                inner: Arc::new(Mutex::new(SocketInner::Tcp(None))),
+            })
+        })?,
+    )?;
 
     let h = rt();
-    m.set("connect", lua.create_function(move |lua, (host, port): (String, u16)| {
-        let addr = format!("{host}:{port}");
-        let stream = match h.block_on(tokio::time::timeout(TIMEOUT_CONNECT, TcpStream::connect(&addr))) {
-            Ok(Ok(s)) => s,
-            Ok(Err(e)) => return Err(mlua::Error::external(format!("connect {addr}: {e}"))),
-            Err(_) => return Err(mlua::Error::external(format!("connect {addr}: 超时"))),
-        };
-        lua.create_userdata(XiYuanSocket { inner: Arc::new(Mutex::new(SocketInner::Tcp(Some(stream)))) })
-    })?)?;
+    m.set(
+        "connect",
+        lua.create_function(move |lua, (host, port): (String, u16)| {
+            let addr = format!("{host}:{port}");
+            let stream = match h.block_on(tokio::time::timeout(
+                TIMEOUT_CONNECT,
+                TcpStream::connect(&addr),
+            )) {
+                Ok(Ok(s)) => s,
+                Ok(Err(e)) => return Err(mlua::Error::external(format!("connect {addr}: {e}"))),
+                Err(_) => return Err(mlua::Error::external(format!("connect {addr}: 超时"))),
+            };
+            lua.create_userdata(XiYuanSocket {
+                inner: Arc::new(Mutex::new(SocketInner::Tcp(Some(stream)))),
+            })
+        })?,
+    )?;
 
     Ok(m)
 }

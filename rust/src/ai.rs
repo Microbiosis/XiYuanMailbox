@@ -26,7 +26,11 @@ pub enum AiBackend {
     /// 本地 Ollama: http://localhost:11434
     Ollama { host: String },
     /// OpenAI 兼容 API
-    OpenAi { endpoint: String, api_key: String, model: String },
+    OpenAi {
+        endpoint: String,
+        api_key: String,
+        model: String,
+    },
 }
 
 #[derive(Debug)]
@@ -107,22 +111,36 @@ impl AiClient {
     ) -> Result<String, String> {
         let config = global_config();
 
-        let backend = config.backend.read().unwrap().clone()
+        let backend = config
+            .backend
+            .read()
+            .unwrap()
+            .clone()
             .ok_or("AI 未配置：请先设置 API Key 或本地 Ollama 地址")?;
 
-        let model = model.unwrap_or(&config.default_model.read().unwrap()).to_string();
+        let model = model
+            .unwrap_or(&config.default_model.read().unwrap())
+            .to_string();
 
         let mut messages = Vec::new();
         if let Some(sys) = system_prompt {
-            messages.push(ChatMessage { role: "system".into(), content: sys.into() });
+            messages.push(ChatMessage {
+                role: "system".into(),
+                content: sys.into(),
+            });
         }
-        messages.push(ChatMessage { role: "user".into(), content: prompt.into() });
+        messages.push(ChatMessage {
+            role: "user".into(),
+            content: prompt.into(),
+        });
 
         match &backend {
-            AiBackend::Ollama { host } => {
-                Self::ollama_chat(host, &model, prompt)
-            }
-            AiBackend::OpenAi { endpoint, api_key, model: _ } => {
+            AiBackend::Ollama { host } => Self::ollama_chat(host, &model, prompt),
+            AiBackend::OpenAi {
+                endpoint,
+                api_key,
+                model: _,
+            } => {
                 let req = ChatRequest {
                     model: model.clone(),
                     messages,
@@ -146,21 +164,21 @@ impl AiClient {
         });
 
         let resp_text = http_post_json(&url, &body.to_string())?;
-        let resp: OllamaResponse = serde_json::from_str(&resp_text)
-            .map_err(|e| format!("Ollama 响应解析失败: {e}"))?;
+        let resp: OllamaResponse =
+            serde_json::from_str(&resp_text).map_err(|e| format!("Ollama 响应解析失败: {e}"))?;
         Ok(resp.message.content)
     }
 
     /// OpenAI 兼容 API 调用
     fn openai_chat(endpoint: &str, api_key: &str, req: &ChatRequest) -> Result<String, String> {
-        let body = serde_json::to_string(req)
-            .map_err(|e| format!("序列化请求: {e}"))?;
+        let body = serde_json::to_string(req).map_err(|e| format!("序列化请求: {e}"))?;
 
         let resp_text = http_post_json_with_auth(endpoint, &body, api_key)?;
-        let resp: ChatResponse = serde_json::from_str(&resp_text)
-            .map_err(|e| format!("API 响应解析失败: {e}"))?;
+        let resp: ChatResponse =
+            serde_json::from_str(&resp_text).map_err(|e| format!("API 响应解析失败: {e}"))?;
 
-        resp.choices.first()
+        resp.choices
+            .first()
             .map(|c| c.message.content.clone())
             .ok_or("API 返回了空响应".into())
     }
@@ -272,30 +290,43 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let config = global_config();
 
     // ai.setup_ollama(host) → true
-    m.set("setup_ollama", lua.create_function(move |_, host: Option<String>| {
-        let h = host.unwrap_or_else(|| "http://localhost:11434".into());
-        *config.backend.write().unwrap() = Some(AiBackend::Ollama { host: h.clone() });
-        info!("AI 后端: Ollama @ {h}");
-        Ok(true)
-    })?)?;
+    m.set(
+        "setup_ollama",
+        lua.create_function(move |_, host: Option<String>| {
+            let h = host.unwrap_or_else(|| "http://localhost:11434".into());
+            *config.backend.write().unwrap() = Some(AiBackend::Ollama { host: h.clone() });
+            info!("AI 后端: Ollama @ {h}");
+            Ok(true)
+        })?,
+    )?;
 
     // ai.setup_openai(endpoint, api_key, model) → true
-    m.set("setup_openai", lua.create_function(move |_, (endpoint, api_key, model): (String, String, Option<String>)| {
-        let m = model.unwrap_or_else(|| "gpt-4o-mini".into());
-        *config.backend.write().unwrap() = Some(AiBackend::OpenAi {
-            endpoint: endpoint.clone(),
-            api_key,
-            model: m.clone(),
-        });
-        info!("AI 后端: OpenAI @ {endpoint} (model={m})");
-        Ok(true)
-    })?)?;
+    m.set(
+        "setup_openai",
+        lua.create_function(
+            move |_, (endpoint, api_key, model): (String, String, Option<String>)| {
+                let m = model.unwrap_or_else(|| "gpt-4o-mini".into());
+                *config.backend.write().unwrap() = Some(AiBackend::OpenAi {
+                    endpoint: endpoint.clone(),
+                    api_key,
+                    model: m.clone(),
+                });
+                info!("AI 后端: OpenAI @ {endpoint} (model={m})");
+                Ok(true)
+            },
+        )?,
+    )?;
 
     // ai.ask(prompt, system?, model?) → response_text
-    m.set("ask", lua.create_function(move |_, (prompt, system_prompt, model): (String, Option<String>, Option<String>)| {
-        AiClient::chat(&prompt, system_prompt.as_deref(), model.as_deref())
-            .map_err(mlua::Error::external)
-    })?)?;
+    m.set(
+        "ask",
+        lua.create_function(
+            move |_, (prompt, system_prompt, model): (String, Option<String>, Option<String>)| {
+                AiClient::chat(&prompt, system_prompt.as_deref(), model.as_deref())
+                    .map_err(mlua::Error::external)
+            },
+        )?,
+    )?;
 
     // ai.summarize(text) → 3 条核心结论
     m.set("summarize", lua.create_function(move |_, text: String| {
@@ -305,24 +336,32 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     })?)?;
 
     // ai.translate(text, target_lang?) → translated_text
-    m.set("translate", lua.create_function(move |_, (text, target): (String, Option<String>)| {
-        let lang = target.unwrap_or_else(|| "Chinese".into());
-        let sys = format!("你是一个专业翻译。请将以下内容翻译为{lang}，保持原文格式和专业术语准确性。");
-        AiClient::chat(&text, Some(&sys), None)
-            .map_err(mlua::Error::external)
-    })?)?;
+    m.set(
+        "translate",
+        lua.create_function(move |_, (text, target): (String, Option<String>)| {
+            let lang = target.unwrap_or_else(|| "Chinese".into());
+            let sys = format!(
+                "你是一个专业翻译。请将以下内容翻译为{lang}，保持原文格式和专业术语准确性。"
+            );
+            AiClient::chat(&text, Some(&sys), None).map_err(mlua::Error::external)
+        })?,
+    )?;
 
     // ai.reply_draft(original_email) → suggested_reply
-    m.set("reply_draft", lua.create_function(move |_, email: String| {
-        let sys = "你是一个邮件助手。根据以下邮件内容，起草一封礼貌、专业的回复。直接输出回复内容。";
-        AiClient::chat(&email, Some(sys), None)
-            .map_err(mlua::Error::external)
-    })?)?;
+    m.set(
+        "reply_draft",
+        lua.create_function(move |_, email: String| {
+            let sys =
+                "你是一个邮件助手。根据以下邮件内容，起草一封礼貌、专业的回复。直接输出回复内容。";
+            AiClient::chat(&email, Some(sys), None).map_err(mlua::Error::external)
+        })?,
+    )?;
 
     // ai.is_available() → bool
-    m.set("is_available", lua.create_function(move |_, (): ()| {
-        Ok(config.backend.read().unwrap().is_some())
-    })?)?;
+    m.set(
+        "is_available",
+        lua.create_function(move |_, (): ()| Ok(config.backend.read().unwrap().is_some()))?,
+    )?;
 
     Ok(m)
 }
@@ -354,7 +393,10 @@ mod tests {
     fn test_chat_request_serialization() {
         let req = ChatRequest {
             model: "llama3".into(),
-            messages: vec![ChatMessage { role: "user".into(), content: "Hello".into() }],
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                content: "Hello".into(),
+            }],
             temperature: Some(0.3),
             max_tokens: None,
             stream: false,

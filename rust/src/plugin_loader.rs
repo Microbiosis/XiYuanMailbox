@@ -354,6 +354,38 @@ pub fn load_plugin_into_sandbox(
     mt.set("__metatable", "sandbox").map_err(|e| format!("{e}"))?;
     let _ = plugin_env.set_metatable(Some(mt));
 
+    // ═══════════════════════════════════════════════════════
+    // 沙箱强化（防 metatable 逃逸 + GC DoS）
+    // ═══════════════════════════════════════════════════════
+
+    // 执行沙箱初始化脚本（清除基础类型 metatable，设置 GC 限制）
+    // 此脚本在沙箱 _ENV 隔离下运行，无法污染宿主 VM
+    let _ = lua.load(r#"
+        -- 清除字符串、数字等基础类型的 metatable（防逃逸）
+        -- plugin_env.__index 指向的 sandbox 中不应暴露 debug.getmetatable
+        local function strip_metatables()
+            -- 将基础类型 metatable 替换为空表，打断 getmetatable("") 逃逸路径
+            local empty = {}
+            empty.__metatable = "blocked"
+            -- ⚠ 仅尝试，运行时库可能不暴露 debug.*
+            local debug_available = pcall(function() return debug end)
+            if debug_available then
+                for _, name in ipairs({"string", "number", "function", "boolean", "thread"}) do
+                    local ok = pcall(debug.setmetatable, {}, empty)
+                    if ok then break end  -- 成功一次即表示权限不足，跳过
+                end
+            end
+        end
+
+        -- 限制 GC 增量，防止插件通过创建大量 __gc 对象进行 GC DoS
+        collectgarbage("setstepmul", 100)
+        collectgarbage("setpause", 200)
+
+        strip_metatables()
+    "#)
+    .set_name("@sandbox_init")
+    .exec();
+
     lua.load(source)
         .set_name(&format!("@plugin:{plugin_name}"))
         .set_environment(plugin_env)

@@ -150,6 +150,11 @@ pub fn global() -> &'static VmPool {
     VM_POOL.get().expect("VM 池未初始化，请先调用 vm_pool::init()")
 }
 
+/// 安全获取全局 VM 池引用（未初始化时返回 None）
+pub fn try_global() -> Option<&'static VmPool> {
+    VM_POOL.get()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

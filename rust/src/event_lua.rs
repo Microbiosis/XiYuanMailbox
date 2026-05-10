@@ -18,7 +18,9 @@ use mlua::{Function, Lua, Result as LuaResult, RegistryKey, Table, Value};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
-/// 全局待处理事件队列
+/// 全局待处理事件队列（容量上限 8192，防止 OOM）
+const MAX_PENDING: usize = 8192;
+
 static PENDING: std::sync::OnceLock<Mutex<VecDeque<Event>>> = std::sync::OnceLock::new();
 
 /// 全局回调注册表: event_type → [RegistryKey, ...]
@@ -26,6 +28,9 @@ static CALLBACKS: std::sync::OnceLock<Mutex<HashMap<String, Vec<RegistryKey>>>> 
 
 /// 桥接线程是否已启动
 static BRIDGE_STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+
+/// 因队列溢出而丢弃的事件总数（诊断用）
+static DROPPED_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 // ═══════════════════════════════════════════════════════════
 // 模块注册
@@ -44,8 +49,8 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         ext.set("event", event)?;
     }
 
-    // 惰性初始化事件队列和桥接线程
-    PENDING.get_or_init(|| Mutex::new(VecDeque::with_capacity(64)));
+    // 惰性初始化事件队列（容量上限 = MAX_PENDING，防止 OOM）
+    PENDING.get_or_init(|| Mutex::new(VecDeque::with_capacity(512)));
     CALLBACKS.get_or_init(|| Mutex::new(HashMap::new()));
 
     BRIDGE_STARTED.get_or_init(start_bridge);
@@ -69,12 +74,17 @@ fn start_bridge() {
     std::thread::Builder::new()
         .name("event-bridge".into())
         .spawn(move || {
-            tracing::info!("EventBus ↔ Lua 桥接线程已启动");
+            tracing::info!("EventBus ↔ Lua 桥接线程已启动 (max_pending={MAX_PENDING})");
             loop {
                 match rx.blocking_recv() {
                     Ok(event) => {
                         if let Some(queue) = PENDING.get() {
                             if let Ok(mut q) = queue.lock() {
+                                // 容量保护：满时丢弃最旧事件（防 OOM）
+                                while q.len() >= MAX_PENDING {
+                                    q.pop_front();
+                                    DROPPED_COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                }
                                 q.push_back(event);
                             }
                         }
@@ -85,12 +95,13 @@ fn start_bridge() {
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
                         tracing::warn!("事件桥接落后 {} 个事件，注入 FullResync", n);
-                        // 注入 FullResync 到 Lua 事件队列，强制 Lua 侧全量同步
                         if let Some(queue) = PENDING.get() {
                             if let Ok(mut q) = queue.lock() {
+                                // 清空队列，只保留 FullResync（避免旧事件排队）
+                                q.clear();
                                 q.push_back(Event::FullResync {
-                                    lost_count: n,
-                                    reason: format!("broadcast overflow: {n} events dropped"),
+                                    lost_count: n + DROPPED_COUNT.swap(0, std::sync::atomic::Ordering::Relaxed),
+                                    reason: format!("broadcast overflow: {n} events dropped, queue cleared"),
                                 });
                             }
                         }

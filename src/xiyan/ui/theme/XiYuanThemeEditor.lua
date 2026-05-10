@@ -120,6 +120,10 @@ function XiYuanThemeEditor:create_theme(config)
 
     -- 创建主题数据
     local theme = {
+        meta = {
+            name = config.id,
+            type = config.type or XiYuanTheme.TYPE.DARK,
+        },
         id = config.id,
         name = config.name,
         version = config.version or "1.0.0",

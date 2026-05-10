@@ -1,19 +1,16 @@
-// bridge.rs — Flutter ↔ Rust FFI 桥接
+// bridge.rs — Flutter ↔ Rust C FFI 桥接（兼容旧版 FFI，主路径为 api.rs frb）
 //
-// 暴露 C ABI 函数供 Flutter FFI 调用。
-// 数据格式: JSON 字符串 (免代码生成，跨语言类型安全)。
+// 暴露 C ABI 函数供非 frb 客户端调用。
+// 数据格式: JSON 字符串。
 //
-// V3.4.0: 统一使用 LuaHost::global()，不再自建 Lua VM。
-//         ext.mail_* 由 ext_mail.lua 适配层提供服务。
+// V3.4.1: 改用 VmPool 瞬态 VM + mlua 参数传递（防注入），与 api.rs 保持一致。
 
-use crate::lua_host::LuaHost;
+use mlua::Table;
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use serde_json::{json, Value};
 
 /// Flutter → Rust 统一入口
-/// 参数: JSON {"method": "mail.list", "args": {...}}
-/// 返回: JSON {"result": {...}} 或 {"error": "..."}
 #[no_mangle]
 pub extern "C" fn xiyuan_bridge_call(args_ptr: *const c_char) -> *mut c_char {
     let args_str = unsafe {
@@ -53,7 +50,7 @@ fn to_c_string(value: &Value) -> *mut c_char {
     s.into_raw()
 }
 
-// ── 方法处理器 ──
+// ── 方法处理器（安全：参数通过 mlua 传递，无脚本拼接）──
 
 fn handle_init() -> Result<Value, String> {
     Ok(json!({"status": "ok", "version": "3.4.0", "codename": "Coral"}))
@@ -61,52 +58,92 @@ fn handle_init() -> Result<Value, String> {
 
 fn handle_mail_list(args: &Value) -> Result<Value, String> {
     let folder = args["folder"].as_str().unwrap_or("INBOX");
-    let limit = args["limit"].as_u64().unwrap_or(50);
-    let offset = args["offset"].as_u64().unwrap_or(0);
+    let limit = args["limit"].as_u64().unwrap_or(50) as u32;
+    let offset = args["offset"].as_u64().unwrap_or(0) as u32;
 
-    call_lua(&format!(
-        "return ext.mail_list('{}', {}, {})",
-        folder, limit, offset
-    ))
+    with_vm_ffi(|lua| {
+        let ext: Table = lua.globals().get("ext")?;
+        let func: mlua::Function = ext.get("mail_list")?;
+        let result: mlua::Value = func.call((folder, limit, offset))?;
+        mlua_value_to_json(&result)
+    })
 }
 
 fn handle_mail_get(args: &Value) -> Result<Value, String> {
     let id = args["id"].as_str().ok_or("missing id")?;
-    call_lua(&format!("return ext.mail_get('{}')", id))
+
+    with_vm_ffi(|lua| {
+        let ext: Table = lua.globals().get("ext")?;
+        let func: mlua::Function = ext.get("mail_get")?;
+        let result: mlua::Value = func.call(id)?;
+        mlua_value_to_json(&result)
+    })
 }
 
 fn handle_mail_send(args: &Value) -> Result<Value, String> {
-    let mail = serde_json::to_string(args).map_err(|e| e.to_string())?;
-    call_lua(&format!("return ext.mail_send({})", mail))
+    with_vm_ffi(|lua| {
+        let ext: Table = lua.globals().get("ext")?;
+        let func: mlua::Function = ext.get("mail_send")?;
+
+        let params = lua.create_table()?;
+        if let Some(to) = args["to"].as_str() { params.set("to", to)?; }
+        if let Some(subj) = args["subject"].as_str() { params.set("subject", subj)?; }
+        if let Some(body) = args["body"].as_str() { params.set("body", body)?; }
+        if let Some(cc) = args["cc"].as_str() { params.set("cc", cc)?; }
+
+        let result: mlua::Value = func.call(params)?;
+        mlua_value_to_json(&result)
+    })
 }
 
 fn handle_mail_delete(args: &Value) -> Result<Value, String> {
     let id = args["id"].as_str().ok_or("missing id")?;
-    call_lua(&format!("return ext.mail_delete('{}')", id))
+
+    with_vm_ffi(|lua| {
+        let ext: Table = lua.globals().get("ext")?;
+        let func: mlua::Function = ext.get("mail_delete")?;
+        let result: mlua::Value = func.call(id)?;
+        mlua_value_to_json(&result)
+    })
 }
 
 fn handle_mail_search(args: &Value) -> Result<Value, String> {
     let query = args["query"].as_str().ok_or("missing query")?;
-    call_lua(&format!("return ext.mail_search('{}')", query))
+
+    with_vm_ffi(|lua| {
+        let ext: Table = lua.globals().get("ext")?;
+        let func: mlua::Function = ext.get("mail_search")?;
+        let result: mlua::Value = func.call(query)?;
+        mlua_value_to_json(&result)
+    })
 }
 
 fn handle_account_info() -> Result<Value, String> {
-    call_lua("return ext.account_info()")
+    with_vm_ffi(|lua| {
+        let ext: Table = lua.globals().get("ext")?;
+        let func: mlua::Function = ext.get("account_info")?;
+        let result: mlua::Value = func.call(())?;
+        mlua_value_to_json(&result)
+    })
 }
 
-// ── Lua 调用（统一使用 LuaHost::global()） ──
+// ── VmPool 瞬态 VM（与 api.rs 一致）──
 
-fn call_lua(script: &str) -> Result<Value, String> {
-    let host = LuaHost::global();
-    let lua = host.lua();
+fn with_vm_ffi<F>(f: F) -> Result<Value, String>
+where
+    F: FnOnce(&mlua::Lua) -> Result<Value, String>,
+{
+    let pool = crate::vm_pool::try_global()
+        .ok_or("VmPool 未初始化，请先调用 api_init".to_string())?;
 
-    let result: mlua::Value = lua.load(script).eval()
-        .map_err(|e| format!("Lua error: {}", e))?;
-
-    mlua_to_json(lua, &result)
+    let guard = pool.acquire();
+    let lua = guard.lua();
+    f(lua)
 }
 
-fn mlua_to_json(lua: &mlua::Lua, value: &mlua::Value) -> Result<Value, String> {
+// ── mlua::Value → serde_json::Value ──
+
+fn mlua_value_to_json(value: &mlua::Value) -> Result<Value, String> {
     Ok(match value {
         mlua::Value::Nil => Value::Null,
         mlua::Value::Boolean(b) => Value::Bool(*b),
@@ -117,7 +154,7 @@ fn mlua_to_json(lua: &mlua::Lua, value: &mlua::Value) -> Result<Value, String> {
             let mut arr = Vec::new();
             for i in 1u32.. {
                 match t.get::<Option<mlua::Value>>(i) {
-                    Ok(Some(v)) => arr.push(mlua_to_json(lua, &v)?),
+                    Ok(Some(v)) => arr.push(mlua_value_to_json(&v)?),
                     _ => break,
                 }
             }
@@ -125,15 +162,15 @@ fn mlua_to_json(lua: &mlua::Lua, value: &mlua::Value) -> Result<Value, String> {
                 Value::Array(arr)
             } else {
                 let mut obj = serde_json::Map::new();
-                for pair in t.pairs::<mlua::Value, mlua::Value>() {
-                    if let Ok((k, v)) = pair {
-                        let key = match k {
-                            mlua::Value::String(s) => s.to_string_lossy().to_string(),
-                            mlua::Value::Integer(i) => i.to_string(),
-                            _ => continue,
-                        };
-                        obj.insert(key, mlua_to_json(lua, &v)?);
-                    }
+                let t_clone = t.clone();
+                for pair in t_clone.pairs::<mlua::Value, mlua::Value>() {
+                    let Ok((k, v)) = pair else { continue; };
+                    let key = match &k {
+                        mlua::Value::String(s) => s.to_string_lossy().to_string(),
+                        mlua::Value::Integer(i) => i.to_string(),
+                        _ => continue,
+                    };
+                    obj.insert(key, mlua_value_to_json(&v)?);
                 }
                 Value::Object(obj)
             }

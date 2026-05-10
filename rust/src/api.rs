@@ -86,7 +86,7 @@ pub struct AccountInfo {
     pub connected: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
 pub struct SearchResult {
     #[serde(default)]
     pub mails: Vec<MailInfo>,
@@ -109,6 +109,31 @@ fn call_ext(lua: &mlua::Lua, fn_name: &str, args: impl mlua::IntoLuaMulti) -> an
     let func: mlua::Function = ext.get(fn_name)?;
     let result: mlua::Value = func.call(args)?;
     Ok(lua_host::value_to_string_pub(&result))
+}
+
+/// 检测 ext 函数返回的 JSON 是否包含错误对象 `{"error": {...}}`
+fn is_error_response(json_str: &str) -> bool {
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(json_str) {
+        v.get("error").is_some()
+    } else {
+        false
+    }
+}
+
+/// 从 JSON 反序列化，自动处理错误响应（错误时返回 Err）
+fn parse_or_error<T: serde::de::DeserializeOwned>(json_str: &str, err_msg: &str) -> anyhow::Result<T> {
+    if is_error_response(json_str) {
+        return Err(anyhow::anyhow!("{err_msg}"));
+    }
+    Ok(serde_json::from_str(json_str)?)
+}
+
+/// 从 JSON 反序列化，错误时返回默认值
+fn parse_or_default<T: serde::de::DeserializeOwned + Default>(json_str: &str) -> T {
+    if is_error_response(json_str) {
+        return T::default();
+    }
+    serde_json::from_str(json_str).unwrap_or_default()
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -143,10 +168,7 @@ pub fn api_data_root() -> anyhow::Result<String> {
 pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Result<Vec<MailInfo>> {
     with_vm(|lua| {
         let json_str = call_ext(lua, "mail_list", (folder, limit, offset))?;
-        if json_str.contains("\"error\"") {
-            return Ok(Vec::new());
-        }
-        Ok(serde_json::from_str(&json_str)?)
+        Ok(parse_or_default(&json_str))
     })
 }
 
@@ -154,10 +176,7 @@ pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Resul
 pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
     with_vm(|lua| {
         let json_str = call_ext(lua, "mail_get", (mail_id,))?;
-        if json_str.contains("\"error\"") {
-            return Err(anyhow::anyhow!("邮件不存在或账户未配置"));
-        }
-        Ok(serde_json::from_str(&json_str)?)
+        parse_or_error(&json_str, "邮件不存在或账户未配置")
     })
 }
 
@@ -172,7 +191,7 @@ pub fn api_send_mail(to: String, subject: String, body: String, cc: Option<Strin
             params.set("cc", c)?;
         }
         let json_str = call_ext(lua, "mail_send", params)?;
-        if json_str.contains("\"error\"") {
+        if is_error_response(&json_str) {
             return Ok(SendResult { success: false, message: Some("账户未配置，发送失败".into()) });
         }
         Ok(serde_json::from_str(&json_str)?)
@@ -191,10 +210,7 @@ pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
 pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
     with_vm(|lua| {
         let json_str = call_ext(lua, "mail_search", (query,))?;
-        if json_str.contains("\"error\"") {
-            return Ok(SearchResult { mails: Vec::new(), total: 0 });
-        }
-        Ok(serde_json::from_str(&json_str)?)
+        Ok(parse_or_default(&json_str))
     })
 }
 

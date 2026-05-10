@@ -1,7 +1,7 @@
-# XiYuan Mailbox V3.3.0 "Tide"
+# XiYuan Mailbox V3.4.0 "Coral"
 
-> 汐源邮箱 - 潮汐之源，连接无限
-> **平台**: Linux | macOS | Windows 10/11 | **语言**: Lua 5.5
+> 汐源邮箱 - 珊瑚之韧，连接无限
+> **平台**: Linux | macOS | Windows 10/11 | Android | **语言**: Rust + Lua 5.5
 
 ```
          ✨
@@ -15,13 +15,13 @@
 
 ## 状态
 
-**正式发布 - V3.3.0 "Tide" 潮汐**
+**正式发布 - V3.4.0 "Coral" 珊瑚**
 
 ### 测试状态
 
 - 单元测试: 1274 通过 (100%)
 - 集成测试: ✅ 完成
-- 兼容性测试: ✅ 完成 (Lua 5.1 - 5.4)
+- 兼容性测试: ✅ 完成
 
 ## 简介
 
@@ -44,108 +44,115 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 | 层级 | 技术 |
 |------|------|
-| 核心语言 | Lua 5.5 |
-| 扩展语言 | C/C++ |
-| GUI | 原生控件 (GTK/Qt/Cocoa) |
-| TUI | LPeg + CDK |
-| 数据库 | SQLite |
-| 加密 | OpenSSL, Sodium |
-| 协议 | IMAP4, SMTP, POP3 |
+| 宿主机 | Rust (异步运行时 Tokio) |
+| 逻辑层 | Lua 5.5 (内嵌 mlua) |
+| GUI | Flutter (flutter_rust_bridge) |
+| TUI | Lua 终端界面 |
+| CLI | Lua 命令行界面 |
+| 数据库 | SQLite (rusqlite, FTS5) |
+| 加密 | rustls/ring (TLS 1.2/1.3), SHA2, HMAC |
+| 协议 | IMAP4rev1, SMTP, POP3 |
 
 ## 目录结构
 
 ```
 XiYuanMailbox/
-├── src/xiyan/           # 核心代码 (123 个文件, 69,292 行)
-│   ├── cache/           # 缓存管理
-│   ├── core/            # 基础模块 (Config, Log, Event, Utils)
-│   ├── crypto/          # 加密层 (PGP, TLS, OAuth, E2EE)
-│   ├── i18n/            # 国际化
-│   ├── io/              # 导入导出 (Mbox, EML)
-│   ├── market/          # 插件市场
-│   ├── offline/         # 离线队列
-│   ├── optimize/        # 性能优化
-│   ├── org/             # 组织管理 (规则、联系人)
-│   ├── platform/       # 跨平台支持
-│   ├── plugin/          # 插件系统
-│   ├── protocol/        # 协议层 (IMAP, SMTP, POP3)
-│   ├── qa/              # 测试框架
-│   ├── search/          # 搜索引擎
-│   ├── service/         # 业务服务 (Sync, Queue, Mail)
-│   ├── spell/           # 拼写检查
-│   ├── storage/         # 存储层 (DB, Index, Maildir)
-│   ├── template/        # 模板引擎
-│   ├── test/            # 测试框架
-│   ├── tools/           # 开发工具
-│   └── ui/              # 界面层 (GUI, TUI, CLI, Editor)
-├── assets/              # 静态资源
-├── config/              # 配置文件
-├── docs/                # 文档
-├── tests/               # 测试 (30 个文件, 1274 测试用例)
-├── tools/               # 开发工具
-├── plugins/             # 插件
-└── locales/             # 语言文件
+├── rust/                  # Rust 宿主机运行时 (28 个 .rs 文件)
+│   ├── Cargo.toml         # Rust 项目配置
+│   ├── rust-toolchain.toml # 工具链锁定 1.85
+│   └── src/
+│       ├── main.rs        # 主入口 (二进制)
+│       ├── lib.rs         # 库入口 (cdylib + lib)
+│       ├── lua_host.rs    # Lua VM 宿主管理
+│       ├── database.rs    # SQLite 数据库层
+│       ├── tls.rs         # TLS 安全传输
+│       ├── socket.rs      # 网络 socket
+│       ├── event_bus.rs   # 事件总线
+│       ├── vault.rs       # 加密保险库
+│       ├── bayes.rs       # 贝叶斯垃圾过滤
+│       ├── watchdog.rs    # 健康监控
+│       └── ...            # 共 28 个模块
+├── src/xiyan/             # Lua 逻辑层 (140 个文件, ~62,000 行)
+│   ├── cache/             # 缓存管理
+│   ├── core/              # 基础模块 (Config, Log, EventBus, Utils)
+│   ├── crypto/            # 加密层 (PGP, TLS, OAuth, E2EE)
+│   ├── i18n/              # 国际化
+│   ├── io/                # 导入导出 (Mbox, EML)
+│   ├── market/            # 插件市场
+│   ├── offline/           # 离线队列
+│   ├── optimize/          # 性能优化
+│   ├── org/               # 组织管理 (规则、标签、智能文件夹)
+│   ├── platform/          # 跨平台支持 (Windows/macOS/Linux/Android)
+│   ├── plugin/            # 插件系统 + API
+│   ├── protocol/          # 协议层 (IMAP, SMTP, POP3, MIME)
+│   ├── qa/                # 测试框架 + 覆盖率
+│   ├── search/            # 搜索引擎 (FTS5)
+│   ├── service/           # 业务服务 (Account, Mail, Sync, etc.)
+│   ├── spell/             # 拼写检查
+│   ├── storage/           # 存储层 (DB, Index, Maildir)
+│   ├── template/          # 模板引擎
+│   ├── test/              # 测试框架核心
+│   ├── tools/             # 开发工具
+│   └── ui/                # 界面层 (GUI, TUI, CLI, Theme, Notify)
+├── flutter/               # Flutter UI (Dart, Android/iOS/Desktop)
+├── tests/                 # 测试 (37 个文件, 1274 测试用例)
+├── themes/                # 界面主题 (7 套)
+├── config/                # 配置文件
+├── scripts/               # 开发脚本
+├── docs/                  # 文档
+├── assets/                # 静态资源
+├── benchmarks/            # 性能基准
+├── locale/                # 语言文件 (zh_CN, en_US)
+└── plugins/               # 插件目录
 ```
 
 ## 快速开始
 
 ### 依赖
 
-- Lua 5.4+ (推荐 5.5)
-- OpenSSL (用于 TLS 和加密)
-- SQLite3 (用于数据存储)
+- **Rust** 1.85+ (安装: [rustup.rs](https://rustup.rs))
+- **Flutter** 3.x+ (GUI 模式, 可选)
+- Lua 5.5 由 mlua 静态内嵌，无需单独安装
 
-### 安装
-
-```bash
-# 使用 luarocks 安装
-luarocks install xiyuan-mailbox
-
-# 或手动安装
-git clone https://github.com/Microbiosis/XiYuanMailbox.git
-cd xiyuan-mailbox
-make install
-```
-
-### Windows Install
-
-See [Windows Guide](docs/WINDOWS.md)
-
-Quick start:
-```batch
-run.bat
-```
-
----
-
-### Build
+### 构建
 
 ```bash
 # 克隆项目
 git clone https://github.com/Microbiosis/XiYuanMailbox.git
-cd xiyuan-mailbox
+cd XiYuanMailbox
 
-# 初始化子模块
-git submodule update --init
-
-# 构建 C 扩展
-make -C ext
+# 构建 Rust 宿主机 (内嵌 Lua 5.5 + 全部 Lua 源码)
+cargo build --release
+# 或: cd rust && cargo build --release
 
 # 运行测试
-make test
+cargo test
+make test   # Lua 侧测试
 ```
 
 ### 运行
 
 ```bash
-# GUI 模式
-lua src/xiyan/init.lua --gui
+# GUI 模式 (Flutter)
+cd flutter && flutter run
 
-# TUI 模式
-lua src/xiyan/init.lua --tui
+# TUI 模式 (终端)
+cargo run -- --tui
 
 # CLI 模式
-xicli list mailboxes
+cargo run -- --cli -- list mailboxes
+
+# 查看帮助
+cargo run -- --help
+```
+
+### Windows 构建
+
+详见 [Windows 指南](docs/WINDOWS.md)
+
+```powershell
+# 需要 Rust 1.85+ (MSVC 工具链) 和 Flutter SDK
+cargo build --release
 ```
 
 ## 使用示例
@@ -245,21 +252,26 @@ local encrypted = E2EE:encrypt(message, {
 
 | 模块 | 路径 | 说明 |
 |------|------|------|
-| 核心 | `xiyan.core.*` | Config, Log, Event, Utils, Strings, Paths |
+| 核心 | `xiyan.core.*` | Config, Log, EventBus, Utils, Strings, Paths, Error, GC |
 | 协议 | `xiyan.protocol.*` | IMAP, SMTP, POP3, MIME, OAuth2 |
-| 存储 | `xiyan.storage.*` | DB, Cache, Index, Maildir |
-| 加密 | `xiyan.crypto.*` | TLS, Base64, PGP, E2EE, Key |
-| 服务 | `xiyan.service.*` | Account, Mail, Sync, Search, Filter, Thread, Contact |
+| 存储 | `xiyan.storage.*` | DB, Index, Maildir |
+| 加密 | `xiyan.crypto.*` | TLS, Base64, PGP, E2EE, KeyManager |
+| 服务 | `xiyan.service.*` | Account, Mail, Sync, Search, Filter, Thread, Contact, Batch, Scheduler |
 | UI | `xiyan.ui.*` | GUI, TUI, CLI, Theme, Editor, Notify |
-| 批处理 | `xiyan.batch.*` | BatchOp, Scheduler, Queue (Phase 3) |
-| 分析 | `xiyan.analyze.*` | Analyzer, Quota, CleanupWizard (Phase 4) |
-| 缓存 | `xiyan.cache.*` | XiYuanCache, XiYuanSync, XiYuanOffline (Phase 5) |
-| 插件 | `xiyan.plugin.*` | PluginManager, Store (Phase 6) |
-| 导入导出 | `xiyan.io.*` | Importer, Exporter (Phase 7) |
-| 优化 | `xiyan.optimize.*` | CacheOptimizer, ConnectionPool, BatchOptimizer (Phase 8) |
-| 测试 | `xiyan.qa.*` | TestRunner, Coverage (Phase 9) |
-| 国际化 | `xiyan.i18n.*` | I18n, Locale (Phase 11) |
-| 跨平台 | `xiyan.platform.*` | Platform, Compat (Phase 12) |
+| 搜索 | `xiyan.search.*` | SearchEngine, SearchIndex, SearchParser |
+| 缓存 | `xiyan.cache.*` | XiYuanCache |
+| 插件 | `xiyan.plugin.*` | PluginManager, PluginSandbox, Plugin API |
+| 市场 | `xiyan.market.*` | PluginMarket, PluginRegistry, PluginStore |
+| 导入导出 | `xiyan.io.*` | Importer, Exporter, EMLParser, MboxParser |
+| 优化 | `xiyan.optimize.*` | CacheOptimizer, ConnectionPool, BatchOptimizer |
+| 组织 | `xiyan.org.*` | Rule, RuleEngine, SmartFolder, Tag |
+| 模板 | `xiyan.template.*` | TemplateEngine, TemplateRenderer, Helpers |
+| 拼写 | `xiyan.spell.*` | SpellChecker, Dictionary |
+| 工具 | `xiyan.tools.*` | Analyzer, Quota, CleanupWizard, CryptoUtils |
+| 离线 | `xiyan.offline.*` | XiYuanOffline |
+| 测试 | `xiyan.qa.*` | TestRunner, Coverage |
+| 国际化 | `xiyan.i18n.*` | I18n, Locale |
+| 跨平台 | `xiyan.platform.*` | Platform, Windows, macOS, Linux, Android |
 
 ## 相关文档
 
@@ -276,44 +288,42 @@ local encrypted = E2EE:encrypt(message, {
 | 类型 | 规范 | 示例 |
 |------|------|------|
 | Lua 模块 | XiYuan 前缀 | `XiYuanConfig.lua` |
-| C 模块 | xiyuan_ 前缀 | `xiyuan_json.c` |
+| Rust 模块 | snake_case | `lua_host.rs` |
 | 方法 | snake_case | `load_config()` |
 | 常量 | 全大写 | `MAX_RETRY` |
-| 测试 | test_ 前缀 | `test_xiyan_config.lua` |
+| 测试 | test_ 前缀 | `test_config.lua` |
 
 ## 开发
 
 ### 运行测试
 
 ```bash
-# 运行所有测试
+# Rust 侧测试
+cargo test
+
+# Lua 侧单元测试
 make test
 
-# 运行单元测试
-make test-unit
-
-# 运行集成测试
-make test-integration
-
-# 生成覆盖率报告
+# 覆盖率报告
 make coverage
 ```
 
-### 代码规范
+### 代码检查
 
 ```bash
-# 检查代码规范
-make lint
+# Rust 代码检查
+cargo clippy
+cargo fmt --check
 
-# 格式化代码
-make format
+# Lua 语法检查
+lua -p src/xiyan/init.lua
 ```
 
 ### 构建发布
 
 ```bash
-# 创建发布包
-make release
+# 优化构建 (LTO + strip)
+cargo build --release
 ```
 
 ## 设计理念
@@ -332,6 +342,6 @@ make release
 
 ---
 
-**汐源邮箱 V3.3.0 "Tide"**
+**汐源邮箱 V3.4.0 "Coral"**
 
-*潮汐之源，连接无限*
+*珊瑚之韧，连接无限*

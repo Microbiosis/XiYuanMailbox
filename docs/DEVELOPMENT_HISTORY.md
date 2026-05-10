@@ -2,16 +2,16 @@
 
 > 汐源邮箱 - 潮汐之源，连接无限
 
-本文档记录 XiYuan Mailbox 从 v1.0 到 v3.2.0 的完整发展历程。
+本文档记录 XiYuan Mailbox 从 v1.0 到 v3.4.0 的完整发展历程。
 
 ---
 
 ## 版本时间线
 
 ```
-v1.0 ──► v2.0 ──► v3.0 ──► v3.1 ──► v3.2 ──► v3.3
- │        │       │       │       │       │
- └─ 初期   └─ 发展  └─ 基础  └─ 完善  └─ 优化  └─ 重构
+v1.0 ──► v2.0 ──► v3.0 ──► v3.1 ──► v3.2 ──► v3.3 ──► v3.4
+ │        │       │       │       │       │       │
+ └─ 初期   └─ 发展  └─ 基础  └─ 完善  └─ 优化  └─ 重构  └─ 宿主
 ```
 
 ---
@@ -26,10 +26,32 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 | Moonlight | 月光 | 功能完善 | v3.1 |
 | Stellar | 星辰 | 全面优化 | v3.2 |
 | Tide | 潮汐 | 重构优化 | v3.3 |
+| Coral | 珊瑚 | Rust 宿主 | v3.4 |
 
 ---
 
 ## 完整版本记录
+
+### V3.4.0 "Coral" 珊瑚 (2026-05-07)
+
+**主题**: Rust 宿主 - Rust 替代 C 扩展 + Flutter 桥接
+
+**核心变更**:
+- Rust 宿主机取代 C/C++ 扩展层（mlua + tokio）
+- flutter_rust_bridge V2 类型安全桥接
+- EventBus 双向事件系统（Rust ↔ Lua ↔ Flutter）
+- 插件安全沙箱四级验证管线
+- 跨架构编译扩展至 7 目标（含 RISC-V、ARM64）
+- Android 移动端适配
+- Watchdog 健康监控 + Tokio Timeout 超时控制
+- 零拷贝像素渲染 (PixelCanvas ↔ TextureRegistry)
+- 数据库写入 Actor（消除 WAL 写锁冲突）
+
+**架构影响**: 入口从 Lua 改为 Rust main.rs，Lua 逻辑层保持不变（140 模块无循环依赖）
+
+详见: [PLAN.md](../PLAN.md), [CHANGELOG.md](../CHANGELOG.md)
+
+---
 
 ### V3.3.0 "Tide" 潮汐 (2026-05-02)
 

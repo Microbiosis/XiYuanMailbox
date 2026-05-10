@@ -2,6 +2,96 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
+## [V3.4.0] "Coral" 珊瑚 - 2026-05-07
+
+### 架构变革
+
+#### Rust 宿主机替代 C/C++ 扩展
+- **Rust 运行时** 取代 ext/ C 扩展层，成为项目唯一宿主机
+  - 入口：`rust/src/main.rs`（二进制）+ `rust/src/lib.rs`（cdylib + lib）
+  - Lua 5.5 由 `mlua 0.11.6` vendored 内嵌，零外部依赖
+  - 异步运行时：`tokio`（full features）
+  - 28 个 Rust 源模块：lua_host, database, tls, socket, event_bus, vault, bayes, watchdog 等
+
+#### Flutter ↔ Rust 类型安全桥接
+- **flutter_rust_bridge V2** 淘汰手写 C FFI
+  - Dart ↔ Rust 复杂数据结构零拷贝传输
+  - 双端 Future 异步对齐
+  - `api.rs` 统一定义桥接接口：api_init, api_fetch_inbox, api_fetch_mail, api_send_mail 等
+  - `flutter/lib/bridge/` 自动生成 Dart 类型绑定
+
+#### 零拷贝像素渲染
+- **PixelCanvas** 对接 Flutter TextureRegistry
+  - 图表/像素数据通过共享内存传输，避免 FFI 巨型 Vec<u8>
+  - `canvas_lua.rs` Lua 绑定注册已就绪
+  - Rust 侧 `canvas.rs` 像素缓冲区管理
+
+#### 事件总线 (EventBus)
+- **Rust 侧 EventBus**：`event_bus.rs` + `event_lua.rs`
+  - 支持 Lua → Rust 和 Rust → Lua 双向事件传递
+  - Flutter 通过 frb Stream 订阅实时事件
+  - 事件类型：NewMail, SyncComplete, ConnectionStatus, SecurityAlert 等
+
+#### 插件安全沙箱管线
+- **四级安全验证管道**：
+  1. 静态语法扫描（临时 Lua VM，load() 不执行）
+  2. 权限元数据解析（Manifest 提取 --@name, --@permission）
+  3. UI 拦截用户授权（Rust 暂停 → Flutter 弹窗确认）
+  4. 沙箱封存（受限 _ENV，剥夺 io/os 权限）
+- **域名反转绑定**：插件 ID 强制反转域名格式
+- **无状态 VM 设计**：Lua 业务模块必须无状态，持久化数据写回 Rust/SQLite
+
+#### 跨架构编译
+- **目标架构扩展**：从 4 → 7 架构
+  - 新增：Linux ARM64、Windows ARM64、RISC-V Linux
+  - `rust-toolchain.toml` 锁定 Rust 1.85
+  - `.cargo/config.toml` 交叉编译链接器配置
+  - 推荐 `cargo-zigbuild`（Zig 自带跨平台 C 编译器）
+
+#### Android 移动端适配
+- **Flutter 生命周期同步**：AppLifecycleState → EventBus 控制 Rust 休眠/唤醒
+- **路径解耦**：path_provider 获取沙箱路径 → frb 注入 Rust
+- **响应式 UI**：LayoutBuilder + 断点，PC 三栏 → 手机单栏+抽屉
+
+#### 数据库写入 Actor
+- **根除 WAL 写锁冲突**：单一"数据库写入 Actor（线程）"，所有 VM 修改请求通过消息队列排队
+
+#### Watchdog 健康监控
+- **Rust 侧看门狗**（`watchdog.rs`）：监控 Lua VM 心跳，检测死循环/阻塞
+- **Tokio Timeout 超时控制**：所有跨 FFI 网络和数据库操作强制超时
+
+### 新增模块
+
+- `rust/src/event_bus.rs` — Rust 侧事件总线核心
+- `rust/src/event_lua.rs` — EventBus Lua 绑定
+- `rust/src/watchdog.rs` — 健康监控看门狗
+- `rust/src/vault.rs` — 加密保险库
+- `rust/src/bayes.rs` — 贝叶斯垃圾邮件过滤
+- `rust/src/canvas.rs` — 像素缓冲区管理
+- `rust/src/canvas_lua.rs` — Canvas Lua 绑定
+- `rust/src/feed.rs` — Feed/RSS 支持
+- `rust/src/manifest.rs` — 插件清单解析
+- `rust/src/vm_pool.rs` — Lua VM 池
+- `rust/src/plugin_loader.rs` — 插件加载器
+- `theme/starry-purple-night/` — 星紫夜主题
+- `theme/deep-ocean/` — 深海主题（含渐变+特效）
+
+### 改进
+
+- 入口从 Lua 改为 Rust main.rs（环境预检、崩溃恢复、Watchdog）
+- Lua 逻辑层保持模块化架构，140 个文件无循环依赖
+- 文档更新：README 技术栈修正、ARCHITECTURE 架构层更新
+- CI: `lua -p` 在 5.5 中已移除，改用 `loadfile` 检查语法
+- Theme 系统：create_theme 添加 meta 字段，validate_theme 要求 meta.name
+
+### Removed
+
+- ext/ C 扩展目录（被 Rust 宿主机完全替代）
+- 手写 C FFI（被 flutter_rust_bridge 替代）
+- C 扩展头文件 (ext/src/bindings/include/)
+
+---
+
 ## [V3.3.0] "Tide" 潮汐 - 2026-05-04
 
 ### 架构优化 (2026-05-04)
@@ -468,13 +558,15 @@
 | Ocean | 海洋 - 基础奠定 | v3.0 |
 | Moonlight | 月光 - 功能完善 | v3.1 |
 | Stellar | 星辰 - 全面优化 | v3.2 |
+| Tide | 潮汐 - 架构优化 | v3.3 |
+| Coral | 珊瑚 - Rust 宿主 | v3.4 |
 
 ### 术语表
 
 | 术语 | 说明 |
 |------|------|
 | XiYuan | 汐源，项目名称 |
-| Stellar | 星辰，当前版本代号 |
+| Coral | 珊瑚，当前版本代号 |
 | Phase | 开发阶段 |
 | BatchOp | 批量操作 |
 | E2EE | 端到端加密 |
@@ -493,3 +585,5 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 - **Ocean (v3.0)**: 海洋，基础奠定 - 构建核心邮件功能
 - **Moonlight (v3.1)**: 月光，功能完善 - 丰富用户体验
 - **Stellar (v3.2)**: 星辰，全面优化 - 性能与稳定性
+- **Tide (v3.3)**: 潮汐，架构优化 - 跨平台增强与网络接入
+- **Coral (v3.4)**: 珊瑚，Rust 宿主 - Rust 替代 C 扩展，Flutter 桥接

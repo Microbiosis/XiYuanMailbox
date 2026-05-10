@@ -1,170 +1,89 @@
-# XiYuan Mailbox V3.3.0 "Tide" 发布说明
+# XiYuan Mailbox V3.4.0 "Coral" 发布说明
 
-**发布日期**: 2026-05-01  
-**代号**: Tide (潮汐)  
-**版本**: 3.3.0
+**发布日期**: 2026-05-07
+**代号**: Coral (珊瑚)
+**版本**: 3.4.0
 
 ---
 
 ## 重要更新
 
-### 通知系统 (Phase 6)
+### Rust 宿主机替代 C/C++ 扩展
 
-全新通知架构，支持多渠道推送：
+项目由纯 Lua + C/C++ 扩展架构升级为 **Rust 宿主机 + Lua 5.5 逻辑层**：
 
-- **XiYuanNotify** - 统一通知管理器
-- 桌面通知 (libnotify/Dunst/KDE/GNOME/macOS/Windows)
-- 声音通知
-- 徽章通知
-- 免打扰模式
+- **Rust 运行时** 成为项目唯一宿主机，入口 `rust/src/main.rs`
+- **Lua 5.5 内嵌** 通过 `mlua 0.11.6` vendored 静态链接，零外部 Lua 依赖
+- **异步运行时** Tokio（full features），支持真正的非阻塞 I/O
+- 28 个 Rust 模块：lua_host, database, tls, socket, event_bus, vault, bayes, watchdog 等
 
-**支持通知类型**:
-- `NEW_MAIL` - 新邮件
-- `REPLY` - 回复通知
-- `FORWARD` - 转发通知
-- `MENTION` - @提及
-- `IMPORTANT` - 重要邮件
-- `SCHEDULED` - 定时提醒
-- `SYNC_COMPLETE/SYNC_ERROR` - 同步状态
-- `QUOTA_WARNING` - 配额警告
-- `SECURITY_ALERT` - 安全警报
+### Flutter ↔ Rust 类型安全桥接
 
-### 批处理与调度系统 (Phase 3)
+- **flutter_rust_bridge V2** 替代手写 C FFI
+- Dart 与 Rust 间复杂数据结构零拷贝传输
+- 双端 Future 异步对齐
+- `api.rs` 统一桥接接口，`flutter/lib/bridge/` 自动生成 Dart 类型绑定
 
-高效的批量操作和定时任务：
+### 事件总线 (EventBus)
 
-- **XiYuanBatchOp** - 批量操作引擎，支持并发控制和自动重试
-- **XiYuanScheduler** - 任务调度器，支持 cron 表达式和延迟执行
-- **XiYuanQueue** - 优先级队列，支持 FIFO/LIFO/优先级三种模式
+- Rust 侧实现事件总线核心（`event_bus.rs`）
+- 支持 Lua ↔ Rust ↔ Flutter 三端双向事件传递
+- Flutter 通过 frb Stream 订阅实时事件，UI 自动刷新
 
-### 数据分析与清理 (Phase 4)
+### 插件安全沙箱
 
-智能邮件管理：
+四级安全验证管道：
+1. 静态语法扫描 — 临时 Lua VM 预检
+2. 权限 Manifest 解析 — 提取声明权限
+3. UI 拦截授权 — Flutter 弹窗用户确认
+4. 沙箱封存 — 受限 _ENV，剥夺 io/os 权限
 
-- **XiYuanAnalyzer** - 邮件统计分析，支持趋势分析和异常检测
-- **XiYuanQuota** - 配额管理，支持配额预警和使用报表
-- **XiYuanCleanupWizard** - 清理向导，智能清理建议
+### 跨架构编译
 
-灵活的邮件模板引擎：
+- 支持 7 个目标架构：x86_64 (Windows/Linux/macOS)、ARM64 (Linux/macOS/Windows)、RISC-V Linux
+- `rust-toolchain.toml` 锁定 Rust 1.85
+- 推荐 `cargo-zigbuild` 交叉编译
 
-- **XiYuanTemplate** - 模板数据模型
-- **XiYuanTemplateEngine** - 模板渲染引擎
+### Android 移动端支持
 
-**模板语法**:
-```handlebars
-{{name}}, 您好！
-
-{{#if vip}}
-  感谢您的惠顾，我们会提供专属服务。
-{{else}}
-  欢迎再次光临。
-{{/if}}
-```
-
-### 拼写检查 (Phase 5)
-
-智能拼写检查：
-
-- **XiYuanDictionary** - 多语言词典 (en_US, zh_CN, ja_JP, ko_KR)
-- **XiYuanSpellChecker** - 拼写检查器
-
-**检查模式**:
-- `NORMAL` - 普通检查
-- `STRICT` - 严格检查
-- `RELAXED` - 宽松检查
-
-### 测试框架 (Phase 6)
-
-高质量代码保证：
-
-- **XiYuanTest** - Lua 5.5 原生测试框架
-- **421+ 单元测试，100% 通过率**
-- 支持 Mock 框架
-- 覆盖核心模块、扩展模块、UI 组件
-
----
-
-## 依赖要求
-
-| 组件 | 最低版本 |
-|------|----------|
-| Lua | 5.5 |
-| OpenSSL | 1.1.0 |
-| SQLite | 3.30 |
+- Flutter 生命周期与 Rust 休眠/唤醒同步
+- 路径解耦：path_provider → frb → Rust
+- 响应式 UI：LayoutBuilder + 断点
 
 ---
 
 ## 升级指南
 
-### 从 v3.0 升级
+### 从 v3.3.0 升级
 
-v3.1.0 完全兼容 v3.0：
-- 主题格式不变
-- 配置文件兼容
-- 插件 API 向后兼容
+v3.4.0 是架构性大版本：
 
-### 新增数据库表
+- **安装方式变更**：不再使用 `luarocks`，改用 `cargo build`
+- **入口变更**：从 `lua src/xiyan/init.lua` 变为 `cargo run` 或 Flutter 启动
+- **Lua 侧 API 兼容**：`xiyan.*` 模块路径保持不变，Lua 逻辑层向后兼容
+- **配置兼容**：`XiYuan.toml`、`config/` 目录格式不变
 
-```sql
-CREATE TABLE IF NOT EXISTS plugins (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    version TEXT,
-    enabled INTEGER DEFAULT 1
-);
+### 新增依赖
 
-CREATE TABLE IF NOT EXISTS templates (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    content TEXT
-);
-
-CREATE TABLE IF NOT EXISTS custom_dictionary (
-    word TEXT PRIMARY KEY,
-    language TEXT
-);
-```
+| 组件 | 说明 |
+|------|------|
+| Rust 1.85+ | rust-toolchain.toml 锁定版本 |
+| Flutter 3.x+ | GUI 模式（可选） |
 
 ---
 
 ## 已知问题
 
-暂无已知问题。
-
----
-
-## 下载
-
-- 源码: 待发布
-- 文档: 待发布
+- Flutter ↔ Rust 实时事件流（frb Stream）已完成 API，待完整集成测试
+- Lua VM 池（VmPool）骨架已就绪，预创建和回收逻辑待完善
 
 ---
 
 ## 致谢
 
-感谢所有参与 v3.1.0 开发的团队成员和社区贡献者。
+感谢所有参与 V3.4.0 "Coral" 开发的团队成员。
 
 ---
 
-*XiYuan Mailbox Team*  
+*XiYuan Mailbox Team*
 *2026年5月*
-
-
-## Phase 12: 国际化与本地化
-
-全面的国际化支持：
-
-- **XiYuanI18n** - 国际化核心模块
-  - 多语言支持 (zh_CN, en_US, ja_JP 等)
-  - 翻译管理和回退机制
-  - 复数形式处理
-  - 参数替换
-
-- **XiYuanLocale** - 本地化工具
-  - 地区感知格式化
-  - 数字、货币、日期、时间格式化
-  - 电话号码格式化
-  - 字节大小格式化
-
-**支持地区**: CN, TW, HK, US, GB, JP, KR, DE, FR, ES, RU, BR
-

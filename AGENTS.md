@@ -5,7 +5,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 **项目环境快照**: [docs/ENVIRONMENT_SNAPSHOT.md](./docs/ENVIRONMENT_SNAPSHOT.md)
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
-**V3.3.0 开发规划**: [docs/V3.3.0_PLAN.md](./docs/V3.3.0_PLAN.md)
+**V3.4.0 开发规划**: [PLAN.md](./PLAN.md)
 **架构优化方案**: [docs/OPTIMIZATION_PLAN.md](./docs/OPTIMIZATION_PLAN.md)
 **跨平台兼容性方案**: [docs/CROSS_PLATFORM_PLAN.md](./docs/CROSS_PLATFORM_PLAN.md)
 
@@ -18,47 +18,55 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | V3.3.0 "Tide" |
-| 编程语言 | Lua 5.5.0 |
-| 代码总行数 | ~70,500 |
-| 源码文件数 | 132 |
+| 版本 | V3.4.0 "Coral" |
+| 编程语言 | Rust (宿主机) + Lua 5.5 (逻辑层) |
+| Lua 代码行数 | ~62,000 |
+| Rust 代码行数 | ~8,000 |
+| Lua 源文件数 | 140 |
+| Rust 源文件数 | 28 |
 | 测试文件数 | 37 |
-| 测试用例数 | ~1,250 |
+| 测试用例数 | ~1,274 |
 | 文档目录数 | 1 (docs/) |
 
 ### 1.2 项目结构
 
 ```
 XiYuanMailbox/
-├── src/xiyan/           # 源码目录
-│   ├── cache/           # 缓存模块
-│   ├── core/            # 核心模块
-│   ├── crypto/          # 加密模块
-│   ├── i18n/           # 国际化
-│   ├── io/             # 输入输出
-│   ├── market/         # 市场模块
-│   ├── offline/        # 离线模块
-│   ├── optimize/       # 优化模块
-│   ├── org/            # 组织模块
-│   ├── platform/       # 平台模块
-│   ├── plugin/         # 插件系统
-│   ├── protocol/       # 协议模块
+├── rust/              # Rust 宿主机源码
+│   ├── Cargo.toml     # Rust 项目配置
+│   ├── rust-toolchain.toml
+│   └── src/           # 28 个 .rs 源文件
+├── src/xiyan/         # Lua 逻辑层源码
+│   ├── cache/         # 缓存模块
+│   ├── core/          # 核心模块
+│   ├── crypto/        # 加密模块
+│   ├── i18n/          # 国际化
+│   ├── io/            # 输入输出
+│   ├── market/        # 市场模块
+│   ├── offline/       # 离线模块
+│   ├── optimize/      # 优化模块
+│   ├── org/           # 组织模块
+│   ├── platform/      # 平台模块
+│   ├── plugin/        # 插件系统
+│   ├── protocol/      # 协议模块
 │   ├── qa/            # 质量保证
-│   ├── search/         # 搜索模块
-│   ├── service/        # 服务模块
+│   ├── search/        # 搜索模块
+│   ├── service/       # 服务模块
 │   ├── spell/         # 拼写检查
-│   ├── storage/        # 存储模块
-│   ├── template/       # 模板模块
+│   ├── storage/       # 存储模块
+│   ├── template/      # 模板模块
 │   ├── test/          # 测试框架
 │   ├── tools/         # 工具模块
 │   └── ui/            # 用户界面
+├── flutter/           # Flutter UI (Dart)
 ├── tests/             # 测试目录
 ├── docs/              # 文档目录
 ├── config/            # 配置目录
 ├── themes/            # 主题目录
-├── plugins/          # 插件目录
-├── data/             # 数据目录
-└── assets/           # 资源目录
+├── plugins/           # 插件目录
+├── scripts/           # 开发脚本
+├── data/              # 数据目录
+└── assets/            # 资源目录
 ```
 
 ---
@@ -95,11 +103,11 @@ XiYuanMailbox/
 
 | 约束 | 值 | 说明 |
 |------|-----|------|
-| Lua 版本 | 5.5.0 | 仅支持 Lua 5.5 |
-| 最低版本 | 5.4 | 兼容 Lua 5.4+ |
-| 最高版本 | 5.6 | 不兼容 Lua 5.6+ |
-| 包管理器 | LuaRocks | 依赖管理工具 |
-| 支持平台 | Linux, macOS, Windows 10/11 | 跨平台支持 |
+| Rust 版本 | 1.85 | rust-toolchain.toml 锁定 |
+| Lua 版本 | 5.5 | Lua 5.5 由 mlua 内嵌 |
+| 宿主机 | Rust (mlua + tokio) | Rust 为唯一宿主机，入口 main.rs |
+| 包管理器 | Cargo | Rust 依赖管理 |
+| 支持平台 | Linux, macOS, Windows 10/11, Android | 跨平台支持 |
 
 ### 2.3 Windows 平台支持
 
@@ -142,7 +150,7 @@ XiYuanMailbox/
 ```lua
 --- 模块名称.lua - 模块简短描述
 -- @module XiYuanModule
--- @release V3.3.0
+-- @release V3.4.0
 
 -- 模块代码
 
@@ -559,4 +567,4 @@ find src/xiyan -type d -empty
 
 ---
 
-**最后更新**: 2026-05-03 15:45:00 CST
+**最后更新**: 2026-05-10 CST

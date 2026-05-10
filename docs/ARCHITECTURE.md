@@ -1,8 +1,8 @@
 # XiYuan Mailbox 架构文档
 
-**版本**: V3.3.0 "Tide"
-**更新日期**: 2026-05-03
-**编程语言**: Lua 5.5.0
+**版本**: V3.4.0 "Coral"
+**更新日期**: 2026-05-10
+**编程语言**: Rust (宿主机) + Lua 5.5 (逻辑层)
 
 ---
 
@@ -12,8 +12,21 @@
 
 ```
 XiYuanMailbox/
-├── src/xiyan/              # 源码根目录
-│   ├── init.lua            # 应用入口
+├── rust/                   # Rust 宿主机运行时 (28 个 .rs 源文件)
+│   ├── Cargo.toml          # Rust 项目配置
+│   └── src/
+│       ├── main.rs         # 主入口 (二进制)
+│       ├── lib.rs          # 库入口 (cdylib + lib)
+│       ├── lua_host.rs     # Lua VM 宿主
+│       ├── database.rs     # SQLite 数据库层
+│       ├── tls.rs          # TLS 安全层
+│       ├── socket.rs       # 网络 socket
+│       ├── event_bus.rs    # 事件总线
+│       ├── vault.rs        # 加密保险库
+│       ├── bayes.rs        # 贝叶斯过滤
+│       └── ...             # 共 28 个模块
+├── src/xiyan/              # Lua 逻辑层源码
+│   ├── init.lua            # Lua 侧入口
 │   ├── version.lua         # 版本信息
 │   ├── cache/              # 缓存模块
 │   ├── core/               # 核心模块
@@ -32,13 +45,16 @@ XiYuanMailbox/
 │   ├── service/            # 服务模块
 │   ├── spell/              # 拼写检查
 │   ├── storage/            # 存储模块
-│   ├── template/            # 模板模块
+│   ├── template/           # 模板模块
 │   ├── test/               # 测试框架
 │   ├── tools/              # 工具模块
 │   └── ui/                 # 用户界面
 │       ├── cli/            # CLI 界面
-│       └── gui/            # GUI 界面
-├── tests/                   # 测试目录
+│       ├── gui/            # GUI 界面
+│       ├── notify/         # 通知系统
+│       └── theme/          # 主题系统
+├── flutter/                # Flutter UI (Dart)
+├── tests/                  # 测试目录
 ├── docs/                   # 文档目录
 └── config/                 # 配置目录
 ```
@@ -53,10 +69,10 @@ XiYuanMailbox/
 | L4 Storage | storage/, cache/ | 4+2=6 | 3,623 | SQLite 数据库、索引、缓存 |
 | L5 Crypto | crypto/ | 7 | 5,572 | 加密、签名、认证 |
 | L6 Foundation | core/, io/, tools/, template/, spell/, optimize/, i18n/ | 8+5+5+6+3+4+3=34 | 16,738 | 基础设施、模板、拼写、优化、国际化 |
-| L7 Extension | ext/ + src/ext/ | 5C + 1Lua | C代码 | C/C++ 扩展（socket/tls/hash/json） |
+| L7 Host | rust/src/ | 28 | ~8,000 | Rust 宿主机（Lua VM、SQLite、TLS、Socket、EventBus） |
 | 平台适配 | platform/ | 6 | 3,383 | 跨平台抽象层（5平台） |
 | 质量保证 | qa/, test/ | 3+2=5 | 2,431 | 测试框架、覆盖率 |
-| **总计** | **21 目录** | **128** | **~69,000** | |
+| **总计** | **21 目录 + Rust** | **140 Lua + 28 Rust** | **~62,000 Lua + ~8,000 Rust** | |
 
 ---
 
@@ -424,10 +440,10 @@ XiYuanTemplateEngine
 │  │   (core)   │  │   (core)   │  │   (core)   │  │ (core)  │ │
 │  └────────────┘  └────────────┘  └────────────┘  └─────────┘ │
 ├─────────────────────────────────────────────────────────────────┤
-│                     C/C++ Extension Layer                        │
+│                     Rust Host Layer                              │
 │  ┌────────────┐  ┌────────────┐  ┌────────────┐  ┌─────────┐ │
-│  │   JSON     │  │   Socket   │  │   Crypto   │  │   DB    │ │
-│  │  Parser    │  │  Network   │  │   Hash     │  │ Driver  │ │
+│  │  Lua VM    │  │   Socket   │  │   Crypto   │  │   DB    │ │
+│  │   Host     │  │   TLS      │  │   Hash     │  │ Driver  │ │
 │  └────────────┘  └────────────┘  └────────────┘  └─────────┘ │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -442,7 +458,7 @@ XiYuanTemplateEngine
 | L4 | Storage Layer | storage/, cache/ | 数据持久化和缓存 |
 | L5 | Crypto Layer | crypto/ | 加密、签名、认证等安全功能 |
 | L6 | Foundation Layer | core/ | 工具、配置、日志、事件等基础设施 |
-| L7 | Extension Layer | (预留) | C/C++ 扩展，用于性能关键操作 |
+| L7 | Host Layer | rust/ | Rust 宿主机（Lua VM、Socket、TLS、Crypto、DB） |
 
 ### 13.3 设计原则
 

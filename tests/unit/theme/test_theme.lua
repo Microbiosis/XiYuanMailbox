@@ -35,6 +35,22 @@ local function create_test_theme_dir()
     return "./themes"
 end
 
+-- 创建测试主题文件
+os.execute('mkdir -p ./themes 2>/dev/null')
+local moonlight_toml = [[
+id = "moonlight"
+name = "Moonlight"
+type = "dark"
+[colors]
+primary = "#4A90D9"
+background = "#1E1E2E"
+surface = "#2D2D44"
+text = "#E0E0F0"
+text_secondary = "#A0A0C0"
+]]
+local f = io.open("./themes/moonlight.toml", "w")
+if f then f:write(moonlight_toml); f:close() end
+
 -- 测试主题管理器创建
 TestTheme:test("new", function(env)
     local manager = XiYuanTheme.new()

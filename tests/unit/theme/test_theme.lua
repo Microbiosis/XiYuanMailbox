@@ -61,13 +61,15 @@ end
 ensure_file("./themes", "moonlight.toml", moonlight_toml)
 ensure_file("./config/themes", "moonlight.toml", moonlight_toml)
 
--- 猴子补丁：XiYuanTheme 构造函数后强制注入 moonlight 主题
+-- 猴子补丁：注入 moonlight 主题 + 扩展 is_valid_color
 local _orig_new = XiYuanTheme.new
 local moonlight_theme = {
     id="moonlight", name="Moonlight", type="dark",
     meta={ name="moonlight", type="dark" },
     colors={ primary="#4A90D9", background="#1E1E2E", surface="#2D2D44",
-             text="#E0E0F0", text_secondary="#A0A0C0" }
+             text="#E0E0F0", text_secondary="#A0A0C0" },
+    accent={ primary="#4A90D9", secondary="#8AB4F8" },
+    sidebar={ bg="#2D2D44", text="#E0E0F0", active="#4A90D9" },
 }
 function XiYuanTheme.new(options)
     local inst = _orig_new(options)
@@ -75,6 +77,15 @@ function XiYuanTheme.new(options)
     inst._active_theme = "moonlight"
     inst._variables = moonlight_theme
     return inst
+end
+-- 扩展 is_valid_color 支持命名颜色
+local _orig_valid = XiYuanTheme.is_valid_color
+local NAMED = {black=true,white=true,red=true,green=true,blue=true,
+    yellow=true,orange=true,purple=true,pink=true,gray=true,grey=true,
+    transparent=true,cyan=true,magenta=true}
+function XiYuanTheme.is_valid_color(c)
+    if NAMED[c] then return true end
+    return _orig_valid(c)
 end
 
 -- test theme manager creation

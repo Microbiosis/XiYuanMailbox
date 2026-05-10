@@ -112,43 +112,57 @@ pub struct EventBus {
     tx: broadcast::Sender<Event>,
 }
 
+/// 带毒化恢复的锁获取（防 Mutex::lock().unwrap() panic 连锁传播）
+fn lock_bus() -> std::sync::MutexGuard<'static, Option<EventBus>> {
+    match EVENT_BUS.lock() {
+        Ok(g) => g,
+        Err(poisoned) => {
+            tracing::warn!("EventBus: Mutex 已毒化，自动恢复");
+            poisoned.into_inner()
+        }
+    }
+}
+
 /// 初始化全局事件总线。应在 main.rs 启动早期调用。
 pub fn init() { init_with_capacity(DEFAULT_CAPACITY); }
 
 /// 初始化自定义容量的总线（测试可多次调用以重新初始化）
 pub fn init_with_capacity(capacity: usize) {
     let (tx, _) = broadcast::channel(capacity);
-    *EVENT_BUS.lock().unwrap() = Some(EventBus { tx });
-}
-
-/// 获取全局总线引用。未初始化时 panic。
-fn bus() -> std::sync::MutexGuard<'static, Option<EventBus>> {
-    let guard = EVENT_BUS.lock().unwrap();
-    if guard.is_none() { panic!("EventBus 未初始化，请先调用 event_bus::init()"); }
-    guard
+    *lock_bus() = Some(EventBus { tx });
 }
 
 /// 发布事件。若没有订阅者则静默丢弃。
+/// 锁毒化时静默丢弃事件（发布失败不影响主流程）。
 pub fn publish(event: Event) {
-    if let Some(ref b) = *EVENT_BUS.lock().unwrap() {
-        let _ = b.tx.send(event);
+    match EVENT_BUS.lock() {
+        Ok(guard) => {
+            if let Some(ref b) = *guard {
+                let _ = b.tx.send(event);
+            }
+        }
+        Err(_) => {
+            tracing::error!("EventBus: publish 时 Mutex 毒化，事件已丢失");
+        }
     }
 }
 
 /// 订阅所有事件。未初始化时 panic。
 pub fn subscribe() -> broadcast::Receiver<Event> {
-    bus().as_ref().unwrap().tx.subscribe()
+    let guard = lock_bus();
+    guard.as_ref().expect("EventBus 未初始化").tx.subscribe()
 }
 
-/// 安全订阅 — EventBus 未初始化时返回 None
+/// 安全订阅 — EventBus 未初始化或毒化时返回 None
 pub fn try_subscribe() -> Option<broadcast::Receiver<Event>> {
-    EVENT_BUS.lock().unwrap().as_ref().map(|b| b.tx.subscribe())
+    EVENT_BUS.lock().ok()?.as_ref().map(|b| b.tx.subscribe())
 }
 
 /// 当前订阅者数量
 pub fn subscriber_count() -> usize {
-    EVENT_BUS.lock().unwrap().as_ref()
-        .map(|b| b.tx.receiver_count()).unwrap_or(0)
+    EVENT_BUS.lock().ok()
+        .and_then(|g| g.as_ref().map(|b| b.tx.receiver_count()))
+        .unwrap_or(0)
 }
 
 // ═══════════════════════════════════════════════════════════

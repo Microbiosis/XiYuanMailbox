@@ -95,10 +95,10 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
                   TextField(
                     controller: _sourceCtrl,
                     maxLines: 8,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: '插件源码（Lua）',
                       hintText: '--@name: 邮件翻译\n--@id: com.github.user.translator\n--@permission: network\n\nreturn { run = function() end }',
-                      border: const OutlineInputBorder(),
+                      border: OutlineInputBorder(),
                       alignLabelWithHint: true,
                     ),
                     style: const TextStyle(fontFamily: 'monospace', fontSize: 13),

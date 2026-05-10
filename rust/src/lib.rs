@@ -1,4 +1,4 @@
-mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. This line may not be accurate, and you can change it according to your needs. */
+mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 // xiyuan-core — Rust 宿主机运行时
 //
 // 架构原则（v4，无向后兼容包袱）：

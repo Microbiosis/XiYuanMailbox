@@ -91,7 +91,7 @@ mod tests {
     #[test]
     fn test_buffer_growth() {
         let mut buf = Buffer::new(4);
-        for i in 0..1000 {
+        for _i in 0..1000 {
             buf.append_char('x');
         }
         assert_eq!(buf.len(), 1000);

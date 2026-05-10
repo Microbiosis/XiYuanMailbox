@@ -234,10 +234,10 @@ pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
 }
 
 // ═══════════════════════════════════════════════════════════
-// 事件总线 API（Flutter 拉取模式 → 后续改为 frb Stream）
+// 事件总线 API
 // ═══════════════════════════════════════════════════════════
 
-/// 拉取所有挂起事件（Flutter 轮询调用）
+/// 拉取所有挂起事件（Flutter 侧通过 EventStream 包装为 Dart Stream）
 ///
 /// 当检测到 Lagged（消息丢失超过 256 条缓冲区上限）时，
 /// 在返回结果中前置一个 FullResync 事件，通知 Flutter 侧执行全量刷新。

@@ -10,6 +10,7 @@
 use crate::lua_host;
 use mlua::Table;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use std::sync::OnceLock;
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
@@ -323,13 +324,20 @@ pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
     Ok(events)
 }
 
-/// 发布事件 — event_type 白名单校验
+/// 发布事件 — event_type 白名单校验 + payload 合法性校验
 pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Result<bool> {
     if !crate::event_bus::Event::is_valid_event_type(&event_type) {
         return Err(anyhow::anyhow!("未知事件类型: {}", event_type));
     }
-    let full_json = format!(r#"{{"type":"{}","data":{}}}"#, event_type, payload_json);
-    let event: crate::event_bus::Event = serde_json::from_str(&full_json)?;
+    // 校验 payload 为合法 JSON（防止结构注）
+    let payload: serde_json::Value = serde_json::from_str(&payload_json)
+        .map_err(|e| anyhow::anyhow!("payload_json 不是有效 JSON: {e}"))?;
+
+    let full_json = json!({
+        "type": event_type,
+        "data": payload,
+    });
+    let event: crate::event_bus::Event = serde_json::from_value(full_json)?;
     crate::event_bus::publish(event);
     Ok(true)
 }

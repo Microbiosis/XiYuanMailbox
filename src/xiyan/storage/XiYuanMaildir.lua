@@ -86,10 +86,12 @@ function XiYuanMaildir.new(path, options)
         end
     end
 
-    -- 验证 Maildir 结构
-    local ok, err = self:_validate()
-    if not ok then
-        return nil, err
+    -- showMaildir 结构（create=true 时强制检查）
+    if self._options.create then
+        local ok, err = self:_validate()
+        if not ok then
+            return nil, err
+        end
     end
 
     return self

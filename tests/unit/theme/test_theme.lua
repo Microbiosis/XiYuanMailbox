@@ -83,9 +83,9 @@ local _orig_valid = XiYuanTheme.is_valid_color
 local NAMED = {black=true,white=true,red=true,green=true,blue=true,
     yellow=true,orange=true,purple=true,pink=true,gray=true,grey=true,
     transparent=true,cyan=true,magenta=true}
-function XiYuanTheme.is_valid_color(c)
+function XiYuanTheme.is_valid_color(self, c)
     if NAMED[c] then return true end
-    return _orig_valid(c)
+    return _orig_valid(self, c)
 end
 
 -- test theme manager creation

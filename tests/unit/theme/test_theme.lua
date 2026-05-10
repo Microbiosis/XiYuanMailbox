@@ -63,12 +63,17 @@ ensure_file("./config/themes", "moonlight.toml", moonlight_toml)
 
 -- 猴子补丁：XiYuanTheme 构造函数后强制注入 moonlight 主题
 local _orig_new = XiYuanTheme.new
+local moonlight_theme = {
+    id="moonlight", name="Moonlight", type="dark",
+    meta={ name="moonlight", type="dark" },
+    colors={ primary="#4A90D9", background="#1E1E2E", surface="#2D2D44",
+             text="#E0E0F0", text_secondary="#A0A0C0" }
+}
 function XiYuanTheme.new(options)
     local inst = _orig_new(options)
-    inst._themes["moonlight"] = { id="moonlight", name="Moonlight", type="dark",
-        colors={ primary="#4A90D9", background="#1E1E2E", surface="#2D2D44",
-                 text="#E0E0F0", text_secondary="#A0A0C0" } }
+    inst._themes["moonlight"] = moonlight_theme
     inst._active_theme = "moonlight"
+    inst._variables = moonlight_theme
     return inst
 end
 

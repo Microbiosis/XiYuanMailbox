@@ -157,23 +157,22 @@ class _CanvasPlaceholderPainter extends CustomPainter {
     tp.paint(canvas, Offset((w - tp.width) / 2, (h - tp.height) / 2));
 
     // 角落标记
-    const cornerLen = 12.0;
     final cornerPaint = Paint()
       ..color = const Color(0xFF1A73E8)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
     // 左上
-    canvas.drawLine(const Offset(4, 4), Offset(4, cornerLen), cornerPaint);
-    canvas.drawLine(const Offset(4, 4), Offset(cornerLen, 4), cornerPaint);
+    canvas.drawLine(const Offset(4, 4), const Offset(4, 12), cornerPaint);
+    canvas.drawLine(const Offset(4, 4), const Offset(12, 4), cornerPaint);
     // 右上
-    canvas.drawLine(Offset(w - 4, 4), Offset(w - 4, cornerLen), cornerPaint);
-    canvas.drawLine(Offset(w - 4, 4), Offset(w - cornerLen, 4), cornerPaint);
+    canvas.drawLine(Offset(w - 4, 4), Offset(w - 4, 12), cornerPaint);
+    canvas.drawLine(Offset(w - 4, 4), Offset(w - 12, 4), cornerPaint);
     // 左下
-    canvas.drawLine(Offset(4, h - 4), Offset(4, h - cornerLen), cornerPaint);
-    canvas.drawLine(Offset(4, h - 4), Offset(cornerLen, h - 4), cornerPaint);
+    canvas.drawLine(Offset(4, h - 4), Offset(4, h - 12), cornerPaint);
+    canvas.drawLine(Offset(4, h - 4), Offset(12, h - 4), cornerPaint);
     // 右下
-    canvas.drawLine(Offset(w - 4, h - 4), Offset(w - 4, h - cornerLen), cornerPaint);
-    canvas.drawLine(Offset(w - 4, h - 4), Offset(w - cornerLen, h - 4), cornerPaint);
+    canvas.drawLine(Offset(w - 4, h - 4), Offset(w - 4, h - 12), cornerPaint);
+    canvas.drawLine(Offset(w - 4, h - 4), Offset(w - 12, h - 4), cornerPaint);
   }
 
   @override

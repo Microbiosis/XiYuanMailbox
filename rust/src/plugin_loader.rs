@@ -405,7 +405,6 @@ pub fn default_plugin_dirs() -> Vec<std::path::PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
 
     fn temp_test_dir(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("xiyuan_test_{}", name));

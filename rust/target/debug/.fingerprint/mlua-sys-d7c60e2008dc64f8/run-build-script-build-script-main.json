@@ -1,1 +1,0 @@
-{"rustc":12488743700189009532,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[941258570136046543,"build_script_main",false,15800861849128744624]],"local":[{"RerunIfChanged":{"output":"debug\\build\\mlua-sys-d7c60e2008dc64f8\\output","paths":["build"]}}],"rustflags":["-C","target-cpu=native"],"config":0,"compile_kind":0}

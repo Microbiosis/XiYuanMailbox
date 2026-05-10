@@ -9,55 +9,48 @@ library;
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../bridge/api.dart';
+import 'event_stream.dart';
 
 class MailService extends ChangeNotifier {
   List<MailInfo> _inbox = [];
   bool _loading = false;
   String? _error;
-  Timer? _pollTimer;
+
+  final EventStream _eventStream = EventStream(
+    interval: const Duration(seconds: 1),
+  );
 
   List<MailInfo> get inbox => _inbox;
   bool get loading => _loading;
   String? get error => _error;
 
-  /// 启动事件轮询 — 每 2 秒拉取 Rust EventBus 挂起事件（P3 将升级为 frb Stream 推送）
+  /// 启动事件流监听（替代旧版 Timer 轮询）
+  ///
+  /// EventStream 内部通过 api_event_poll() 定期拉取 Rust EventBus 事件，
+  /// 包装为 Dart Stream 后在此消费。当检测到邮件相关事件时自动刷新收件箱。
   void startEventListening() {
-    _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) => _pollEvents());
-  }
-
-  Future<void> _pollEvents() async {
-    try {
-      final events = await apiEventPoll();
-      for (final event in events) {
-        final type = (event as dynamic)['type'] as String? ?? '';
-
-        switch (type) {
-          case 'FullResync':
-            // 消息丢失 — 全量刷新所有数据
-            loadInbox();
-          case 'MailReceived':
-          case 'MailDeleted':
-          case 'MailUpdated':
-          case 'MailSent':
-          case 'FolderSyncComplete':
-            loadInbox();
-          case 'AccountStateChanged':
-          case 'FolderSyncStarted':
-          case 'SystemShutdown':
-          case 'HealthPing':
-            break;
-        }
+    _eventStream.events.listen((event) {
+      switch (event.type) {
+        case 'FullResync':
+        case 'MailReceived':
+        case 'MailDeleted':
+        case 'MailUpdated':
+        case 'MailSent':
+        case 'FolderSyncComplete':
+          loadInbox();
+        case 'AccountStateChanged':
+        case 'FolderSyncStarted':
+        case 'SystemShutdown':
+        case 'HealthPing':
+          break;
       }
-    } catch (_) {
-      // 忽略轮询错误
-    }
+    });
+    _eventStream.start();
   }
 
-  /// 停止事件监听
+  /// 停止事件流
   void stopEventListening() {
-    _pollTimer?.cancel();
-    _pollTimer = null;
+    _eventStream.stop();
   }
 
   Future<void> loadInbox() async {
@@ -106,20 +99,7 @@ class MailService extends ChangeNotifier {
       final newState = await apiToggleStar(mailId: mailId);
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
-        _inbox[idx] = MailInfo(
-          id: _inbox[idx].id,
-          messageId: _inbox[idx].messageId,
-          from: _inbox[idx].from,
-          to: _inbox[idx].to,
-          cc: _inbox[idx].cc,
-          subject: _inbox[idx].subject,
-          body: _inbox[idx].body,
-          date: _inbox[idx].date,
-          isRead: _inbox[idx].isRead,
-          isStarred: newState,
-          tags: _inbox[idx].tags,
-          attachments: _inbox[idx].attachments,
-        );
+        _inbox[idx] = _inbox[idx].copyWithStarred(newState);
         notifyListeners();
       }
     } catch (e) {
@@ -133,20 +113,7 @@ class MailService extends ChangeNotifier {
       final newState = await apiToggleRead(mailId: mailId);
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
-        _inbox[idx] = MailInfo(
-          id: _inbox[idx].id,
-          messageId: _inbox[idx].messageId,
-          from: _inbox[idx].from,
-          to: _inbox[idx].to,
-          cc: _inbox[idx].cc,
-          subject: _inbox[idx].subject,
-          body: _inbox[idx].body,
-          date: _inbox[idx].date,
-          isRead: newState,
-          isStarred: _inbox[idx].isStarred,
-          tags: _inbox[idx].tags,
-          attachments: _inbox[idx].attachments,
-        );
+        _inbox[idx] = _inbox[idx].copyWithRead(newState);
         notifyListeners();
       }
     } catch (e) {
@@ -162,6 +129,40 @@ class MailService extends ChangeNotifier {
   @override
   void dispose() {
     stopEventListening();
+    _eventStream.dispose();
     super.dispose();
   }
+}
+
+/// MailInfo 不可变更新辅助
+extension _MailInfoCopy on MailInfo {
+  MailInfo copyWithStarred(bool isStarred) => MailInfo(
+        id: id,
+        messageId: messageId,
+        from: from,
+        to: to,
+        cc: cc,
+        subject: subject,
+        body: body,
+        date: date,
+        isRead: isRead,
+        isStarred: isStarred,
+        tags: tags,
+        attachments: attachments,
+      );
+
+  MailInfo copyWithRead(bool isRead) => MailInfo(
+        id: id,
+        messageId: messageId,
+        from: from,
+        to: to,
+        cc: cc,
+        subject: subject,
+        body: body,
+        date: date,
+        isRead: isRead,
+        isStarred: isStarred,
+        tags: tags,
+        attachments: attachments,
+      );
 }

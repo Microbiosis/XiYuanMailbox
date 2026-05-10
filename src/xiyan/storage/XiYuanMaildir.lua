@@ -62,7 +62,7 @@ function XiYuanMaildir.new(path, options)
 
     self._options = {}
     for k, v in pairs(DEFAULTS) do
-        self._options[k] = options and options[k] or v
+        self._options[k] = (options and options[k] ~= nil) and options[k] or v
     end
 
     self._path = path

@@ -121,7 +121,7 @@ jobs:
       - name: Lua syntax check (all modules)
         run: |
           find src/xiyan -name "*.lua" | while read f; do
-            lua -p "$f" > /dev/null 2>&1 || {
+            lua -e "local f,e=loadfile('$f') if not f then error(e) end" 2>/dev/null || {
               echo "::error file=$f::Syntax error"
               exit 1
             }

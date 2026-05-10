@@ -136,6 +136,10 @@ fn session(
 
     // 核心 Lua 模块已在 xiyuan_core::new_vm() 中自动嵌入
 
+    // 注册事件总线 Lua 绑定（仅会话 VM，VmPool VM 不需要）
+    xiyuan_core::event_lua::register(&lua)
+        .map_err(|e| anyhow::anyhow!("事件总线注册失败: {e}"))?;
+
     // ═══════════════════════════════════════════════════════
     // 从 settings 表恢复持久化状态
     // ═══════════════════════════════════════════════════════

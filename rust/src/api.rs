@@ -1,17 +1,48 @@
 // api.rs — Flutter ↔ Rust 类型安全桥接 (flutter_rust_bridge)
 //
 // 编译期 frb_codegen 从此文件生成 Dart 类。
-// Flutter 侧调用 Rust 函数如同调用本地 Dart 方法，强类型编译期校验。
+//
+// 安全模型 (V3.4.0+):
+//   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
+//   - 无注入: 参数通过 mlua 类型系统传递，不拼接 Lua 脚本。
+//   - 线程安全: 每线程独立 VM，无共享可变状态。
 
-use crate::lua_host::LuaHost;
+use crate::lua_host;
+use mlua::Table;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
-// frb codegen 需要 serde_json::Value 在 api 模块作用域内
+static DATA_ROOT: OnceLock<String> = OnceLock::new();
+
+// frb_generated.rs 生成代码需要此类型在 api 模块作用域内
 #[doc(hidden)]
 pub use serde_json::Value;
 
 // ═══════════════════════════════════════════════════════════
-// 数据模型（frb 自动生成对应的 Dart 类）
+// 瞬态 VM 获取（VmPool 优先，未初始化时降级创建）
+// ═══════════════════════════════════════════════════════════
+
+fn with_vm<R>(f: impl FnOnce(&mlua::Lua) -> anyhow::Result<R>) -> anyhow::Result<R> {
+    // VmPool 已初始化 → 借用瞬态 VM（零状态泄漏）
+    if let Some(pool) = crate::vm_pool::try_global() {
+        let guard = pool.acquire();
+        let lua = guard.lua();
+        // 注入数据根路径（每个 VM 都需要）
+        if let Some(root) = DATA_ROOT.get() {
+            let _ = lua.globals().set("_XIYUAN_DATA_ROOT", root.as_str());
+        }
+        return f(lua);
+    }
+    // 降级：VmPool 未初始化（例如 api_init 尚未调用）
+    let vm = crate::new_vm()?;
+    if let Some(root) = DATA_ROOT.get() {
+        let _ = vm.globals().set("_XIYUAN_DATA_ROOT", root.as_str());
+    }
+    f(&vm)
+}
+
+// ═══════════════════════════════════════════════════════════
+// 数据模型
 // ═══════════════════════════════════════════════════════════
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -69,120 +100,137 @@ pub struct SendResult {
 }
 
 // ═══════════════════════════════════════════════════════════
-// API 函数（frb 将这些函数暴露给 Dart）
+// Lua ext 函数调用辅助（无脚本拼接，防注入）
 // ═══════════════════════════════════════════════════════════
-//
-// 每个函数在 Lua 沙箱线程中执行，Lua 不知道 Flutter 存在。
 
-/// 初始化后端（使用默认路径）
+/// 获取 ext 表中的函数并调用，参数通过 mlua 安全传递
+fn call_ext(lua: &mlua::Lua, fn_name: &str, args: impl mlua::IntoLuaMulti) -> anyhow::Result<String> {
+    let ext: Table = lua.globals().get("ext")?;
+    let func: mlua::Function = ext.get(fn_name)?;
+    let result: mlua::Value = func.call(args)?;
+    Ok(lua_host::value_to_string_pub(&result))
+}
+
+// ═══════════════════════════════════════════════════════════
+// API 函数
+// ═══════════════════════════════════════════════════════════
+
+/// 初始化后端
 pub fn api_init() -> anyhow::Result<String> {
     api_init_with_root(".".to_string())
 }
 
-/// 初始化后端并设置数据根路径（Android 沙箱 / PC 用户目录）
+/// 初始化后端并设置数据根路径
 ///
-/// Flutter 端通过 path_provider 获取路径后调用此函数。
-/// 所有数据（SQLite、日志、缓存）将存储在此路径下。
+/// 此函数设置全局数据根路径（所有后续 VmPool VM 自动继承）。
+/// 同时确保 LuaHost 单例和 VmPool 已初始化。
 pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
-    let host = LuaHost::global();
-    // 将根路径注入 Lua 全局，供 XiYuanPaths 等服务使用
-    host.exec(&format!("_XIYUAN_DATA_ROOT = '{}'", root_path))?;
+    // 存储数据根路径（供 VmPool VM 自动注入）
+    let _ = DATA_ROOT.set(root_path.clone());
+
+    // 触发 LuaHost 初始化 → 同时初始化 VmPool
+    let host = crate::lua_host::LuaHost::global();
+    host.lua().globals().set("_XIYUAN_DATA_ROOT", root_path)?;
     host.exec("return 'Coral 3.4.0'")
 }
 
-/// 获取当前数据根路径
+/// 获取数据根路径
 pub fn api_data_root() -> anyhow::Result<String> {
-    let host = LuaHost::global();
-    host.exec("return _XIYUAN_DATA_ROOT or '.'")
+    Ok(DATA_ROOT.get().cloned().unwrap_or_else(|| ".".to_string()))
 }
 
 /// 获取收件箱
 pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Result<Vec<MailInfo>> {
-    let host = LuaHost::global();
-    let json: String = host.exec(&format!(
-        "return ext.mail_list('{}', {}, {})", folder, limit, offset
-    ))?;
-    // ext_mail.lua 可能返回错误对象 `{"error":{...}}`，此时返回空数组
-    if json.contains("\"error\"") {
-        return Ok(Vec::new());
-    }
-    let mails: Vec<MailInfo> = serde_json::from_str(&json)?;
-    Ok(mails)
+    with_vm(|lua| {
+        let json_str = call_ext(lua, "mail_list", (folder, limit, offset))?;
+        if json_str.contains("\"error\"") {
+            return Ok(Vec::new());
+        }
+        Ok(serde_json::from_str(&json_str)?)
+    })
 }
 
 /// 获取单封邮件
 pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
-    let host = LuaHost::global();
-    let json: String = host.exec(&format!("return ext.mail_get('{}')", mail_id))?;
-    if json.contains("\"error\"") {
-        return Err(anyhow::anyhow!("邮件不存在或账户未配置"));
-    }
-    let mail: MailInfo = serde_json::from_str(&json)?;
-    Ok(mail)
+    with_vm(|lua| {
+        let json_str = call_ext(lua, "mail_get", (mail_id,))?;
+        if json_str.contains("\"error\"") {
+            return Err(anyhow::anyhow!("邮件不存在或账户未配置"));
+        }
+        Ok(serde_json::from_str(&json_str)?)
+    })
 }
 
-/// 发送邮件
+/// 发送邮件 — 用户输入通过 mlua Table 安全传递
 pub fn api_send_mail(to: String, subject: String, body: String, cc: Option<String>) -> anyhow::Result<SendResult> {
-    let host = LuaHost::global();
-    let cc_json = cc.map(|c| format!("\"{}\"", c)).unwrap_or_else(|| "nil".to_string());
-    let json: String = host.exec(&format!(
-        "return ext.mail_send({{ to = '{}', subject = '{}', body = '{}', cc = {} }})",
-        to, subject, body, cc_json
-    ))?;
-    if json.contains("\"error\"") {
-        return Ok(SendResult { success: false, message: Some("账户未配置，发送失败".into()) });
-    }
-    let result: SendResult = serde_json::from_str(&json)?;
-    Ok(result)
+    with_vm(|lua| {
+        let params = lua.create_table()?;
+        params.set("to", to)?;
+        params.set("subject", subject)?;
+        params.set("body", body)?;
+        if let Some(c) = cc {
+            params.set("cc", c)?;
+        }
+        let json_str = call_ext(lua, "mail_send", params)?;
+        if json_str.contains("\"error\"") {
+            return Ok(SendResult { success: false, message: Some("账户未配置，发送失败".into()) });
+        }
+        Ok(serde_json::from_str(&json_str)?)
+    })
 }
 
 /// 删除邮件
 pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
-    let host = LuaHost::global();
-    let result: String = host.exec(&format!("return tostring(ext.mail_delete('{}'))", mail_id))?;
-    Ok(result == "true")
+    with_vm(|lua| {
+        let s = call_ext(lua, "mail_delete", (mail_id,))?;
+        Ok(s == "true")
+    })
 }
 
 /// 搜索邮件
 pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
-    let host = LuaHost::global();
-    let json: String = host.exec(&format!("return ext.mail_search('{}')", query))?;
-    if json.contains("\"error\"") {
-        return Ok(SearchResult { mails: Vec::new(), total: 0 });
-    }
-    let result: SearchResult = serde_json::from_str(&json)?;
-    Ok(result)
+    with_vm(|lua| {
+        let json_str = call_ext(lua, "mail_search", (query,))?;
+        if json_str.contains("\"error\"") {
+            return Ok(SearchResult { mails: Vec::new(), total: 0 });
+        }
+        Ok(serde_json::from_str(&json_str)?)
+    })
 }
 
 /// 获取账户信息
 pub fn api_account_info() -> anyhow::Result<AccountInfo> {
-    let host = LuaHost::global();
-    let json: String = host.exec("return ext.account_info()")?;
-    let info: AccountInfo = serde_json::from_str(&json)?;
-    Ok(info)
+    with_vm(|lua| {
+        let json_str = call_ext(lua, "account_info", ())?;
+        Ok(serde_json::from_str(&json_str)?)
+    })
 }
 
-/// 切换星标状态
+/// 切换星标
 pub fn api_toggle_star(mail_id: String) -> anyhow::Result<bool> {
-    let host = LuaHost::global();
-    let result: String = host.exec(&format!("return tostring(ext.mail_toggle_star('{}'))", mail_id))?;
-    Ok(result == "true")
+    with_vm(|lua| {
+        let s = call_ext(lua, "mail_toggle_star", (mail_id,))?;
+        Ok(s == "true")
+    })
 }
 
-/// 切换已读状态
+/// 切换已读
 pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
-    let host = LuaHost::global();
-    let result: String = host.exec(&format!("return tostring(ext.mail_toggle_read('{}'))", mail_id))?;
-    Ok(result == "true")
+    with_vm(|lua| {
+        let s = call_ext(lua, "mail_toggle_read", (mail_id,))?;
+        Ok(s == "true")
+    })
 }
 
 /// 健康检查
 pub fn api_health_check() -> anyhow::Result<String> {
-    let host = LuaHost::global();
-    host.exec("return 'ok'")
+    with_vm(|_lua| Ok("ok".to_string()))
 }
 
-/// 插件审查结果
+// ═══════════════════════════════════════════════════════════
+// 插件 API
+// ═══════════════════════════════════════════════════════════
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PluginInspectResult {
     pub name: String,
@@ -194,10 +242,7 @@ pub struct PluginInspectResult {
     pub error: Option<String>,
 }
 
-/// 审查插件源码（安全管道第 1-2-3 步）— 只解析不执行
-///
-/// Flutter 端应先调用此函数获取插件信息和权限列表，
-/// 展示权限弹窗给用户确认，确认后再调用 api_plugin_install。
+/// 审查插件源码（解析 manifest，不执行代码）
 pub fn api_plugin_inspect(source_code: String) -> PluginInspectResult {
     match crate::plugin_loader::inspect_plugin_source(&source_code) {
         Ok(info) => PluginInspectResult {
@@ -221,26 +266,19 @@ pub fn api_plugin_inspect(source_code: String) -> PluginInspectResult {
     }
 }
 
-/// 安装已审查通过的插件（安全管道第 4 步）
-///
-/// 调用前必须确保 api_plugin_inspect 返回 passed=true，
-/// 且用户在 Flutter UI 中已确认授权。
+/// 安装已审查通过的插件（使用瞬态沙箱 VM）
 pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
-    let host = LuaHost::global();
-    let lua = host.lua();
-    crate::plugin_loader::install_plugin_source(lua, &source_code)
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(true)
+    with_vm(|lua| {
+        crate::plugin_loader::install_plugin_source(lua, &source_code)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        Ok(true)
+    })
 }
 
 // ═══════════════════════════════════════════════════════════
 // 事件总线 API
 // ═══════════════════════════════════════════════════════════
 
-/// 拉取所有挂起事件（Flutter 侧通过 EventStream 包装为 Dart Stream）
-///
-/// 当检测到 Lagged（消息丢失超过 256 条缓冲区上限）时，
-/// 在返回结果中前置一个 FullResync 事件，通知 Flutter 侧执行全量刷新。
 pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
     let mut rx = crate::event_bus::subscribe();
     let mut events = Vec::new();
@@ -248,9 +286,7 @@ pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
 
     loop {
         match rx.try_recv() {
-            Ok(event) => {
-                events.push(serde_json::to_value(&event)?);
-            }
+            Ok(event) => events.push(serde_json::to_value(&event)?),
             Err(tokio::sync::broadcast::error::TryRecvError::Empty) => break,
             Err(tokio::sync::broadcast::error::TryRecvError::Closed) => break,
             Err(tokio::sync::broadcast::error::TryRecvError::Lagged(n)) => {
@@ -271,8 +307,11 @@ pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
     Ok(events)
 }
 
-/// 从 Flutter 侧发布事件（例如：用户操作触发）
+/// 发布事件 — event_type 白名单校验
 pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Result<bool> {
+    if !crate::event_bus::Event::is_valid_event_type(&event_type) {
+        return Err(anyhow::anyhow!("未知事件类型: {}", event_type));
+    }
     let full_json = format!(r#"{{"type":"{}","data":{}}}"#, event_type, payload_json);
     let event: crate::event_bus::Event = serde_json::from_str(&full_json)?;
     crate::event_bus::publish(event);
@@ -280,20 +319,17 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 }
 
 // ═══════════════════════════════════════════════════════════
-// Canvas API（Lua 绘图 → Rust 双缓冲 → Flutter Texture）
+// Canvas API
 // ═══════════════════════════════════════════════════════════
 
-/// 创建像素画板 — 返回 texture_id 供 Flutter Texture widget 使用
 pub fn api_canvas_create(name: String, width: u32, height: u32) -> u64 {
     crate::canvas::global_canvas().create(&name, width, height)
 }
 
-/// 销毁像素画板
 pub fn api_canvas_destroy(name: String) {
     crate::canvas::global_canvas().destroy(&name);
 }
 
-/// 刷新指定画板（交换前后缓冲）
 pub fn api_canvas_flush(name: String) {
     if let Some(buf) = crate::canvas::global_canvas().get(&name) {
         if let Ok(mut guard) = buf.lock() {

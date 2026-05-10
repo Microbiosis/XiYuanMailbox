@@ -4,9 +4,9 @@
 //
 //   Lua VM-1 ──┐
 //   Lua VM-2 ──┤    cmd_tx (bounded=1000)   ┌─────────────────────┐
-//   Lua VM-3 ──┼──────────blocking_send────►│  Write Actor Thread  │
-//   Flutter  ──┘          ↑ 满时阻塞调用者    │  (独占写连接)        │
-//                          │ 天然背压          │  busy_timeout=30s   │
+//   Lua VM-3 ──┼─────────────try_send──────►│  Write Actor Thread  │
+//   Flutter  ──┘          ↑ 满时立即报错      │  (独占写连接)        │
+//                          │ 不阻塞调用线程    │  busy_timeout=30s   │
 //   Lua VM-1 ──┐                             └─────────────────────┘
 //   Lua VM-2 ──┤   read pool [0..2]
 //   Lua VM-3 ──┼── round-robin ──► WAL 并发读（不阻塞写）
@@ -15,7 +15,7 @@
 // 保证：
 //   - 写操作永远串行化 → SQLITE_BUSY 不可能发生
 //   - 读操作利用 WAL 多读者特性 → 零写阻塞
-//   - bounded(1000) channel → 信满箱时调用者阻塞 → 天然背压
+//   - bounded(1000) channel + try_send → 满时立即报错不阻塞 → 防 UI 冻结
 //   - 内存上限 = 1000 * sizeof(Cmd) ≈ 100KB → 不会 OOM
 
 use rusqlite::{Connection, types::Value};
@@ -118,7 +118,7 @@ impl Database {
     pub fn exec(&self, sql: &str, params: &[Value]) -> DbResult<usize> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .blocking_send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
+            .try_send(Cmd::Exec { sql: sql.into(), params: params.to_vec(), reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -126,7 +126,7 @@ impl Database {
     pub fn batch(&self, statements: &[String]) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .blocking_send(Cmd::Batch { statements: statements.to_vec(), reply })
+            .try_send(Cmd::Batch { statements: statements.to_vec(), reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -134,7 +134,7 @@ impl Database {
     pub fn checkpoint(&self) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .blocking_send(Cmd::Checkpoint { reply })
+            .try_send(Cmd::Checkpoint { reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }
@@ -142,7 +142,7 @@ impl Database {
     pub fn close(&self) -> DbResult<()> {
         let (reply, rx) = oneshot::channel();
         self.cmd_tx
-            .blocking_send(Cmd::Close { reply })
+            .try_send(Cmd::Close { reply })
             .map_err(|_| "db-writer 线程已崩溃".to_string())?;
         rx.blocking_recv().map_err(|_| "db-writer 无响应".to_string())?
     }

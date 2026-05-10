@@ -148,10 +148,10 @@ impl Drop for Watchdog {
     }
 }
 
-/// 默认看门狗：5 秒超时
+/// 默认看门狗：60 秒超时（足够长耗时 Rust 原生函数完成）
 impl Default for Watchdog {
     fn default() -> Self {
-        Self::new(Duration::from_secs(5))
+        Self::new(Duration::from_secs(60))
     }
 }
 

@@ -71,10 +71,10 @@ fn main() -> anyhow::Result<()> {
     xiyuan_core::event_bus::init();
     info!("EventBus 已初始化");
 
-    // ── 看门狗 ──
-    let watchdog = Arc::new(xiyuan_core::watchdog::Watchdog::new(Duration::from_secs(5)));
+    // ── 看门狗（60s 超时，避免长耗时 Rust 原生函数被误杀）──
+    let watchdog = Arc::new(xiyuan_core::watchdog::Watchdog::new(Duration::from_secs(60)));
     let _monitor = watchdog.start_monitoring();
-    info!("Watchdog 已启动 (5s)");
+    info!("Watchdog 已启动 (60s)");
 
     // ── 崩溃恢复循环 ──
     let mut restarts: u32 = 0;

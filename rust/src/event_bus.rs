@@ -78,6 +78,16 @@ pub enum Event {
 
 impl Event {
     /// 返回事件类型字符串，用于 Lua 回调匹配
+    /// 校验事件类型名称是否合法（防注入，仅允许白名单类型）
+    pub fn is_valid_event_type(name: &str) -> bool {
+        matches!(
+            name,
+            "MailReceived" | "MailDeleted" | "MailUpdated" | "MailSent"
+                | "FolderSyncStarted" | "FolderSyncComplete" | "AccountStateChanged"
+                | "FullResync" | "SystemShutdown" | "HealthPing"
+        )
+    }
+
     pub fn event_type(&self) -> &'static str {
         match self {
             Event::MailReceived(_) => "MailReceived",

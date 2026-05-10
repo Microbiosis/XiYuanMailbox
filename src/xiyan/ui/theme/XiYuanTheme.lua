@@ -218,7 +218,7 @@ function XiYuanTheme:theme_exists(name)
 end
 
 function XiYuanTheme:get_theme_path(name)
-    return self._themes_dir and (self._themes_dir .. "/" .. name .. ".toml") or nil
+    return self._themes_dir and (self._themes_dir .. "/" .. name) or nil
 end
 
 function XiYuanTheme:set_theme_dir(path)

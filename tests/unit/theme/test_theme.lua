@@ -35,8 +35,9 @@ local function create_test_theme_dir()
     return "./themes"
 end
 
--- 创建测试主题文件
+-- 创建测试主题文件（两个目录：默认 config/themes + 测试专用 ./themes）
 os.execute('mkdir -p ./themes 2>/dev/null')
+os.execute('mkdir -p ./config/themes 2>/dev/null')
 local moonlight_toml = [[
 id = "moonlight"
 name = "Moonlight"
@@ -48,8 +49,10 @@ surface = "#2D2D44"
 text = "#E0E0F0"
 text_secondary = "#A0A0C0"
 ]]
-local f = io.open("./themes/moonlight.toml", "w")
-if f then f:write(moonlight_toml); f:close() end
+for _, dir in ipairs({"./themes", "./config/themes"}) do
+    local f = io.open(dir .. "/moonlight.toml", "w")
+    if f then f:write(moonlight_toml); f:close() end
+end
 
 -- 测试主题管理器创建
 TestTheme:test("new", function(env)

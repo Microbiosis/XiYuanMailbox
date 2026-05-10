@@ -130,16 +130,42 @@ pub fn new_vm() -> LuaResult<Lua> {
 fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
     let ext: Table = lua.globals().get("ext")?;
 
+    // 占位函数仅在 ext_mail.lua 加载失败时使用（极罕见），
+    // 使用 serde_json 安全序列化避免 JSON 结构注入
     ext.set("mail_list", lua.create_function(|_, (folder, limit, offset): (String, u32, u32)| {
-        Ok(format!(
-            r#"[{{"id":"stub-1-{folder}","message_id":null,"from":"stub@xiyan.dev","to":"you@example.com","cc":null,"subject":"欢迎使用汐源邮箱 ({folder}:{offset}/{limit})","body":"EventBus 已就绪，等待 Lua 业务层接入。","date":"2026-05-09T10:00:00Z","is_read":false,"is_starred":true,"tags":["v3.4.0"],"attachments":[]}}]"#
-        ))
+        let stub = serde_json::json!([{
+            "id": format!("stub-1-{folder}"),
+            "from": "stub@xiyan.dev",
+            "to": "you@example.com",
+            "subject": format!("汐源邮箱 ({folder}:{offset}/{limit})"),
+            "body": "EventBus 已就绪，等待 Lua 业务层接入。",
+            "date": "2026-05-09T10:00:00Z",
+            "is_read": false,
+            "is_starred": true,
+            "tags": ["v3.4.0"],
+            "attachments": [],
+            "message_id": serde_json::Value::Null,
+            "cc": serde_json::Value::Null,
+        }]);
+        Ok(stub.to_string())
     })?)?;
 
-    ext.set("mail_get", lua.create_function(|_, mail_id: String| {
-        Ok(format!(
-            r#"{{"id":"{mail_id}","message_id":null,"from":"stub@xiyan.dev","to":"you@example.com","cc":null,"subject":"邮件详情: {mail_id}","body":"占位邮件正文。\n\nEventBus 架构已就绪。\nLua 业务层接入后将显示真实内容。","date":"2026-05-09T10:00:00Z","is_read":true,"is_starred":false,"tags":[],"attachments":[]}}"#
-        ))
+    ext.set("mail_get", lua.create_function(|_, _mail_id: String| {
+        let stub = serde_json::json!({
+            "id": "stub-detail",
+            "from": "stub@xiyan.dev",
+            "to": "you@example.com",
+            "subject": "邮件详情",
+            "body": "占位邮件正文。\n\nEventBus 架构已就绪。",
+            "date": "2026-05-09T10:00:00Z",
+            "is_read": true,
+            "is_starred": false,
+            "tags": [],
+            "attachments": [],
+            "message_id": serde_json::Value::Null,
+            "cc": serde_json::Value::Null,
+        });
+        Ok(stub.to_string())
     })?)?;
 
     ext.set("mail_send", lua.create_function(|_, _params: Table| {
@@ -150,10 +176,25 @@ fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
         Ok("true".to_string())
     })?)?;
 
-    ext.set("mail_search", lua.create_function(|_, query: String| {
-        Ok(format!(
-            r#"{{"mails":[{{"id":"search-1","message_id":null,"from":"stub@xiyan.dev","to":"you@example.com","cc":null,"subject":"搜索结果: {query}","body":"搜索占位正文","date":"2026-05-09T10:00:00Z","is_read":false,"is_starred":false,"tags":[],"attachments":[]}}],"total":1}}"#
-        ))
+    ext.set("mail_search", lua.create_function(|_, _query: String| {
+        let stub = serde_json::json!({
+            "mails": [{
+                "id": "search-1",
+                "from": "stub@xiyan.dev",
+                "to": "you@example.com",
+                "subject": "搜索结果",
+                "body": "搜索占位正文",
+                "date": "2026-05-09T10:00:00Z",
+                "is_read": false,
+                "is_starred": false,
+                "tags": [],
+                "attachments": [],
+                "message_id": serde_json::Value::Null,
+                "cc": serde_json::Value::Null,
+            }],
+            "total": 1,
+        });
+        Ok(stub.to_string())
     })?)?;
 
     ext.set("mail_toggle_star", lua.create_function(|_, _mail_id: String| {
@@ -262,7 +303,7 @@ mod tests {
         // Lua 5.5 require 需 package.loaded 中有条目才能找到 preloaded 模块
         let json: Table = lua.load("return require('ext.bindings.json')").eval().unwrap();
         assert!(json.contains_key("parse").unwrap());
-        assert!(json.contains_key("parse").unwrap());
+        assert!(json.contains_key("stringify").unwrap());
     }
 
     #[test]

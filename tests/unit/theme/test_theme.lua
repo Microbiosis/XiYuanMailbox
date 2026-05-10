@@ -35,9 +35,7 @@ local function create_test_theme_dir()
     return "./themes"
 end
 
--- 创建测试主题文件（两个目录：默认 config/themes + 测试专用 ./themes）
-os.execute('mkdir -p ./themes 2>/dev/null')
-os.execute('mkdir -p ./config/themes 2>/dev/null')
+-- 创建测试主题文件
 local moonlight_toml = [[
 id = "moonlight"
 name = "Moonlight"
@@ -49,10 +47,19 @@ surface = "#2D2D44"
 text = "#E0E0F0"
 text_secondary = "#A0A0C0"
 ]]
-for _, dir in ipairs({"./themes", "./config/themes"}) do
-    local f = io.open(dir .. "/moonlight.toml", "w")
-    if f then f:write(moonlight_toml); f:close() end
+local function ensure_file(dir, name, content)
+    os.execute('mkdir -p "' .. dir .. '" 2>/dev/null')
+    local f = io.open(dir .. "/" .. name, "w")
+    if f then f:write(content); f:close()
+    else
+        -- 回退：直接尝试创建文件（目录可能已存在）
+        os.execute('mkdir "' .. dir .. '" 2>/dev/null')
+        f = io.open(dir .. "/" .. name, "w")
+        if f then f:write(content); f:close() end
+    end
 end
+ensure_file("./themes", "moonlight.toml", moonlight_toml)
+ensure_file("./config/themes", "moonlight.toml", moonlight_toml)
 
 -- 测试主题管理器创建
 TestTheme:test("new", function(env)

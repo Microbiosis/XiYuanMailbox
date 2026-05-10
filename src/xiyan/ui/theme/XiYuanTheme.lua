@@ -218,11 +218,13 @@ function XiYuanTheme:theme_exists(name)
 end
 
 function XiYuanTheme:get_theme_path(name)
-    return self._themes_dir and (self._themes_dir .. "/" .. name) or nil
+    local dir = self._themes_dir or self._options.theme_dir
+    return dir and (dir .. "/" .. name) or nil
 end
 
 function XiYuanTheme:set_theme_dir(path)
     self._themes_dir = path
+    self._options.theme_dir = path
 end
 
 ------------------------------------------------------------------------------

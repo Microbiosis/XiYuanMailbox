@@ -469,7 +469,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     // webdav.connect(url, username, password) → true/false
     m.set("connect", lua.create_function(move |_, (url, user, pass): (String, String, String)| {
         let client = WebDavClient::new(&url, &user, &pass)
-            .map_err(|e| mlua::Error::external(e))?;
+            .map_err(mlua::Error::external)?;
 
         let cell = WEBDAV_CLIENT.get_or_init(|| tokio::sync::Mutex::new(None));
         let rt = tokio::runtime::Handle::current();

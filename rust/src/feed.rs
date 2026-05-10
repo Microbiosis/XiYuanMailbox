@@ -364,7 +364,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
     // feed.subscribe(feed_url) → true / nil, err
     m.set("subscribe", lua.create_function(move |_, url: String| {
-        reg.subscribe(&url).map_err(|e| mlua::Error::external(e))
+        reg.subscribe(&url).map_err(mlua::Error::external)
     })?)?;
 
     // feed.list_installed() → { {id, name, version, ...}, ... }

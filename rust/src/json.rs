@@ -33,6 +33,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
 // ── 转换：Lua → serde_json ──
 
+#[allow(clippy::only_used_in_recursion)]
 fn lua_to_serde(lua: &Lua, value: &Value) -> LuaResult<serde_json::Value> {
     Ok(match value {
         Value::Nil => serde_json::Value::Null,

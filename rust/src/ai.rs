@@ -294,14 +294,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     // ai.ask(prompt, system?, model?) → response_text
     m.set("ask", lua.create_function(move |_, (prompt, system_prompt, model): (String, Option<String>, Option<String>)| {
         AiClient::chat(&prompt, system_prompt.as_deref(), model.as_deref())
-            .map_err(|e| mlua::Error::external(e))
+            .map_err(mlua::Error::external)
     })?)?;
 
     // ai.summarize(text) → 3 条核心结论
     m.set("summarize", lua.create_function(move |_, text: String| {
         let sys = "你是一个专业的邮件摘要助手。请用中文总结以下邮件线程的核心内容，输出 3 条要点，每条不超过 50 字。";
         AiClient::chat(&text, Some(sys), None)
-            .map_err(|e| mlua::Error::external(e))
+            .map_err(mlua::Error::external)
     })?)?;
 
     // ai.translate(text, target_lang?) → translated_text
@@ -309,14 +309,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
         let lang = target.unwrap_or_else(|| "Chinese".into());
         let sys = format!("你是一个专业翻译。请将以下内容翻译为{lang}，保持原文格式和专业术语准确性。");
         AiClient::chat(&text, Some(&sys), None)
-            .map_err(|e| mlua::Error::external(e))
+            .map_err(mlua::Error::external)
     })?)?;
 
     // ai.reply_draft(original_email) → suggested_reply
     m.set("reply_draft", lua.create_function(move |_, email: String| {
         let sys = "你是一个邮件助手。根据以下邮件内容，起草一封礼貌、专业的回复。直接输出回复内容。";
         AiClient::chat(&email, Some(sys), None)
-            .map_err(|e| mlua::Error::external(e))
+            .map_err(mlua::Error::external)
     })?)?;
 
     // ai.is_available() → bool

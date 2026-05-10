@@ -149,6 +149,15 @@ impl CanvasManager {
             next_texture_id: AtomicU64::new(1),
         }
     }
+}
+
+impl Default for CanvasManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl CanvasManager {
 
     /// 创建画板，返回 texture_id (Flutter 用它绑定 Texture widget)
     pub fn create(&self, name: &str, width: u32, height: u32) -> u64 {
@@ -276,10 +285,13 @@ use std::os::raw::c_char;
 
 /// FFI: 锁定画板，返回前端缓冲区指针信息
 ///
+/// # Safety
+///
+/// `name_ptr` 必须指向有效的 null-terminated C 字符串。
+/// `out_width/out_height/out_len` 必须指向有效的可写内存。
 /// 返回的指针在 xiyuan_canvas_unlock 调用前持续有效。
-/// Flutter 侧应通过 Pointer<Uint8> 接收，并用 TextureRegistry 映射。
 #[no_mangle]
-pub extern "C" fn xiyuan_canvas_lock(
+pub unsafe extern "C" fn xiyuan_canvas_lock(
     name_ptr: *const c_char,
     out_width: *mut u32,
     out_height: *mut u32,
@@ -310,8 +322,12 @@ pub extern "C" fn xiyuan_canvas_lock(
 }
 
 /// FFI: 解锁画板，允许 Rust 侧交换前后缓冲区
+///
+/// # Safety
+///
+/// `name_ptr` 必须指向有效的 null-terminated C 字符串。
 #[no_mangle]
-pub extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
+pub unsafe extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
     if name_ptr.is_null() {
         return false;
     }
@@ -327,8 +343,13 @@ pub extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
 }
 
 /// FFI: 获取画板尺寸
+///
+/// # Safety
+///
+/// `name_ptr` 必须指向有效的 null-terminated C 字符串。
+/// `out_width/out_height` 必须指向有效的可写内存。
 #[no_mangle]
-pub extern "C" fn xiyuan_canvas_size(
+pub unsafe extern "C" fn xiyuan_canvas_size(
     name_ptr: *const c_char,
     out_width: *mut u32,
     out_height: *mut u32,

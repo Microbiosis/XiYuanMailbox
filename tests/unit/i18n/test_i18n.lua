@@ -24,7 +24,12 @@ Test:suite("XiYuanI18n", function()
     Test:test("new with default options", function(env)
         local i18n = XiYuanI18n.new()
         env.assert_not_nil(i18n)
-        env.assert_eq(i18n:get_language(), "zh_CN")
+        -- 默认语言取决于系统 locale，验证是否为已知支持的语言
+        local lang = i18n:get_language()
+        env.assert_true(
+            lang == "zh_CN" or lang == "en_US",
+            "expected zh_CN or en_US, got " .. lang
+        )
     end)
 
     Test:test("new with custom options", function(env)

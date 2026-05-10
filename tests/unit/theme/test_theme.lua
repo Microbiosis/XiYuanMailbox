@@ -61,11 +61,18 @@ end
 ensure_file("./themes", "moonlight.toml", moonlight_toml)
 ensure_file("./config/themes", "moonlight.toml", moonlight_toml)
 
--- 测试主题管理器创建
+-- DIAG: verify file exists
+local df = io.open("./config/themes/moonlight.toml", "r")
+print("[DIAG] moonlight.toml exists: " .. tostring(df ~= nil))
+if df then df:close() end
+
+-- test theme manager creation
 TestTheme:test("new", function(env)
     local manager = XiYuanTheme.new()
     env.assert_not_nil(manager)
-    env.assert_eq(manager:get_current_theme_id(), "moonlight")
+    local id = manager:get_current_theme_id()
+    print("[DIAG] theme_id=" .. tostring(id))
+    env.assert_eq(id, "moonlight")
 end)
 
 -- 测试主题类型常量

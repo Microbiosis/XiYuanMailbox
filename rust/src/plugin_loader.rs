@@ -87,7 +87,7 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
     );
 
     // 5. 加载到沙箱
-    load_plugin_into_sandbox(lua, &clean_code, &plugin_name, &plugin_id, &permissions)?;
+    load_plugin_into_sandbox(lua, &clean_code, plugin_name, &plugin_id, &permissions)?;
 
     info!("插件已加载: {plugin_name} (v{})", manifest.version.as_deref().unwrap_or("?"));
     Ok(PluginLoadResult {
@@ -160,9 +160,9 @@ pub fn install_plugin_source(lua: &Lua, source: &str) -> Result<(), String> {
         .map(|p| p.to_str().to_string())
         .collect();
 
-    (|| -> Result<(), String> {
+    {
         load_plugin_into_sandbox(lua, &clean_code, &plugin_name, &plugin_id, &permissions)
-    })().map_err(|e| format!("插件安装失败: {e}"))?;
+    }.map_err(|e| format!("插件安装失败: {e}"))?;
 
     info!("插件已安装: {plugin_name}");
     Ok(())
@@ -182,9 +182,9 @@ pub fn load_plugins_from_dir(lua: &Lua, dir: &Path) -> Vec<DirLoadResult> {
 
     let mut files: Vec<_> = entries
         .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().map_or(false, |ext| ext == "lua"))
+        .filter(|e| e.path().extension().is_some_and(|ext| ext == "lua"))
         .collect();
-    files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    files.sort_by_key(|a| a.file_name());
 
     for entry in files {
         let path = entry.path();
@@ -387,7 +387,7 @@ pub fn load_plugin_into_sandbox(
     .exec();
 
     lua.load(source)
-        .set_name(&format!("@plugin:{plugin_name}"))
+        .set_name(format!("@plugin:{plugin_name}"))
         .set_environment(plugin_env)
         .exec()
         .map_err(|e| format!("插件 '{plugin_name}' 执行失败: {e}"))

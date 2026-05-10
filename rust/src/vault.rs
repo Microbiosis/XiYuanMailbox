@@ -262,6 +262,12 @@ impl Vault {
     }
 }
 
+impl Default for Vault {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 fn base64_encode(data: &[u8]) -> String {
     
     const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -296,8 +302,8 @@ fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
 
     for chunk in bytes.chunks(4) {
         if chunk.len() < 2 { break; }
-        let n = (chunk[0] as u32) << 18 | (chunk[1] as u32) << 12
-              | (*chunk.get(2).unwrap_or(&0) as u32) << 6
+        let n = ((chunk[0] as u32) << 18) | ((chunk[1] as u32) << 12)
+              | ((*chunk.get(2).unwrap_or(&0) as u32) << 6)
               | (*chunk.get(3).unwrap_or(&0) as u32);
         out.push((n >> 16) as u8);
         if chunk.len() > 2 { out.push((n >> 8) as u8); }
@@ -344,7 +350,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
     // vault.get(name) → value / nil, err
     m.set("get", lua.create_function(move |_, name: String| {
-        v.get(&name).map_err(|e| mlua::Error::external(e))
+        v.get(&name).map_err(mlua::Error::external)
     })?)?;
 
     // vault.delete(name) → true/false

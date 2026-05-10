@@ -97,6 +97,11 @@ impl MailCache {
         self.inner.lock().map(|c| c.len()).unwrap_or(0)
     }
 
+    /// 缓存是否为空
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     /// 缓存命中率 (0.0 ~ 1.0)
     pub fn hit_rate(&self) -> f64 {
         let hits = self.hits.lock().map(|g| *g).unwrap_or(0) as f64;

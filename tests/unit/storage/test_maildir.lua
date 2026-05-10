@@ -67,9 +67,9 @@ Test:suite("XiYuanMaildir", function()
         md = Maildir.new(tmpdir, { create = true })
         -- 检查 Maildir 子目录是否创建
         local function dir_exists(path)
-            local f = io.open(path)
+            local f = io.open(path .. "/.", "r")
             if f then f:close(); return true end
-            return false
+            return os.rename(path, path) ~= nil
         end
         env.assert_true(dir_exists(tmpdir .. "/new"))
         env.assert_true(dir_exists(tmpdir .. "/cur"))

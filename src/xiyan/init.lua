@@ -1,11 +1,11 @@
 --[[
 XiYuanInit.lua - XiYuan Mailbox Main Entry
 
-V3.3.0 "Tide"
-The source of tide, connecting infinitely
+V3.4.0 "Coral"
+The resilience of coral, connecting infinitely
 
 @author XiYuan Team
-@version 3.3.0
+@version 3.4.0
 ]]
 
 --
@@ -34,7 +34,7 @@ end
 
 --- XiYuan Mailbox Main Entry Module
 -- @module xiyan.init
--- @release 3.3.0 "Tide"
+-- @release 3.4.0 "Coral"
 -- @description XiYuan Mailbox main entry, manages application lifecycle
 
 local setmetatable = setmetatable

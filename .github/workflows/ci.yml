@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, develop]
     paths-ignore:
-      - '**.md'
+      - '**/*.md'
       - 'docs/**'
       - '.gitignore'
       - 'LICENSE'
@@ -542,7 +542,10 @@ jobs:
       - name: Evaluate results
         run: |
           echo "=== XiYuan Mailbox CI Summary ==="
-          RESULTS='${{ toJson(needs) }}'
+          RESULTS=$(cat <<'ENDOFJSON'
+          ${{ toJson(needs) }}
+          ENDOFJSON
+          )
           echo "$RESULTS"
           FAILED=0
           echo "$RESULTS" | grep -q '"result":"failure"' && { echo "❌ Some jobs FAILED"; FAILED=1; }

@@ -246,11 +246,12 @@ mod tests {
 
     #[test]
     fn test_publish_subscribe() {
-        init_with_capacity(256); // 首次初始化，并行测试共享同一总线
-
+        init_with_capacity(256);
         let mut rx = subscribe();
-        mail_received("m001", "INBOX", Some("alice@example.com"), Some("Hello"));
+        // 排空并行测试可能注入的旧事件
+        while rx.try_recv().is_ok() {}
 
+        mail_received("m001", "INBOX", Some("alice@example.com"), Some("Hello"));
         let event = rx.try_recv().expect("应该收到事件");
         match event {
             Event::MailReceived(payload) => {
@@ -264,35 +265,35 @@ mod tests {
 
     #[test]
     fn test_multiple_subscribers() {
-        init_with_capacity(256); // 首次初始化，并行测试共享同一总线
-
+        init_with_capacity(256);
         let mut rx1 = subscribe();
         let mut rx2 = subscribe();
+        // 排空旧事件
+        while rx1.try_recv().is_ok() {}
+        while rx2.try_recv().is_ok() {}
 
         mail_deleted("m002", "Trash");
-
         assert!(rx1.try_recv().is_ok());
         assert!(rx2.try_recv().is_ok());
     }
 
     #[test]
     fn test_subscriber_count() {
-        init_with_capacity(256); // 首次初始化，并行测试共享同一总线
+        init_with_capacity(256);
 
-        assert_eq!(subscriber_count(), 0);
+        let before = subscriber_count();
         let _rx1 = subscribe();
-        assert_eq!(subscriber_count(), 1);
+        assert_eq!(subscriber_count(), before + 1);
         let _rx2 = subscribe();
-        assert_eq!(subscriber_count(), 2);
+        assert_eq!(subscriber_count(), before + 2);
         drop(_rx1);
-        // broadcast 的 receiver_count 在 drop 后更新可能有延迟
     }
 
     #[test]
     fn test_no_subscribers_no_panic() {
-        init_with_capacity(256); // 并行测试共享同一总线
-                                 // 没有人订阅，publish 应静默成功
+        init_with_capacity(256);
+        // publish 应静默成功（无论是否有其他订阅者）
         mail_received("m003", "INBOX", None, None);
-        assert_eq!(subscriber_count(), 0);
+        // 不检查全局 subscriber_count（并行测试中不保证为 0）
     }
 }

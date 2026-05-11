@@ -773,6 +773,7 @@ function XiYuanPluginMarket:get_reviews(plugin_id, options)
         page = options.page,
         page_size = options.page_size,
     }, nil
+end
 
 --- 提交评论 @en Submit a review
 --- @tparam string plugin_id 插件 ID

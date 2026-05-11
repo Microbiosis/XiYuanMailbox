@@ -46,7 +46,7 @@ function XiYuanPaths.get_os()
     -- 尝试 uname（Unix-like 环境），pcall 保护因平台不支持 popen
     local handle
     if io.popen then
-        local ok, h = pcall(io.popen, "uname -s 2>/dev/null")
+        local ok, h = pcall(io.popen,"uname -s 2>/dev/null")
         if ok and h then handle = h end
     end
     if handle then
@@ -284,6 +284,15 @@ function XiYuanPaths.join(...)
 
     -- 规范化结果
     return XiYuanPaths.normalize(result)
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- 内部: 安全调用 io.popen（Lua 5.5 中 popen 可能不可用）
+-- ═══════════════════════════════════════════════════════════
+local function safe_popen(cmd)
+    local ok, handle = pcall(io.popen,cmd)
+    if ok and handle then return handle end
+    return nil
 end
 
 --- 检查是否为绝对路径
@@ -559,7 +568,7 @@ function XiYuanPaths.exists(path)
     end
 
     -- 检查目录
-    local handle, err = io.popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
+    local handle = safe_popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
     if handle then
         local result = handle:read("*l")
         handle:close()
@@ -596,22 +605,44 @@ function XiYuanPaths.is_dir(path, strict)
         return false
     end
 
-    if XiYuanPaths.is_windows() then
-        local handle = io.popen('if exist "' .. path:gsub('"', '""') .. '\\" (echo yes) else (echo no)')
-        if handle then
-            local result = handle:read("*l")
-            handle:close()
-            return result == "yes"
-        end
-    else
-        local handle = io.popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
-        if handle then
-            local result = handle:read("*l")
-            handle:close()
-            return result == "yes"
+    -- 尝试 lfs (LuaFileSystem) 优先
+    local ok_lfs, lfs = pcall(require, "lfs")
+    if ok_lfs and lfs and lfs.attributes then
+        local attr = lfs.attributes(path)
+        if attr then
+            return attr.mode == "directory"
         end
     end
 
+    -- io.popen 降级（函数存在但调用可能抛 "not supported"）
+    if XiYuanPaths.is_windows() then
+        local ok, handle = pcall(io.popen,'if exist "' .. path:gsub('"', '""') .. '\\" (echo yes) else (echo no)')
+        if ok and handle then
+            local result = handle:read("*l")
+            handle:close()
+            if result == "yes" then return true end
+        end
+    else
+        local ok, handle = pcall(io.popen,"test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
+        if ok and handle then
+            local result = handle:read("*l")
+            handle:close()
+            if result == "yes" then return true end
+        end
+    end
+
+    -- 最终降级：基于路径特征判断（无 popen/lfs 时的启发式）
+    if path == "." or path == ".." then return true end
+    -- 以路径分隔符结尾 → 目录
+    if path:match("[/\\]$") then return true end
+    -- 有明显文件扩展名 → 可能是文件
+    if path:match("%.[%w]+$") and not path:match("[/\\]%.[/\\]?$") then
+        return false
+    end
+    -- 无扩展名 → 可能是目录
+    if not path:match("[/\\]?[^/\\]+%.[^/\\]+$") then
+        return true
+    end
     return false
 end
 
@@ -625,7 +656,7 @@ function XiYuanPaths.size(path)
     end
 
     if XiYuanPaths.is_windows() then
-        local handle = io.popen('dir /a "' .. path .. '" 2>nul')
+        local handle = safe_popen('dir /a "' .. path .. '" 2>nul')
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -635,7 +666,7 @@ function XiYuanPaths.size(path)
             end
         end
     else
-        local handle = io.popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = safe_popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -656,7 +687,7 @@ function XiYuanPaths.mtime(path)
     end
 
     if XiYuanPaths.is_windows() then
-        local handle = io.popen('for %I in ("' .. path .. '") do @echo %~tI')
+        local handle = safe_popen('for %I in ("' .. path .. '") do @echo %~tI')
         if handle then
             local datestr = handle:read("*l")
             handle:close()
@@ -672,7 +703,7 @@ function XiYuanPaths.mtime(path)
             return os.time()
         end
     else
-        local handle = io.popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = safe_popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -708,7 +739,7 @@ function XiYuanPaths.list(path, recursive, filter)
 
     if XiYuanPaths.is_windows() then
         local cmd = recursive and "dir /s /b /a:-d " or "dir /b /a:-d "
-        local handle = io.popen(cmd .. '"' .. path .. '" 2>nul')
+        local handle = safe_popen(cmd .. '"' .. path .. '" 2>nul')
         if handle then
             for line in handle:lines() do
                 if line and line ~= "" then
@@ -722,7 +753,7 @@ function XiYuanPaths.list(path, recursive, filter)
         end
     else
         local cmd = recursive and "find " or "ls -1p "
-        local handle = io.popen(cmd .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = safe_popen(cmd .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             for line in handle:lines() do
                 if line and line ~= "" and line ~= path then
@@ -957,9 +988,11 @@ end
 -- @function cwd @en Get current working directory
 -- @treturn string 当前工作目录 @en Get current working directory
 function XiYuanPaths.cwd()
+    -- 方法 1: 尝试 io.popen（可能函数存在但调用时抛 "not supported"）
+    local handle
     if XiYuanPaths.is_windows() then
-        local handle = io.popen("cd 2>nul")
-        if handle then
+        local ok = pcall(function() handle = safe_popen("cd 2>nul") end)
+        if ok and handle then
             local result = handle:read("*l")
             handle:close()
             if result then
@@ -967,8 +1000,8 @@ function XiYuanPaths.cwd()
             end
         end
     else
-        local handle = io.popen("pwd 2>/dev/null")
-        if handle then
+        local ok = pcall(function() handle = safe_popen("pwd 2>/dev/null") end)
+        if ok and handle then
             local result = handle:read("*l")
             handle:close()
             if result then
@@ -976,6 +1009,14 @@ function XiYuanPaths.cwd()
             end
         end
     end
+    -- 方法 2: 环境变量降级（popen 不可用时）
+    local pwd = os.getenv("PWD")
+    if pwd then return XiYuanPaths.normalize(pwd) end
+    if XiYuanPaths.is_windows() then
+        local cd = os.getenv("CD") or os.getenv("=C:")
+        if cd then return XiYuanPaths.normalize(cd) end
+    end
+    -- 方法 3: 最后降级
     return "."
 end
 

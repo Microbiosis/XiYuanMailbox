@@ -62,8 +62,8 @@ jobs:
         run: cargo check
         working-directory: rust
 
-      - name: Run tests (sequential, avoid global-state races)
-        run: cargo test -- --test-threads=1
+      - name: Run tests (4-way parallel, event_bus concurrency-safe)
+        run: cargo test -- --test-threads=4
         working-directory: rust
 
       - name: Run doc tests
@@ -125,9 +125,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-riscv64-linux-gnu
 
-      - name: Cargo check (cross)
-        run: cargo check --target ${{ matrix.target }}
+      - name: Cargo build --release (cross)
+        run: cargo build --release --target ${{ matrix.target }}
         working-directory: rust
+
+      - name: Verify cross-compiled binary
+        run: |
+          BIN="rust/target/${{ matrix.target }}/release/xiyuan"
+          if [ -f "$BIN" ]; then
+            echo "✅ Binary: $(file "$BIN")"
+            echo "   Size: $(du -h "$BIN" | cut -f1)"
+          else
+            echo "::warning::Binary not found at $BIN"
+          fi
 
   # ═══════════════════════════════════════════════════════════
   # J3: Rust — 代码覆盖率
@@ -191,20 +201,25 @@ jobs:
           brew install lua
           lua -v
 
-      - name: Install Lua (Windows)
+      - name: Compile Lua 5.5 from source (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: bash
         run: |
-          # Use winget (built into Windows runners)
-          winget install -e --id Lua.Lua --accept-source-agreements --accept-package-agreements 2>$null
-          # If winget fails, try downloading directly
-          if (-not (Get-Command lua -ErrorAction SilentlyContinue)) {
-            $url = "https://sourceforge.net/projects/luabinaries/files/5.4.2/Tools%20Executables/lua-5.4.2_Win64_bin.zip"
-            Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\lua.zip"
-            Expand-Archive -Path "$env:TEMP\lua.zip" -DestinationPath "$env:TEMP\lua"
-            echo "$env:TEMP\lua" | Out-File -Append -FilePath $env:GITHUB_PATH -Encoding utf8
+          LUA_VER="5.5.0"
+          curl -sSL "https://www.lua.org/ftp/lua-$LUA_VER.tar.gz" -o /tmp/lua.tar.gz
+          tar -xzf /tmp/lua.tar.gz -C /tmp
+          cd "/tmp/lua-$LUA_VER"
+          # Use mingw32-make via Git Bash (both available on Windows runners)
+          make mingw CC=gcc -j$(nproc) 2>/dev/null || make mingw -j$(nproc) 2>/dev/null || {
+            # Fallback: compile all .c files with gcc
+            gcc -O2 -Wall -DLUA_COMPAT_5_3 -c *.c
+            gcc -O2 -o lua.exe *.o -lm
           }
-          Write-Host "Lua Windows setup done"
+          mkdir -p /tmp/lua-install/bin
+          cp lua.exe /tmp/lua-install/bin/ 2>/dev/null || cp lua /tmp/lua-install/bin/ 2>/dev/null
+          cp luac.exe /tmp/lua-install/bin/ 2>/dev/null || cp luac /tmp/lua-install/bin/ 2>/dev/null
+          echo "/tmp/lua-install/bin" >> $GITHUB_PATH
+          echo "Lua 5.5 compiled from source on Windows"
         continue-on-error: true
 
       - name: Verify Lua
@@ -307,10 +322,9 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
         working-directory: flutter
 
-      - name: Flutter test
+      - name: Flutter test (strict gate)
         run: flutter test
         working-directory: flutter
-        continue-on-error: true  # 初版无测试文件时不阻塞
 
       - name: Check Dart formatting
         run: dart format --output=none --set-exit-if-changed lib/

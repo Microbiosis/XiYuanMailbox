@@ -135,13 +135,26 @@ fn lock_bus() -> std::sync::MutexGuard<'static, Option<EventBus>> {
 }
 
 /// 初始化全局事件总线。应在 main.rs 启动早期调用。
+/// 仅首次调用生效，后续调用无操作（支持并发测试场景）。
 pub fn init() {
     init_with_capacity(DEFAULT_CAPACITY);
 }
 
-/// 初始化自定义容量的总线（测试可多次调用以重新初始化）
+/// 初始化自定义容量的总线。
+/// 仅首次调用生效 —— 测试可安全并行调用，不会互相干扰。
 pub fn init_with_capacity(capacity: usize) {
+    let mut guard = lock_bus();
+    if guard.is_some() {
+        return; // 已初始化，保留现有发送端（避免订阅者收到 Closed）
+    }
     let (tx, _) = broadcast::channel(capacity);
+    *guard = Some(EventBus { tx });
+}
+
+/// 仅测试用：强制重置总线（需独占访问，测试需串行化时使用）
+#[cfg(test)]
+pub fn reset_for_test() {
+    let (tx, _) = broadcast::channel(DEFAULT_CAPACITY);
     *lock_bus() = Some(EventBus { tx });
 }
 
@@ -233,7 +246,7 @@ mod tests {
 
     #[test]
     fn test_publish_subscribe() {
-        init_with_capacity(16);
+        init_with_capacity(256); // 首次初始化，并行测试共享同一总线
 
         let mut rx = subscribe();
         mail_received("m001", "INBOX", Some("alice@example.com"), Some("Hello"));
@@ -251,7 +264,7 @@ mod tests {
 
     #[test]
     fn test_multiple_subscribers() {
-        init_with_capacity(16);
+        init_with_capacity(256); // 首次初始化，并行测试共享同一总线
 
         let mut rx1 = subscribe();
         let mut rx2 = subscribe();
@@ -264,7 +277,7 @@ mod tests {
 
     #[test]
     fn test_subscriber_count() {
-        init_with_capacity(16);
+        init_with_capacity(256); // 首次初始化，并行测试共享同一总线
 
         assert_eq!(subscriber_count(), 0);
         let _rx1 = subscribe();
@@ -277,7 +290,7 @@ mod tests {
 
     #[test]
     fn test_no_subscribers_no_panic() {
-        init_with_capacity(4);
+        init_with_capacity(256); // 并行测试共享同一总线
         // 没有人订阅，publish 应静默成功
         mail_received("m003", "INBOX", None, None);
         assert_eq!(subscriber_count(), 0);

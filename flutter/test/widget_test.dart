@@ -1,26 +1,40 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:xiyuan_mailbox/app.dart';
+import 'package:xiyuan_mailbox/pages/settings.dart';
 import 'package:xiyuan_mailbox/services/mail_service.dart';
 import 'package:xiyuan_mailbox/services/theme_notifier.dart';
 
+Widget _buildApp() {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: MailService()),
+      ChangeNotifierProvider.value(value: ThemeNotifier()),
+    ],
+    child: const XiYuanApp(),
+  );
+}
+
 void main() {
   testWidgets('App renders inbox title', (WidgetTester tester) async {
-    final mailService = MailService();
-    final themeNotifier = ThemeNotifier();
-
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider.value(value: mailService),
-          ChangeNotifierProvider.value(value: themeNotifier),
-        ],
-        child: const XiYuanApp(),
-      ),
-    );
-
+    await tester.pumpWidget(_buildApp());
     await tester.pump();
     expect(find.text('收件箱'), findsOneWidget);
+  });
+
+  testWidgets('Settings page has title and sections',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_buildApp());
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute(builder: (_) => const SettingsPage()));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('设置'), findsOneWidget);
+    expect(find.text('深色模式'), findsOneWidget);
+    expect(find.text('插件管理'), findsOneWidget);
+    expect(find.byType(Switch), findsOneWidget);
   });
 }

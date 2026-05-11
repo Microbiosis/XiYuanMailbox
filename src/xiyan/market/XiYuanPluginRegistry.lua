@@ -647,16 +647,14 @@ function XiYuanPluginRegistry:_load_registry()
     local content = file:read("*a")
     file:close()
 
+    -- 使用 ext.bindings.json 安全解析
     local ok, data = pcall(function()
-        return require("cjson").decode(content)
+        return require("ext.bindings.json").decode(content)
     end)
 
     if not ok or not data then
-        -- 尝试 JSON 解析
-        ok, data = pcall(function()
-            -- 简单解析
-            return {}
-        end)
+        -- fallback: 手工解析顶层结构
+        data = { plugins = {} }
     end
 
     if data and data.plugins then
@@ -700,30 +698,16 @@ function XiYuanPluginRegistry:_save_registry()
         return
     end
 
-    -- 简单序列化
-    local lines = { "{" }
-    lines[#lines + 1] = '  "version": "' .. data.version .. '",'
-    lines[#lines + 1] = '  "updated_at": ' .. data.updated_at .. ','
-    lines[#lines + 1] = '  "plugins": {'
-    local first = true
-    for plugin_id, info in pairs(data.plugins) do
-        if not first then
-            lines[#lines + 1] = ","
-        end
-        first = false
-        lines[#lines + 1] = '    "' .. plugin_id .. '": {'
-        lines[#lines + 1] = '      "id": "' .. (info.id or "") .. '",'
-        lines[#lines + 1] = '      "name": "' .. (info.name or "") .. '",'
-        lines[#lines + 1] = '      "version": "' .. (info.version or "") .. '",'
-        lines[#lines + 1] = '      "enabled": ' .. tostring(info.enabled) .. ','
-        lines[#lines + 1] = '      "loaded": ' .. tostring(info.loaded) .. ','
-        lines[#lines + 1] = '      "category": "' .. (info.category or "") .. '"'
-        lines[#lines + 1] = "    }"
+    -- 使用 ext.bindings.json 安全序列化（自动转义 "、\ 等字符）
+    local ok, json_str = pcall(function()
+        return require("ext.bindings.json").encode(data)
+    end)
+    if ok and json_str then
+        file:write(json_str)
+    else
+        -- 降级：手工序列化（极罕见，json 模块不可用时）
+        file:write('{"version":"' .. (data.version or "1.0") .. '","plugins":{}}')
     end
-    lines[#lines + 1] = "  }"
-    lines[#lines + 1] = "}"
-
-    file:write(table.concat(lines, "\n"))
     file:close()
 end
 

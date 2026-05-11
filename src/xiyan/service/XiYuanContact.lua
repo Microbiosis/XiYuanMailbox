@@ -1085,4 +1085,94 @@ XiYuanContact.TYPE = CONTACT_TYPE
 XiYuanContact.FIELD_TYPE = FIELD_TYPE
 XiYuanContact.SORT_BY = SORT_BY
 
+-- ═══════════════════════════════════════════════════════════
+-- 持久化（序列化 / 反序列化）
+-- ═══════════════════════════════════════════════════════════
+
+--- 序列化所有联系人到 JSON 字符串 @en Serialize all contacts to JSON
+--- @treturn string JSON
+function XiYuanContact:serialize()
+    local json = require("ext.bindings.json")
+    local data = {
+        version = 1,
+        contacts = {},
+        groups = self._groups or {},
+    }
+    for _, c in ipairs(self._contacts or {}) do
+        data.contacts[#data.contacts + 1] = {
+            id = c.id,
+            type = c.type,
+            display_name = c.display_name,
+            fields = c.fields or {},
+            groups = c.groups or {},
+            avatar = c.avatar,
+            notes = c.notes,
+            created = c.created,
+            updated = c.updated,
+        }
+    end
+    return json.encode(data)
+end
+
+--- 从 JSON 字符串反序列化并加载联系人 @en Deserialize contacts from JSON
+--- @tparam string json_str JSON 字符串
+--- @treturn boolean
+function XiYuanContact:deserialize(json_str)
+    local json = require("ext.bindings.json")
+    local ok, data = pcall(json.decode, json_str)
+    if not ok or type(data) ~= "table" then
+        return false
+    end
+    self._contacts = {}
+    for _, c in ipairs(data.contacts or {}) do
+        local contact = {
+            id = c.id or self:_generate_id(),
+            type = c.type or "individual",
+            display_name = c.display_name or "",
+            fields = c.fields or {},
+            groups = c.groups or {},
+            avatar = c.avatar,
+            notes = c.notes,
+            created = c.created or os.date("!%Y-%m-%dT%H:%M:%SZ"),
+            updated = c.updated or os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        }
+        self._contacts[#self._contacts + 1] = contact
+    end
+    self._groups = data.groups or {}
+    self:_rebuild_index()
+    return true
+end
+
+--- 重建搜索索引 @en Rebuild search index
+function XiYuanContact:_rebuild_index()
+    self._index = {}
+    for _, c in ipairs(self._contacts or {}) do
+        local terms = {}
+        if c.display_name then
+            for word in string.gmatch(c.display_name:lower(), "%S+") do
+                terms[word] = true
+            end
+        end
+        for _, f in ipairs(c.fields or {}) do
+            if f.value then
+                for word in string.gmatch(tostring(f.value):lower(), "%S+") do
+                    terms[word] = true
+                end
+            end
+        end
+        for term in pairs(terms) do
+            if not self._index[term] then
+                self._index[term] = {}
+            end
+            self._index[term][#self._index[term] + 1] = c.id
+        end
+    end
+end
+
+--- 获取联系人总数 @en Get total contact count
+--- @treturn number
+function XiYuanContact:count()
+    return #(self._contacts or {})
+end
+
 return XiYuanContact

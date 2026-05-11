@@ -409,6 +409,20 @@ function XiYuanCLI:set_alias(alias, command)
     return self._cmd_module:set_alias(alias, command)
 end
 
+function XiYuanCLI:get_alias(alias)
+    if not self._cmd_module or not self._cmd_module.get_alias then
+        return nil
+    end
+    return self._cmd_module:get_alias(alias)
+end
+
+function XiYuanCLI:list_aliases()
+    if not self._cmd_module or not self._cmd_module.list_aliases then
+        return {}
+    end
+    return self._cmd_module:list_aliases()
+end
+
 function XiYuanCLI:add_autocomplete(command, suggestions)
     return self._cmd_module:add_autocomplete(command, suggestions)
 end

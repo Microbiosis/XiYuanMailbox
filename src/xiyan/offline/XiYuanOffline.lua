@@ -784,10 +784,14 @@ function XiYuanOffline:_mark_dirty()
     self._dirty = true
 end
 
-function XiYuanOffline:_serialize(data)
+function XiYuanOffline:_serialize(data, depth)
+    depth = (depth or 0) + 1
+    if depth > 32 then return "{}" end -- 防深层递归
+
     local count = 0
     for _ in pairs(data) do count = count + 1 end
-    local parts = table.create(count + 2, 0)
+    -- table.create 兼容性（Lua 5.4+，降级到手动创建）
+    local parts = (table.create or function(n) local t = {}; for i=1,n do t[i]=nil end; return t end)(count + 2)
     parts[1] = "{"
     local n = 1
 
@@ -798,7 +802,7 @@ function XiYuanOffline:_serialize(data)
                 if type(v) == "string" then
                     parts[n] = "[\"" .. k .. "\"]=" .. string.format("%q", v) .. ","
                 elseif type(v) == "table" then
-                    parts[n] = "[\"" .. k .. "\"]=" .. self:_serialize(v) .. ","
+                    parts[n] = "[\"" .. k .. "\"]=" .. self:_serialize(v, depth) .. ","
                 else
                     parts[n] = "[\"" .. k .. "\"]=" .. tostring(v) .. ","
                 end
@@ -806,7 +810,7 @@ function XiYuanOffline:_serialize(data)
                 if type(v) == "string" then
                     parts[n] = "[" .. k .. "]=" .. string.format("%q", v) .. ","
                 elseif type(v) == "table" then
-                    parts[n] = "[" .. k .. "]=" .. self:_serialize(v) .. ","
+                    parts[n] = "[" .. k .. "]=" .. self:_serialize(v, depth) .. ","
                 else
                     parts[n] = "[" .. k .. "]=" .. tostring(v) .. ","
                 end

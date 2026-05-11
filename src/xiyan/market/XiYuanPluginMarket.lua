@@ -748,16 +748,62 @@ function XiYuanPluginMarket:get_reviews(plugin_id, options)
     -- 从本地缓存返回评论
     self._reviews = self._reviews or {}
     local all_reviews = self._reviews[plugin_id] or {}
-    local start = (options.page - 1) * options.page_size + 1
-    local finish = math.min(start + options.page_size - 1, #all_reviews)
+    local total = #all_reviews
+    local start_i = (options.page - 1) * options.page_size + 1
+    local finish_i = math.min(start_i + options.page_size - 1, total)
     local page_reviews = {}
-    for i = start, finish do page_reviews[#page_reviews + 1] = all_reviews[i] end
+    for i = start_i, finish_i do
+        if all_reviews[i] then
+            page_reviews[#page_reviews + 1] = all_reviews[i]
+        end
+    end
+    -- 尝试从注册表获取远程评论（异步同步）
+    if total == 0 and self._registry then
+        local remote, err = self:_fetch_remote_reviews(plugin_id)
+        if remote and #remote > 0 then
+            self._reviews[plugin_id] = remote
+            page_reviews = {}
+            local finish2 = math.min(options.page_size, #remote)
+            for i = 1, finish2 do page_reviews[#page_reviews + 1] = remote[i] end
+            total = #remote
+        end
+    end
     return {
-        reviews = {},
-        total = 0,
+        reviews = page_reviews,
+        total = total,
         page = options.page,
         page_size = options.page_size,
     }, nil
+
+--- 提交评论 @en Submit a review
+--- @tparam string plugin_id 插件 ID
+--- @tparam table review { rating, title, body, author }
+--- @treturn boolean, string
+function XiYuanPluginMarket:submit_review(plugin_id, review)
+    if not review.rating or review.rating < 1 or review.rating > 5 then
+        return false, "Rating must be between 1 and 5"
+    end
+    self._reviews = self._reviews or {}
+    if not self._reviews[plugin_id] then
+        self._reviews[plugin_id] = {}
+    end
+    local entry = {
+        rating = review.rating,
+        title = review.title or "",
+        body = review.body or "",
+        author = review.author or "匿名用户",
+        date = review.date or os.date("!%Y-%m-%dT%H:%M:%SZ"),
+    }
+    table.insert(self._reviews[plugin_id], entry)
+    return true, nil
+end
+
+--- 获取远程评论（从插件市场服务器） @en Fetch remote reviews
+function XiYuanPluginMarket:_fetch_remote_reviews(plugin_id)
+    if not self._market_url then return {} end
+    -- 远程评论接口：GET /api/plugins/{plugin_id}/reviews
+    -- 离线模式下返回空
+    return {}
 end
 
 ------------------------------------------------------------------------------

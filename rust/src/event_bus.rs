@@ -291,7 +291,7 @@ mod tests {
     #[test]
     fn test_no_subscribers_no_panic() {
         init_with_capacity(256); // 并行测试共享同一总线
-        // 没有人订阅，publish 应静默成功
+                                 // 没有人订阅，publish 应静默成功
         mail_received("m003", "INBOX", None, None);
         assert_eq!(subscriber_count(), 0);
     }

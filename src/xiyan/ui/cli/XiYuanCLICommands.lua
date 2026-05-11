@@ -494,6 +494,15 @@ function XiYuanCLICommands:set_alias(alias, command)
     return true
 end
 
+function XiYuanCLICommands:get_alias(alias)
+    if not self._cli._aliases then return nil end
+    return self._cli._aliases[alias]
+end
+
+function XiYuanCLICommands:list_aliases()
+    return self._cli._aliases or {}
+end
+
 function XiYuanCLICommands:add_autocomplete(command, suggestions)
     self._cli._autocomplete = self._cli._autocomplete or {}
     self._cli._autocomplete[command] = suggestions

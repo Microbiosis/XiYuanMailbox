@@ -34,6 +34,11 @@ class _InboxPageState extends State<InboxPage> {
         title: const Text('收件箱'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.contacts),
+            tooltip: '联系人',
+            onPressed: () => Navigator.pushNamed(context, '/contacts'),
+          ),
+          IconButton(
             icon: const Icon(Icons.search),
             onPressed: () => _showSearch(context),
           ),

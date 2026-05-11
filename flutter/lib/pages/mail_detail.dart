@@ -1,4 +1,4 @@
-/// 邮件详情页 — 替代 AlertDialog，展示完整邮件信息
+/// 邮件详情页 — 完整邮件查看 + 操作
 library;
 
 import 'package:flutter/material.dart';
@@ -16,11 +16,39 @@ class MailDetailPage extends StatefulWidget {
 
 class _MailDetailPageState extends State<MailDetailPage> {
   bool _toggling = false;
+  bool _deleting = false;
 
   @override
   Widget build(BuildContext context) {
     final mail = ModalRoute.of(context)!.settings.arguments as MailInfo;
     final mailService = context.read<MailService>();
+
+    Future<void> doDelete() async {
+      final navigator = Navigator.of(context);
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('删除邮件'),
+          content: Text('确定要删除 "${mail.subject}" 吗？'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('删除', style: TextStyle(color: Colors.red))),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+      setState(() => _deleting = true);
+      try {
+        await mailService.delete(mail.id);
+        if (mounted) navigator.pop();
+      } finally {
+        if (mounted) setState(() => _deleting = false);
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -58,6 +86,17 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   },
             tooltip: mail.isRead ? '标记未读' : '标记已读',
           ),
+          IconButton(
+            icon: _deleting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: Colors.red))
+                : const Icon(Icons.delete_outline, color: Colors.red),
+            onPressed: _deleting || _toggling ? null : doDelete,
+            tooltip: '删除',
+          ),
         ],
       ),
       body: LayoutBuilder(
@@ -69,7 +108,6 @@ class _MailDetailPageState extends State<MailDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 发件人 / 收件人（紧凑模式下纵向堆叠）
                 if (compact) ...[
                   _infoBlock('发件人', mail.from),
                   _infoBlock('收件人', mail.to),
@@ -86,8 +124,6 @@ class _MailDetailPageState extends State<MailDetailPage> {
                       ? _infoBlock('时间', _formatDateTime(mail.date!))
                       : _infoRow('时间', _formatDateTime(mail.date!)),
                 const SizedBox(height: 8),
-
-                // 标签
                 if (mail.tags.isNotEmpty) ...[
                   Wrap(
                     spacing: 6,
@@ -103,8 +139,6 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   ),
                   const SizedBox(height: 8),
                 ],
-
-                // 附件
                 if (mail.attachments.isNotEmpty) ...[
                   const Text('附件',
                       style:
@@ -117,21 +151,70 @@ class _MailDetailPageState extends State<MailDetailPage> {
                         title: Text(a.filename),
                         subtitle:
                             Text('${a.mimeType} · ${_formatSize(a.size)}'),
+                        trailing: const Icon(Icons.download, size: 18),
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content:
+                                    Text('附件 "${a.filename}" — 下载功能将在后续版本实现')),
+                          );
+                        },
                       )),
                   const SizedBox(height: 8),
                 ],
-
                 const Divider(),
-
-                // 正文
                 SelectableText(
                   mail.body ?? '(无正文)',
                   style: const TextStyle(fontSize: 14, height: 1.6),
                 ),
+                const SizedBox(height: 16),
+                const Divider(),
               ],
             ),
           );
         },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              _ActionButton(
+                icon: Icons.reply,
+                label: '回复',
+                onTap: () =>
+                    Navigator.pushNamed(context, '/compose', arguments: {
+                  'to': mail.from,
+                  'subject': 'Re: ${mail.subject}',
+                }),
+              ),
+              const SizedBox(width: 8),
+              _ActionButton(
+                icon: Icons.reply_all,
+                label: '全部回复',
+                onTap: () =>
+                    Navigator.pushNamed(context, '/compose', arguments: {
+                  'to': mail.from,
+                  'cc': mail.cc,
+                  'subject': 'Re: ${mail.subject}',
+                }),
+              ),
+              const SizedBox(width: 8),
+              _ActionButton(
+                icon: Icons.forward,
+                label: '转发',
+                onTap: () =>
+                    Navigator.pushNamed(context, '/compose', arguments: {
+                  'subject': 'Fwd: ${mail.subject}',
+                  'body': '\n\n---------- 转发邮件 ----------\n'
+                      '发件人: ${mail.from}\n'
+                      '时间: ${mail.date ?? ""}\n\n'
+                      '${mail.body ?? ""}',
+                }),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -178,5 +261,25 @@ class _MailDetailPageState extends State<MailDetailPage> {
     if (b < 1024) return '$b B';
     if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(1)} KB';
     return '${(b / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _ActionButton(
+      {required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 18),
+        label: Text(label, style: const TextStyle(fontSize: 13)),
+      ),
+    );
   }
 }

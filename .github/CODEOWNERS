@@ -1,0 +1,14 @@
+# XiYuan Mailbox Code Owners
+# 汐源邮箱 代码所有者
+
+# Core architecture
+/rust/              @Microbiosis
+/src/xiyan/         @Microbiosis
+/flutter/           @Microbiosis
+
+# CI/CD
+/.github/           @Microbiosis
+
+# Documentation
+/docs/              @Microbiosis
+*.md                @Microbiosis

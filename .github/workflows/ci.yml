@@ -89,6 +89,16 @@ jobs:
             exit 1
           fi
 
+      - name: Rust test count gate
+        if: runner.os == 'Linux'
+        run: |
+          COUNT=$(cargo test -- --list 2>/dev/null | grep -c 'test ' || echo 0)
+          echo "  Rust test count: $COUNT"
+          if [ "$COUNT" -lt 60 ]; then
+            echo "::warning::Rust test count ($COUNT) below threshold (60) — possible regression"
+          fi
+        working-directory: rust
+
   # ═══════════════════════════════════════════════════════════
   # J2: Rust — 交叉编译检查 (Linux ARM64 + RISC-V)
   # ═══════════════════════════════════════════════════════════
@@ -294,6 +304,34 @@ jobs:
           echo "  Lua modules: $TOTAL_MODULES"
           echo "  Test files:  $TESTED_MODULES"
           echo "  Ratio:       $(awk "BEGIN { printf \"%.1f%%\", ($TESTED_MODULES/$TOTAL_MODULES)*100 }")"
+
+      - name: Lua extended checks (Linux only)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          LUA_PATH: "./src/?.lua;./src/?/init.lua;;"
+        run: |
+          echo "=== Lua Extended Analysis ==="
+          # Count total tests across all files
+          TOTAL_TESTS=$(for f in $(find tests -name "test_*.lua" -o -name "run.lua" | sort); do
+            lua "$f" 2>/dev/null | grep -oP '\d+(?= tests?,)' | head -1 || echo 0
+          done | awk '{s+=$1} END {print s}')
+          echo "  Total test cases: ${TOTAL_TESTS:-unknown}"
+          # Enforce minimum test count (防回归)
+          if [ -n "$TOTAL_TESTS" ] && [ "$TOTAL_TESTS" -lt 1200 ]; then
+            echo "::warning::Total test count ($TOTAL_TESTS) below threshold (1200) — possible regression"
+          fi
+          # Check for modules without tests
+          UNTESTED=0
+          for mod in $(find src/xiyan -name "*.lua" ! -name "index.lua" ! -name "init.lua" -exec basename {} .lua \; | sort); do
+            if ! grep -rq "$mod" tests/ 2>/dev/null; then
+              UNTESTED=$((UNTESTED + 1))
+            fi
+          done
+          echo "  Modules without test files: $UNTESTED"
+          # Module size top-10
+          echo "  Top-10 largest modules:"
+          find src/xiyan -name "*.lua" -exec wc -l {} \; | sort -rn | head -10
 
   # ═══════════════════════════════════════════════════════════
   # J5: Flutter — 静态分析 + 测试 + 构建检查

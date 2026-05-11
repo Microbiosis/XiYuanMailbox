@@ -27,12 +27,14 @@ impl LuaHost {
             // 注册 Lua 绘图 API
             crate::canvas_lua::register(&lua).expect("Failed to register canvas Lua API");
 
-            // 启动应用入口（pcall 容错，轻量模式不阻塞）
+            // 启动应用入口（此时仅加载，实际初始化推迟到 api_init_with_root）
             lua.load(
                 r#"
-                local ok, err = pcall(require, "xiyan.init")
-                if not ok then
-                    print("[LuaHost] 轻量模式: " .. tostring(err))
+                local ok, init = pcall(require, "xiyan.init")
+                if ok then
+                    _XIYUAN_INIT = init
+                else
+                    print("[LuaHost] 核心加载失败: " .. tostring(init))
                 end
             "#,
             )
@@ -48,6 +50,30 @@ impl LuaHost {
             debug!("LuaHost 初始化完成");
             LuaHost { lua }
         })
+    }
+
+    /// 初始化应用实例（由 api_init_with_root 调用）
+    pub fn init_app(&self, root_path: &str) -> anyhow::Result<()> {
+        self.lua.globals().set("_XIYUAN_DATA_ROOT", root_path)?;
+        self.lua.load(
+            r#"
+            if _XIYUAN_INIT then
+                local app = _XIYUAN_INIT.new()
+                local ok, err = app:init({ 
+                    mode = "cli", 
+                    debug = true,
+                    config_file = _XIYUAN_DATA_ROOT .. "/config/default.toml"
+                })
+                if ok then
+                    print("[LuaHost] 应用已初始化: " .. _XIYUAN_DATA_ROOT)
+                else
+                    print("[LuaHost] 应用初始化失败: " .. tostring(err))
+                end
+            end
+            "#,
+        )
+        .exec()?;
+        Ok(())
     }
 
     /// 获取底层 Lua VM 引用（仅初始化阶段使用）

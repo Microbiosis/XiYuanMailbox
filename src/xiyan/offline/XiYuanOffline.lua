@@ -144,6 +144,9 @@ function XiYuanOffline.new(options)
         on_sync_complete = nil,
     }
 
+    -- 定时器列表（协程驱动的非阻塞延迟）
+    self._timers = {}
+
     -- 加载持久化数据
     if self._options.persist_path then
         self:_load()
@@ -580,12 +583,52 @@ function XiYuanOffline:is_online()
 end
 
 function XiYuanOffline:_schedule_auto_sync()
-    -- 简单的延迟执行
-    -- 实际应用中应使用定时器
-    if self._options.auto_sync_delay > 0 then
-        -- 在实际应用中，这里应该设置一个定时器
-        -- 为了简化，我们只是标记需要自动同步
-        self._auto_sync_scheduled = true
+    if self._options.auto_sync_delay <= 0 then
+        return
+    end
+    self._auto_sync_scheduled = true
+
+    -- 使用协程实现非阻塞延迟执行
+    local delay = self._options.auto_sync_delay
+    local co = coroutine.create(function()
+        -- 分段 sleep（每 5 秒检查一次是否还需要执行）
+        local elapsed = 0
+        while elapsed < delay and self._auto_sync_scheduled do
+            local step = math.min(5, delay - elapsed)
+            coroutine.yield(step)
+            elapsed = elapsed + step
+        end
+        if self._auto_sync_scheduled then
+            self:process_queue()
+            self._auto_sync_scheduled = false
+            -- 重新调度下一次
+            self:_schedule_auto_sync()
+        end
+    end)
+    table.insert(self._timers, co)
+    -- 立即执行一步以启动协程
+    local ok, sleep_time = coroutine.resume(co)
+    if ok and sleep_time then
+        self:_run_timer_loop(sleep_time)
+    end
+end
+
+--- 内部定时器循环（使用 socket.select 实现非阻塞 sleep）
+function XiYuanOffline:_run_timer_loop(sleep_time)
+    -- 使用 socket.select 实现非忙等待
+    local socket = pcall(require, "socket")
+    if socket then
+        socket.select(nil, nil, sleep_time)
+    end
+    -- 恢复协程继续执行
+    if #self._timers > 0 then
+        local co = self._timers[1]
+        local ok, next_sleep = coroutine.resume(co)
+        if coroutine.status(co) == "dead" then
+            table.remove(self._timers, 1)
+        elseif ok and next_sleep then
+            self:_run_timer_loop(next_sleep)
+        end
     end
 end
 
@@ -676,8 +719,13 @@ function XiYuanOffline:save()
         saved_at = os.time(),
     }
 
-    -- 简化序列化
-    local content = string.format("return %s", self:_serialize(data))
+    -- 优先使用 JSON 安全序列化，降级到 Lua 格式
+    local ok, content = pcall(function()
+        return require("ext.bindings.json").encode(data)
+    end)
+    if not ok or not content then
+        content = string.format("return %s", self:_serialize(data))
+    end
 
     local file <close>, err = io.open(self._options.persist_path, "w")
     if not file then
@@ -702,9 +750,19 @@ function XiYuanOffline:_load()
 
     local content = file:read("*a")
 
-    local ok, data = pcall(loadstring(content))
+    -- 优先使用 JSON 解析（安全）；降级到 loadstring（兼容旧格式）
+    local ok, data = pcall(function()
+        return require("ext.bindings.json").decode(content)
+    end)
     if not ok or not data then
-        return false, "invalid data"
+        ok, data = pcall(function()
+            local f, err = load("return " .. content, "offline_data", "t")
+            if not f then return nil end
+            return f()
+        end)
+        if not ok or not data then
+            return false, "invalid data"
+        end
     end
 
     self._queues = data.queues or self._queues

@@ -9,6 +9,7 @@ import 'pages/settings.dart';
 import 'pages/mail_detail.dart';
 import 'pages/plugin_manager.dart';
 import 'pages/contacts.dart';
+import 'pages/account_config.dart';
 import 'services/theme_notifier.dart';
 
 class XiYuanApp extends StatelessWidget {
@@ -39,6 +40,7 @@ class XiYuanApp extends StatelessWidget {
         '/detail': (_) => const MailDetailPage(),
         '/plugins': (_) => const PluginManagerPage(),
         '/contacts': (_) => const ContactsPage(),
+        '/account': (_) => const AccountConfigPage(),
       },
     );
   }

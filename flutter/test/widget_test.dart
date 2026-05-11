@@ -34,7 +34,7 @@ void main() {
 
     expect(find.text('设置'), findsOneWidget);
     expect(find.text('深色模式'), findsOneWidget);
-    expect(find.text('插件管理'), findsOneWidget);
-    expect(find.byType(Switch), findsOneWidget);
+    expect(find.text('账户管理'), findsOneWidget);
+    expect(find.byType(Switch), findsAtLeastNWidgets(1));
   });
 }

@@ -1105,4 +1105,90 @@ XiYuanE2EE.MODE = ENCRYPT_MODE
 XiYuanE2EE.KEY_EXCHANGE = KEY_EXCHANGE
 XiYuanE2EE.TICKET_TYPE = TICKET_TYPE
 
+--- 加密状态常量 @en Encryption status constants
+XiYuanE2EE.STATUS = {
+    NONE = "none",           -- 未加密
+    ENCRYPTED = "encrypted", -- 已加密
+    SIGNED = "signed",       -- 已签名
+    VERIFIED = "verified",   -- 已验证
+    FAILED = "failed",       -- 验证失败
+    PENDING = "pending",     -- 等待密钥交换
+}
+
+------------------------------------------------------------------------------
+-- 诊断与状态查询
+------------------------------------------------------------------------------
+
+--- 检查加密后端是否可用 @en Check if encryption backend is available
+--- @treturn boolean
+function XiYuanE2EE:has_backend()
+    if self._pgp then return true end
+    if self._key_manager and self._key_manager:is_ready() then return true end
+    return false
+end
+
+--- 检查是否有指定收件人的密钥 @en Check if key exists for recipient
+--- @tparam string recipient 收件人标识
+--- @treturn boolean
+function XiYuanE2EE:has_key(recipient)
+    if not self._key_manager then return false end
+    if self._pgp and self._pgp:has_key(recipient) then return true end
+    return self._key_manager:has_key(recipient) or false
+end
+
+--- 列出所有已知的加密收件人 @en List all known recipients
+--- @treturn table 收件人列表
+function XiYuanE2EE:list_recipients()
+    local recipients = {}
+    if self._pgp then
+        local keys = self._pgp:list_public_keys() or {}
+        for _, key in ipairs(keys) do
+            if key.user_id then
+                recipients[#recipients + 1] = key.user_id
+            end
+            for _, uid in ipairs(key.user_ids or {}) do
+                recipients[#recipients + 1] = uid
+            end
+        end
+    end
+    if self._key_manager then
+        local km_recipients = self._key_manager:list_recipients() or {}
+        for _, r in ipairs(km_recipients) do
+            recipients[#recipients + 1] = r
+        end
+    end
+    return recipients
+end
+
+--- 检查指定邮件的加密状态 @en Check encryption status of messages
+--- @tparam table message_ids 邮件 ID 列表
+--- @treturn table  { [message_id] = STATUS }
+function XiYuanE2EE:check_encryption_status(message_ids)
+    local result = {}
+    for _, mid in ipairs(message_ids or {}) do
+        -- 检查会话缓存和票据缓存
+        local status = self.STATUS.NONE
+        for sid, session in pairs(self._sessions or {}) do
+            if session.state and session.state.message_ids then
+                for _, smid in ipairs(session.state.message_ids) do
+                    if smid == mid then
+                        status = session.state.status or self.STATUS.ENCRYPTED
+                        break
+                    end
+                end
+            end
+            if status ~= self.STATUS.NONE then break end
+        end
+        -- 检查票据缓存
+        if status == self.STATUS.NONE and self._ticket_cache then
+            local ticket = self._ticket_cache[mid]
+            if ticket then
+                status = ticket.status or self.STATUS.ENCRYPTED
+            end
+        end
+        result[mid] = status
+    end
+    return result
+end
+
 return XiYuanE2EE

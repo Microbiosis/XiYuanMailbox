@@ -17,13 +17,30 @@ class _ComposePageState extends State<ComposePage> {
   final _toCtrl = TextEditingController();
   final _subjectCtrl = TextEditingController();
   final _bodyCtrl = TextEditingController();
+  final _ccCtrl = TextEditingController();
   bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 支持从 MailDetailPage 传入的预填充参数（回复/转发）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map<String, String?>) {
+        if (args['to'] != null) _toCtrl.text = args['to']!;
+        if (args['subject'] != null) _subjectCtrl.text = args['subject']!;
+        if (args['body'] != null) _bodyCtrl.text = args['body']!;
+        if (args['cc'] != null) _ccCtrl.text = args['cc']!;
+      }
+    });
+  }
 
   @override
   void dispose() {
     _toCtrl.dispose();
     _subjectCtrl.dispose();
     _bodyCtrl.dispose();
+    _ccCtrl.dispose();
     super.dispose();
   }
 
@@ -34,6 +51,7 @@ class _ComposePageState extends State<ComposePage> {
             to: _toCtrl.text,
             subject: _subjectCtrl.text,
             body: _bodyCtrl.text,
+            cc: _ccCtrl.text.isNotEmpty ? _ccCtrl.text : null,
           );
       if (mounted) Navigator.pop(context);
     } finally {
@@ -79,6 +97,17 @@ class _ComposePageState extends State<ComposePage> {
                       hintText: 'email@example.com',
                       border: OutlineInputBorder(),
                     ),
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _ccCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '抄送 (CC)',
+                      hintText: 'cc@example.com',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.emailAddress,
                   ),
                   const SizedBox(height: 12),
                   TextField(

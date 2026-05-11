@@ -476,32 +476,67 @@ end
 
 --- 处理删除文件夹 @en Handle delete folder operation
 function XiYuanOffline:_handle_delete_folder(operation)
-    return {success = true}
+    local acct = self:_get_active_account()
+    if not acct then return {success = false, reason = "no active account"} end
+    local ok, err = pcall(acct.delete_folder, acct, operation.folder_id)
+    if not ok then return {success = false, reason = tostring(err)} end
+    return {success = err ~= false}
 end
 
 --- 处理更新文件夹 @en Handle update folder operation
 function XiYuanOffline:_handle_update_folder(operation)
-    return {success = true}
+    local acct = self:_get_active_account()
+    if not acct then return {success = false, reason = "no active account"} end
+    local ok, err = pcall(acct.rename_folder, acct, operation.folder_id, operation.new_name)
+    if not ok then return {success = false, reason = tostring(err)} end
+    return {success = err ~= false}
 end
 
 --- 处理添加标签 @en Handle add tag operation
 function XiYuanOffline:_handle_add_tag(operation)
-    return {success = true}
+    local acct = self:_get_active_account()
+    if not acct then return {success = false, reason = "no active account"} end
+    local ok, err = pcall(acct.add_flag, acct, operation.message_ids, operation.tag)
+    if not ok then return {success = false, reason = tostring(err)} end
+    return {success = err ~= false}
 end
 
 --- 处理移除标签 @en Handle remove tag operation
 function XiYuanOffline:_handle_remove_tag(operation)
-    return {success = true}
+    local acct = self:_get_active_account()
+    if not acct then return {success = false, reason = "no active account"} end
+    local ok, err = pcall(acct.remove_flag, acct, operation.message_ids, operation.tag)
+    if not ok then return {success = false, reason = tostring(err)} end
+    return {success = err ~= false}
 end
 
 --- 处理更新规则 @en Handle update rule operation
 function XiYuanOffline:_handle_update_rule(operation)
-    return {success = true}
+    local acct = self:_get_active_account()
+    if not acct then return {success = false, reason = "no active account"} end
+    local rules = require("xiyan.org.XiYuanRuleManager")
+    if operation.action == "add" then
+        local ok, err = pcall(rules.add_rule, rules, operation.rule)
+        if not ok then return {success = false, reason = tostring(err)} end
+        return {success = true}
+    elseif operation.action == "remove" then
+        local ok, err = pcall(rules.remove_rule, rules, operation.rule_id)
+        if not ok then return {success = false, reason = tostring(err)} end
+        return {success = true}
+    end
+    return {success = false, reason = "unknown action: " .. (operation.action or "nil")}
 end
 
 ---  handle update settings @en  handle update settings
 function XiYuanOffline:_handle_update_settings(operation)
-    return {success = true}
+    local acct = self:_get_active_account()
+    if not acct then return {success = false, reason = "no active account"} end
+    if operation.key and operation.value then
+        local ok, err = pcall(acct.update_setting, acct, operation.key, operation.value)
+        if not ok then return {success = false, reason = tostring(err)} end
+        return {success = true}
+    end
+    return {success = false, reason = "missing key or value"}
 end
 
 ------------------------------------------------------------------------------

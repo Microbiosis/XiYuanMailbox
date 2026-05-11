@@ -45,7 +45,17 @@ end
 -- @tparam string parent_id 父文件夹 ID
 -- @treturn table|nil, string 成功返回文件夹，否则返回错误信息
 function XiYuanFolderAPI:create(account_id, name, parent_id)
-    return nil, "Not implemented"
+    local acct = self:_get_account(account_id)
+    if not acct then
+        return nil, "account not found: " .. (account_id or "nil")
+    end
+    local ok, err = pcall(function()
+        return acct:create_folder(name, parent_id)
+    end)
+    if not ok then
+        return nil, tostring(err)
+    end
+    return err
 end
 
 --- 重命名文件夹
@@ -54,7 +64,17 @@ end
 -- @tparam string new_name 新名称
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanFolderAPI:rename(account_id, folder_id, new_name)
-    return false, "Not implemented"
+    local acct = self:_get_account(account_id)
+    if not acct then
+        return false, "account not found: " .. (account_id or "nil")
+    end
+    local ok, err = pcall(function()
+        return acct:rename_folder(folder_id, new_name)
+    end)
+    if not ok then
+        return false, tostring(err)
+    end
+    return err ~= false, nil
 end
 
 --- 删除文件夹
@@ -62,7 +82,17 @@ end
 -- @tparam string folder_id 文件夹 ID
 -- @treturn boolean, string 成功返回 true，否则返回 false 和错误信息
 function XiYuanFolderAPI:delete(account_id, folder_id)
-    return false, "Not implemented"
+    local acct = self:_get_account(account_id)
+    if not acct then
+        return false, "account not found: " .. (account_id or "nil")
+    end
+    local ok, err = pcall(function()
+        return acct:delete_folder(folder_id)
+    end)
+    if not ok then
+        return false, tostring(err)
+    end
+    return err ~= false, nil
 end
 
 --- 获取文件夹未读数

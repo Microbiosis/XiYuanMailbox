@@ -3,16 +3,15 @@ XiYuanPlatform.lua - XiYuan 跨平台抽象层
 
 汐源邮箱 - 潮汐之源，连接无限
 
+提供跨平台的系统抽象，支持 Linux、Windows、macOS。
+]]
+
 -- 内部: 安全调用 io.popen（Lua 5.5 中 popen 可能不可用）
 local function safe_popen(cmd)
     local ok, handle = pcall(io.popen, cmd)
     if ok and handle then return handle end
     return nil
 end
-]]
-
-提供跨平台的系统抽象，支持 Linux、Windows、macOS。
-]]
 
 local setmetatable = setmetatable
 local pairs = pairs
@@ -1025,7 +1024,8 @@ function XiYuanPlatform:get_total_memory()
         end
     end
 
-    return 0
+    -- 无法获取真实内存时返回最小值(1字节=未知)
+    return 1
 end
 
 --- 获取用户名

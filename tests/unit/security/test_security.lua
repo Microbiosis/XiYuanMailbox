@@ -63,8 +63,36 @@ Test:suite("XiYuanE2EE", function()
         env.assert_eq(#sessions, 2, "should have 2 sessions")
     end)
 
-    -- 注意: MODE/STATUS 常量和 has_key/list_recipients/check_encryption_status 方法尚未实现
-    -- 这些是源码实现待完成的功能
+    Test:test("MODE and STATUS constants are exported", function(env)
+        local e2ee = XiYuanE2EE.new()
+        env.assert_not_nil(e2ee.MODE)
+        env.assert_not_nil(e2ee.STATUS)
+        env.assert_eq(e2ee.MODE.PGP, "pgp")
+        env.assert_eq(e2ee.STATUS.NONE, "none")
+        env.assert_eq(e2ee.STATUS.ENCRYPTED, "encrypted")
+    end)
+
+    Test:test("has_backend detects backend availability", function(env)
+        local e2ee = XiYuanE2EE.new()
+        local result = e2ee:has_backend()
+        env.assert_type(result, "boolean")
+    end)
+
+    Test:test("has_key and list_recipients", function(env)
+        local e2ee = XiYuanE2EE.new()
+        local has = e2ee:has_key("nonexistent@example.com")
+        env.assert_false(has)
+        local recipients = e2ee:list_recipients()
+        env.assert_type(recipients, "table")
+    end)
+
+    Test:test("check_encryption_status", function(env)
+        local e2ee = XiYuanE2EE.new()
+        local status = e2ee:check_encryption_status({"msg-1", "msg-2"})
+        env.assert_not_nil(status)
+        env.assert_eq(status["msg-1"], "none")
+        env.assert_eq(status["msg-2"], "none")
+    end)
 
 end)
 

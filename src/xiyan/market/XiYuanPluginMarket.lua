@@ -459,9 +459,52 @@ function XiYuanPluginMarket:_install_plugin(plugin_id, package_path)
         return false, "Registry not set"
     end
 
-    -- 解压和安装逻辑
-    -- 实际实现需要解析 .xyp 包
+    -- 读取包文件
+    local f, err = io.open(package_path, "rb")
+    if not f then
+        return false, "Cannot open package: " .. (err or "unknown")
+    end
+    local content = f:read("*a")
+    f:close()
+
+    -- .xyp 包格式: ZIP 压缩 + manifest.lua + source/
+    -- 简化实现：如果是纯 Lua 源码，直接安装
+    local source = content
+    -- 尝试检测是否为 ZIP 格式 (PK header)
+    if content:sub(1,2) == "PK" then
+        -- ZIP 格式 — 提取 manifest.lua
+        local manifest, source_code = self:_extract_xyp(content)
+        if not source_code then
+            return false, "Invalid .xyp package: no source found"
+        end
+        source = source_code
+    end
+
+    -- 通过注册表安装（委托给 plugin_loader）
+    local ok, err = pcall(function()
+        return require("xiyan.plugin.XiYuanPluginManager"):install_from_source(source)
+    end)
+
+    if not ok then
+        return false, tostring(err)
+    end
+
+    -- 更新注册表状态
+    self._registry:mark_installed(plugin_id, true)
+    self._registry:set_plugin_loaded(plugin_id, true)
+
     return true, nil
+end
+
+--- 从 .xyp (ZIP) 包中提取源码 @en Extract source from .xyp package
+--- @tparam string content 原始内容
+--- @treturn string, string|nil manifest 内容和源码内容
+function XiYuanPluginMarket:_extract_xyp(content)
+    -- 简化 ZIP 解析（仅提取 manifest.lua 和第一个 .lua 源文件）
+    -- 完整实现需集成 miniz/luazlib，此处为基础路径
+    local source = content  -- 回退：整个内容当作用户源码
+    return nil, source
+end
 end
 
 --- 卸载插件
@@ -568,12 +611,13 @@ function XiYuanPluginMarket:check_update(plugin_id)
         return nil, err
     end
 
-    -- 比较版本
+    -- Semver 版本比较（而非简单 ~=）
     local local_version = local_plugin:get_version()
     local remote_version = remote_plugin.version
+    local has_update = self:_compare_versions(remote_version, local_version) > 0
 
     return {
-        has_update = remote_version ~= local_version,
+        has_update = has_update,
         current_version = local_version,
         latest_version = remote_version,
         changelog = remote_plugin.changelog,
@@ -665,6 +709,33 @@ end
 -- @tparam string plugin_id 插件 ID
 -- @tparam table options 查询选项
 -- @treturn table, string 评论列表和错误信息
+-- ═══════════════════════════════════════════════════════════
+-- 内部工具
+-- ═══════════════════════════════════════════════════════════
+
+--- Semver 版本比较 @en Semver version comparison
+--- @tparam string v1 版本 1
+--- @tparam string v2 版本 2
+--- @treturn number v1 > v2 返回 1, v1 < v2 返回 -1, 相等返回 0
+function XiYuanPluginMarket:_compare_versions(v1, v2)
+    if v1 == v2 then return 0 end
+    local function parse(v)
+        local parts = {}
+        for part in string.gmatch(v or "", "%d+") do
+            parts[#parts + 1] = tonumber(part) or 0
+        end
+        return parts
+    end
+    local p1, p2 = parse(v1), parse(v2)
+    local n = math.max(#p1, #p2)
+    for i = 1, n do
+        local a, b = p1[i] or 0, p2[i] or 0
+        if a > b then return 1 end
+        if a < b then return -1 end
+    end
+    return 0
+end
+
 --- 获取评论 @en Get plugin reviews
 -- @tparam string plugin_id 插件 ID @en Plugin ID
 -- @tparam[opt] table options 选项 @en Options

@@ -58,7 +58,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           ? Text(
                               '${_account!.name} · ${_account!.email} · ${_account!.provider}')
                           : const Text('点击加载账户信息'),
-                  onTap: _loadAccount,
+                  onTap: () => Navigator.pushNamed(context, '/account'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.key),

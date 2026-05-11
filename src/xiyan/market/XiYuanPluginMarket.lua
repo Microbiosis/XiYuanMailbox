@@ -505,7 +505,6 @@ function XiYuanPluginMarket:_extract_xyp(content)
     local source = content  -- 回退：整个内容当作用户源码
     return nil, source
 end
-end
 
 --- 卸载插件
 -- @tparam string plugin_id 插件 ID @en Uninstall

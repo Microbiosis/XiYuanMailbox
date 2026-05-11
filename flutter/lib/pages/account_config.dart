@@ -117,8 +117,8 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
-            horizontal: compact ? 16 : 48, vertical: 16),
+        padding:
+            EdgeInsets.symmetric(horizontal: compact ? 16 : 48, vertical: 16),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: Column(
@@ -254,8 +254,8 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child:
-                            CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.wifi_find),
                 label: const Text('测试连接'),
               ),

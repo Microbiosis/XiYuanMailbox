@@ -121,8 +121,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: Icon(Icons.info),
                   title: Text('XiYuan Mailbox'),
-                  subtitle:
-                      Text('V3.4.0 "Coral" — 潮汐之源\nRust 宿主机 · Lua 5.5 · Flutter'),
+                  subtitle: Text(
+                      'V3.4.0 "Coral" — 潮汐之源\nRust 宿主机 · Lua 5.5 · Flutter'),
                 ),
                 const ListTile(
                   leading: Icon(Icons.sensors),
@@ -218,7 +218,9 @@ class _SettingsPageState extends State<SettingsPage> {
           padding: EdgeInsets.fromLTRB(edgePad, 16, edgePad, 8),
           child: Text(title,
               style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue)),
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue)),
         ),
         ...children,
         const Divider(),

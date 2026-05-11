@@ -68,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 1638954840;
+  int get rustContentHash => 570770927;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -125,6 +125,8 @@ abstract class RustLibApi extends BaseApi {
   Future<bool> crateApiApiToggleRead({required String mailId});
 
   Future<bool> crateApiApiToggleStar({required String mailId});
+
+  Future<SearchResult> crateApiSearchResultDefault();
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Value;
 
@@ -607,6 +609,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiApiToggleStarConstMeta => const TaskConstMeta(
         debugName: "api_toggle_star",
         argNames: ["mailId"],
+      );
+
+  @override
+  Future<SearchResult> crateApiSearchResultDefault() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 20, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_search_result,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiSearchResultDefaultConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiSearchResultDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "search_result_default",
+        argNames: [],
       );
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Value =>

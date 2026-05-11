@@ -6,19 +6,20 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `call_ext`, `is_error_response`, `parse_or_default`, `parse_or_error`, `with_vm`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
-/// 初始化后端（使用默认路径）
+/// 初始化后端
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
 
-/// 初始化后端并设置数据根路径（Android 沙箱 / PC 用户目录）
+/// 初始化后端并设置数据根路径
 ///
-/// Flutter 端通过 path_provider 获取路径后调用此函数。
-/// 所有数据（SQLite、日志、缓存）将存储在此路径下。
+/// 此函数设置全局数据根路径（所有后续 VmPool VM 自动继承）。
+/// 同时确保 LuaHost 单例和 VmPool 已初始化。
 Future<String> apiInitWithRoot({required String rootPath}) =>
     RustLib.instance.api.crateApiApiInitWithRoot(rootPath: rootPath);
 
-/// 获取当前数据根路径
+/// 获取数据根路径
 Future<String> apiDataRoot() => RustLib.instance.api.crateApiApiDataRoot();
 
 /// 获取收件箱
@@ -31,7 +32,7 @@ Future<List<MailInfo>> apiFetchInbox(
 Future<MailInfo> apiFetchMail({required String mailId}) =>
     RustLib.instance.api.crateApiApiFetchMail(mailId: mailId);
 
-/// 发送邮件
+/// 发送邮件 — 用户输入通过 mlua Table 安全传递
 Future<SendResult> apiSendMail(
         {required String to,
         required String subject,
@@ -52,11 +53,11 @@ Future<SearchResult> apiSearchMails({required String query}) =>
 Future<AccountInfo> apiAccountInfo() =>
     RustLib.instance.api.crateApiApiAccountInfo();
 
-/// 切换星标状态
+/// 切换星标
 Future<bool> apiToggleStar({required String mailId}) =>
     RustLib.instance.api.crateApiApiToggleStar(mailId: mailId);
 
-/// 切换已读状态
+/// 切换已读
 Future<bool> apiToggleRead({required String mailId}) =>
     RustLib.instance.api.crateApiApiToggleRead(mailId: mailId);
 
@@ -64,44 +65,31 @@ Future<bool> apiToggleRead({required String mailId}) =>
 Future<String> apiHealthCheck() =>
     RustLib.instance.api.crateApiApiHealthCheck();
 
-/// 审查插件源码（安全管道第 1-2-3 步）— 只解析不执行
-///
-/// Flutter 端应先调用此函数获取插件信息和权限列表，
-/// 展示权限弹窗给用户确认，确认后再调用 api_plugin_install。
+/// 审查插件源码（解析 manifest，不执行代码）
 Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInspect(sourceCode: sourceCode);
 
-/// 安装已审查通过的插件（安全管道第 4 步）
-///
-/// 调用前必须确保 api_plugin_inspect 返回 passed=true，
-/// 且用户在 Flutter UI 中已确认授权。
+/// 安装已审查通过的插件（使用瞬态沙箱 VM）
 Future<bool> apiPluginInstall({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
 
-/// 拉取所有挂起事件（Flutter 轮询调用）
-///
-/// 当检测到 Lagged（消息丢失超过 256 条缓冲区上限）时，
-/// 在返回结果中前置一个 FullResync 事件，通知 Flutter 侧执行全量刷新。
 Future<List<Value>> apiEventPoll() =>
     RustLib.instance.api.crateApiApiEventPoll();
 
-/// 从 Flutter 侧发布事件（例如：用户操作触发）
+/// 发布事件 — event_type 白名单校验 + payload 合法性校验
 Future<bool> apiEventPublish(
         {required String eventType, required String payloadJson}) =>
     RustLib.instance.api.crateApiApiEventPublish(
         eventType: eventType, payloadJson: payloadJson);
 
-/// 创建像素画板 — 返回 texture_id 供 Flutter Texture widget 使用
 Future<BigInt> apiCanvasCreate(
         {required String name, required int width, required int height}) =>
     RustLib.instance.api
         .crateApiApiCanvasCreate(name: name, width: width, height: height);
 
-/// 销毁像素画板
 Future<void> apiCanvasDestroy({required String name}) =>
     RustLib.instance.api.crateApiApiCanvasDestroy(name: name);
 
-/// 刷新指定画板（交换前后缓冲）
 Future<void> apiCanvasFlush({required String name}) =>
     RustLib.instance.api.crateApiApiCanvasFlush(name: name);
 
@@ -230,7 +218,6 @@ class MailInfo {
           attachments == other.attachments;
 }
 
-/// 插件审查结果
 class PluginInspectResult {
   final String name;
   final String id;
@@ -282,6 +269,9 @@ class SearchResult {
     required this.mails,
     required this.total,
   });
+
+  static Future<SearchResult> default_() =>
+      RustLib.instance.api.crateApiSearchResultDefault();
 
   @override
   int get hashCode => mails.hashCode ^ total.hashCode;

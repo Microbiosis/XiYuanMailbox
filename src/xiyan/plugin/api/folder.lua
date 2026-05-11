@@ -28,7 +28,13 @@ end
 -- @tparam string account_id 账户 ID
 -- @treturn table 文件夹列表
 function XiYuanFolderAPI:list(account_id)
-    return {}
+    local acct = self:_get_account(account_id)
+    if not acct then return {} end
+    local ok, folders = pcall(function()
+        return acct:list_folders()
+    end)
+    if not ok then return {} end
+    return folders or {}
 end
 
 --- 获取文件夹
@@ -36,7 +42,13 @@ end
 -- @tparam string folder_id 文件夹 ID
 -- @treturn table|nil 文件夹对象
 function XiYuanFolderAPI:get(account_id, folder_id)
-    return nil
+    local acct = self:_get_account(account_id)
+    if not acct then return nil end
+    local ok, folder = pcall(function()
+        return acct:get_folder(folder_id)
+    end)
+    if not ok then return nil end
+    return folder
 end
 
 --- 创建文件夹

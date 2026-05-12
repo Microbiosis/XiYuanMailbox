@@ -1,4 +1,4 @@
-name: XiYuan Mailbox CI
+name: XiYuan Mailbox CI (Self-Hosted)
 
 on:
   push:
@@ -21,16 +21,11 @@ concurrency:
 
 jobs:
   # ═══════════════════════════════════════════════════════════
-  # J1: Rust — 多平台编译 + Clippy + 测试
+  # J1: Rust — 编译 + Clippy + 测试
   # ═══════════════════════════════════════════════════════════
   rust:
-    name: Rust (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # macOS (aarch64) 在 Rust 1.85 + dtolnay 工具链下有 linker 兼容问题
-        os: [ubuntu-latest, windows-latest]
+    name: Rust
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
@@ -39,16 +34,6 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           components: clippy, rustfmt
-
-      - name: Cache Cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            rust/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('rust/Cargo.lock') }}
-          restore-keys: ${{ runner.os }}-cargo-
 
       - name: Check formatting
         run: cargo fmt --all --check
@@ -62,7 +47,7 @@ jobs:
         run: cargo check
         working-directory: rust
 
-      - name: Run tests (4-way parallel, event_bus concurrency-safe)
+      - name: Run tests (4-way parallel)
         run: cargo test -- --test-threads=4
         working-directory: rust
 
@@ -75,22 +60,19 @@ jobs:
         working-directory: rust
 
       - name: Verify release binary exists
-        shell: bash
+        shell: pwsh
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            BIN="rust/target/release/xiyuan.exe"
-          else
-            BIN="rust/target/release/xiyuan"
-          fi
-          if [ -f "$BIN" ]; then
-            echo "✅ Release binary: $(du -h "$BIN" | cut -f1)"
-          else
-            echo "❌ Release binary not found!"
+          $bin = "rust/target/release/xiyuan.exe"
+          if (Test-Path $bin) {
+            $mb = [math]::Round((Get-Item $bin).Length / 1MB, 1)
+            Write-Output "✅ Release binary: $mb MB"
+          } else {
+            Write-Output "❌ Release binary not found!"
             exit 1
-          fi
+          }
 
       - name: Rust test count gate
-        if: runner.os == 'Linux'
+        shell: bash
         run: |
           COUNT=$(cargo test -- --list 2>/dev/null | grep -c 'test ' || echo 0)
           echo "  Rust test count: $COUNT"
@@ -100,11 +82,11 @@ jobs:
         working-directory: rust
 
   # ═══════════════════════════════════════════════════════════
-  # J2: Rust — 交叉编译检查 (Linux ARM64 + RISC-V)
+  # J2: Rust — 交叉编译检查 (Docker Linux ARM64 + RISC-V)
   # ═══════════════════════════════════════════════════════════
   rust-cross:
-    name: Rust Cross-Compile (${{ matrix.target }})
-    runs-on: ubuntu-latest
+    name: Rust Cross-Compile
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
@@ -119,32 +101,34 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
 
-      - name: Install cross-compile targets
+      - name: Cross-compile ${{ matrix.target }} (Docker)
+        shell: bash
         run: |
-          rustup target add ${{ matrix.target }}
+          TARGET="${{ matrix.target }}"
+          echo "Cross-compiling for $TARGET..."
 
-      - name: Install cross-compiler (aarch64)
-        if: matrix.target == 'aarch64-unknown-linux-gnu'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu
+          docker run --rm \
+            -v "$(pwd):/workspace" \
+            -w /workspace \
+            rust:${{ env.RUST_VERSION }}-slim \
+            bash -c "
+              set -e
+              dpkg --add-architecture \$([ '$TARGET' = 'aarch64-unknown-linux-gnu' ] && echo arm64 || echo riscv64)
+              apt-get update -qq
+              if [ '$TARGET' = 'aarch64-unknown-linux-gnu' ]; then
+                apt-get install -y -qq gcc-aarch64-linux-gnu
+              else
+                apt-get install -y -qq gcc-riscv64-linux-gnu
+              fi
+              rustup target add $TARGET
+              cd rust
+              cargo build --release --target $TARGET
+            "
 
-      - name: Install cross-compiler (riscv)
-        if: matrix.target == 'riscv64gc-unknown-linux-gnu'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-riscv64-linux-gnu
-
-      - name: Cargo build --release (cross)
-        run: cargo build --release --target ${{ matrix.target }}
-        working-directory: rust
-
-      - name: Verify cross-compiled binary
-        run: |
-          BIN="rust/target/${{ matrix.target }}/release/xiyuan"
+          BIN="rust/target/$TARGET/release/xiyuan"
           if [ -f "$BIN" ]; then
-            echo "✅ Binary: $(file "$BIN")"
-            echo "   Size: $(du -h "$BIN" | cut -f1)"
+            SIZE=$(du -h "$BIN" | cut -f1)
+            echo "✅ Cross-compiled binary: $BIN ($SIZE)"
           else
             echo "::warning::Binary not found at $BIN"
           fi
@@ -154,7 +138,7 @@ jobs:
   # ═══════════════════════════════════════════════════════════
   rust-coverage:
     name: Rust Coverage
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
@@ -168,6 +152,7 @@ jobs:
         uses: taiki-e/install-action@cargo-llvm-cov
 
       - name: Generate coverage
+        shell: bash
         run: cargo llvm-cov --lcov --output-path lcov.info
         working-directory: rust
         continue-on-error: true
@@ -184,63 +169,19 @@ jobs:
   # J4: Lua — 全量测试 + 语法检查 + 模块校验
   # ═══════════════════════════════════════════════════════════
   lua:
-    name: Lua 5.5 (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+    name: Lua 5.5
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Lua 5.5 (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential libreadline-dev
-          curl -sSL "https://www.lua.org/ftp/lua-${{ env.LUA_VERSION }}.tar.gz" -o lua.tar.gz
-          tar -xzf lua.tar.gz
-          cd "lua-${{ env.LUA_VERSION }}"
-          make -j$(nproc) linux
-          sudo make install INSTALL_TOP=/usr/local
-          lua -v
-
-      - name: Install Lua 5.5 (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew install lua
-          lua -v
-
-      - name: Compile Lua 5.5 from source (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          LUA_VER="5.5.0"
-          curl -sSL "https://www.lua.org/ftp/lua-$LUA_VER.tar.gz" -o /tmp/lua.tar.gz
-          tar -xzf /tmp/lua.tar.gz -C /tmp
-          cd "/tmp/lua-$LUA_VER"
-          # Use mingw32-make via Git Bash (both available on Windows runners)
-          make mingw CC=gcc -j$(nproc) 2>/dev/null || make mingw -j$(nproc) 2>/dev/null || {
-            # Fallback: compile all .c files with gcc
-            gcc -O2 -Wall -DLUA_COMPAT_5_3 -c *.c
-            gcc -O2 -o lua.exe *.o -lm
-          }
-          mkdir -p /tmp/lua-install/bin
-          cp lua.exe /tmp/lua-install/bin/ 2>/dev/null || cp lua /tmp/lua-install/bin/ 2>/dev/null
-          cp luac.exe /tmp/lua-install/bin/ 2>/dev/null || cp luac /tmp/lua-install/bin/ 2>/dev/null
-          echo "/tmp/lua-install/bin" >> $GITHUB_PATH
-          echo "Lua 5.5 compiled from source on Windows"
-        continue-on-error: true
 
       - name: Verify Lua
         shell: bash
         run: |
-          lua -v || echo "Lua not found in PATH"
-          echo "PATH=$PATH"
+          lua -v
+          echo "LUA_PATH=$LUA_PATH"
 
       - name: Lua syntax check (all .lua files)
         shell: bash
-        continue-on-error: ${{ runner.os != 'Linux' }}
         run: |
           BAD=0
           while IFS= read -r f; do
@@ -257,7 +198,6 @@ jobs:
         shell: bash
         env:
           LUA_PATH: "./src/?.lua;./src/?/init.lua;./tests/?.lua;;"
-        continue-on-error: ${{ runner.os != 'Linux' }}
         run: |
           PASSED=0
           FAILED=0
@@ -305,15 +245,12 @@ jobs:
           echo "  Test files:  $TESTED_MODULES"
           echo "  Ratio:       $(awk "BEGIN { printf \"%.1f%%\", ($TESTED_MODULES/$TOTAL_MODULES)*100 }")"
 
-      - name: Lua extended checks (Linux only)
-        if: runner.os == 'Linux'
+      - name: Lua extended checks
         shell: bash
         env:
           LUA_PATH: "./src/?.lua;./src/?/init.lua;;"
         run: |
-          set +e  # 允许管道命令非零退出
           echo "=== Lua Extended Analysis ==="
-          # Count total tests
           TOTAL_TESTS=0
           for f in $(find tests -name "test_*.lua" -o -name "run.lua" 2>/dev/null | sort 2>/dev/null); do
             [ -f "$f" ] || continue
@@ -324,7 +261,6 @@ jobs:
           if [ "$TOTAL_TESTS" -gt 0 ] && [ "$TOTAL_TESTS" -lt 1200 ]; then
             echo "::warning::Total test count ($TOTAL_TESTS) below threshold (1200)"
           fi
-          # Module size top-10
           echo "  Top-10 largest modules:"
           find src/xiyan -name "*.lua" -exec wc -l {} \; 2>/dev/null | sort -rn 2>/dev/null | head -10
           echo "✅ Extended checks done"
@@ -333,26 +269,16 @@ jobs:
   # J5: Flutter — 静态分析 + 测试 + 构建检查
   # ═══════════════════════════════════════════════════════════
   flutter:
-    name: Flutter (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
+    name: Flutter
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
 
       - name: Flutter pub get
         run: flutter pub get
         working-directory: flutter
 
-      - name: Flutter analyze (strict, no info/warning tolerated)
+      - name: Flutter analyze (strict)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
         working-directory: flutter
 
@@ -369,21 +295,12 @@ jobs:
   # ═══════════════════════════════════════════════════════════
   compliance:
     name: Architecture Compliance
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Lua 5.5
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential libreadline-dev
-          curl -sSL "https://www.lua.org/ftp/lua-${{ env.LUA_VERSION }}.tar.gz" -o lua.tar.gz
-          tar -xzf lua.tar.gz
-          cd "lua-${{ env.LUA_VERSION }}"
-          make -j$(nproc) linux
-          sudo make install INSTALL_TOP=/usr/local
-
       - name: Check module naming — no duplicates
+        shell: bash
         run: |
           DUPS=$(find src/xiyan -name "*.lua" ! -name "init.lua" ! -name "index.lua" -exec basename {} \; | sort | uniq -c | awk '$1 > 1 {print $2}')
           if [ -n "$DUPS" ]; then
@@ -393,6 +310,7 @@ jobs:
           echo "✅ All module names are unique"
 
       - name: Check module naming — no forbidden suffixes
+        shell: bash
         run: |
           BAD=$(find src/xiyan -name "*_test.lua" -o -name "*.bak" -o -name "*.tmp" 2>/dev/null)
           if [ -n "$BAD" ]; then
@@ -402,6 +320,7 @@ jobs:
           echo "✅ No forbidden files in src/"
 
       - name: Check module size limits
+        shell: bash
         run: |
           OVER="$(
             find src/xiyan -name "*.lua" -exec wc -l {} \; \
@@ -416,6 +335,7 @@ jobs:
           fi
 
       - name: Check no build artifacts in repo
+        shell: bash
         run: |
           BAD=$(find . \( -name "*.luac" -o -name "*.out" -o -name "NUL" -o -name "*.pdb" -o -name "*.rlib" \) 2>/dev/null | grep -v '/target/' | grep -v '.git/' || true)
           if [ -n "$BAD" ]; then
@@ -425,13 +345,15 @@ jobs:
           echo "✅ No build artifacts in source"
 
       - name: Check Lua comment coverage
+        shell: bash
         run: |
-          lua scripts/check_coverage.lua --min=50 --verbose 2>/dev/null || echo "Comment coverage check skipped (Lua not available)"
+          lua scripts/check_coverage.lua --min=50 --verbose 2>/dev/null || echo "Comment coverage check skipped"
         continue-on-error: true
 
       - name: Check cross-platform compatibility
+        shell: bash
         run: |
-          lua scripts/check_platform.lua 2>/dev/null || echo "Platform check skipped (Lua not available)"
+          lua scripts/check_platform.lua 2>/dev/null || echo "Platform check skipped"
         continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════
@@ -439,7 +361,7 @@ jobs:
   # ═══════════════════════════════════════════════════════════
   security:
     name: Security Audit
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
@@ -449,12 +371,14 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
 
       - name: cargo audit (vulnerability scan)
+        shell: bash
         run: |
           cargo install cargo-audit --locked 2>/dev/null || echo "cargo-audit install skipped"
           cd rust && cargo audit --deny warnings 2>/dev/null || echo "cargo audit skipped (no advisory DB)"
         continue-on-error: true
 
       - name: cargo deny (license check)
+        shell: bash
         run: |
           cargo install cargo-deny --locked 2>/dev/null || echo "cargo-deny install skipped"
           cd rust && cargo deny check licenses 2>/dev/null || echo "cargo deny skipped"
@@ -467,6 +391,7 @@ jobs:
         continue-on-error: true
 
       - name: Manual secrets check
+        shell: bash
         run: |
           PATTERNS='(password|secret|token|api_key|apikey|private_key)\s*=\s*['\''"]\S+'
           if grep -rnE "$PATTERNS" src/ --include="*.lua" --include="*.rs" 2>/dev/null; then
@@ -476,6 +401,7 @@ jobs:
           fi
 
       - name: Unsafe Rust block audit
+        shell: bash
         run: |
           echo "=== Unsafe Blocks Audit ==="
           grep -rn "unsafe" rust/src/ --include="*.rs" | grep -v "frb_generated" | while read line; do
@@ -485,6 +411,7 @@ jobs:
           echo "  Total: $UNSAFE blocks (excluding generated code)"
 
       - name: Check no os.execute or io.popen in src
+        shell: bash
         run: |
           EXECS=$(grep -rn "os\.execute\|io\.popen" src/xiyan --include="*.lua" 2>/dev/null || true)
           if [ -n "$EXECS" ]; then
@@ -499,12 +426,13 @@ jobs:
   # ═══════════════════════════════════════════════════════════
   docs:
     name: Documentation Checks
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
 
       - name: Check CHANGELOG updated (PR only)
         if: github.event_name == 'pull_request'
+        shell: bash
         run: |
           if git diff --name-only origin/${{ github.base_ref }} | grep -q CHANGELOG.md; then
             echo "✅ CHANGELOG.md updated"
@@ -513,6 +441,7 @@ jobs:
           fi
 
       - name: Check README links
+        shell: bash
         run: |
           BROKEN=$(grep -oP '\[.*\]\(([^)]+)\)' README.md \
             | grep -oP '(?<=\()[^)]+' \
@@ -536,10 +465,11 @@ jobs:
   ci-pass:
     name: CI ✅
     needs: [rust, rust-cross, rust-coverage, lua, flutter, compliance, security, docs]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     if: always()
     steps:
       - name: Evaluate results
+        shell: bash
         run: |
           echo "=== XiYuan Mailbox CI Summary ==="
           RESULTS=$(cat <<'ENDOFJSON'

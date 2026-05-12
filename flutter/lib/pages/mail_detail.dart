@@ -43,8 +43,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
     }
   }
 
-  Future<void> _downloadAttachment(
-      AttachmentInfo att, String mailId) async {
+  Future<void> _downloadAttachment(AttachmentInfo att, String mailId) async {
     setState(() => _downloading = att.filename);
     try {
       final response = await apiDownloadAttachment(
@@ -221,8 +220,8 @@ class _MailDetailPageState extends State<MailDetailPage> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2))
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.download, size: 18),
                         onTap: _downloading == null
                             ? () => _downloadAttachment(a, mail.id)

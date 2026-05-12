@@ -55,8 +55,7 @@ class EventStream {
           if (decoded is Map<String, dynamic>) {
             final type = decoded['type'] as String?;
             if (type != null) {
-              final data =
-                  (decoded['data'] as Map<String, dynamic>?) ?? {};
+              final data = (decoded['data'] as Map<String, dynamic>?) ?? {};
               _controller.add(AppEvent(type, data));
             }
           }

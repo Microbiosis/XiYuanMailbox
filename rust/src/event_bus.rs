@@ -278,9 +278,11 @@ mod tests {
 
         mail_received("m001", "INBOX", Some("alice@example.com"), Some("Hello"));
 
-        wait_for_event(&mut rx, Duration::from_secs(2), |e| {
-            matches!(e, Event::MailReceived(p) if p.mail_id == "m001")
-        })
+        wait_for_event(
+            &mut rx,
+            Duration::from_secs(2),
+            |e| matches!(e, Event::MailReceived(p) if p.mail_id == "m001"),
+        )
         .expect("应该收到 m001 MailReceived 事件");
     }
 
@@ -295,10 +297,8 @@ mod tests {
         mail_deleted("m002", "Trash");
 
         let pred = |e: &Event| matches!(e, Event::MailDeleted(p) if p.mail_id == "m002");
-        wait_for_event(&mut rx1, Duration::from_secs(2), pred)
-            .expect("rx1 未收到事件");
-        wait_for_event(&mut rx2, Duration::from_secs(2), pred)
-            .expect("rx2 未收到事件");
+        wait_for_event(&mut rx1, Duration::from_secs(2), pred).expect("rx1 未收到事件");
+        wait_for_event(&mut rx2, Duration::from_secs(2), pred).expect("rx2 未收到事件");
     }
 
     #[test]

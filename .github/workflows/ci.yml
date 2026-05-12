@@ -250,6 +250,7 @@ jobs:
         env:
           LUA_PATH: "./src/?.lua;./src/?/init.lua;;"
         run: |
+          set +e
           echo "=== Lua Extended Analysis ==="
           TOTAL_TESTS=0
           for f in $(find tests -name "test_*.lua" -o -name "run.lua" 2>/dev/null | sort 2>/dev/null); do

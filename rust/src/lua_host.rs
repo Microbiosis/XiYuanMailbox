@@ -55,8 +55,9 @@ impl LuaHost {
     /// 初始化应用实例（由 api_init_with_root 调用）
     pub fn init_app(&self, root_path: &str) -> anyhow::Result<()> {
         self.lua.globals().set("_XIYUAN_DATA_ROOT", root_path)?;
-        self.lua.load(
-            r#"
+        self.lua
+            .load(
+                r#"
             if _XIYUAN_INIT then
                 local app = _XIYUAN_INIT.new()
                 local ok, err = app:init({ 
@@ -71,8 +72,8 @@ impl LuaHost {
                 end
             end
             "#,
-        )
-        .exec()?;
+            )
+            .exec()?;
         Ok(())
     }
 

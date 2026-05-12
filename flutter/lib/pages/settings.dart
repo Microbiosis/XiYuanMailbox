@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/theme_notifier.dart';
 import '../bridge/api.dart';
 import '../utils/breakpoints.dart';
@@ -24,6 +25,29 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _loadAccount();
+    _loadPrefs();
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _notificationsEnabled = prefs.getBool('notifications') ?? true;
+        _language = prefs.getString('language') ?? 'zh_CN';
+      });
+    }
+  }
+
+  Future<void> _setNotification(bool v) async {
+    setState(() => _notificationsEnabled = v);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('notifications', v);
+  }
+
+  Future<void> _setLanguage(String v) async {
+    setState(() => _language = v);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('language', v);
   }
 
   Future<void> _loadAccount() async {
@@ -92,7 +116,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   title: const Text('桌面通知'),
                   subtitle: const Text('新邮件到达时弹出通知'),
                   value: _notificationsEnabled,
-                  onChanged: (v) => setState(() => _notificationsEnabled = v),
+                  onChanged: (v) => _setNotification(v),
                 ),
               ]),
               _section(compact, '存储', [
@@ -181,7 +205,7 @@ class _SettingsPageState extends State<SettingsPage> {
               color: _language == 'zh_CN' ? Colors.blue : null,
             ),
             onTap: () {
-              setState(() => _language = 'zh_CN');
+              _setLanguage('zh_CN');
               Navigator.pop(ctx);
             },
           ),
@@ -194,7 +218,7 @@ class _SettingsPageState extends State<SettingsPage> {
               color: _language == 'en_US' ? Colors.blue : null,
             ),
             onTap: () {
-              setState(() => _language = 'en_US');
+              _setLanguage('en_US');
               Navigator.pop(ctx);
             },
           ),

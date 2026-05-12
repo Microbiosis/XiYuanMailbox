@@ -1,7 +1,10 @@
 /// 邮件详情页 — 完整邮件查看 + 操作
 library;
 
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../bridge/api.dart';
 import '../services/mail_service.dart';
@@ -17,10 +20,73 @@ class MailDetailPage extends StatefulWidget {
 class _MailDetailPageState extends State<MailDetailPage> {
   bool _toggling = false;
   bool _deleting = false;
+  MailInfo? _fullMail;
+  bool _loadingBody = false;
+  String? _downloading; // 正在下载的附件文件名
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchFullMail());
+  }
+
+  Future<void> _fetchFullMail() async {
+    final mail = ModalRoute.of(context)!.settings.arguments as MailInfo;
+    if (mail.body != null && mail.body!.isNotEmpty) return;
+    setState(() => _loadingBody = true);
+    try {
+      _fullMail = await apiFetchMail(mailId: mail.id);
+    } catch (_) {
+      _fullMail = mail;
+    } finally {
+      if (mounted) setState(() => _loadingBody = false);
+    }
+  }
+
+  Future<void> _downloadAttachment(
+      AttachmentInfo att, String mailId) async {
+    setState(() => _downloading = att.filename);
+    try {
+      final response = await apiDownloadAttachment(
+        mailId: mailId,
+        filename: att.filename,
+      );
+      // 解析 JSON 响应
+      final json = jsonDecode(utf8.decode(response)) as Map<String, dynamic>;
+      final base64 = json['content_base64'] as String? ?? '';
+      final bytes = base64Decode(base64);
+
+      // 保存到下载目录
+      final dir = await getApplicationDocumentsDirectory();
+      final downloadDir = Directory('${dir.path}/attachments');
+      if (!await downloadDir.exists()) {
+        await downloadDir.create(recursive: true);
+      }
+      final file = File('${downloadDir.path}/${att.filename}');
+      await file.writeAsBytes(bytes);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('已保存: ${att.filename} (${_formatSize(att.size)})'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('下载失败: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _downloading = null);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final mail = ModalRoute.of(context)!.settings.arguments as MailInfo;
+    final routeMail = ModalRoute.of(context)!.settings.arguments as MailInfo;
+    final mail = _fullMail ?? routeMail;
     final mailService = context.read<MailService>();
 
     Future<void> doDelete() async {
@@ -151,22 +217,32 @@ class _MailDetailPageState extends State<MailDetailPage> {
                         title: Text(a.filename),
                         subtitle:
                             Text('${a.mimeType} · ${_formatSize(a.size)}'),
-                        trailing: const Icon(Icons.download, size: 18),
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content:
-                                    Text('附件 "${a.filename}" — 下载功能将在后续版本实现')),
-                          );
-                        },
+                        trailing: _downloading == a.filename
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2))
+                            : const Icon(Icons.download, size: 18),
+                        onTap: _downloading == null
+                            ? () => _downloadAttachment(a, mail.id)
+                            : null,
                       )),
                   const SizedBox(height: 8),
                 ],
                 const Divider(),
-                SelectableText(
-                  mail.body ?? '(无正文)',
-                  style: const TextStyle(fontSize: 14, height: 1.6),
-                ),
+                if (_loadingBody)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  SelectableText(
+                    mail.body ?? '(无正文)',
+                    style: const TextStyle(fontSize: 14, height: 1.6),
+                  ),
                 const SizedBox(height: 16),
                 const Divider(),
               ],

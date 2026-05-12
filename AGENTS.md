@@ -568,3 +568,19 @@ find src/xiyan -type d -empty
 ---
 
 **最后更新**: 2026-05-10 CST
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+议题和 PRD 通过 GitHub Issues 管理，使用 `gh` CLI 操作。详见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+使用自定义标签映射：`needs-triage` / `needs-info` / `ready-for-XiYuan` / `ready-for-mingwei` / `wontfix`。详见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单一上下文布局 — `CONTEXT.md` + `docs/adr/` 位于仓库根目录。详见 `docs/agents/domain.md`。

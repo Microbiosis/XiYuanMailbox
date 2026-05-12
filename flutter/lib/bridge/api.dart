@@ -61,6 +61,12 @@ Future<bool> apiToggleStar({required String mailId}) =>
 Future<bool> apiToggleRead({required String mailId}) =>
     RustLib.instance.api.crateApiApiToggleRead(mailId: mailId);
 
+/// 下载附件 — 返回 MIME 解码后的原始字节
+Future<Uint8List> apiDownloadAttachment(
+        {required String mailId, required String filename}) =>
+    RustLib.instance.api
+        .crateApiApiDownloadAttachment(mailId: mailId, filename: filename);
+
 /// 健康检查
 Future<String> apiHealthCheck() =>
     RustLib.instance.api.crateApiApiHealthCheck();
@@ -72,6 +78,14 @@ Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
 /// 安装已审查通过的插件（使用瞬态沙箱 VM）
 Future<bool> apiPluginInstall({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
+
+/// 事件推送流 — frb 将此 StreamSink 映射为 Dart `Stream<Uint8List>`。
+///
+/// Flutter 端通过 `apiEventStream().listen(...)` 消费事件，
+/// 无需定时轮询。线程通过 blocking_recv 阻塞等待新事件，
+/// Sink 关闭（Flutter 取消订阅）时自动退出。
+Stream<Uint8List> apiEventStream() =>
+    RustLib.instance.api.crateApiApiEventStream();
 
 Future<List<Value>> apiEventPoll() =>
     RustLib.instance.api.crateApiApiEventPoll();

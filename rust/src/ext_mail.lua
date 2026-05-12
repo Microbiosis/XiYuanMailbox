@@ -186,8 +186,8 @@ end
 local function toggle_flag(mail_id, flag)
     ensure_services()
     local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
-    if acct and acct.toggle_flag then
-        local ok = pcall(acct.toggle_flag, acct, nil, mail_id, flag)
+    if acct and acct.add_flags then
+        local ok = pcall(acct.add_flags, acct, nil, mail_id, flag)
         return ok
     end
     return false
@@ -199,6 +199,63 @@ end
 
 ext.mail_toggle_read = function(mail_id)
     return toggle_flag(mail_id, "\\Seen")
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- ext.mail_get_attachment(mail_id, filename) → JSON object
+-- ═══════════════════════════════════════════════════════════
+
+ext.mail_get_attachment = function(mail_id, filename)
+    ensure_services()
+    local acct = rawget(_G, "_XIYUAN_ACTIVE_ACCOUNT")
+    if not (acct and acct.get_message) then
+        return err_response("NO_ACCOUNT", "账户未配置")
+    end
+
+    -- 获取完整邮件（含 MIME 原始内容）
+    local ok, msg = pcall(acct.get_message, acct, nil, mail_id,
+        "BODY[]")
+    if not ok or not msg then
+        return err_response("NOT_FOUND", "邮件不存在或无法获取")
+    end
+
+    local raw = msg.raw or msg.body
+    if not raw then
+        return err_response("EMPTY", "邮件内容为空")
+    end
+
+    -- 解析 MIME 提取附件
+    if not _services.mail then
+        return err_response("NO_PARSER", "MIME 解析器未加载")
+    end
+
+    local parsed = _services.mail:parse(raw)
+    if not parsed or not parsed.attachments then
+        return err_response("NO_ATTACHMENT", "该邮件没有附件")
+    end
+
+    -- 按文件名匹配或按索引查找
+    local attachment = nil
+    for i, att in ipairs(parsed.attachments) do
+        if att.filename == filename or tostring(i) == filename then
+            attachment = _services.mail:get_attachment(parsed, i)
+            break
+        end
+    end
+
+    if not attachment then
+        return err_response("NO_ATTACHMENT",
+            "附件 '" .. filename .. "' 不存在")
+    end
+
+    -- 内容保持 base64 编码（JSON 不能包含原始二进制）
+    local content = attachment.content or ""
+    return json.encode({
+        filename = attachment.filename or filename,
+        mime_type = attachment.content_type or "application/octet-stream",
+        content_base64 = content,
+        size = attachment.size or #content,
+    })
 end
 
 -- ═══════════════════════════════════════════════════════════

@@ -11,11 +11,7 @@
 
 use crossbeam::channel::{self, Receiver, Sender};
 use mlua::{Lua, Result as LuaResult};
-use std::time::Duration;
 use tracing::{info, warn};
-
-/// 清理超时（防止恶意 Lua 脚本无限循环阻塞归还）
-const CLEANUP_TIMEOUT_MS: u64 = 100;
 
 /// VM 池 — 线程安全，多消费者
 pub struct VmPool {
@@ -49,19 +45,19 @@ impl VmPool {
         Ok(Self { sender, receiver })
     }
 
-    /// 从池中借出一个 VM（有可用 VM 时立即返回，否则阻塞等待）
+    /// 从池中借出一个 VM。
+    ///
+    /// 阻塞等待直到有可用 VM。这是正确的池行为——
+    /// 等待归还比临时创建新 VM 更高效（创建开销 ~3ms）。
     pub fn acquire(&self) -> VmGuard {
-        match self
-            .receiver
-            .recv_timeout(Duration::from_millis(CLEANUP_TIMEOUT_MS))
-        {
+        match self.receiver.recv() {
             Ok(vm) => VmGuard {
                 lua: Some(vm),
                 sender: self.sender.clone(),
             },
             Err(_) => {
-                // 池中无可用 VM — 降级为临时创建（避免死锁）
-                warn!("VM 池已空，临时创建新 VM（应增大池容量）");
+                // 所有 Sender 已 drop（池已销毁）——降级创建
+                warn!("VM 池已销毁，临时创建新 VM");
                 let vm = crate::new_vm().expect("临时 VM 创建失败");
                 VmGuard {
                     lua: Some(vm),
@@ -69,6 +65,14 @@ impl VmPool {
                 }
             }
         }
+    }
+
+    /// 非阻塞借出 VM（用于事件轮询等不能等待的场景）
+    pub fn try_acquire(&self) -> Option<VmGuard> {
+        self.receiver.try_recv().ok().map(|vm| VmGuard {
+            lua: Some(vm),
+            sender: self.sender.clone(),
+        })
     }
 
     /// 当前池中可用 VM 数量

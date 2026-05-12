@@ -210,12 +210,32 @@ rust-riscv64:
 	@echo "$(GREEN)产出: $(RUST_DIR)/target/riscv64gc-unknown-linux-gnu/release/xiyuan$(NC)"
 
 rust-macos-arm64:
-	@echo "$(GREEN)交叉编译 macOS ARM64 (需 macOS SDK)...$(NC)"
-	@cd $(RUST_DIR) && $(ZIGBUILD) --target aarch64-apple-darwin --release
-	@echo "$(GREEN)产出: $(RUST_DIR)/target/aarch64-apple-darwin/release/xiyuan$(NC)"
+	@echo "$(YELLOW)交叉编译 macOS ARM64 — 仅 macOS 宿主机可用$(NC)"
+	@echo "$(GREEN)需在 macOS 上执行: cargo zigbuild --target aarch64-apple-darwin --release$(NC)"
 
-rust-cross-all: rust-linux-x86_64 rust-linux-arm64
+# Android 交叉编译（需 cargo-ndk + Android NDK r26+）
+# 前置: cargo install cargo-ndk && rustup target add aarch64-linux-android
+rust-android-arm64:
+	@echo "$(GREEN)交叉编译 Android ARM64 (cargo-ndk)...$(NC)"
+	@cd $(RUST_DIR) && cargo ndk --target aarch64-linux-android --platform 26 -- build --release
+	@mkdir -p flutter/android/app/src/main/jniLibs/arm64-v8a
+	@cp $(RUST_DIR)/target/aarch64-linux-android/release/libxiyuan_core.so \
+	    flutter/android/app/src/main/jniLibs/arm64-v8a/
+	@echo "$(GREEN)产出: flutter/android/app/src/main/jniLibs/arm64-v8a/libxiyuan_core.so$(NC)"
+
+rust-cross-all: rust-linux-x86_64 rust-linux-arm64 rust-riscv64 rust-android-arm64
 	@echo "$(GREEN)全部交叉编译完成！$(NC)"
+
+# Flutter Android APK
+flutter-android:
+	@echo "$(GREEN)编译 Flutter Android APK (debug)...$(NC)"
+	@cd flutter && flutter build apk --debug
+	@echo "$(GREEN)产出: flutter/build/app/outputs/flutter-apk/app-debug.apk$(NC)"
+
+flutter-android-release:
+	@echo "$(GREEN)编译 Flutter Android APK (release)...$(NC)"
+	@cd flutter && flutter build apk --release
+	@echo "$(GREEN)产出: flutter/build/app/outputs/flutter-apk/app-release.apk$(NC)"
 
 # Flutter bridge DLL
 flutter-dll:

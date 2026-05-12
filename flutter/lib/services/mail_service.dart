@@ -16,9 +16,7 @@ class MailService extends ChangeNotifier {
   bool _loading = false;
   String? _error;
 
-  final EventStream _eventStream = EventStream(
-    interval: const Duration(seconds: 1),
-  );
+  final EventStream _eventStream = EventStream();
 
   List<MailInfo> get inbox => _inbox;
   bool get loading => _loading;

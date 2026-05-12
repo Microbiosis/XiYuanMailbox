@@ -254,6 +254,23 @@ pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     })
 }
 
+/// 下载附件 — 返回 MIME 解码后的原始字节
+pub fn api_download_attachment(mail_id: String, filename: String) -> anyhow::Result<Vec<u8>> {
+    with_vm(|lua| {
+        let json_str = call_ext(lua, "mail_get_attachment", (mail_id, filename))?;
+        if is_error_response(&json_str) {
+            // 解析错误信息
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&json_str) {
+                let msg = v["error"]["message"].as_str().unwrap_or("附件获取失败");
+                return Err(anyhow::anyhow!("{msg}"));
+            }
+            return Err(anyhow::anyhow!("附件获取失败"));
+        }
+        // 返回 JSON 字节（含 base64 内容的完整响应）
+        Ok(json_str.into_bytes())
+    })
+}
+
 /// 健康检查
 pub fn api_health_check() -> anyhow::Result<String> {
     with_vm(|_lua| Ok("ok".to_string()))
@@ -310,6 +327,36 @@ pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
 // ═══════════════════════════════════════════════════════════
 // 事件总线 API
 // ═══════════════════════════════════════════════════════════
+
+/// 事件推送流 — frb 将此 StreamSink 映射为 Dart `Stream<Uint8List>`。
+///
+/// Flutter 端通过 `apiEventStream().listen(...)` 消费事件，
+/// 无需定时轮询。线程通过 blocking_recv 阻塞等待新事件，
+/// Sink 关闭（Flutter 取消订阅）时自动退出。
+pub fn api_event_stream(s: crate::frb_generated::StreamSink<Vec<u8>>) {
+    let mut rx = crate::event_bus::subscribe();
+    std::thread::spawn(move || loop {
+        match rx.blocking_recv() {
+            Ok(event) => {
+                let json = serde_json::to_vec(&event).unwrap_or_default();
+                if s.add(json).is_err() {
+                    break; // Sink 已关闭
+                }
+            }
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                let resync = crate::event_bus::Event::FullResync {
+                    lost_count: n,
+                    reason: format!("broadcast lagged {} events", n),
+                };
+                let json = serde_json::to_vec(&resync).unwrap_or_default();
+                if s.add(json).is_err() {
+                    break;
+                }
+            }
+        }
+    });
+}
 
 pub fn api_event_poll() -> anyhow::Result<Vec<serde_json::Value>> {
     let mut rx = crate::event_bus::subscribe();

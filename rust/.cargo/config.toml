@@ -6,13 +6,14 @@
 # 前置要求: cargo install cargo-zigbuild && 安装 Zig ≥ 0.13
 # 编译命令: cargo zigbuild --target <triple> --release
 #
-# ── 已验证目标 ──
-#   x86_64-unknown-linux-gnu      ✅ Linux x86_64
-#   aarch64-unknown-linux-gnu     ✅ Linux ARM64 (树莓派 4/5, 鲲鹏)
-#   riscv64gc-unknown-linux-gnu   ⚠️ 需 Zig ≥ 0.14 (Zig 0.13 有 bug)
-#   x86_64-apple-darwin           ⚠️ 需 macOS SDK (不可在 Windows 上链接)
-#   aarch64-apple-darwin          ⚠️ 需 macOS SDK (不可在 Windows 上链接)
-#   aarch64-pc-windows-msvc       ⚠️ 需 MSVC ARM64 工具链或 zigbuild
+# ── 已验证目标 (2026-05-12, Zig 0.14.0) ──
+#   x86_64-unknown-linux-gnu      ✅ 已验证 (cargo-zigbuild, 8.2MB ELF)
+#   aarch64-unknown-linux-gnu     ✅ 已验证 (树莓派 4/5, 鲲鹏)
+#   riscv64gc-unknown-linux-gnu   ✅ 已验证 (Zig 0.14, 1m39s 全量编译)
+#   aarch64-pc-windows-msvc       ❌ Zig cc 缺 MSVC ARM64 C 标准库头文件
+#                                   需安装 VS ARM64 工具链或使用 MSVC 原生编译
+#   x86_64-apple-darwin           ❌ 需 macOS SDK (oslog crate 需要 Apple 头文件)
+#   aarch64-apple-darwin          ❌ 需 macOS SDK
 #   aarch64-linux-android         ⚠️ 需 Android NDK
 
 # ── GNU 链接器配置（无 zigbuild 时的备选方案）──
@@ -37,6 +38,14 @@ linker = "x86_64-apple-darwin20.4-cc"
 
 [target.aarch64-apple-darwin]
 linker = "aarch64-apple-darwin20.4-cc"
+
+# Android ARM64 交叉编译（需 Android NDK ≥ r26）
+# 前置: cargo install cargo-ndk && rustup target add aarch64-linux-android
+# 编译: cargo ndk --target aarch64-linux-android --platform 26 -- build --release
+# 产物: rust/target/aarch64-linux-android/release/libxiyuan_core.so
+#      复制到: flutter/android/app/src/main/jniLibs/arm64-v8a/
+[target.aarch64-linux-android]
+linker = "aarch64-linux-android26-clang"
 
 # ── 宿主编译优化 ──
 [target.x86_64-pc-windows-msvc]

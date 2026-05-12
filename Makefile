@@ -190,9 +190,18 @@ RUST_DIR := rust
 ZIGBUILD := cargo zigbuild
 
 rust-build:
-	@echo "$(GREEN)编译 Rust 宿主编译 (Windows MSVC)...$(NC)"
+	@echo "$(GREEN)编译 Rust (Windows MSVC) + CDylib DLL...$(NC)"
 	@cd $(RUST_DIR) && cargo build --release
-	@echo "$(GREEN)Rust 编译完成$(NC)"
+	@echo "$(GREEN)Rust 编译完成: $(RUST_DIR)/target/release/xiyuan.exe + xiyuan_core.dll$(NC)"
+
+# Flutter Windows 完整构建（Rust DLL + Flutter exe）
+flutter-windows: rust-build
+	@echo "$(GREEN)放置 Rust DLL 到 Flutter 期望路径...$(NC)"
+	@mkdir -p flutter/build/windows/x64/runner/rust/target/release
+	@cp $(RUST_DIR)/target/release/xiyuan_core.dll flutter/build/windows/x64/runner/rust/target/release/
+	@echo "$(GREEN)编译 Flutter Windows...$(NC)"
+	@cd flutter && flutter build windows
+	@echo "$(GREEN)产出: flutter/build/windows/x64/runner/Release/xiyuan_mailbox.exe$(NC)"
 
 rust-linux-x86_64:
 	@echo "$(GREEN)交叉编译 Linux x86_64 (cargo-zigbuild)...$(NC)"

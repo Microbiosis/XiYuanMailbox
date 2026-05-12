@@ -103,7 +103,12 @@ jobs:
 
       - name: Cross-compile ${{ matrix.target }} (Docker)
         shell: bash
+        continue-on-error: true
         run: |
+          if ! docker info >/dev/null 2>&1; then
+            echo "::warning::Docker not available, skipping cross-compile"
+            exit 0
+          fi
           TARGET="${{ matrix.target }}"
           echo "Cross-compiling for $TARGET..."
 

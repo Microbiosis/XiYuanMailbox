@@ -108,12 +108,13 @@ fn wire__crate__api__api_canvas_create_impl(
             let api_height = <u32>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Result::<_, ()>::Ok(crate::api::api_canvas_create(
-                        api_name, api_width, api_height,
-                    ))?;
-                    Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::api_canvas_create(api_name, api_width, api_height)?;
+                        Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -143,12 +144,12 @@ fn wire__crate__api__api_canvas_destroy_impl(
             let api_name = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Result::<_, ()>::Ok({
-                        crate::api::api_canvas_destroy(api_name);
-                    })?;
-                    Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::api_canvas_destroy(api_name)?;
+                        Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -178,12 +179,12 @@ fn wire__crate__api__api_canvas_flush_impl(
             let api_name = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Result::<_, ()>::Ok({
-                        crate::api::api_canvas_flush(api_name);
-                    })?;
-                    Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::api_canvas_flush(api_name)?;
+                        Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -604,11 +605,13 @@ fn wire__crate__api__api_plugin_inspect_impl(
             let api_source_code = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Result::<_, ()>::Ok(crate::api::api_plugin_inspect(api_source_code))?;
-                    Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::api_plugin_inspect(api_source_code)?;
+                        Ok(output_ok)
+                    })(),
+                )
             }
         },
     )

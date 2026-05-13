@@ -288,27 +288,18 @@ pub struct PluginInspectResult {
 }
 
 /// 审查插件源码（解析 manifest，不执行代码）
-pub fn api_plugin_inspect(source_code: String) -> PluginInspectResult {
-    match crate::plugin_loader::inspect_plugin_source(&source_code) {
-        Ok(info) => PluginInspectResult {
-            name: info.name,
-            id: info.id.unwrap_or_default(),
-            version: info.version,
-            permissions: info.permissions,
-            risk_level: info.risk,
-            passed: true,
-            error: None,
-        },
-        Err(e) => PluginInspectResult {
-            name: String::new(),
-            id: String::new(),
-            version: None,
-            permissions: vec![],
-            risk_level: 10,
-            passed: false,
-            error: Some(e),
-        },
-    }
+pub fn api_plugin_inspect(source_code: String) -> anyhow::Result<PluginInspectResult> {
+    let info = crate::plugin_loader::inspect_plugin_source(&source_code)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(PluginInspectResult {
+        name: info.name,
+        id: info.id.unwrap_or_default(),
+        version: info.version,
+        permissions: info.permissions,
+        risk_level: info.risk,
+        passed: true,
+        error: None,
+    })
 }
 
 /// 安装已审查通过的插件（使用瞬态沙箱 VM）
@@ -404,18 +395,27 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 // Canvas API
 // ═══════════════════════════════════════════════════════════
 
-pub fn api_canvas_create(name: String, width: u32, height: u32) -> u64 {
-    crate::canvas::global_canvas().create(&name, width, height)
-}
-
-pub fn api_canvas_destroy(name: String) {
-    crate::canvas::global_canvas().destroy(&name);
-}
-
-pub fn api_canvas_flush(name: String) {
-    if let Some(buf) = crate::canvas::global_canvas().get(&name) {
-        if let Ok(mut guard) = buf.lock() {
-            guard.flush();
-        }
+pub fn api_canvas_create(name: String, width: u32, height: u32) -> anyhow::Result<u64> {
+    let id = crate::canvas::global_canvas().create(&name, width, height);
+    if id == 0 {
+        return Err(anyhow::anyhow!("画板创建失败: {name}"));
     }
+    Ok(id)
+}
+
+pub fn api_canvas_destroy(name: String) -> anyhow::Result<()> {
+    if crate::canvas::global_canvas().get(&name).is_none() {
+        return Err(anyhow::anyhow!("画板不存在: {name}"));
+    }
+    crate::canvas::global_canvas().destroy(&name);
+    Ok(())
+}
+
+pub fn api_canvas_flush(name: String) -> anyhow::Result<()> {
+    let buf = crate::canvas::global_canvas()
+        .get(&name)
+        .ok_or_else(|| anyhow::anyhow!("画板不存在: {name}"))?;
+    let mut guard = buf.lock().map_err(|e| anyhow::anyhow!("画板锁: {e}"))?;
+    guard.flush();
+    Ok(())
 }

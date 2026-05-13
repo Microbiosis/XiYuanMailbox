@@ -7,7 +7,6 @@
 //   - 无注入: 参数通过 mlua 类型系统传递，不拼接 Lua 脚本。
 //   - 线程安全: 每线程独立 VM，无共享可变状态。
 
-use crate::lua_host;
 use mlua::Table;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -113,7 +112,7 @@ fn call_ext(
     let ext: Table = lua.globals().get("ext")?;
     let func: mlua::Function = ext.get(fn_name)?;
     let result: mlua::Value = func.call(args)?;
-    Ok(lua_host::value_to_string_pub(&result))
+    Ok(crate::vm_pool::value_to_string_pub(&result))
 }
 
 /// 检测 ext 函数返回的 JSON 是否包含错误对象 `{"error": {...}}`

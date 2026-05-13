@@ -19,9 +19,11 @@
 
 ### 测试状态
 
-- 单元测试: 1274 通过 (100%)
-- 集成测试: ✅ 完成
-- 兼容性测试: ✅ 完成
+- Rust 测试: 64 通过
+- Flutter 测试: 26 通过
+- Lua 测试: 37 文件
+- CI: 9 个质量门禁 (lint / clippy / test / audit / cross-compile)
+- cargo audit: 零安全警告
 
 ## 简介
 
@@ -277,9 +279,12 @@ local encrypted = E2EE:encrypt(message, {
 
 | 文档 | 说明 |
 |------|------|
+| [CONTEXT.md](./CONTEXT.md) | 领域术语表 |
+| [docs/adr/](./docs/adr/) | 架构决策记录 |
 | [CHANGELOG.md](./CHANGELOG.md) | 完整变更日志 |
 | [RELEASE_NOTES.md](./RELEASE_NOTES.md) | 发布说明 |
 | [docs/API.md](./docs/API.md) | API 接口文档 |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 系统架构 |
 | [docs/PROTOCOL_DESIGN.md](./docs/PROTOCOL_DESIGN.md) | 协议设计文档 |
 | [docs/DEVELOPMENT_HISTORY.md](./docs/DEVELOPMENT_HISTORY.md) | 开发历史 |
 

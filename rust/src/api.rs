@@ -213,12 +213,15 @@ pub fn api_send_mail(
     })
 }
 
+/// 调用 Lua mail 函数，返回布尔结果
+fn call_mail_bool(lua: &mlua::Lua, fn_name: &str, mail_id: &str) -> anyhow::Result<bool> {
+    let s = call_ext(lua, fn_name, (mail_id,))?;
+    Ok(s == "true")
+}
+
 /// 删除邮件
 pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
-    with_vm(|lua| {
-        let s = call_ext(lua, "mail_delete", (mail_id,))?;
-        Ok(s == "true")
-    })
+    with_vm(|lua| call_mail_bool(lua, "mail_delete", &mail_id))
 }
 
 /// 搜索邮件
@@ -239,18 +242,12 @@ pub fn api_account_info() -> anyhow::Result<AccountInfo> {
 
 /// 切换星标
 pub fn api_toggle_star(mail_id: String) -> anyhow::Result<bool> {
-    with_vm(|lua| {
-        let s = call_ext(lua, "mail_toggle_star", (mail_id,))?;
-        Ok(s == "true")
-    })
+    with_vm(|lua| call_mail_bool(lua, "mail_toggle_star", &mail_id))
 }
 
 /// 切换已读
 pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
-    with_vm(|lua| {
-        let s = call_ext(lua, "mail_toggle_read", (mail_id,))?;
-        Ok(s == "true")
-    })
+    with_vm(|lua| call_mail_bool(lua, "mail_toggle_read", &mail_id))
 }
 
 /// 下载附件 — 返回 MIME 解码后的原始字节

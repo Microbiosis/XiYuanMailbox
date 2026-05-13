@@ -197,8 +197,8 @@ impl PluginRegistry {
         // 2. 解析 manifest
         let (manifest, clean_code) = manifest::parse(&source);
 
-        let plugin_id = manifest.id.clone().unwrap_or_else(|| "unknown".into());
-        let plugin_name = manifest.name.clone().unwrap_or_else(|| plugin_id.clone());
+        let plugin_id = manifest.id_or("unknown");
+        let plugin_name = manifest.name_or(&plugin_id);
 
         // 3. 域名校验
         if let Some(ref id) = manifest.id {

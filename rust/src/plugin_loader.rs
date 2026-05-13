@@ -125,11 +125,8 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
     // 1. 解析 Manifest
     let (manifest, clean_code) = manifest::parse(source);
 
-    let plugin_name = manifest
-        .name
-        .clone()
-        .unwrap_or_else(|| "未命名插件".to_string());
-    let plugin_id = manifest.id.clone().unwrap_or_else(|| plugin_name.clone());
+    let plugin_name = manifest.name_or("未命名插件");
+    let plugin_id = manifest.id_or(&plugin_name);
     let risk = manifest::risk_assessment(&manifest);
 
     // 2. 域名校验（高危拦截）
@@ -181,8 +178,8 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
 /// 调用前必须确保用户已在 Flutter UI 中同意授权。
 pub fn install_plugin_source(lua: &Lua, source: &str) -> Result<(), String> {
     let (manifest, clean_code) = manifest::parse(source);
-    let plugin_name = manifest.name.unwrap_or_else(|| "未命名".to_string());
-    let plugin_id = manifest.id.unwrap_or_else(|| plugin_name.clone());
+    let plugin_name = manifest.name_or("未命名");
+    let plugin_id = manifest.id_or(&plugin_name);
 
     let permissions: Vec<String> = manifest
         .permissions

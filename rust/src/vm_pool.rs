@@ -56,8 +56,7 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
                 serde_json::Value::Array(arr)
             } else {
                 let mut obj = serde_json::Map::new();
-                let t_clone = t.clone();
-                let pairs = t_clone.pairs::<mlua::Value, mlua::Value>();
+                let pairs = t.pairs::<mlua::Value, mlua::Value>();
                 for pair in pairs {
                     let Ok((k, v)) = pair else {
                         continue;

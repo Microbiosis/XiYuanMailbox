@@ -179,7 +179,10 @@ impl Default for CanvasManager {
 
 impl CanvasManager {
     /// 创建画板，返回 texture_id (Flutter 用它绑定 Texture widget)
-    pub fn create(&self, name: &str, width: u32, height: u32) -> u64 {
+    pub fn create(&self, name: &str, width: u32, height: u32) -> Result<u64, String> {
+        if width == 0 || height == 0 {
+            return Err(format!("画板尺寸无效: {width}x{height}"));
+        }
         let buf = Arc::new(Mutex::new(PixelBuffer::new(width, height)));
         let id = self.next_texture_id.fetch_add(1, Ordering::Relaxed);
         self.canvases.write().unwrap().insert(name.to_string(), buf);
@@ -187,7 +190,7 @@ impl CanvasManager {
             "Canvas '{}' created: {}x{}, texture_id={}",
             name, width, height, id
         );
-        id
+        Ok(id)
     }
 
     /// 获取画板引用

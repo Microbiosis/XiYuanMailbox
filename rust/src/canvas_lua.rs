@@ -20,7 +20,9 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     painter.set(
         "create",
         lua.create_function(|_, (name, w, h): (String, u32, u32)| {
-            Ok(global_canvas().create(&name, w, h))
+            global_canvas()
+                .create(&name, w, h)
+                .map_err(mlua::Error::external)
         })?,
     )?;
 

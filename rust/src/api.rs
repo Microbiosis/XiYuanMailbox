@@ -396,11 +396,9 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 // ═══════════════════════════════════════════════════════════
 
 pub fn api_canvas_create(name: String, width: u32, height: u32) -> anyhow::Result<u64> {
-    let id = crate::canvas::global_canvas().create(&name, width, height);
-    if id == 0 {
-        return Err(anyhow::anyhow!("画板创建失败: {name}"));
-    }
-    Ok(id)
+    crate::canvas::global_canvas()
+        .create(&name, width, height)
+        .map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 pub fn api_canvas_destroy(name: String) -> anyhow::Result<()> {

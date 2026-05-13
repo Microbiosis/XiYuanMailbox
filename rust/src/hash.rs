@@ -7,12 +7,12 @@ use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 use std::sync::Mutex;
 
-type HmacSha256 = Hmac<Sha256>;
-type HmacSha512 = Hmac<Sha512>;
-
 fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
 }
+
+type HmacSha256 = Hmac<Sha256>;
+type HmacSha512 = Hmac<Sha512>;
 
 enum HashInner {
     Md5(md5::Md5),

@@ -84,7 +84,11 @@ class _InboxPageState extends State<InboxPage> {
       floatingActionButton: isMobile
           ? FloatingActionButton(
               onPressed: () => Navigator.pushNamed(context, '/compose'),
-              child: const Icon(Icons.edit),
+              tooltip: '写邮件',
+              child: Semantics(
+                label: '写新邮件',
+                child: const Icon(Icons.edit),
+              ),
             )
           : null,
     );

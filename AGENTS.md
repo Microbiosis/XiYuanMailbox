@@ -2,6 +2,9 @@
 
 XiYuan Mailbox 开发规范与项目状态文档。
 
+**领域术语表**: [CONTEXT.md](./CONTEXT.md)
+**架构决策记录**: [docs/adr/](./docs/adr/)
+**架构设计**: [docs/ARCHITECTURE_DESIGN_V3.4.md](./docs/ARCHITECTURE_DESIGN_V3.4.md)
 **项目环境快照**: [docs/ENVIRONMENT_SNAPSHOT.md](./docs/ENVIRONMENT_SNAPSHOT.md)
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
@@ -23,9 +26,10 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | Lua 代码行数 | ~62,000 |
 | Rust 代码行数 | ~8,000 |
 | Lua 源文件数 | 140 |
-| Rust 源文件数 | 28 |
-| 测试文件数 | 37 |
-| 测试用例数 | ~1,274 |
+| Rust 源文件数 | 31（含 webdav/ 子模块） |
+| 测试文件数 | 37 (Lua) + 4 (Flutter) |
+| 测试用例数 | 64 (Rust) + 26 (Flutter) + 37 文件 (Lua) |
+| CI 门禁 | 9 个 Job (fmt/clippy/test/audit/cross-compile/coverage) |
 | 文档目录数 | 1 (docs/) |
 
 ### 1.2 项目结构

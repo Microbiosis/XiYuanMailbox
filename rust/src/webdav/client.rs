@@ -9,7 +9,8 @@ use tracing::{debug, info, warn};
 
 use super::http::{build_request, parse_response, HttpResponse};
 use super::propfind::{parse_propfind, WebDavEntry};
-use super::{base64_encode, tls_config};
+use super::base64_encode;
+use crate::tls::client_config;
 
 const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -95,7 +96,7 @@ impl WebDavClient {
             let domain = rustls_pki_types::ServerName::try_from(host_owned.as_str())
                 .map(|s| s.to_owned())
                 .map_err(|e| format!("域名解析失败: {e}"))?;
-            let connector = tokio_rustls::TlsConnector::from(Arc::new(tls_config()));
+            let connector = tokio_rustls::TlsConnector::from(Arc::new(client_config()));
             let mut stream =
                 tokio::time::timeout(HTTP_TIMEOUT, connector.connect(domain, stream))
                     .await

@@ -12,6 +12,18 @@ use tokio_rustls::{
     TlsConnector,
 };
 
+/// 创建系统根证书的 TLS 客户端配置（供 webdav、ai、feed 等模块共享）
+pub(crate) fn client_config() -> ClientConfig {
+    let mut roots = RootCertStore::empty();
+    let certs_result = rustls_native_certs::load_native_certs();
+    for cert in certs_result.certs {
+        roots.add(cert).ok();
+    }
+    ClientConfig::builder()
+        .with_root_certificates(roots)
+        .with_no_client_auth()
+}
+
 fn rt() -> tokio::runtime::Handle {
     tokio::runtime::Handle::current()
 }

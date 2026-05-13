@@ -106,7 +106,7 @@ fn http_get_text(url: &str) -> Result<String, String> {
 
         if use_tls {
             let connector = tokio_rustls::TlsConnector::from(std::sync::Arc::new(
-                crate::webdav::tls_config()  // reuse WebDAV TLS config
+                crate::tls::client_config()
             ));
             let host_owned = host.to_string();
             let domain = rustls_pki_types::ServerName::try_from(host_owned.as_str())
@@ -472,11 +472,6 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
 // ═══════════════════════════════════════════════════════════
 // WebDAV TLS 配置导出（供 http_get_text 复用）
-// ═══════════════════════════════════════════════════════════
-
-// 在 webdav.rs 中已定义为私有 pub(crate) 即可
-// 这里通过调用 webdav::tls_config() 获取配置
-
 // ═══════════════════════════════════════════════════════════
 // 测试
 // ═══════════════════════════════════════════════════════════

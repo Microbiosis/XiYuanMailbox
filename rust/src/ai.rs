@@ -250,7 +250,7 @@ fn http_post_json_with_auth(url: &str, body: &str, api_key: &str) -> Result<Stri
             .await.map_err(|e| format!("连接 {addr}: {e}"))?;
 
         let connector = tokio_rustls::TlsConnector::from(std::sync::Arc::new(
-            crate::webdav::tls_config()
+            crate::tls::client_config()
         ));
         let domain = rustls_pki_types::ServerName::try_from(host.as_str())
             .map(|s| s.to_owned())

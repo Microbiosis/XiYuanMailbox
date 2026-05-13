@@ -19,21 +19,6 @@ pub use lua::create_module;
 pub use propfind::WebDavEntry;
 
 // ═══════════════════════════════════════════════════════════
-// TLS 配置
-// ═══════════════════════════════════════════════════════════
-
-pub(crate) fn tls_config() -> rustls::ClientConfig {
-    let mut roots = rustls::RootCertStore::empty();
-    let certs_result = rustls_native_certs::load_native_certs();
-    for cert in certs_result.certs {
-        roots.add(cert).ok();
-    }
-    rustls::ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth()
-}
-
-// ═══════════════════════════════════════════════════════════
 // Base64 编码
 // ═══════════════════════════════════════════════════════════
 

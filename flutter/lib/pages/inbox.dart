@@ -40,6 +40,7 @@ class _InboxPageState extends State<InboxPage> {
           ),
           IconButton(
             icon: const Icon(Icons.search),
+            tooltip: '搜索邮件',
             onPressed: () => _showSearch(context),
           ),
           if (isMobile)
@@ -55,8 +56,28 @@ class _InboxPageState extends State<InboxPage> {
             ? const Center(child: CircularProgressIndicator())
             : service.error != null
                 ? Center(
-                    child: Text('错误: ${service.error}',
-                        style: const TextStyle(color: Colors.red)))
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.error_outline,
+                            size: 48, color: Theme.of(context).colorScheme.error),
+                        const SizedBox(height: 12),
+                        Text('加载失败',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(service.error!,
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.outline,
+                                fontSize: 13)),
+                        const SizedBox(height: 16),
+                        FilledButton.tonalIcon(
+                          onPressed: () => service.loadInbox(),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('重试'),
+                        ),
+                      ],
+                    ),
+                  )
                 : MailList(
                     mails: service.inbox, onRefresh: () => service.loadInbox()),
       ),

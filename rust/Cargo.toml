@@ -73,7 +73,7 @@ include_dir = "0.7"
 rusqlite = { version = "0.39", features = ["bundled"] }
 
 # LRU 内存缓存（最近阅读邮件解析结果）
-lru = "0.12"
+lru = "0.18"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
 flutter_rust_bridge = "=2.12.0"

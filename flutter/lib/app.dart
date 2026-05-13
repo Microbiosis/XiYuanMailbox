@@ -25,13 +25,21 @@ class XiYuanApp extends StatelessWidget {
       themeMode: themeNotifier.mode,
       theme: ThemeData(
         useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF1A73E8),
-        brightness: Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1A73E8),
+          primary: const Color(0xFF1A73E8),
+          error: const Color(0xFFDC2626),
+          brightness: Brightness.light,
+        ),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF8AB4F8),
-        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF8AB4F8),
+          primary: const Color(0xFF8AB4F8),
+          error: const Color(0xFFF87171),
+          brightness: Brightness.dark,
+        ),
       ),
       home: const InboxPage(),
       routes: {

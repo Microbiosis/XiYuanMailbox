@@ -10,6 +10,7 @@ mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 
 pub mod ai;
 pub mod api;
+pub mod base64;
 pub mod bayes;
 pub mod buffer;
 pub mod canvas;

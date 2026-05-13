@@ -270,7 +270,7 @@ impl Vault {
     pub fn export_encrypted(&self) -> String {
         let store = self.encrypted_store.read().unwrap();
         let map: HashMap<&String, &Vec<u8>> = store.iter().collect();
-        base64_encode(&serde_json::to_vec(&map).unwrap_or_default())
+        crate::base64::encode(&serde_json::to_vec(&map).unwrap_or_default())
     }
 
     /// 从 SQLite 加载加密密钥库
@@ -297,30 +297,6 @@ impl Default for Vault {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn base64_encode(data: &[u8]) -> String {
-    const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(data.len() * 4 / 3 + 4);
-    for chunk in data.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
-        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(CHARS[((n >> 18) & 0x3F) as usize] as char);
-        out.push(CHARS[((n >> 12) & 0x3F) as usize] as char);
-        if chunk.len() > 1 {
-            out.push(CHARS[((n >> 6) & 0x3F) as usize] as char);
-        } else {
-            out.push('=');
-        }
-        if chunk.len() > 2 {
-            out.push(CHARS[(n & 0x3F) as usize] as char);
-        } else {
-            out.push('=');
-        }
-    }
-    out
 }
 
 fn base64_decode(s: &str) -> Result<Vec<u8>, String> {

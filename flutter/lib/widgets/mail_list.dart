@@ -13,13 +13,21 @@ class MailList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (mails.isEmpty) {
-      return ListView(
-        children: const [
-          SizedBox(height: 120),
-          Center(
-              child: Text('收件箱为空',
-                  style: TextStyle(color: Colors.grey, fontSize: 16))),
-        ],
+      return RefreshIndicator(
+        onRefresh: () async => onRefresh(),
+        child: ListView(
+          children: [
+            SizedBox(
+              height: 200,
+              child: Center(
+                child: Text('收件箱为空',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.outline,
+                        fontSize: 16)),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -39,18 +47,21 @@ class _MailTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isRead = mail.isRead;
+
     return ListTile(
       leading: CircleAvatar(
         backgroundColor:
-            mail.isRead ? Colors.grey.shade200 : Colors.blue.shade50,
+            isRead ? cs.surfaceContainerHighest : cs.primaryContainer,
         child: Text(mail.from.isNotEmpty ? mail.from[0].toUpperCase() : '?',
             style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: mail.isRead ? Colors.grey : Colors.blue)),
+                color: isRead ? cs.outline : cs.primary)),
       ),
       title: Text(mail.subject,
           style: TextStyle(
-              fontWeight: mail.isRead ? FontWeight.normal : FontWeight.bold),
+              fontWeight: isRead ? FontWeight.normal : FontWeight.bold),
           maxLines: 1,
           overflow: TextOverflow.ellipsis),
       subtitle: Text(mail.from, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -58,13 +69,13 @@ class _MailTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (mail.isStarred)
-            const Icon(Icons.star, color: Colors.amber, size: 16),
+            Icon(Icons.star, color: cs.tertiary, size: 16),
           const SizedBox(width: 4),
           if (mail.attachments.isNotEmpty)
-            const Icon(Icons.attachment, color: Colors.grey, size: 16),
+            Icon(Icons.attachment, color: cs.outline, size: 16),
           const SizedBox(width: 8),
           Text(_formatDate(mail.date),
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+              style: TextStyle(fontSize: 12, color: cs.outline)),
         ],
       ),
       onTap: () {

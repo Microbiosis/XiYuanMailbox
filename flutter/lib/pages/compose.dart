@@ -72,7 +72,9 @@ class _ComposePageState extends State<ComposePage> {
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('发送', style: TextStyle(color: Colors.white)),
+                : Text('发送',
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary)),
           ),
         ],
       ),
@@ -141,11 +143,14 @@ class _ComposePageState extends State<ComposePage> {
                       child: FilledButton.icon(
                         onPressed: _sending ? null : _send,
                         icon: _sending
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white))
+                                    strokeWidth: 2,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary))
                             : const Icon(Icons.send),
                         label: const Text('发送'),
                       ),

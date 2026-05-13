@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tidal Resonance — XiYuan</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh; color: var(--anthropic-dark);
+        }
+        .container { display: flex; min-height: 100vh; padding: 20px; gap: 20px; }
+        .sidebar {
+            width: 320px; flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px); padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto; overflow-x: hidden;
+        }
+        .sidebar h1 {
+            font-family: 'Lora', serif; font-size: 24px; font-weight: 500;
+            color: var(--anthropic-dark); margin-bottom: 8px;
+        }
+        .sidebar .subtitle { color: var(--anthropic-mid-gray); font-size: 14px; margin-bottom: 32px; line-height: 1.4; }
+        .control-section { margin-bottom: 32px; }
+        .control-section h3 {
+            font-size: 16px; font-weight: 600; color: var(--anthropic-dark);
+            margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+        }
+        .control-section h3::before { content: '•'; color: var(--anthropic-orange); font-weight: bold; }
+        .seed-input {
+            width: 100%; background: var(--anthropic-light); padding: 12px;
+            border-radius: 8px; font-family: 'Courier New', monospace; font-size: 14px;
+            margin-bottom: 12px; border: 1px solid var(--anthropic-light-gray); text-align: center;
+        }
+        .seed-input:focus {
+            outline: none; border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1); background: white;
+        }
+        .seed-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .control-group { margin-bottom: 20px; }
+        .control-group label { display: block; font-size: 14px; font-weight: 500; color: var(--anthropic-dark); margin-bottom: 8px; }
+        .slider-container { display: flex; align-items: center; gap: 12px; }
+        .slider-container input[type="range"] {
+            flex: 1; height: 4px; background: var(--anthropic-light-gray);
+            border-radius: 2px; outline: none; -webkit-appearance: none;
+        }
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 16px; height: 16px;
+            background: var(--anthropic-orange); border-radius: 50%; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); background: #c86641; }
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px; height: 16px; background: var(--anthropic-orange);
+            border-radius: 50%; border: none; cursor: pointer; transition: all 0.2s ease;
+        }
+        .value-display { font-family: 'Courier New', monospace; font-size: 12px; color: var(--anthropic-mid-gray); min-width: 60px; text-align: right; }
+        .color-group { margin-bottom: 16px; }
+        .color-group label { display: block; font-size: 12px; color: var(--anthropic-mid-gray); margin-bottom: 4px; }
+        .color-picker-container { display: flex; align-items: center; gap: 8px; }
+        .color-picker-container input[type="color"] {
+            width: 32px; height: 32px; border: none; border-radius: 6px;
+            cursor: pointer; background: none; padding: 0;
+        }
+        .color-value { font-family: 'Courier New', monospace; font-size: 12px; color: var(--anthropic-mid-gray); }
+        .button {
+            background: var(--anthropic-orange); color: white; border: none;
+            padding: 10px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; cursor: pointer; transition: all 0.2s ease; width: 100%;
+        }
+        .button:hover { background: #c86641; transform: translateY(-1px); }
+        .button:active { transform: translateY(0); }
+        .button.secondary { background: var(--anthropic-blue); }
+        .button.secondary:hover { background: #5a8bb8; }
+        .button.tertiary { background: var(--anthropic-green); }
+        .button.tertiary:hover { background: #6b7b52; }
+        .button-row { display: flex; gap: 8px; }
+        .button-row .button { flex: 1; }
+        .canvas-area { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
+        #canvas-container {
+            width: 100%; max-width: 1000px; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1); background: white;
+        }
+        #canvas-container canvas { display: block; width: 100% !important; height: auto !important; }
+        .loading { display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--anthropic-mid-gray); }
+        @media (max-width: 600px) { .container { flex-direction: column; } .sidebar { width: 100%; } .canvas-area { padding: 20px; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>Tidal Resonance</h1>
+            <div class="subtitle">汐源 — Source of Tides. Particles flowing through layered noise fields, crystallizing into coral-like formations.</div>
+
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="12345" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <div class="control-section">
+                <h3>Parameters</h3>
+                <div class="control-group">
+                    <label>Particle Count</label>
+                    <div class="slider-container">
+                        <input type="range" id="particleCount" min="500" max="6000" step="250" value="2500" oninput="updateParam('particleCount', this.value)">
+                        <span class="value-display" id="particleCount-value">2500</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Flow Intensity</label>
+                    <div class="slider-container">
+                        <input type="range" id="flowIntensity" min="0.2" max="2.0" step="0.1" value="0.8" oninput="updateParam('flowIntensity', this.value)">
+                        <span class="value-display" id="flowIntensity-value">0.8</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Noise Scale</label>
+                    <div class="slider-container">
+                        <input type="range" id="noiseScale" min="0.001" max="0.015" step="0.0005" value="0.004" oninput="updateParam('noiseScale', this.value)">
+                        <span class="value-display" id="noiseScale-value">0.004</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Cohesion</label>
+                    <div class="slider-container">
+                        <input type="range" id="cohesion" min="0" max="0.5" step="0.05" value="0.15" oninput="updateParam('cohesion', this.value)">
+                        <span class="value-display" id="cohesion-value">0.15</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>Trail Fade</label>
+                    <div class="slider-container">
+                        <input type="range" id="trailFade" min="2" max="30" step="1" value="10" oninput="updateParam('trailFade', this.value)">
+                        <span class="value-display" id="trailFade-value">10</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>Colors</h3>
+                <div class="color-group">
+                    <label>Deep Water</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color1" value="#1A73E8" onchange="updateColor('color1', this.value)">
+                        <span class="color-value" id="color1-value">#1A73E8</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>Shallows</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color2" value="#4DB6AC" onchange="updateColor('color2', this.value)">
+                        <span class="color-value" id="color2-value">#4DB6AC</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>Coral Reef</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="color3" value="#FF6B6B" onchange="updateColor('color3', this.value)">
+                        <span class="color-value" id="color3-value">#FF6B6B</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row">
+                    <button class="button" onclick="resetParameters()">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">Initializing tidal resonance...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let params = {
+            seed: 12345,
+            particleCount: 2500,
+            flowIntensity: 0.8,
+            noiseScale: 0.004,
+            cohesion: 0.15,
+            trailFade: 10,
+            colorPalette: ['#1A73E8', '#4DB6AC', '#FF6B6B']
+        };
+        let defaultParams = JSON.parse(JSON.stringify(params));
+
+        let particles = [];
+        let fieldTime = 0;
+        const SCL = 8;
+        const PHI = (1 + Math.sqrt(5)) / 2;
+        const SQRT2 = Math.sqrt(2);
+        const PI_RECIP = 1 / Math.PI;
+
+        function setup() {
+            let canvas = createCanvas(1000, 1000);
+            canvas.parent('canvas-container');
+            initializeSystem();
+            document.querySelector('.loading').style.display = 'none';
+        }
+
+        function initializeSystem() {
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+            fieldTime = random(0, 1000);
+            particles = [];
+            for (let i = 0; i < params.particleCount; i++) {
+                particles.push(new TidalParticle());
+            }
+            background(250, 249, 245);
+        }
+
+        function getFieldVector(x, y) {
+            let nx = x * params.noiseScale;
+            let ny = y * params.noiseScale;
+
+            let a1 = noise(nx, ny, fieldTime * 0.003);
+            let a2 = noise(nx * PHI, ny * PHI, fieldTime * 0.005 + 100);
+            let a3 = noise(nx * SQRT2, ny * SQRT2, fieldTime * 0.002 + 200);
+
+            let angle = a1 * TWO_PI * 2 +
+                        a2 * TWO_PI * 0.6 +
+                        a3 * TWO_PI * 0.3;
+
+            return createVector(cos(angle), sin(angle))
+                .mult(params.flowIntensity);
+        }
+
+        function draw() {
+            fieldTime += 1;
+
+            noStroke();
+            fill(250, 249, 245, params.trailFade);
+            rect(0, 0, width, height);
+
+            // Compute neighbor map for cohesion
+            let cellMap = new Map();
+            let cellSize = 40;
+            for (let p of particles) {
+                let cx = floor(p.pos.x / cellSize);
+                let cy = floor(p.pos.y / cellSize);
+                let key = cx + ',' + cy;
+                if (!cellMap.has(key)) cellMap.set(key, []);
+                cellMap.get(key).push(p);
+            }
+
+            for (let p of particles) {
+                // Cohesion: average velocity of neighbors
+                let avgVx = 0, avgVy = 0, count = 0;
+                let cx = floor(p.pos.x / cellSize);
+                let cy = floor(p.pos.y / cellSize);
+                for (let dx = -1; dx <= 1; dx++) {
+                    for (let dy = -1; dy <= 1; dy++) {
+                        let key = (cx + dx) + ',' + (cy + dy);
+                        if (cellMap.has(key)) {
+                            for (let n of cellMap.get(key)) {
+                                if (n === p) continue;
+                                let d = p.pos.dist(n.pos);
+                                if (d < cellSize) {
+                                    avgVx += n.vel.x;
+                                    avgVy += n.vel.y;
+                                    count++;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (count > 0) {
+                    avgVx /= count; avgVy /= count;
+                    p.vel.x += (avgVx - p.vel.x) * params.cohesion;
+                    p.vel.y += (avgVy - p.vel.y) * params.cohesion;
+                }
+
+                // Phase exchange with neighbors
+                if (count > 0 && p.phaseLock <= 0) {
+                    let avgPhase = p.phase;
+                    let cx2 = floor(p.pos.x / (cellSize * 2));
+                    let cy2 = floor(p.pos.y / (cellSize * 2));
+                    let key2 = cx2 + ',' + cy2;
+                    if (cellMap.has(key2)) {
+                        for (let n of cellMap.get(key2)) {
+                            avgPhase += n.phase;
+                        }
+                        p.phase = avgPhase / (cellMap.get(key2).length + 1);
+                    }
+                }
+
+                p.update();
+                p.render();
+            }
+
+            // Cull and respawn
+            for (let i = particles.length - 1; i >= 0; i--) {
+                if (particles[i].dead) {
+                    particles[i] = new TidalParticle();
+                }
+            }
+        }
+
+        class TidalParticle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                let edge = floor(random(4));
+                switch (edge) {
+                    case 0: this.pos = createVector(random(width), 0); break;
+                    case 1: this.pos = createVector(random(width), height); break;
+                    case 2: this.pos = createVector(0, random(height)); break;
+                    case 3: this.pos = createVector(width, random(height)); break;
+                }
+                this.vel = createVector(random(-0.5, 0.5), random(-0.5, 0.5));
+                this.phase = random(TWO_PI);
+                this.age = 0;
+                this.maxAge = random(400, 900);
+                this.dead = false;
+                this.phaseLock = floor(random(20, 60));
+            }
+
+            update() {
+                let fieldVec = getFieldVector(this.pos.x, this.pos.y);
+                let force = p5.Vector.mult(fieldVec, 0.05);
+                this.vel.add(force);
+                this.vel.limit(3.0);
+                this.vel.mult(0.985); // Damping
+
+                this.pos.add(this.vel);
+                this.age++;
+
+                if (this.phaseLock > 0) this.phaseLock--;
+
+                if (this.pos.x < -20 || this.pos.x > width + 20 ||
+                    this.pos.y < -20 || this.pos.y > height + 20 ||
+                    this.age > this.maxAge) {
+                    this.dead = true;
+                }
+            }
+
+            render() {
+                let ageRatio = constrain(this.age / this.maxAge, 0, 1);
+                let speedVal = constrain(this.vel.mag() / 3.0, 0, 1);
+
+                let c1 = hexToRgb(params.colorPalette[0]); // Deep Water
+                let c2 = hexToRgb(params.colorPalette[1]); // Shallows
+                let c3 = hexToRgb(params.colorPalette[2]); // Coral Reef
+
+                let r, g, b, alpha;
+                if (ageRatio < 0.5) {
+                    let t = ageRatio * 2;
+                    r = lerp(c1.r, c2.r, t);
+                    g = lerp(c1.g, c2.g, t);
+                    b = lerp(c1.b, c2.b, t);
+                } else {
+                    let t = (ageRatio - 0.5) * 2;
+                    r = lerp(c2.r, c3.r, t);
+                    g = lerp(c2.g, c3.g, t);
+                    b = lerp(c2.b, c3.b, t);
+                }
+
+                alpha = map(speedVal, 0, 1, 20, 180);
+                alpha += sin(this.phase + fieldTime * 0.05) * 15;
+                alpha = constrain(alpha, 8, 220);
+
+                stroke(r, g, b, alpha);
+                strokeWeight(map(speedVal, 0, 1, 0.5, 2.0));
+                let trailX = this.pos.x - this.vel.x * 0.5;
+                let trailY = this.pos.y - this.vel.y * 0.5;
+                line(trailX, trailY, this.pos.x, this.pos.y);
+            }
+        }
+
+        function hexToRgb(hex) {
+            let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+
+        function updateParam(paramName, value) {
+            let v = parseFloat(value);
+            params[paramName] = v;
+            document.getElementById(paramName + '-value').textContent = v;
+            if (paramName === 'particleCount') {
+                let diff = v - particles.length;
+                if (diff > 0) {
+                    for (let i = 0; i < diff; i++) particles.push(new TidalParticle());
+                } else {
+                    particles.splice(0, -diff);
+                }
+            }
+        }
+
+        function updateColor(colorId, value) {
+            let idx = parseInt(colorId.replace('color', '')) - 1;
+            params.colorPalette[idx] = value;
+            document.getElementById(colorId + '-value').textContent = value;
+        }
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-input').value = params.seed;
+        }
+
+        function updateSeed() {
+            let input = document.getElementById('seed-input');
+            let newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                initializeSystem();
+            } else {
+                updateSeedDisplay();
+            }
+        }
+
+        function previousSeed() {
+            params.seed = Math.max(1, params.seed - 1);
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function nextSeed() {
+            params.seed = params.seed + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function randomSeedAndUpdate() {
+            params.seed = Math.floor(Math.random() * 999999) + 1;
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        function resetParameters() {
+            params = JSON.parse(JSON.stringify(defaultParams));
+            let controls = ['particleCount','flowIntensity','noiseScale','cohesion','trailFade'];
+            for (let c of controls) {
+                document.getElementById(c).value = params[c];
+                document.getElementById(c + '-value').textContent = params[c];
+            }
+            for (let i = 0; i < 3; i++) {
+                document.getElementById('color' + (i + 1)).value = params.colorPalette[i];
+                document.getElementById('color' + (i + 1) + '-value').textContent = params.colorPalette[i];
+            }
+            updateSeedDisplay();
+            initializeSystem();
+        }
+
+        window.addEventListener('load', function() {
+            updateSeedDisplay();
+        });
+    </script>
+</body>
+</html>

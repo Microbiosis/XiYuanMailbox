@@ -1,37 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" width="400" height="120">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" width="420" height="120">
   <defs>
     <linearGradient id="tide" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#1A73E8"/>
       <stop offset="100%" stop-color="#4DB6AC"/>
     </linearGradient>
-    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="coralG" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FF6B6B"/>
       <stop offset="100%" stop-color="#FF8E8E"/>
     </linearGradient>
   </defs>
 
-  <!-- Tide wave + envelope mark -->
-  <g transform="translate(20, 10)">
-    <!-- Envelope body -->
-    <path d="M0 30 L40 30 L40 85 L0 85 Z" fill="url(#tide)" rx="4"/>
+  <!-- Mark area -->
+  <g transform="translate(16, 14)">
+    <!-- Envelope body with rounded corners -->
+    <rect x="0" y="22" width="62" height="48" rx="6" fill="url(#tide)"/>
     <!-- Envelope flap (upper triangle) -->
-    <path d="M0 30 L20 55 L40 30" fill="#1565C0"/>
-    <!-- Coral accent dot -->
-    <circle cx="55" cy="70" r="8" fill="url(#coral)"/>
-    <!-- Wave line below -->
-    <path d="M0 95 Q15 85 30 95 Q45 105 60 95" stroke="url(#tide)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M0 22 L31 48 L62 22" fill="#1565C0"/>
+    <!-- Envelope crease lines -->
+    <line x1="13" y1="48" x2="31" y2="58" stroke="#FFFFFF" stroke-width="1.2" opacity="0.4"/>
+    <line x1="13" y1="55" x2="38" y2="65" stroke="#FFFFFF" stroke-width="1.2" opacity="0.4"/>
+
+    <!-- Coral dot upper-right -->
+    <circle cx="72" cy="18" r="9" fill="url(#coralG)"/>
+
+    <!-- Subtle tide wave -->
+    <path d="M0 88 Q20 76 40 88 Q60 100 80 88" stroke="url(#tide)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
   </g>
 
   <!-- Brand name -->
-  <text x="100" y="50" font-family="Inter, -apple-system, sans-serif" font-size="28" font-weight="700" fill="#18181B">
+  <text x="110" y="52" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" fill="#18181B" letter-spacing="-0.5">
     XiYuan
   </text>
-  <text x="100" y="78" font-family="Inter, -apple-system, sans-serif" font-size="16" font-weight="400" fill="#71717A" letter-spacing="4">
+  <text x="110" y="76" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="500" fill="#71717A" letter-spacing="5">
     MAILBOX
   </text>
 
   <!-- Chinese tagline -->
-  <text x="100" y="102" font-family="Inter, -apple-system, sans-serif" font-size="12" font-weight="300" fill="#A1A1A1">
+  <text x="110" y="100" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="400" fill="#A1A1A1">
     汐源邮箱 · 潮汐之源
   </text>
 </svg>

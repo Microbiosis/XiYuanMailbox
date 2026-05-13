@@ -76,7 +76,7 @@ fn keystream(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], counter: u64) -> [u8;
 /// 加密
 fn encrypt(plain: &[u8], key: &[u8; KEY_LEN]) -> Vec<u8> {
     use rand::RngExt;
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let mut nonce = [0u8; NONCE_LEN];
     rng.fill(&mut nonce);
@@ -139,7 +139,7 @@ fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
 fn random_salt() -> [u8; SALT_LEN] {
     use rand::RngExt;
     let mut salt = [0u8; SALT_LEN];
-    rand::thread_rng().fill(&mut salt);
+    rand::rng().fill(&mut salt);
     salt
 }
 

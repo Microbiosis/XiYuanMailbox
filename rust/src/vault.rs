@@ -59,7 +59,9 @@ fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
     for _ in 0..ITERATIONS {
         let mut mac = HmacSha256::new_from_slice(master_password).expect("HMAC");
         mac.update(&key);
-        key = mac.finalize().into_bytes()[..KEY_LEN].try_into().unwrap();
+        key = mac.finalize().into_bytes()[..KEY_LEN]
+            .try_into()
+            .expect("HMAC-SHA256 输出长度不等于 KEY_LEN");
     }
 
     key
@@ -70,7 +72,11 @@ fn keystream(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], counter: u64) -> [u8;
     let mut mac = HmacSha256::new_from_slice(key).expect("HMAC");
     mac.update(nonce);
     mac.update(&counter.to_be_bytes());
-    mac.finalize().into_bytes().as_slice().try_into().unwrap()
+    mac.finalize()
+        .into_bytes()
+        .as_slice()
+        .try_into()
+        .expect("keystream 输出长度不等于 KEYSTREAM_CHUNK")
 }
 
 /// 加密

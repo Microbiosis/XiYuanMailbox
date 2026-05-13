@@ -233,7 +233,10 @@ impl WebDavClient {
             .map_err(|e| format!("遍历: {e}"))?
         {
             let path = entry.path();
-            let name = path.file_name().unwrap().to_string_lossy();
+            let name = path
+                .file_name()
+                .expect("目录条目缺少文件名")
+                .to_string_lossy();
 
             if path.is_dir() {
                 synced +=

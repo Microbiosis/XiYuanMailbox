@@ -70,7 +70,7 @@ clap = { version = "4", features = ["derive"] }
 include_dir = "0.7"
 
 # SQLite 数据库 (bundled = 编译期静态链接，跨平台一致性)
-rusqlite = { version = "0.31", features = ["bundled"] }
+rusqlite = { version = "0.39", features = ["bundled"] }
 
 # LRU 内存缓存（最近阅读邮件解析结果）
 lru = "0.12"

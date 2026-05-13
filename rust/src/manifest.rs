@@ -121,6 +121,16 @@ pub struct Manifest {
     pub raw: Vec<(String, String)>,
 }
 
+impl Manifest {
+    pub fn name_or(&self, default: &str) -> String {
+        self.name.clone().unwrap_or_else(|| default.to_string())
+    }
+
+    pub fn id_or(&self, default: &str) -> String {
+        self.id.clone().unwrap_or_else(|| default.to_string())
+    }
+}
+
 /// 解析 Lua 源码中的 @field: value 注释，返回
 ///  - 提取出的 Manifest
 ///  - 剥离注释后的纯代码（用于后续沙箱执行）

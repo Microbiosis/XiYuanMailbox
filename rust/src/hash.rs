@@ -2,13 +2,17 @@
 // 纯 Rust sha2/sha1/md-5/hmac，create_module 模式。
 
 use anyhow;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 use std::sync::Mutex;
 
 type HmacSha256 = Hmac<Sha256>;
 type HmacSha512 = Hmac<Sha512>;
+
+fn to_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{:02x}", b)).collect()
+}
 
 enum HashInner {
     Md5(md5::Md5),
@@ -43,11 +47,11 @@ impl XiYuanHash {
         let mut guard = self.inner.lock().unwrap();
         match guard.take() {
             Some(h) => Ok(match h {
-                HashInner::Md5(h) => format!("{:x}", h.finalize()),
-                HashInner::Sha1(h) => format!("{:x}", h.finalize()),
-                HashInner::Sha256(h) => format!("{:x}", h.finalize()),
-                HashInner::Sha384(h) => format!("{:x}", h.finalize()),
-                HashInner::Sha512(h) => format!("{:x}", h.finalize()),
+                HashInner::Md5(h) => to_hex(h.finalize().as_slice()),
+                HashInner::Sha1(h) => to_hex(h.finalize().as_slice()),
+                HashInner::Sha256(h) => to_hex(h.finalize().as_slice()),
+                HashInner::Sha384(h) => to_hex(h.finalize().as_slice()),
+                HashInner::Sha512(h) => to_hex(h.finalize().as_slice()),
             }),
             None => Err(mlua::Error::external("already finalized")),
         }
@@ -94,15 +98,15 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
         lua.create_function(|_, (algo, data): (String, mlua::String)| {
             let bytes = data.as_bytes();
             let hex = match algo.as_str() {
-                "md5" => format!("{:x}", md5::Md5::digest(bytes)),
+                "md5" => to_hex(md5::Md5::digest(bytes).as_slice()),
                 "sha1" | "sha" => {
                     let mut h = sha1::Sha1::new();
                     h.update(bytes);
-                    format!("{:x}", h.finalize())
+                    to_hex(h.finalize().as_slice())
                 }
-                "sha256" => format!("{:x}", Sha256::digest(bytes)),
-                "sha384" => format!("{:x}", Sha384::digest(bytes)),
-                "sha512" => format!("{:x}", Sha512::digest(bytes)),
+                "sha256" => to_hex(Sha256::digest(bytes).as_slice()),
+                "sha384" => to_hex(Sha384::digest(bytes).as_slice()),
+                "sha512" => to_hex(Sha512::digest(bytes).as_slice()),
                 _ => return Err(mlua::Error::external(format!("unsupported: {}", algo))),
             };
             Ok(hex)
@@ -121,13 +125,13 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
                         let mut mac = HmacSha256::new_from_slice(key)
                             .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?;
                         mac.update(&data);
-                        format!("{:x}", mac.finalize().into_bytes())
+                        to_hex(mac.finalize().into_bytes().as_slice())
                     }
                     "sha512" => {
                         let mut mac = HmacSha512::new_from_slice(key)
                             .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?;
                         mac.update(&data);
-                        format!("{:x}", mac.finalize().into_bytes())
+                        to_hex(mac.finalize().into_bytes().as_slice())
                     }
                     _ => return Err(mlua::Error::external(format!("unsupported HMAC: {}", algo))),
                 };

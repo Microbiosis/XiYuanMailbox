@@ -11,7 +11,7 @@
 // 注：生产环境建议替换为 AES-256-GCM（需添加 aes-gcm crate）。
 //     当前 HMAC 方案在纯本地存储场景下安全等价位足够。
 
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use mlua::{Lua, Result as LuaResult, Table};
 use sha2::Sha256;
 use std::collections::HashMap;

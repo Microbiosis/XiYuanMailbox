@@ -120,20 +120,15 @@ class _ComposePageState extends State<ComposePage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: compact ? 200 : 300,
-                    ),
-                    child: TextField(
-                      controller: _bodyCtrl,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      decoration: const InputDecoration(
-                        labelText: '正文',
-                        border: OutlineInputBorder(),
-                        alignLabelWithHint: true,
-                      ),
+                  TextField(
+                    controller: _bodyCtrl,
+                    minLines: compact ? 8 : 12,
+                    maxLines: null,
+                    textAlignVertical: TextAlignVertical.top,
+                    decoration: const InputDecoration(
+                      labelText: '正文',
+                      border: OutlineInputBorder(),
+                      alignLabelWithHint: true,
                     ),
                   ),
                   const SizedBox(height: 16),

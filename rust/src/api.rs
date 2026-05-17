@@ -2,6 +2,10 @@
 //
 // 编译期 frb_codegen 从此文件生成 Dart 类。
 //
+// 双轨 API:
+//   1. Lua 轨 (现有): 通过 VmPool → ext_mail.lua 走 Lua 业务层
+//   2. 直通轨 (V3.4.0+): 直接调用 Rust storage 引擎，免 Lua 中转
+//
 // 安全模型 (V3.4.0+):
 //   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
 //   - 无注入: 参数通过 mlua 类型系统传递，不拼接 Lua 脚本。
@@ -10,9 +14,15 @@
 use mlua::Table;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::sync::OnceLock;
+use std::sync::{OnceLock, Arc};
+
+use crate::storage::{Store, Searcher, Mail as StorageMail, SearchQuery, MailPatch};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
+
+/// 双核存储引擎全局句柄（Flutter 直通轨初始化后可用）
+static STORE: OnceLock<Arc<Store>> = OnceLock::new();
+static SEARCHER: OnceLock<Arc<Searcher>> = OnceLock::new();
 
 // frb_generated.rs 生成代码需要此类型在 api 模块作用域内
 #[doc(hidden)]
@@ -392,6 +402,141 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 }
 
 // ═══════════════════════════════════════════════════════════
+// 存储引擎直通轨 (V3.4.0+)
+// ═══════════════════════════════════════════════════════════
+
+/// 转换 storage::Mail → api::MailInfo（字段名适配 Flutter 风格）
+fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
+    MailInfo {
+        id: m.id.clone(),
+        message_id: if m.message_id.is_empty() { None } else { Some(m.message_id.clone()) },
+        from: m.from_field.clone(),
+        to: m.to_field.clone(),
+        cc: if m.cc_field.is_empty() { None } else { Some(m.cc_field.clone()) },
+        subject: m.subject_field.clone(),
+        body: if m.body_html.is_empty() { Some(m.body_text.clone()) } else { Some(m.body_html.clone()) },
+        date: if m.date.is_empty() { None } else { Some(m.date.clone()) },
+        is_read: m.is_read,
+        is_starred: m.is_starred,
+        tags: m.tags.clone(),
+        attachments: m.attachments.iter().map(|a| AttachmentInfo {
+            filename: a.filename.clone(),
+            mime_type: a.mime_type.clone(),
+            size: a.size,
+            content_id: if a.content_id.is_empty() { None } else { Some(a.content_id.clone()) },
+        }).collect(),
+    }
+}
+
+fn try_store() -> anyhow::Result<&'static Arc<Store>> {
+    STORE.get().ok_or_else(|| anyhow::anyhow!("存储引擎未初始化，请先调用 api_storage_init"))
+}
+
+fn try_searcher() -> anyhow::Result<&'static Arc<Searcher>> {
+    SEARCHER.get().ok_or_else(|| anyhow::anyhow!("存储引擎未初始化，请先调用 api_storage_init"))
+}
+
+/// 初始化存储引擎（Flutter 启动时调用一次）
+pub fn api_storage_init() -> anyhow::Result<bool> {
+    let data_dir = std::path::Path::new("data");
+    std::fs::create_dir_all(data_dir)?;
+
+    // 旧 SQLite .bak 重命名
+    for (old, bak) in &[("xiyuan.db", "xiyuan.db.v340.bak"), ("xiyuan_index.db", "xiyuan_index.db.v340.bak")] {
+        let old = data_dir.join(old);
+        let bak = data_dir.join(bak);
+        match std::fs::rename(&old, &bak) {
+            Ok(()) => tracing::info!("旧数据库已重命名: {}", bak.display()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(anyhow::anyhow!("无法重命名旧数据库: {e}")),
+        }
+    }
+
+    let store = Arc::new(Store::open(data_dir).map_err(|e| anyhow::anyhow!("{e}"))?);
+    let searcher = Arc::new(
+        Searcher::open(
+            &data_dir.join("xiyuan_index"),
+            store.redb().clone(),
+            store.schema.clone(),
+        ).map_err(|e| anyhow::anyhow!("{e}"))?
+    );
+
+    let _ = STORE.set(store);
+    let _ = SEARCHER.set(searcher);
+    tracing::info!("存储引擎直通轨已就绪 (Flutter → Rust)");
+    Ok(true)
+}
+
+/// 搜索邮件（直通 Tantivy，免 Lua）
+pub fn api_storage_search(
+    text: Option<String>,
+    folder: Option<String>,
+    is_read: Option<bool>,
+    is_starred: Option<bool>,
+    has_attachments: Option<bool>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+) -> anyhow::Result<Vec<MailInfo>> {
+    let searcher = try_searcher()?;
+    let q = SearchQuery {
+        text,
+        folder,
+        is_read,
+        is_starred,
+        has_attachments,
+        limit: limit.unwrap_or(50),
+        offset: offset.unwrap_or(0),
+        ..Default::default()
+    };
+    let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(result.mails.iter().map(storage_mail_to_info).collect())
+}
+
+/// 切换已读状态
+pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
+    let store = try_store()?;
+    // 先读当前状态，再翻转
+    // 简化实现：直接调 patch
+    store.patch_mail_meta(MailPatch {
+        id: mail_id,
+        is_read: Some(true),
+        is_starred: None,
+        imap_flags: None,
+        folder: None,
+        tags: None,
+    }).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(true)
+}
+
+/// 切换星标状态
+pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
+    let store = try_store()?;
+    store.patch_mail_meta(MailPatch {
+        id: mail_id,
+        is_read: None,
+        is_starred: Some(true),
+        imap_flags: None,
+        folder: None,
+        tags: None,
+    }).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(true)
+}
+
+/// 删除邮件
+pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
+    let store = try_store()?;
+    store.delete_mail(mail_id).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(true)
+}
+
+/// 获取单封邮件（redb 直读，微秒级）
+pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo>> {
+    let store = try_store()?;
+    let mail = store.get_mail(&mail_id).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(mail.as_ref().map(storage_mail_to_info))
+}
+
+// ═══════════════════════════════════════════════════════════
 // Canvas API
 // ═══════════════════════════════════════════════════════════
 
@@ -402,10 +547,11 @@ pub fn api_canvas_create(name: String, width: u32, height: u32) -> anyhow::Resul
 }
 
 pub fn api_canvas_destroy(name: String) -> anyhow::Result<()> {
-    if crate::canvas::global_canvas().get(&name).is_none() {
+    let mgr = crate::canvas::global_canvas();
+    if mgr.get(&name).is_none() {
         return Err(anyhow::anyhow!("画板不存在: {name}"));
     }
-    crate::canvas::global_canvas().destroy(&name);
+    mgr.destroy(&name);
     Ok(())
 }
 

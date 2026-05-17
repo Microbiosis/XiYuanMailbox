@@ -140,6 +140,17 @@ impl Store {
         self.send_cmd(|reply| WriteCmd::DeleteMail { id, reply })
     }
 
+    pub fn get_mail(&self, id: &str) -> StoreResult<Option<Mail>> {
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_MAILS)?;
+        match table.get(id)? {
+            Some(blob) => bincode::deserialize(blob.value())
+                .map(Some)
+                .map_err(|e| StoreError::Serialize(e.to_string())),
+            None => Ok(None),
+        }
+    }
+
     pub fn put_account(&self, account: Account) -> StoreResult<()> {
         self.send_cmd(|reply| WriteCmd::PutAccount { account, reply })
     }

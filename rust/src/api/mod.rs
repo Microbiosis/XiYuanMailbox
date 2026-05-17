@@ -16,7 +16,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::{OnceLock, Arc};
 
-use crate::storage::{Store, Searcher, Mail as StorageMail, SearchQuery, MailPatch};
+// storage 子模块在 api/storage.rs 中导入，此处保留全局句柄类型引用
+use crate::storage::{Store, Searcher};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
 
@@ -403,187 +404,14 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 }
 
 // ═══════════════════════════════════════════════════════════
-// 存储引擎直通轨 (V3.4.0+)
+// 子模块声明 — 按子系统拆分，消除 589 行单文件
 // ═══════════════════════════════════════════════════════════
 
-/// 转换 storage::Mail → api::MailInfo（字段名适配 Flutter 风格）
-fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
-    MailInfo {
-        id: m.id.clone(),
-        message_id: if m.message_id.is_empty() { None } else { Some(m.message_id.clone()) },
-        from: m.from_field.clone(),
-        to: m.to_field.clone(),
-        cc: if m.cc_field.is_empty() { None } else { Some(m.cc_field.clone()) },
-        subject: m.subject_field.clone(),
-        body: if m.body_html.is_empty() { Some(m.body_text.clone()) } else { Some(m.body_html.clone()) },
-        date: if m.date.is_empty() { None } else { Some(m.date.clone()) },
-        is_read: m.is_read,
-        is_starred: m.is_starred,
-        tags: m.tags.clone(),
-        attachments: m.attachments.iter().map(|a| AttachmentInfo {
-            filename: a.filename.clone(),
-            mime_type: a.mime_type.clone(),
-            size: a.size,
-            content_id: if a.content_id.is_empty() { None } else { Some(a.content_id.clone()) },
-        }).collect(),
-    }
-}
+pub mod storage;
+pub mod canvas;
 
-fn init_storage_engine() -> anyhow::Result<()> {
-    let _lock = STORAGE_INIT.lock().unwrap();
-    if STORE.get().is_some() { return Ok(()); }
+// 存储引擎直通轨 (V3.4.0+ Flutter → Rust 免 Lua 中转)
+pub use storage::*;
 
-    let data_dir = std::path::Path::new("data");
-    std::fs::create_dir_all(data_dir)?;
-
-    for (old, bak) in &[("xiyuan.db", "xiyuan.db.v340.bak"), ("xiyuan_index.db", "xiyuan_index.db.v340.bak")] {
-        let old = data_dir.join(old);
-        let bak = data_dir.join(bak);
-        match std::fs::rename(&old, &bak) {
-            Ok(()) => tracing::info!("旧数据库已重命名为: {}", bak.display()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(anyhow::anyhow!("无法重命名旧数据库: {e}")),
-        }
-    }
-
-    let store = Arc::new(Store::open(data_dir).map_err(|e| anyhow::anyhow!("{e}"))?);
-    let searcher = Arc::new(
-        Searcher::open(
-            &data_dir.join("xiyuan_index"),
-            store.redb().clone(),
-            store.schema.clone(),
-        ).map_err(|e| anyhow::anyhow!("{e}"))?
-    );
-
-    let _ = STORE.set(store);
-    let _ = SEARCHER.set(searcher);
-    tracing::info!("双核存储引擎已就绪 (直通轨惰性初始化)");
-    Ok(())
-}
-
-fn ensure_store() -> anyhow::Result<&'static Arc<Store>> {
-    init_storage_engine()?;
-    Ok(STORE.get().unwrap())
-}
-
-fn ensure_searcher() -> anyhow::Result<&'static Arc<Searcher>> {
-    init_storage_engine()?;
-    Ok(SEARCHER.get().unwrap())
-}
-
-/// 初始化存储引擎（可选的显式预热调用，Flutter 侧也可不调，首次 API 访问自动延迟初始化）
-/// 如果 main.rs CLI 已初始化，此调用无操作（OnceLock 已设置）
-#[cfg_attr(feature = "flutter", frb(sync))]
-pub fn api_storage_init() -> anyhow::Result<bool> {
-    init_storage_engine()?;
-    Ok(true)
-}
-
-/// 从外部注入已初始化的存储引擎（main.rs CLI 路径使用）
-/// 调用后 Flutter 直通轨 API 也共享同一个引擎实例
-pub fn api_storage_set_engine(store: Arc<Store>, searcher: Arc<Searcher>) {
-    let _ = STORE.set(store);
-    let _ = SEARCHER.set(searcher);
-    tracing::info!("存储引擎已从外部注入 (CLI/Flutter 共享)");
-}
-
-/// 搜索邮件（直通 Tantivy，免 Lua）
-pub fn api_storage_search(
-    text: Option<String>,
-    folder: Option<String>,
-    is_read: Option<bool>,
-    is_starred: Option<bool>,
-    has_attachments: Option<bool>,
-    limit: Option<usize>,
-    offset: Option<usize>,
-) -> anyhow::Result<Vec<MailInfo>> {
-    let searcher = ensure_searcher()?;
-    let q = SearchQuery {
-        text,
-        folder,
-        is_read,
-        is_starred,
-        has_attachments,
-        limit: limit.unwrap_or(50),
-        offset: offset.unwrap_or(0),
-        ..Default::default()
-    };
-    let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(result.mails.iter().map(storage_mail_to_info).collect())
-}
-
-/// 切换已读状态（纯写通道投递 + 立即返回，不等待 Tantivy 刷盘）
-#[cfg_attr(feature = "flutter", frb(sync))]
-pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
-    let store = ensure_store()?;
-    // 先读当前状态，再翻转
-    // 简化实现：直接调 patch
-    store.patch_mail_meta(MailPatch {
-        id: mail_id,
-        is_read: Some(true),
-        is_starred: None,
-        imap_flags: None,
-        folder: None,
-        tags: None,
-    }).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(true)
-}
-
-/// 切换星标状态（纯写通道投递 + 立即返回）
-#[cfg_attr(feature = "flutter", frb(sync))]
-pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
-    let store = ensure_store()?;
-    store.patch_mail_meta(MailPatch {
-        id: mail_id,
-        is_read: None,
-        is_starred: Some(true),
-        imap_flags: None,
-        folder: None,
-        tags: None,
-    }).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(true)
-}
-
-/// 删除邮件（纯写通道投递 + 立即返回）
-#[cfg_attr(feature = "flutter", frb(sync))]
-pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
-    let store = ensure_store()?;
-    store.delete_mail(mail_id).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(true)
-}
-
-/// 获取单封邮件（redb 直读，微秒级，主线程安全）
-#[cfg_attr(feature = "flutter", frb(sync))]
-pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo>> {
-    let store = ensure_store()?;
-    let mail = store.get_mail(&mail_id).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(mail.as_ref().map(storage_mail_to_info))
-}
-
-// ═══════════════════════════════════════════════════════════
-// Canvas API
-// ═══════════════════════════════════════════════════════════
-
-pub fn api_canvas_create(name: String, width: u32, height: u32) -> anyhow::Result<u64> {
-    crate::canvas::global_canvas()
-        .create(&name, width, height)
-        .map_err(|e| anyhow::anyhow!("{e}"))
-}
-
-pub fn api_canvas_destroy(name: String) -> anyhow::Result<()> {
-    let mgr = crate::canvas::global_canvas();
-    if mgr.get(&name).is_none() {
-        return Err(anyhow::anyhow!("画板不存在: {name}"));
-    }
-    mgr.destroy(&name);
-    Ok(())
-}
-
-pub fn api_canvas_flush(name: String) -> anyhow::Result<()> {
-    let buf = crate::canvas::global_canvas()
-        .get(&name)
-        .ok_or_else(|| anyhow::anyhow!("画板不存在: {name}"))?;
-    let mut guard = buf.lock().map_err(|e| anyhow::anyhow!("画板锁: {e}"))?;
-    guard.flush();
-    Ok(())
-}
+// Canvas 像素画布 API
+pub use canvas::*;

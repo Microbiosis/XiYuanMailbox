@@ -8,8 +8,11 @@
 
 use tantivy::schema::*;
 use tantivy::schema::FacetOptions;
+use tantivy::TantivyDocument;
 
 use redb::TableDefinition;
+
+use crate::storage::types::Mail;
 
 /// 邮件 Schema 封装 — 编译期绑定字段句柄
 pub struct MailSchema {
@@ -103,6 +106,63 @@ impl MailSchema {
             tantivy,
         }
     }
+
+    /// 构建 Tantivy Document — 字段定义与 doc 构建在同一 impl 块，维护不易遗漏
+    pub fn build_doc(&self, mail: &Mail) -> tantivy::Result<TantivyDocument> {
+        let mut doc = TantivyDocument::new();
+
+        doc.add_text(self.f_id, &mail.id);
+        doc.add_u64(self.f_uid, mail.uid);
+        doc.add_u64(self.f_uid_validity, mail.uid_validity);
+        doc.add_text(self.f_imap_flags, &mail.imap_flags);
+        doc.add_text(self.f_folder, &mail.folder);
+        doc.add_text(self.f_account_id, &mail.account_id);
+        doc.add_text(self.f_from, &mail.from_field);
+        doc.add_text(self.f_to, &mail.to_field);
+        doc.add_text(self.f_cc, &mail.cc_field);
+        doc.add_text(self.f_subject, &mail.subject_field);
+        doc.add_text(self.f_body, &mail.body_text);
+
+        let date_ts = parse_iso8601_to_ts(&mail.date);
+        doc.add_i64(self.f_date, date_ts);
+        doc.add_u64(self.f_size, mail.size);
+
+        doc.add_bool(self.f_is_read, mail.is_read);
+        doc.add_bool(self.f_is_starred, mail.is_starred);
+        doc.add_bool(self.f_has_attachments, mail.has_attachments);
+
+        for tag in &mail.tags {
+            doc.add_text(self.f_tags, tag);
+        }
+
+        Ok(doc)
+    }
+
+    /// 获取 date_ts 字段索引
+    pub fn date_field(&self) -> Field { self.f_date }
+}
+
+fn parse_iso8601_to_ts(s: &str) -> i64 {
+    if s.len() != 20 || s.as_bytes()[19] != b'Z' { return 0; }
+    let bytes = s.as_bytes();
+    let y  = ((bytes[0] as i64 - 48) * 1000) + ((bytes[1] as i64 - 48) * 100) + ((bytes[2] as i64 - 48) * 10) + (bytes[3] as i64 - 48);
+    let mo = ((bytes[5] as i64 - 48) * 10) + (bytes[6] as i64 - 48);
+    let d  = ((bytes[8] as i64 - 48) * 10) + (bytes[9] as i64 - 48);
+    let h  = ((bytes[11] as i64 - 48) * 10) + (bytes[12] as i64 - 48);
+    let mi = ((bytes[14] as i64 - 48) * 10) + (bytes[15] as i64 - 48);
+    let sec= ((bytes[17] as i64 - 48) * 10) + (bytes[18] as i64 - 48);
+
+    let mut days = d - 1;
+    let mdays: [i64; 13] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365];
+    days += mdays[(mo - 1) as usize];
+    if mo > 2 {
+        let leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+        if leap { days += 1; }
+    }
+    days += 365 * (y - 1970);
+    let leaps = (y - 1969) / 4;
+
+    ((days + leaps) * 86400) + (h * 3600) + (mi * 60) + sec
 }
 
 // ── redb 表定义 ──

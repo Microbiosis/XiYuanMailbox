@@ -4,7 +4,7 @@
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
 use redb::Database;
-use tantivy::{Index, IndexWriter, TantivyDocument, Term};
+use tantivy::{Index, IndexWriter, Term};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -68,18 +68,43 @@ pub struct Store {
 }
 
 impl Store {
-    pub fn open(data_dir: &Path) -> StoreResult<Self> {
-        let redb_path = data_dir.join("xiyuan.redb");
-        let redb = Arc::new(
-            Database::create(&redb_path)
-                .map_err(|e| StoreError::Redb(e.to_string()))?
-        );
+    /// 低阶构造 — 接受已构建的组件（可测试缝）
+    pub fn spawn(db: Arc<Database>, index: Index, schema: Arc<MailSchema>) -> StoreResult<Self> {
         {
-            let txn = redb.begin_write()?;
+            let txn = db.begin_write()?;
             txn.open_table(TABLE_META)?
                 .insert("schema_version", CURRENT_VERSION)?;
             txn.commit()?;
         }
+
+        let (cmd_tx, cmd_rx) = mpsc::channel::<WriteCmd>(1000);
+        let (idx_tx, idx_rx) = mpsc::channel::<IndexCmd>(500);
+
+        let index_writer = index.writer_with_num_threads(1, 50_000_000)
+            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+
+        let actor = WriteActor {
+            redb: db.clone(),
+            index_writer,
+            idx_tx: idx_tx.clone(),
+            schema: schema.clone(),
+        };
+        std::thread::spawn(move || actor.run(cmd_rx));
+
+        let indexer = IndexActor { idx_rx, index, schema: schema.clone() };
+        std::thread::spawn(move || indexer.run());
+
+        info!("双核存储引擎已就绪");
+        Ok(Self { redb: db, cmd_tx, schema })
+    }
+
+    /// 便捷工厂 — 从 data 目录创建一切（生产路径）
+    pub fn open(data_dir: &Path) -> StoreResult<Self> {
+        let redb_path = data_dir.join("xiyuan.redb");
+        let db = Arc::new(
+            Database::create(&redb_path)
+                .map_err(|e| StoreError::Redb(e.to_string()))?
+        );
 
         let index_path = data_dir.join("xiyuan_index");
         std::fs::create_dir_all(&index_path)
@@ -93,27 +118,10 @@ impl Store {
                 .map_err(|e| StoreError::Tantivy(e.to_string()))?
         };
 
-        let (cmd_tx, cmd_rx) = mpsc::channel::<WriteCmd>(1000);
-        let (idx_tx, idx_rx) = mpsc::channel::<IndexCmd>(500);
-
-        let index_writer = index.writer_with_num_threads(1, 50_000_000)
-            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
-
-        let actor = WriteActor {
-            redb: redb.clone(),
-            index_writer,
-            idx_tx: idx_tx.clone(),
-            schema: schema.clone(),
-        };
-        std::thread::spawn(move || actor.run(cmd_rx));
-
-        let indexer = IndexActor { idx_rx, index, schema: schema.clone() };
-        std::thread::spawn(move || indexer.run());
-
         info!("双核存储引擎已就绪: {} (redb) + {} (Tantivy)",
             redb_path.display(), index_path.display());
 
-        Ok(Self { redb, cmd_tx, schema })
+        Self::spawn(db, index, schema)
     }
 
     pub fn redb(&self) -> &Arc<Database> { &self.redb }
@@ -293,7 +301,7 @@ impl IndexActor {
                         IndexCmd::Reindex { mail } => {
                             let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
                             let _ = writer.delete_term(id_term);
-                            if let Ok(doc) = build_tantivy_doc(&self.schema, &mail) {
+                            if let Ok(doc) = self.schema.build_doc(&mail) {
                                 let _ = writer.add_document(doc);
                             }
                             batch_count += 1;
@@ -302,7 +310,7 @@ impl IndexActor {
                             for mail in &mails {
                                 let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
                                 let _ = writer.delete_term(id_term);
-                                if let Ok(doc) = build_tantivy_doc(&self.schema, mail) {
+                                if let Ok(doc) = self.schema.build_doc(mail) {
                                     let _ = writer.add_document(doc);
                                 }
                             }
@@ -332,57 +340,4 @@ impl IndexActor {
     }
 }
 
-pub(crate) fn build_tantivy_doc(schema: &MailSchema, mail: &Mail)
-    -> tantivy::Result<TantivyDocument>
-{
-    let mut doc = TantivyDocument::new();
-
-    doc.add_text(schema.f_id, &mail.id);
-    doc.add_u64(schema.f_uid, mail.uid);
-    doc.add_u64(schema.f_uid_validity, mail.uid_validity);
-    doc.add_text(schema.f_imap_flags, &mail.imap_flags);
-    doc.add_text(schema.f_folder, &mail.folder);
-    doc.add_text(schema.f_account_id, &mail.account_id);
-    doc.add_text(schema.f_from, &mail.from_field);
-    doc.add_text(schema.f_to, &mail.to_field);
-    doc.add_text(schema.f_cc, &mail.cc_field);
-    doc.add_text(schema.f_subject, &mail.subject_field);
-    doc.add_text(schema.f_body, &mail.body_text);
-
-    let date_ts = parse_iso8601_to_ts(&mail.date);
-    doc.add_i64(schema.f_date, date_ts);
-    doc.add_u64(schema.f_size, mail.size);
-
-    doc.add_bool(schema.f_is_read, mail.is_read);
-    doc.add_bool(schema.f_is_starred, mail.is_starred);
-    doc.add_bool(schema.f_has_attachments, mail.has_attachments);
-
-    for tag in &mail.tags {
-        doc.add_text(schema.f_tags, tag);
-    }
-
-    Ok(doc)
-}
-
-fn parse_iso8601_to_ts(s: &str) -> i64 {
-    if s.len() != 20 || s.as_bytes()[19] != b'Z' { return 0; }
-    let bytes = s.as_bytes();
-    let y  = ((bytes[0] as i64 - 48) * 1000) + ((bytes[1] as i64 - 48) * 100) + ((bytes[2] as i64 - 48) * 10) + (bytes[3] as i64 - 48);
-    let mo = ((bytes[5] as i64 - 48) * 10) + (bytes[6] as i64 - 48);
-    let d  = ((bytes[8] as i64 - 48) * 10) + (bytes[9] as i64 - 48);
-    let h  = ((bytes[11] as i64 - 48) * 10) + (bytes[12] as i64 - 48);
-    let mi = ((bytes[14] as i64 - 48) * 10) + (bytes[15] as i64 - 48);
-    let sec= ((bytes[17] as i64 - 48) * 10) + (bytes[18] as i64 - 48);
-
-    let mut days = d - 1;
-    let mdays: [i64; 13] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365];
-    days += mdays[(mo - 1) as usize];
-    if mo > 2 {
-        let leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
-        if leap { days += 1; }
-    }
-    days += 365 * (y - 1970);
-    let leaps = (y - 1969) / 4;
-
-    ((days + leaps) * 86400) + (h * 3600) + (mi * 60) + sec
-}
+// build_tantivy_doc 已迁移至 schema.rs → MailSchema::build_doc()

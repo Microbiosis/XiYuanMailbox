@@ -23,13 +23,8 @@ pub struct Searcher {
 }
 
 impl Searcher {
-    pub fn open(
-        index_path: &Path,
-        redb: Arc<Database>,
-        schema: Arc<MailSchema>,
-    ) -> Result<Self, StoreError> {
-        let index = Index::open_in_dir(index_path)
-            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+    /// 低阶构造 — 接受已构建的 IndexReader（可测试缝）
+    pub fn new(index: &Index, redb: Arc<Database>, schema: Arc<MailSchema>) -> Result<Self, StoreError> {
         let reader = index.reader_builder()
             .reload_policy(ReloadPolicy::OnCommitWithDelay)
             .try_into()
@@ -42,9 +37,20 @@ impl Searcher {
             schema.f_cc,
             schema.f_body,
         ];
-        let query_parser = QueryParser::for_index(&index, search_fields);
+        let query_parser = QueryParser::for_index(index, search_fields);
 
         Ok(Searcher { reader, redb, schema, query_parser })
+    }
+
+    /// 便捷工厂 — 从索引目录打开
+    pub fn open(
+        index_path: &Path,
+        redb: Arc<Database>,
+        schema: Arc<MailSchema>,
+    ) -> Result<Self, StoreError> {
+        let index = Index::open_in_dir(index_path)
+            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+        Self::new(&index, redb, schema)
     }
 
     pub fn search(&self, q: &SearchQuery) -> Result<SearchResult, StoreError> {

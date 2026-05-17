@@ -4,18 +4,17 @@
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
 use redb::Database;
-use tantivy::{Index, IndexWriter, Term};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
+use tantivy::{Index, IndexWriter, Term};
 use tokio::sync::{mpsc, oneshot};
 use tracing::info;
 
 use crate::storage::schema::{
-    MailSchema,
-    TABLE_MAILS, TABLE_ACCOUNTS, TABLE_META, TABLE_SETTINGS, CURRENT_VERSION,
+    MailSchema, CURRENT_VERSION, TABLE_ACCOUNTS, TABLE_MAILS, TABLE_META, TABLE_SETTINGS,
 };
-use crate::storage::types::{Mail, Account, MailPatch};
+use crate::storage::types::{Account, Mail, MailPatch};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -32,31 +31,56 @@ pub enum StoreError {
 }
 
 impl From<redb::TransactionError> for StoreError {
-    fn from(e: redb::TransactionError) -> Self { Self::Redb(e.to_string()) }
+    fn from(e: redb::TransactionError) -> Self {
+        Self::Redb(e.to_string())
+    }
 }
 impl From<redb::TableError> for StoreError {
-    fn from(e: redb::TableError) -> Self { Self::Redb(e.to_string()) }
+    fn from(e: redb::TableError) -> Self {
+        Self::Redb(e.to_string())
+    }
 }
 impl From<redb::StorageError> for StoreError {
-    fn from(e: redb::StorageError) -> Self { Self::Redb(e.to_string()) }
+    fn from(e: redb::StorageError) -> Self {
+        Self::Redb(e.to_string())
+    }
 }
 impl From<redb::CommitError> for StoreError {
-    fn from(e: redb::CommitError) -> Self { Self::Redb(e.to_string()) }
+    fn from(e: redb::CommitError) -> Self {
+        Self::Redb(e.to_string())
+    }
 }
 
 pub type StoreResult<T> = Result<T, StoreError>;
 
 pub enum WriteCmd {
-    PutMail { mail: Mail, reply: oneshot::Sender<StoreResult<()>> },
-    PutMailBatch { mails: Vec<Mail>, reply: oneshot::Sender<StoreResult<()>> },
-    PatchMailMeta { patch: MailPatch, reply: oneshot::Sender<StoreResult<()>> },
-    DeleteMail { id: String, reply: oneshot::Sender<StoreResult<()>> },
-    PutAccount { account: Account, reply: oneshot::Sender<StoreResult<()>> },
-    Shutdown { reply: oneshot::Sender<StoreResult<()>> },
+    PutMail {
+        mail: Mail,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
+    PutMailBatch {
+        mails: Vec<Mail>,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
+    PatchMailMeta {
+        patch: MailPatch,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
+    DeleteMail {
+        id: String,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
+    PutAccount {
+        account: Account,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
+    Shutdown {
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
 }
 
 enum IndexCmd {
-    Reindex { mail: Mail },
+    Reindex { mail: Box<Mail> },
     ReindexBatch { mails: Vec<Mail> },
     Delete { id: String },
 }
@@ -80,55 +104,69 @@ impl Store {
         let (cmd_tx, cmd_rx) = mpsc::channel::<WriteCmd>(1000);
         let (idx_tx, idx_rx) = mpsc::channel::<IndexCmd>(500);
 
-        let index_writer = index.writer_with_num_threads(1, 50_000_000)
+        let index_writer = index
+            .writer_with_num_threads(1, 50_000_000)
             .map_err(|e| StoreError::Tantivy(e.to_string()))?;
 
         let actor = WriteActor {
             redb: db.clone(),
             index_writer,
             idx_tx: idx_tx.clone(),
-            schema: schema.clone(),
         };
         std::thread::spawn(move || actor.run(cmd_rx));
 
-        let indexer = IndexActor { idx_rx, index, schema: schema.clone() };
+        let indexer = IndexActor {
+            idx_rx,
+            index,
+            schema: schema.clone(),
+        };
         std::thread::spawn(move || indexer.run());
 
         info!("双核存储引擎已就绪");
-        Ok(Self { redb: db, cmd_tx, schema })
+        Ok(Self {
+            redb: db,
+            cmd_tx,
+            schema,
+        })
     }
 
     /// 便捷工厂 — 从 data 目录创建一切（生产路径）
     pub fn open(data_dir: &Path) -> StoreResult<Self> {
         let redb_path = data_dir.join("xiyuan.redb");
-        let db = Arc::new(
-            Database::create(&redb_path)
-                .map_err(|e| StoreError::Redb(e.to_string()))?
-        );
+        let db =
+            Arc::new(Database::create(&redb_path).map_err(|e| StoreError::Redb(e.to_string()))?);
 
         let index_path = data_dir.join("xiyuan_index");
-        std::fs::create_dir_all(&index_path)
-            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+        std::fs::create_dir_all(&index_path).map_err(|e| StoreError::Tantivy(e.to_string()))?;
         let schema = Arc::new(MailSchema::new());
         let index = if index_path.join("meta.json").exists() {
-            Index::open_in_dir(&index_path)
-                .map_err(|e| StoreError::Tantivy(e.to_string()))?
+            Index::open_in_dir(&index_path).map_err(|e| StoreError::Tantivy(e.to_string()))?
         } else {
             Index::create_in_dir(&index_path, schema.tantivy.clone())
                 .map_err(|e| StoreError::Tantivy(e.to_string()))?
         };
 
-        info!("双核存储引擎已就绪: {} (redb) + {} (Tantivy)",
-            redb_path.display(), index_path.display());
+        info!(
+            "双核存储引擎已就绪: {} (redb) + {} (Tantivy)",
+            redb_path.display(),
+            index_path.display()
+        );
 
         Self::spawn(db, index, schema)
     }
 
-    pub fn redb(&self) -> &Arc<Database> { &self.redb }
+    pub fn redb(&self) -> &Arc<Database> {
+        &self.redb
+    }
 
-    fn send_cmd(&self, make: impl FnOnce(oneshot::Sender<StoreResult<()>>) -> WriteCmd) -> StoreResult<()> {
+    fn send_cmd(
+        &self,
+        make: impl FnOnce(oneshot::Sender<StoreResult<()>>) -> WriteCmd,
+    ) -> StoreResult<()> {
         let (tx, rx) = oneshot::channel();
-        self.cmd_tx.try_send(make(tx)).map_err(|_| StoreError::ChannelFull)?;
+        self.cmd_tx
+            .try_send(make(tx))
+            .map_err(|_| StoreError::ChannelFull)?;
         rx.blocking_recv().unwrap_or(Err(StoreError::ChannelFull))
     }
 
@@ -187,18 +225,27 @@ struct WriteActor {
     redb: Arc<Database>,
     index_writer: IndexWriter,
     idx_tx: mpsc::Sender<IndexCmd>,
-    schema: Arc<MailSchema>,
 }
 
 impl WriteActor {
     fn run(mut self, mut rx: mpsc::Receiver<WriteCmd>) {
         while let Some(cmd) = rx.blocking_recv() {
             match cmd {
-                WriteCmd::PutMail { mail, reply } => { let _ = reply.send(self.handle_put_mail(mail)); }
-                WriteCmd::PutMailBatch { mails, reply } => { let _ = reply.send(self.handle_put_batch(mails)); }
-                WriteCmd::PatchMailMeta { patch, reply } => { let _ = reply.send(self.handle_patch(patch)); }
-                WriteCmd::DeleteMail { id, reply } => { let _ = reply.send(self.handle_delete(&id)); }
-                WriteCmd::PutAccount { account, reply } => { let _ = reply.send(self.handle_put_account(account)); }
+                WriteCmd::PutMail { mail, reply } => {
+                    let _ = reply.send(self.handle_put_mail(mail));
+                }
+                WriteCmd::PutMailBatch { mails, reply } => {
+                    let _ = reply.send(self.handle_put_batch(mails));
+                }
+                WriteCmd::PatchMailMeta { patch, reply } => {
+                    let _ = reply.send(self.handle_patch(patch));
+                }
+                WriteCmd::DeleteMail { id, reply } => {
+                    let _ = reply.send(self.handle_delete(&id));
+                }
+                WriteCmd::PutAccount { account, reply } => {
+                    let _ = reply.send(self.handle_put_account(account));
+                }
                 WriteCmd::Shutdown { reply } => {
                     let _ = self.index_writer.commit();
                     let _ = reply.send(Ok(()));
@@ -219,7 +266,7 @@ impl WriteActor {
         let key = mail.id.clone();
         let val = serialize(&mail)?;
         self.write_to_redb(&key, &val)?;
-        self.idx_tx.try_send(IndexCmd::Reindex { mail }).ok();
+        self.idx_tx.try_send(IndexCmd::Reindex { mail: Box::new(mail) }).ok();
         Ok(())
     }
 
@@ -243,21 +290,31 @@ impl WriteActor {
         let mut mail: Mail = {
             let txn = self.redb.begin_read()?;
             let table = txn.open_table(TABLE_MAILS)?;
-            let blob = table.get(patch.id.as_str())?
+            let blob = table
+                .get(patch.id.as_str())?
                 .ok_or_else(|| StoreError::NotFound(patch.id.clone()))?;
-            bincode::deserialize(blob.value())
-                .map_err(|e| StoreError::Serialize(e.to_string()))?
+            bincode::deserialize(blob.value()).map_err(|e| StoreError::Serialize(e.to_string()))?
         };
 
-        if let Some(v) = patch.is_read { mail.is_read = v; }
-        if let Some(v) = patch.is_starred { mail.is_starred = v; }
-        if let Some(v) = patch.imap_flags { mail.imap_flags = v; }
-        if let Some(v) = patch.folder { mail.folder = v; }
-        if let Some(v) = patch.tags { mail.tags = v; }
+        if let Some(v) = patch.is_read {
+            mail.is_read = v;
+        }
+        if let Some(v) = patch.is_starred {
+            mail.is_starred = v;
+        }
+        if let Some(v) = patch.imap_flags {
+            mail.imap_flags = v;
+        }
+        if let Some(v) = patch.folder {
+            mail.folder = v;
+        }
+        if let Some(v) = patch.tags {
+            mail.tags = v;
+        }
 
         let val = serialize(&mail)?;
         self.write_to_redb(&patch.id, &val)?;
-        self.idx_tx.try_send(IndexCmd::Reindex { mail }).ok();
+        self.idx_tx.try_send(IndexCmd::Reindex { mail: Box::new(mail) }).ok();
         Ok(())
     }
 
@@ -265,7 +322,9 @@ impl WriteActor {
         let txn = self.redb.begin_write()?;
         txn.open_table(TABLE_MAILS)?.remove(id)?;
         txn.commit()?;
-        self.idx_tx.try_send(IndexCmd::Delete { id: id.to_string() }).ok();
+        self.idx_tx
+            .try_send(IndexCmd::Delete { id: id.to_string() })
+            .ok();
         Ok(())
     }
 
@@ -273,7 +332,8 @@ impl WriteActor {
         let key = account.id.clone();
         let val = serialize(&account)?;
         let txn = self.redb.begin_write()?;
-        txn.open_table(TABLE_ACCOUNTS)?.insert(key.as_str(), val.as_slice())?;
+        txn.open_table(TABLE_ACCOUNTS)?
+            .insert(key.as_str(), val.as_slice())?;
         txn.commit()?;
         Ok(())
     }
@@ -289,52 +349,53 @@ struct IndexActor {
 
 impl IndexActor {
     fn run(mut self) {
-        let mut writer = self.index.writer_with_num_threads(1, 50_000_000)
+        let mut writer = self
+            .index
+            .writer_with_num_threads(1, 50_000_000)
             .expect("IndexActor: 无法创建 IndexWriter");
         let mut batch_count: u64 = 0;
         let mut last_commit = std::time::Instant::now();
 
         loop {
             match self.idx_rx.blocking_recv() {
-                Some(cmd) => {
-                    match cmd {
-                        IndexCmd::Reindex { mail } => {
+                Some(cmd) => match cmd {
+                    IndexCmd::Reindex { mail } => {
+                        let mail = *mail;
+                        let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
+                        let _ = writer.delete_term(id_term);
+                        if let Ok(doc) = self.schema.build_doc(&mail) {
+                            let _ = writer.add_document(doc);
+                        }
+                        batch_count += 1;
+                    }
+                    IndexCmd::ReindexBatch { mails } => {
+                        for mail in &mails {
                             let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
                             let _ = writer.delete_term(id_term);
-                            if let Ok(doc) = self.schema.build_doc(&mail) {
+                            if let Ok(doc) = self.schema.build_doc(mail) {
                                 let _ = writer.add_document(doc);
                             }
-                            batch_count += 1;
                         }
-                        IndexCmd::ReindexBatch { mails } => {
-                            for mail in &mails {
-                                let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
-                                let _ = writer.delete_term(id_term);
-                                if let Ok(doc) = self.schema.build_doc(mail) {
-                                    let _ = writer.add_document(doc);
-                                }
-                            }
-                            batch_count += mails.len() as u64;
-                        }
-                        IndexCmd::Delete { id } => {
-                            let id_term = Term::from_field_text(self.schema.f_id, &id);
-                            let _ = writer.delete_term(id_term);
-                            batch_count += 1;
-                        }
+                        batch_count += mails.len() as u64;
                     }
-                }
+                    IndexCmd::Delete { id } => {
+                        let id_term = Term::from_field_text(self.schema.f_id, &id);
+                        let _ = writer.delete_term(id_term);
+                        batch_count += 1;
+                    }
+                },
                 None => {
                     let _ = writer.commit();
                     return;
                 }
             }
 
-            if batch_count >= 1000 || last_commit.elapsed() >= Duration::from_millis(500) {
-                if batch_count > 0 {
-                    let _ = writer.commit();
-                    batch_count = 0;
-                    last_commit = std::time::Instant::now();
-                }
+            if (batch_count >= 1000 || last_commit.elapsed() >= Duration::from_millis(500))
+                && batch_count > 0
+            {
+                let _ = writer.commit();
+                batch_count = 0;
+                last_commit = std::time::Instant::now();
             }
         }
     }

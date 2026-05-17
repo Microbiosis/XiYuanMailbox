@@ -63,7 +63,10 @@ fn main() -> anyhow::Result<()> {
 
     // ── 破坏性变更: 旧 SQLite 数据库重命名为 .bak ──
     let data_dir = std::path::Path::new("data");
-    for (old_name, bak_suffix) in &[("xiyuan.db", "xiyuan.db.v340.bak"), ("xiyuan_index.db", "xiyuan_index.db.v340.bak")] {
+    for (old_name, bak_suffix) in &[
+        ("xiyuan.db", "xiyuan.db.v340.bak"),
+        ("xiyuan_index.db", "xiyuan_index.db.v340.bak"),
+    ] {
         let old = data_dir.join(old_name);
         let bak = data_dir.join(bak_suffix);
         match std::fs::rename(&old, &bak) {
@@ -76,7 +79,7 @@ fn main() -> anyhow::Result<()> {
     // ── 双核存储引擎 (redb + Tantivy) ──
     let store = Arc::new(
         xiyuan_core::storage::Store::open(data_dir)
-            .map_err(|e| anyhow::anyhow!("存储引擎初始化失败: {e}"))?
+            .map_err(|e| anyhow::anyhow!("存储引擎初始化失败: {e}"))?,
     );
     // 注入全局句柄，使 api.rs 直通轨 API 共享同一引擎
     let searcher_global = Arc::new(
@@ -84,7 +87,8 @@ fn main() -> anyhow::Result<()> {
             &data_dir.join("xiyuan_index"),
             store.redb().clone(),
             store.schema.clone(),
-        ).map_err(|e| anyhow::anyhow!("搜索引擎初始化失败: {e}"))?
+        )
+        .map_err(|e| anyhow::anyhow!("搜索引擎初始化失败: {e}"))?,
     );
     xiyuan_core::api::api_storage_set_engine(store.clone(), searcher_global);
 
@@ -167,7 +171,8 @@ fn session(
             &std::path::Path::new("data").join("xiyuan_index"),
             store.redb().clone(),
             store.schema.clone(),
-        ).map_err(|e| anyhow::anyhow!("搜索引擎: {e}"))?
+        )
+        .map_err(|e| anyhow::anyhow!("搜索引擎: {e}"))?,
     );
     xiyuan_core::storage::lua_api::register(&lua, store.clone(), searcher)
         .map_err(|e| anyhow::anyhow!("ext.db 注册失败: {e}"))?;

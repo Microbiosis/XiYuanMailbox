@@ -3,36 +3,36 @@
 // 序列化: serde (bincode) → redb blob 存储
 // Lua 桥接: Mail::to_lua_table() / Mail::from_lua_table() (字段映射唯一权威源)
 
+use mlua::{Lua, Table};
 use serde::{Deserialize, Serialize};
-use mlua::{Lua, Table, Error as LuaError};
 
 /// 邮件主体
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Mail {
     // ── 核心标识 ──
-    pub id: String,           // 主键 UUID
-    pub message_id: String,   // RFC 5322 Message-ID
-    pub account_id: String,   // 所属账户
+    pub id: String,         // 主键 UUID
+    pub message_id: String, // RFC 5322 Message-ID
+    pub account_id: String, // 所属账户
 
     // ── IMAP 协议字段 ──
-    pub folder: String,       // 文件夹 (INBOX/Sent/Drafts)
-    pub uid: u64,             // IMAP UID
-    pub uid_validity: u64,    // 文件夹 UIDVALIDITY
-    pub imap_flags: String,   // 原始 IMAP FLAGS
+    pub folder: String,     // 文件夹 (INBOX/Sent/Drafts)
+    pub uid: u64,           // IMAP UID
+    pub uid_validity: u64,  // 文件夹 UIDVALIDITY
+    pub imap_flags: String, // 原始 IMAP FLAGS
 
     // ── 邮件头部 ──
-    pub from_field: String,   // 发件人 (字段名 from_field 兼容 Lua)
-    pub to_field: String,     // 收件人
-    pub cc_field: String,     // 抄送 (空字符串 = 无)
-    pub subject_field: String,// 主题
+    pub from_field: String,    // 发件人 (字段名 from_field 兼容 Lua)
+    pub to_field: String,      // 收件人
+    pub cc_field: String,      // 抄送 (空字符串 = 无)
+    pub subject_field: String, // 主题
 
     // ── 正文 ──
-    pub body_html: String,    // HTML 原文 (渲染用，不进 Tantivy)
-    pub body_text: String,    // 纯文本 (搜索索引用)
+    pub body_html: String, // HTML 原文 (渲染用，不进 Tantivy)
+    pub body_text: String, // 纯文本 (搜索索引用)
 
     // ── 元数据 ──
-    pub date: String,         // ISO 8601 "2026-05-15T10:00:00Z"
-    pub size: u64,            // 字节数
+    pub date: String, // ISO 8601 "2026-05-15T10:00:00Z"
+    pub size: u64,    // 字节数
 
     // ── 状态标志 (高频更新，绝不 STORED 在 Tantivy) ──
     pub is_read: bool,
@@ -47,13 +47,26 @@ pub struct Mail {
 impl Default for Mail {
     fn default() -> Self {
         Self {
-            id: String::new(), message_id: String::new(), account_id: String::new(),
-            folder: "INBOX".into(), uid: 0, uid_validity: 0, imap_flags: String::new(),
-            from_field: String::new(), to_field: String::new(), cc_field: String::new(),
-            subject_field: String::new(), body_html: String::new(), body_text: String::new(),
-            date: String::new(), size: 0,
-            is_read: false, is_starred: false, has_attachments: false,
-            tags: Vec::new(), attachments: Vec::new(),
+            id: String::new(),
+            message_id: String::new(),
+            account_id: String::new(),
+            folder: "INBOX".into(),
+            uid: 0,
+            uid_validity: 0,
+            imap_flags: String::new(),
+            from_field: String::new(),
+            to_field: String::new(),
+            cc_field: String::new(),
+            subject_field: String::new(),
+            body_html: String::new(),
+            body_text: String::new(),
+            date: String::new(),
+            size: 0,
+            is_read: false,
+            is_starred: false,
+            has_attachments: false,
+            tags: Vec::new(),
+            attachments: Vec::new(),
         }
     }
 }
@@ -111,7 +124,8 @@ impl Mail {
     pub fn from_lua_table(t: &Table) -> mlua::Result<Self> {
         let tags = {
             let tbl: Option<Table> = t.get("tags").ok();
-            tbl.map(|tbl| lua_table_to_vec(&tbl).unwrap_or_default()).unwrap_or_default()
+            tbl.map(|tbl| lua_table_to_vec(&tbl).unwrap_or_default())
+                .unwrap_or_default()
         };
         let attachments = {
             let tbl: Option<Table> = t.get("attachments").ok();
@@ -162,7 +176,9 @@ impl Mail {
 pub(crate) fn lua_table_to_vec<T: mlua::FromLua>(tbl: &Table) -> mlua::Result<Vec<T>> {
     let mut v = Vec::new();
     for i in 1..=tbl.len().unwrap_or(0) {
-        if let Ok(val) = tbl.get::<T>(i) { v.push(val); }
+        if let Ok(val) = tbl.get::<T>(i) {
+            v.push(val);
+        }
     }
     Ok(v)
 }
@@ -197,7 +213,7 @@ pub struct Account {
     pub imap_port: u16,
     pub smtp_host: String,
     pub smtp_port: u16,
-    pub auth_type: String,    // "password" | "oauth2"
+    pub auth_type: String, // "password" | "oauth2"
     pub created_at: i64,
     pub updated_at: i64,
 }

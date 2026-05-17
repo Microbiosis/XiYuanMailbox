@@ -11,7 +11,7 @@ use clap::Parser;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 use std::time::Duration;
-use tracing::{debug, error, info, warn};
+use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 
 // ═══════════════════════════════════════════════════════════
@@ -61,10 +61,23 @@ fn main() -> anyhow::Result<()> {
     // ── 环境预检 ──
     preflight().map_err(|e| anyhow::anyhow!("{e}"))?;
 
-    // ── 数据库（Write Actor 模式） ──
-    let db = xiyuan_core::database::Database::open("data/xiyuan.db")
-        .map_err(|e| anyhow::anyhow!("数据库: {e}"))?;
-    init_schema(&db)?;
+    // ── 破坏性变更: 旧 SQLite 数据库重命名为 .bak ──
+    let data_dir = std::path::Path::new("data");
+    for (old_name, bak_suffix) in &[("xiyuan.db", "xiyuan.db.v340.bak"), ("xiyuan_index.db", "xiyuan_index.db.v340.bak")] {
+        let old = data_dir.join(old_name);
+        let bak = data_dir.join(bak_suffix);
+        match std::fs::rename(&old, &bak) {
+            Ok(()) => info!("旧数据库已重命名: {} → {}", old.display(), bak.display()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => { /* 文件不存在，跳过 */ }
+            Err(e) => return Err(anyhow::anyhow!("无法重命名旧数据库 {old_name}: {e}")),
+        }
+    }
+
+    // ── 双核存储引擎 (redb + Tantivy) ──
+    let store = Arc::new(
+        xiyuan_core::storage::Store::open(data_dir)
+            .map_err(|e| anyhow::anyhow!("存储引擎初始化失败: {e}"))?
+    );
 
     // ── 事件总线 ──
     xiyuan_core::event_bus::init();
@@ -80,7 +93,7 @@ fn main() -> anyhow::Result<()> {
     // ── 崩溃恢复循环 ──
     let mut restarts: u32 = 0;
     loop {
-        let result = catch_unwind(AssertUnwindSafe(|| session(&args, &watchdog, &db)));
+        let result = catch_unwind(AssertUnwindSafe(|| session(&args, &watchdog, &store)));
         match result {
             Ok(Ok(())) => {
                 info!("会话正常结束");
@@ -95,7 +108,7 @@ fn main() -> anyhow::Result<()> {
                 let msg = panic_msg(&payload);
                 error!("VM panic (#{restarts}/{MAX_RESTARTS}): {msg}");
 
-                panic_cleanup(&db, &watchdog);
+                panic_cleanup(&watchdog);
 
                 if restarts >= MAX_RESTARTS {
                     error!("已达最大重启次数");
@@ -112,17 +125,14 @@ fn main() -> anyhow::Result<()> {
     }
 
     // 最终持久化
-    let _ = save_setting(
-        &db,
+    let _ = store.set_setting(
         "bayes_model",
         &xiyuan_core::bayes::global_classifier().serialize_model(),
     );
-    let _ = save_setting(
-        &db,
+    let _ = store.set_setting(
         "vault_encrypted",
         &xiyuan_core::vault::global_vault().export_encrypted(),
     );
-    let _ = db.checkpoint();
     watchdog.stop();
     info!("XiYuan Mailbox 已安全退出");
     Ok(())
@@ -135,12 +145,24 @@ fn main() -> anyhow::Result<()> {
 fn session(
     args: &Args,
     watchdog: &Arc<xiyuan_core::watchdog::Watchdog>,
-    db: &xiyuan_core::database::Database,
+    store: &Arc<xiyuan_core::storage::Store>,
 ) -> anyhow::Result<()> {
     let mode = resolve_mode(args);
 
     // 创建全新 Lua VM（瞬态，零状态泄漏）
     let lua = xiyuan_core::new_vm().map_err(|e| anyhow::anyhow!("创建 Lua VM 失败: {e}"))?;
+
+    // ── 注册 ext.db ──
+    let searcher = Arc::new(
+        xiyuan_core::storage::Searcher::open(
+            &std::path::Path::new("data").join("xiyuan_index"),
+            store.redb().clone(),
+            store.schema.clone(),
+        ).map_err(|e| anyhow::anyhow!("搜索引擎: {e}"))?
+    );
+    xiyuan_core::storage::lua_api::register(&lua, store.clone(), searcher)
+        .map_err(|e| anyhow::anyhow!("ext.db 注册失败: {e}"))?;
+    info!("ext.db 已注册到 Lua VM");
 
     // 注入构建信息
     let g = lua.globals();
@@ -166,7 +188,7 @@ fn session(
     // ═══════════════════════════════════════════════════════
 
     // 恢复贝叶斯模型（如果有历史训练数据）
-    if let Ok(json) = load_setting(db, "bayes_model") {
+    if let Some(json) = store.get_setting("bayes_model").ok().flatten() {
         if !json.is_empty() {
             match xiyuan_core::bayes::global_classifier().deserialize_model(&json) {
                 Ok(()) => info!("贝叶斯模型已从数据库恢复"),
@@ -176,7 +198,7 @@ fn session(
     }
 
     // 恢复加密密钥库（需用户提供主密码才能解密，仅加载密文）
-    if let Ok(encrypted) = load_setting(db, "vault_encrypted") {
+    if let Some(encrypted) = store.get_setting("vault_encrypted").ok().flatten() {
         if !encrypted.is_empty() {
             match xiyuan_core::vault::global_vault().import_encrypted(&encrypted) {
                 Ok(()) => info!("密钥库密文已加载（待用户输入主密码解密）"),
@@ -208,15 +230,14 @@ fn session(
 
     // 注册持久化保存函数（供 Lua 侧调用以保存 Bayes/Vault 状态）
     {
-        let db_save = db.clone();
+        let store_save = store.clone();
         g.set(
             "xiyuan_save_state",
             lua.create_function(move |_, (): ()| {
                 let bayes_json = xiyuan_core::bayes::global_classifier().serialize_model();
                 let vault_json = xiyuan_core::vault::global_vault().export_encrypted();
-                let _ = save_setting(&db_save, "bayes_model", &bayes_json);
-                let _ = save_setting(&db_save, "vault_encrypted", &vault_json);
-                debug!("状态已持久化到 SQLite");
+                let _ = store_save.set_setting("bayes_model", &bayes_json);
+                let _ = store_save.set_setting("vault_encrypted", &vault_json);
                 Ok(true)
             })?,
         )?;
@@ -260,112 +281,11 @@ fn session(
 // Panic 清理钩子
 // ═══════════════════════════════════════════════════════════
 
-fn panic_cleanup(db: &xiyuan_core::database::Database, watchdog: &xiyuan_core::watchdog::Watchdog) {
+fn panic_cleanup(watchdog: &xiyuan_core::watchdog::Watchdog) {
     warn!("执行 panic 清理…");
-    match db.checkpoint() {
-        Ok(()) => info!("  ✓ DB checkpoint（未提交事务已回滚）"),
-        Err(e) => error!("  ✗ DB checkpoint: {e}"),
-    }
     watchdog.heartbeat();
     xiyuan_core::event_bus::publish(xiyuan_core::event_bus::Event::HealthPing);
     info!("  ✓ 看门狗 + 事件总线已验证");
-}
-
-// ═══════════════════════════════════════════════════════════
-// 数据库初始化
-// ═══════════════════════════════════════════════════════════
-
-fn init_schema(db: &xiyuan_core::database::Database) -> anyhow::Result<()> {
-    db.exec(
-        "CREATE TABLE IF NOT EXISTS accounts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            provider TEXT NOT NULL,
-            imap_host TEXT, imap_port INTEGER,
-            smtp_host TEXT, smtp_port INTEGER,
-            encrypted INTEGER DEFAULT 1,
-            created_at TEXT DEFAULT (datetime('now')),
-            updated_at TEXT DEFAULT (datetime('now'))
-        )",
-        &[],
-    )
-    .map_err(|e| anyhow::anyhow!("accounts: {e}"))?;
-
-    db.exec(
-        "CREATE TABLE IF NOT EXISTS mail_meta (
-            id TEXT PRIMARY KEY,
-            account_id INTEGER NOT NULL,
-            message_id TEXT,
-            folder TEXT NOT NULL DEFAULT 'INBOX',
-            subject TEXT NOT NULL DEFAULT '',
-            from_addr TEXT NOT NULL DEFAULT '',
-            to_addr TEXT NOT NULL DEFAULT '',
-            cc_addr TEXT, date TEXT,
-            size INTEGER DEFAULT 0,
-            is_read INTEGER DEFAULT 0,
-            is_starred INTEGER DEFAULT 0,
-            has_attachments INTEGER DEFAULT 0,
-            hash TEXT,
-            created_at TEXT DEFAULT (datetime('now')),
-            FOREIGN KEY (account_id) REFERENCES accounts(id)
-        )",
-        &[],
-    )
-    .map_err(|e| anyhow::anyhow!("mail_meta: {e}"))?;
-
-    for idx in &[
-        "CREATE INDEX IF NOT EXISTS idx_mail_account ON mail_meta(account_id)",
-        "CREATE INDEX IF NOT EXISTS idx_mail_folder ON mail_meta(account_id, folder)",
-        "CREATE INDEX IF NOT EXISTS idx_mail_date ON mail_meta(date)",
-        "CREATE INDEX IF NOT EXISTS idx_mail_unread ON mail_meta(account_id, is_read)",
-    ] {
-        db.exec(idx, &[])
-            .map_err(|e| anyhow::anyhow!("索引: {e}"))?;
-    }
-
-    // 通用设置表（贝叶斯模型、金库加密状态等）
-    db.exec(
-        "CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL,
-            updated_at TEXT DEFAULT (datetime('now'))
-        )",
-        &[],
-    )
-    .map_err(|e| anyhow::anyhow!("settings: {e}"))?;
-
-    info!("数据库 schema 就绪");
-    Ok(())
-}
-
-// ═══════════════════════════════════════════════════════════
-// 核心模块嵌入
-// ═══════════════════════════════════════════════════════════
-
-/// 从 settings 表读取键值
-fn load_setting(db: &xiyuan_core::database::Database, key: &str) -> Result<String, String> {
-    db.query_row(
-        "SELECT value FROM settings WHERE key = ?1",
-        &[rusqlite::types::Value::Text(key.into())],
-        |r| r.get(0),
-    )
-}
-
-/// 写入 settings 表（UPSERT）
-fn save_setting(
-    db: &xiyuan_core::database::Database,
-    key: &str,
-    value: &str,
-) -> Result<(), String> {
-    db.exec(
-        "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?1, ?2, datetime('now'))",
-        &[
-            rusqlite::types::Value::Text(key.into()),
-            rusqlite::types::Value::Text(value.into()),
-        ],
-    )
-    .map(|_| ())
 }
 
 // ═══════════════════════════════════════════════════════════

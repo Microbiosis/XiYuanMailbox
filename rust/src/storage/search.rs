@@ -1,0 +1,162 @@
+// search.rs — Tantivy 统一查询引擎
+
+use redb::Database;
+use tantivy::{
+    Index, IndexReader,
+    query::{BooleanQuery, Occur, TermQuery, QueryParser},
+    collector::TopDocs,
+    SnippetGenerator,
+    ReloadPolicy,
+};
+use std::path::Path;
+use std::sync::Arc;
+
+use crate::storage::schema::{MailSchema, TABLE_MAILS};
+use crate::storage::types::{Mail, SearchQuery, SearchResult, FacetCounts};
+use crate::storage::store::StoreError;
+
+pub struct Searcher {
+    reader: IndexReader,
+    redb: Arc<Database>,
+    schema: Arc<MailSchema>,
+    query_parser: QueryParser,
+}
+
+impl Searcher {
+    pub fn open(
+        index_path: &Path,
+        redb: Arc<Database>,
+        schema: Arc<MailSchema>,
+    ) -> Result<Self, StoreError> {
+        let index = Index::open_in_dir(index_path)
+            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+        let reader = index.reader_builder()
+            .reload_policy(ReloadPolicy::OnCommitWithDelay)
+            .try_into()
+            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+
+        let search_fields = vec![
+            schema.f_subject,
+            schema.f_from,
+            schema.f_to,
+            schema.f_cc,
+            schema.f_body,
+        ];
+        let query_parser = QueryParser::for_index(&index, search_fields);
+
+        Ok(Searcher { reader, redb, schema, query_parser })
+    }
+
+    pub fn search(&self, q: &SearchQuery) -> Result<SearchResult, StoreError> {
+        let searcher = self.reader.searcher();
+        let query = self.build_query(q)?;
+
+        let collector = TopDocs::with_limit(q.limit).and_offset(q.offset);
+        let top_docs = searcher.search(&query, &collector)
+            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+
+        // 提取 mail_id → redb 回表
+        let mail_ids: Vec<String> = top_docs.iter()
+            .filter_map(|(_score, doc_addr)| {
+                let doc: tantivy::TantivyDocument = searcher.doc(*doc_addr).ok()?;
+                let val = doc.get_first(self.schema.f_id)?;
+                match val {
+                    tantivy::schema::OwnedValue::Str(s) => Some(s.to_string()),
+                    _ => None,
+                }
+            })
+            .collect();
+
+        let mails = self.batch_get_from_redb(&mail_ids)?;
+
+        let highlights = q.text.as_ref()
+            .and_then(|_| {
+                if top_docs.is_empty() { return None; }
+                let sg = SnippetGenerator::create(&searcher, &query, self.schema.f_body).ok()?;
+                let doc = searcher.doc::<tantivy::TantivyDocument>(top_docs[0].1).ok()?;
+                Some(vec![sg.snippet_from_doc(&doc).to_html()])
+            })
+            .unwrap_or_default();
+
+        Ok(SearchResult { mails, highlights, total: top_docs.len(), facets: FacetCounts::default() })
+    }
+
+    fn build_query(&self, q: &SearchQuery) -> Result<Box<dyn tantivy::query::Query>, StoreError> {
+        let mut clauses: Vec<(Occur, Box<dyn tantivy::query::Query>)> = Vec::new();
+
+        if let Some(ref text) = q.text {
+            if !text.is_empty() {
+                let parsed = self.query_parser.parse_query(text)
+                    .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+                clauses.push((Occur::Must, parsed));
+            }
+        }
+
+        macro_rules! filter {
+            ($field:expr, $val:expr, $t:ident) => {
+                if let Some(v) = $val {
+                    let term = tantivy::Term::from_field_bool($field, v);
+                    clauses.push((Occur::Must, Box::new(TermQuery::new(term, tantivy::schema::IndexRecordOption::Basic))));
+                }
+            };
+            ($field:expr, $val:expr, text, $opt:expr) => {
+                if let Some(ref v) = $val {
+                    let term = tantivy::Term::from_field_text($field, v);
+                    clauses.push((Occur::Must, Box::new(TermQuery::new(term, $opt))));
+                }
+            };
+        }
+
+        filter!(self.schema.f_folder, q.folder, text, tantivy::schema::IndexRecordOption::WithFreqs);
+        filter!(self.schema.f_account_id, q.account_id, text, tantivy::schema::IndexRecordOption::Basic);
+        filter!(self.schema.f_is_read, q.is_read, bool);
+        filter!(self.schema.f_is_starred, q.is_starred, bool);
+        filter!(self.schema.f_has_attachments, q.has_attachments, bool);
+
+        if let Some(ref tags) = q.tags {
+            if !tags.is_empty() {
+                let tag_clauses: Vec<_> = tags.iter().map(|tag| {
+                    let term = tantivy::Term::from_field_text(self.schema.f_tags, tag);
+                    (Occur::Should, Box::new(TermQuery::new(term, tantivy::schema::IndexRecordOption::Basic)) as Box<dyn tantivy::query::Query>)
+                }).collect();
+                clauses.push((Occur::Must, Box::new(BooleanQuery::new(tag_clauses))));
+            }
+        }
+
+        if q.date_from.is_some() || q.date_to.is_some() {
+            let from = q.date_from.unwrap_or(0);
+            let to = q.date_to.unwrap_or(i64::MAX);
+            let date_query = tantivy::query::RangeQuery::new_i64(
+                "date_ts".to_string(), from..to,
+            );
+            clauses.push((Occur::Must, Box::new(date_query)));
+        }
+
+        if clauses.is_empty() {
+            clauses.push((Occur::Must, Box::new(tantivy::query::AllQuery)));
+        }
+
+        Ok(Box::new(BooleanQuery::new(clauses)))
+    }
+
+    fn batch_get_from_redb(&self, ids: &[String]) -> Result<Vec<Mail>, StoreError> {
+        let mut mails = Vec::with_capacity(ids.len());
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_MAILS)?;
+
+        for id in ids {
+            if let Ok(Some(blob)) = table.get(id.as_str()) {
+                if let Ok(mail) = bincode::deserialize::<Mail>(blob.value()) {
+                    mails.push(mail);
+                }
+            }
+        }
+        Ok(mails)
+    }
+}
+
+pub fn folder_to_facet(folder: &str) -> String {
+    if folder.is_empty() { String::new() }
+    else if folder.starts_with('/') { folder.to_string() }
+    else { format!("/{}", folder) }
+}

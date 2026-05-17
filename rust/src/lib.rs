@@ -15,7 +15,7 @@ pub mod bayes;
 pub mod buffer;
 pub mod canvas;
 pub mod canvas_lua;
-pub mod database;
+pub mod storage;
 pub mod error;
 pub mod event_bus;
 pub mod event_lua;

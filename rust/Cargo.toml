@@ -68,11 +68,15 @@ clap = { version = "4", features = ["derive"] }
 # 编译期嵌入 Lua 源码目录 → 130+ 模块直接塞进 .exe 数据段
 include_dir = "0.7"
 
-# SQLite 数据库 (bundled = 编译期静态链接，跨平台一致性)
-rusqlite = { version = "0.39", features = ["bundled"] }
-
 # LRU 内存缓存（最近阅读邮件解析结果）
 lru = "0.18"
+
+# 纯 Rust KV 存储
+redb = "2"
+# 纯 Rust 全文检索
+tantivy = "0.22"
+# 序列化
+bincode = "1"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
 flutter_rust_bridge = "=2.12.0"

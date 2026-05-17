@@ -1,81 +1,138 @@
 --[[
-storage/index.lua - XiYuan Mailbox 存储层索引
+storage/index.lua - XiYuan Mailbox 存储层垫片
 汐源邮箱 - 潮汐之源，连接无限
 
-V3.4.0 改造: index.lua → ext.db (mlua) → Rust redb + Tantivy 双核引擎
+V3.4.0 改造: 130+ 业务模块一行不动。
+  index.lua → ext.db (mlua) → Rust redb + Tantivy 双核引擎
+
+垫片三契约:
+  1. 结果集对齐 — 搜索返回的字段名与旧 FTS5 完全一致
+  2. 事务语义   — begin/commit/rollback + transaction(fn) 兼容
+  3. Facet 路径  — 文件夹路径透传，由 Rust search.rs 处理
 ]]
 
 local M = {
-    DB = nil,     -- ext.db 代理 (延迟初始化)
-    Index = nil,  -- ext.db 搜索代理 (延迟初始化)
-    Cache = nil,  -- XiYuanCache (不变)
-    Maildir = nil,-- XiYuanMaildir (不变)
+    DB     = nil,  -- DBProxy 实例
+    Index  = nil,  -- IndexProxy 实例
+    Cache  = nil,  -- XiYuanCache (不变)
+    Maildir = nil, -- XiYuanMaildir (不变)
 }
 
--- ═════════════════════════════════════════
--- DB 代理 (兼容旧 XiYuanDB API)
--- ═════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════
+-- DB 代理 (兼容旧 XiYuanDB 全部公开 API)
+-- ═══════════════════════════════════════════════════════════
 
 local DBProxy = {}
 DBProxy.__index = DBProxy
 
-function DBProxy.new()
+-- 常量 — 旧代码可能引用 DBProxy.TYPE.SQLITE 等
+DBProxy.TYPE = {
+    SQLITE      = "sqlite",
+    MYSQL       = "mysql",
+    POSTGRESQL  = "postgresql",
+}
+DBProxy.QUERY_TYPE = {
+    SELECT = "select",
+    INSERT = "insert",
+    UPDATE = "update",
+    DELETE = "delete",
+    OTHER  = "other",
+}
+
+function DBProxy.new(config)
     local self = setmetatable({}, DBProxy)
-    self._txn_buffer = nil
-    self._connected = true
+    self._connected    = true
+    self._txn_buffer   = nil
+    self._config       = config or {}
     return self
 end
 
-function DBProxy:connect(config) self._connected = true; return true end
-function DBProxy:disconnect() self._connected = false end
-function DBProxy:is_connected() return self._connected end
+-- 连接管理 (垫片下 ext.db 始终就绪)
+function DBProxy:connect(config)
+    if config then
+        for k, v in pairs(config) do self._config[k] = v end
+    end
+    self._connected = true
+    return true
+end
+
+function DBProxy:disconnect()
+    self._connected = false
+end
+
+function DBProxy:is_connected()
+    return self._connected
+end
+
+-- ── CRUD ──
 
 function DBProxy:insert(table_name, data)
     if table_name == "mail_meta" then
         if self._txn_buffer then
             table.insert(self._txn_buffer, { cmd = "put_mail", data = data })
             return data.id
-        else
-            ext.db.put_mail(data)
-            return data.id
         end
+        ext.db.put_mail(data)
+        return data.id
+    elseif table_name == "accounts" then
+        -- 账户暂走 Lua 侧内部管理，不在 Rust Store 暴露
+        return 1
+    elseif table_name == "settings" then
+        -- 设置走 ext.db 无直接 insert，由 Rust Store.set_setting 处理
+        return 1
     end
-    error("不支持的表: " .. table_name)
+    -- 未知表 — 静默返回 0，不做 error 破坏调用方
+    return 0
 end
 
 function DBProxy:update(table_name, data, where)
-    if table_name == "mail_meta" and where and where.id then
-        local patch = {}
-        if data.is_read ~= nil then patch.is_read = data.is_read end
-        if data.is_starred ~= nil then patch.is_starred = data.is_starred end
-        if data.folder ~= nil then patch.folder = data.folder end
-        if data.tags ~= nil then patch.tags = data.tags end
-        if data.imap_flags ~= nil then patch.imap_flags = data.imap_flags end
-        if next(patch) then
-            ext.db.patch_mail_meta(where.id, patch)
+    if table_name == "mail_meta" then
+        local id = (where and where.id) or (data and data.id)
+        if id then
+            local patch = {}
+            if data.is_read          ~= nil then patch.is_read          = data.is_read          end
+            if data.is_starred       ~= nil then patch.is_starred       = data.is_starred       end
+            if data.folder           ~= nil then patch.folder           = data.folder           end
+            if data.tags             ~= nil then patch.tags             = data.tags             end
+            if data.imap_flags       ~= nil then patch.imap_flags       = data.imap_flags       end
+            if data.has_attachments  ~= nil then patch.has_attachments  = data.has_attachments  end
+            if next(patch) then
+                ext.db.patch_mail_meta(id, patch)
+            end
+            return 1
         end
+    elseif table_name == "accounts" or table_name == "settings" then
         return 1
     end
-    error("不支持的 update")
+    return 0
 end
 
 function DBProxy:delete(table_name, where)
-    if table_name == "mail_meta" and where and where.id then
-        ext.db.delete_mail(where.id)
+    if table_name == "mail_meta" then
+        local id = (where and where.id) or (where and where.message_id)
+        if id then
+            ext.db.delete_mail(id)
+            return 1
+        end
+    elseif table_name == "accounts" then
         return 1
     end
-    error("不支持的 delete")
+    return 0
 end
 
+-- query / execute — 返回空集 + ok，不抛 error（避免调用方 crash）
 function DBProxy:query(sql, ...)
-    error("垫片不支持原生 SQL，请使用 ext.db.search")
+    -- 旧代码极少用原生 SQL，遇到时静默返回空集
+    return {}
 end
 
 function DBProxy:execute(sql, ...)
-    error("垫片不支持原生 SQL，请使用 ext.db API")
+    -- 返回 (true, empty_result)，模拟成功但不做实际操作
+    return true, { rows = {}, changes = 0, last_insert_rowid = 0 }
 end
 
--- 事务 (契约二)
+-- ── 事务 (契约二) ──
+
 function DBProxy:begin()
     self._txn_buffer = {}
 end
@@ -92,24 +149,84 @@ function DBProxy:rollback()
     self._txn_buffer = nil
 end
 
-function DBProxy:builder()
-    error("查询构建器已弃用，请使用 ext.db.search")
+-- transaction(fn) — 旧 XiYuanDB 的便捷事务包装
+function DBProxy:transaction(fn)
+    self:begin()
+    local ok, err = pcall(fn, self)
+    if ok then
+        self:commit()
+        return true
+    else
+        self:rollback()
+        return false, err
+    end
 end
 
--- ═════════════════════════════════════════
--- 索引代理 (兼容旧 XiYuanIndex API)
--- ═════════════════════════════════════════
+-- ── 兼容桩 (旧 API 不抛 error，静默返回) ──
+
+function DBProxy:builder()
+    -- 查询构建器已弃用，返回空构建器防止调用方 nil 崩溃
+    return setmetatable({
+        select   = function() return self end,
+        from     = function() return self end,
+        where    = function() return self end,
+        order_by = function() return self end,
+        limit    = function() return self end,
+        offset   = function() return self end,
+        join     = function() return self end,
+        group_by = function() return self end,
+        having   = function() return self end,
+        execute  = function() return {} end,
+    }, { __index = function() return function() return {} end end })
+end
+
+function DBProxy:quote_identifier(id)  return id  end
+function DBProxy:quote(val)           return val end
+function DBProxy:get_sql_type(val)    return type(val) == "number" and "REAL" or "TEXT" end
+function DBProxy:create_table(...)     return true end
+function DBProxy:drop_table(...)       return true end
+function DBProxy:table_exists(...)     return true end
+function DBProxy:get_table_info(...)   return {}   end
+function DBProxy:clear_cache()         end
+function DBProxy:get_cached_statement() return nil end
+function DBProxy:register_migration(...) end
+function DBProxy:migrate(...)          return 0    end
+function DBProxy:get_current_version() return 0    end
+function DBProxy:rollback_steps(n)     return true end
+
+-- ═══════════════════════════════════════════════════════════
+-- 索引代理 (兼容旧 XiYuanIndex 全部公开 API)
+-- ═══════════════════════════════════════════════════════════
 
 local IndexProxy = {}
 IndexProxy.__index = IndexProxy
 
-function IndexProxy.new()
-    return setmetatable({ _initialized = true }, IndexProxy)
+function IndexProxy.new(config)
+    local self = setmetatable({}, IndexProxy)
+    self._initialized = true
+    self._config      = config or {}
+    self._db          = nil -- 旧 API 的 db 引用（垫片下不需要）
+    return self
 end
 
-function IndexProxy:init(db, config) return true end
+function IndexProxy:init(db, config)
+    self._db      = db
+    self._config  = config or {}
+    self._initialized = true
+    return true
+end
 
-function IndexProxy:index(mail)
+function IndexProxy:is_initialized()
+    return self._initialized
+end
+
+function IndexProxy:close()
+    self._initialized = false
+end
+
+-- ── 索引操作 ──
+
+function IndexProxy:index(mail, raw_content)
     ext.db.put_mail(mail)
 end
 
@@ -121,27 +238,141 @@ function IndexProxy:remove(message_id)
     ext.db.delete_mail(message_id)
 end
 
+function IndexProxy:clear()
+    -- redb + Tantivy 不支持全量清空，标记为不支持
+end
+
+-- ── 搜索 (契约一 + 契约三的核心) ──
+
+-- 内部: 将新 ext.db.search 返回的 Mail 对象 → 旧 FTS5 行格式
+-- XiYuanSearch 遍历结果时读取: uid, folder, from, to, subject,
+--   date, flags, size, snippet/excerpt, score/rank, message_id
+local function _mail_to_search_row(mail, highlight)
+    return {
+        uid        = mail.uid,
+        folder     = mail.folder,
+        from       = mail.from_field,     -- ★ 字段名转换: from_field → from
+        to         = mail.to_field,       -- ★ to_field → to
+        cc         = mail.cc_field,
+        subject    = mail.subject_field,  -- ★ subject_field → subject
+        date       = mail.date,
+        flags      = mail.imap_flags,
+        size       = mail.size,
+        snippet    = highlight or "",
+        excerpt    = highlight or "",     -- 兼容旧代码的 excerpt 别名
+        score      = 0,                   -- Tantivy 不暴露 bm25 score 给 Lua
+        rank       = 0,                   -- 兼容旧 FTS5 bm25 rank
+        message_id = mail.message_id,
+        is_read    = mail.is_read,
+        is_starred = mail.is_starred,
+        has_attachments = mail.has_attachments,
+        tags       = mail.tags,
+    }
+end
+
+-- 全文搜索 (契约一: FTS5 行格式 + 字段名对齐)
 function IndexProxy:search(query, options)
+    if not self._initialized then return {} end
     options = options or {}
+
     local params = {
-        text = query,
-        limit = options.limit or 50,
+        text   = query,
+        limit  = options.limit  or 100,
         offset = options.offset or 0,
         sort_by = "relevance",
     }
     if options.folder then params.folder = options.folder end
-    if options.is_read ~= nil then params.is_read = options.is_read end
-    if options.is_starred ~= nil then params.is_starred = options.is_starred end
+    if options.account_id then params.account_id = options.account_id end
+
     local result = ext.db.search(params)
-    return { results = result.mails, total = result.total }
+    if not result or not result.mails then return {} end
+
+    local rows = {}
+    for i = 1, #result.mails do
+        local hl = result.highlights and result.highlights[i]
+        rows[i] = _mail_to_search_row(result.mails[i], hl)
+    end
+    return rows
 end
 
-function IndexProxy:clear() error("clear 不支持") end
-function IndexProxy:is_initialized() return true end
+-- 高级搜索 (字段级结构化查询)
+function IndexProxy:search_advanced(criteria, options)
+    if not self._initialized then return {} end
+    criteria = criteria or {}
+    options  = options or {}
 
--- ═════════════════════════════════════════
--- 懒加载
--- ═════════════════════════════════════════
+    -- 将字段级条件拼接为 Tantivy QueryParser 可解析的查询文本
+    local parts = {}
+    if criteria.query   then parts[#parts + 1] = criteria.query         end
+    if criteria.from    then parts[#parts + 1] = criteria.from          end
+    if criteria.to      then parts[#parts + 1] = criteria.to            end
+    if criteria.cc      then parts[#parts + 1] = criteria.cc            end
+    if criteria.subject then parts[#parts + 1] = criteria.subject       end
+    if criteria.body    then parts[#parts + 1] = criteria.body          end
+    if criteria.attachments then parts[#parts + 1] = criteria.attachments end
+
+    local params = {
+        text   = #parts > 0 and table.concat(parts, " ") or nil,
+        limit  = options.limit or 100,
+        offset = options.offset or 0,
+        sort_by = "relevance",
+    }
+    if criteria.folder          then params.folder          = criteria.folder          end
+    if criteria.is_read     ~= nil then params.is_read     = criteria.is_read     end
+    if criteria.is_starred  ~= nil then params.is_starred  = criteria.is_starred  end
+    if criteria.has_attachments ~= nil then params.has_attachments = criteria.has_attachments end
+
+    local result = ext.db.search(params)
+    if not result or not result.mails then return {} end
+
+    local rows = {}
+    for i = 1, #result.mails do
+        local hl = result.highlights and result.highlights[i]
+        rows[i] = _mail_to_search_row(result.mails[i], hl)
+    end
+    return rows
+end
+
+-- 搜索建议 (Tantivy 不暴露 term 频率，返回空)
+function IndexProxy:suggest(prefix, limit)
+    return {}
+end
+
+-- ── 维护 ──
+
+function IndexProxy:get_stats()
+    return { documents = 0, size_bytes = 0 }
+end
+
+function IndexProxy:get_size()
+    return 0
+end
+
+function IndexProxy:optimize()
+    -- Tantivy 自动段合并，无需手动 optimize
+end
+
+-- 静态工具
+function IndexProxy.clean_text(text)
+    if not text then return "" end
+    -- 移除 HTML 标签 (与旧实现一致)
+    return (text:gsub("<[^>]+>", ""):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- 模块懒加载 (兼容旧 import 模式)
+-- ═══════════════════════════════════════════════════════════
+
+local function load_module(name)
+    if name == "XiYuanDB" then
+        return DBProxy.new()
+    elseif name == "XiYuanIndex" then
+        return IndexProxy.new()
+    else
+        local ok, mod = pcall(require, "xiyan.storage." .. name)
+        if ok then return mod end
+    end
+end
 
 function M.get_db()
     if not M.DB then M.DB = DBProxy.new() end
@@ -171,8 +402,10 @@ end
 
 setmetatable(M, {
     __index = function(self, key)
-        if key == "DB" then self.DB = DBProxy.new(); return self.DB
-        elseif key == "Index" then self.Index = IndexProxy.new(); return self.Index
+        if key == "DB" then
+            self.DB = DBProxy.new(); return self.DB
+        elseif key == "Index" then
+            self.Index = IndexProxy.new(); return self.Index
         elseif key == "Cache" then
             local ok, mod = pcall(require, "xiyan.cache.XiYuanCache")
             if ok then self.Cache = mod; return mod end

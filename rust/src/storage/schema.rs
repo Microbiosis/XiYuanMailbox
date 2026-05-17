@@ -6,8 +6,8 @@
 //   FAST   → 列式存储，排序和范围过滤
 //   STORED → 仅 id (回表 key) 和 body_text (Snippet 高亮)
 
-use tantivy::schema::*;
 use tantivy::schema::FacetOptions;
+use tantivy::schema::*;
 use tantivy::TantivyDocument;
 
 use redb::TableDefinition;
@@ -139,25 +139,40 @@ impl MailSchema {
     }
 
     /// 获取 date_ts 字段索引
-    pub fn date_field(&self) -> Field { self.f_date }
+    pub fn date_field(&self) -> Field {
+        self.f_date
+    }
+}
+
+impl Default for MailSchema {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 fn parse_iso8601_to_ts(s: &str) -> i64 {
-    if s.len() != 20 || s.as_bytes()[19] != b'Z' { return 0; }
+    if s.len() != 20 || s.as_bytes()[19] != b'Z' {
+        return 0;
+    }
     let bytes = s.as_bytes();
-    let y  = ((bytes[0] as i64 - 48) * 1000) + ((bytes[1] as i64 - 48) * 100) + ((bytes[2] as i64 - 48) * 10) + (bytes[3] as i64 - 48);
+    let y = ((bytes[0] as i64 - 48) * 1000)
+        + ((bytes[1] as i64 - 48) * 100)
+        + ((bytes[2] as i64 - 48) * 10)
+        + (bytes[3] as i64 - 48);
     let mo = ((bytes[5] as i64 - 48) * 10) + (bytes[6] as i64 - 48);
-    let d  = ((bytes[8] as i64 - 48) * 10) + (bytes[9] as i64 - 48);
-    let h  = ((bytes[11] as i64 - 48) * 10) + (bytes[12] as i64 - 48);
+    let d = ((bytes[8] as i64 - 48) * 10) + (bytes[9] as i64 - 48);
+    let h = ((bytes[11] as i64 - 48) * 10) + (bytes[12] as i64 - 48);
     let mi = ((bytes[14] as i64 - 48) * 10) + (bytes[15] as i64 - 48);
-    let sec= ((bytes[17] as i64 - 48) * 10) + (bytes[18] as i64 - 48);
+    let sec = ((bytes[17] as i64 - 48) * 10) + (bytes[18] as i64 - 48);
 
     let mut days = d - 1;
     let mdays: [i64; 13] = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365];
     days += mdays[(mo - 1) as usize];
     if mo > 2 {
         let leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
-        if leap { days += 1; }
+        if leap {
+            days += 1;
+        }
     }
     days += 365 * (y - 1970);
     let leaps = (y - 1969) / 4;

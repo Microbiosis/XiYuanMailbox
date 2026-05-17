@@ -97,11 +97,10 @@ impl WebDavClient {
                 .map(|s| s.to_owned())
                 .map_err(|e| format!("域名解析失败: {e}"))?;
             let connector = tokio_rustls::TlsConnector::from(Arc::new(client_config()));
-            let mut stream =
-                tokio::time::timeout(HTTP_TIMEOUT, connector.connect(domain, stream))
-                    .await
-                    .map_err(|_| "TLS 握手超时".to_string())?
-                    .map_err(|e| format!("TLS 握手失败: {e}"))?;
+            let mut stream = tokio::time::timeout(HTTP_TIMEOUT, connector.connect(domain, stream))
+                .await
+                .map_err(|_| "TLS 握手超时".to_string())?
+                .map_err(|e| format!("TLS 握手失败: {e}"))?;
             stream
                 .write_all(&raw)
                 .await

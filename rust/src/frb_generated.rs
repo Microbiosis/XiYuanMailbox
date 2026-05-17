@@ -607,8 +607,7 @@ fn wire__crate__api__api_plugin_inspect_impl(
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok =
-                            crate::api::api_plugin_inspect(api_source_code)?;
+                        let output_ok = crate::api::api_plugin_inspect(api_source_code)?;
                         Ok(output_ok)
                     })(),
                 )

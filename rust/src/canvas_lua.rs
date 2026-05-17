@@ -40,7 +40,9 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         "set_pixel",
         lua.create_function(
             |_, (name, x, y, r, g, blue, alpha): (String, u32, u32, u8, u8, u8, Option<u8>)| {
-                with_canvas(&name, |board| board.set_pixel(x, y, Pixel::new(r, g, blue, alpha.unwrap_or(255))));
+                with_canvas(&name, |board| {
+                    board.set_pixel(x, y, Pixel::new(r, g, blue, alpha.unwrap_or(255)))
+                });
                 Ok(())
             },
         )?,
@@ -52,9 +54,19 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         lua.create_function(
             |_,
              (name, x0, y0, x1, y1, r, g, blue, alpha): (
-                String, i32, i32, i32, i32, u8, u8, u8, Option<u8>,
+                String,
+                i32,
+                i32,
+                i32,
+                i32,
+                u8,
+                u8,
+                u8,
+                Option<u8>,
             )| {
-                with_canvas(&name, |board| board.draw_line(x0, y0, x1, y1, Pixel::new(r, g, blue, alpha.unwrap_or(255))));
+                with_canvas(&name, |board| {
+                    board.draw_line(x0, y0, x1, y1, Pixel::new(r, g, blue, alpha.unwrap_or(255)))
+                });
                 Ok(())
             },
         )?,
@@ -66,9 +78,19 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         lua.create_function(
             |_,
              (name, x, y, w, h, r, g, blue, alpha): (
-                String, u32, u32, u32, u32, u8, u8, u8, Option<u8>,
+                String,
+                u32,
+                u32,
+                u32,
+                u32,
+                u8,
+                u8,
+                u8,
+                Option<u8>,
             )| {
-                with_canvas(&name, |board| board.fill_rect(x, y, w, h, Pixel::new(r, g, blue, alpha.unwrap_or(255))));
+                with_canvas(&name, |board| {
+                    board.fill_rect(x, y, w, h, Pixel::new(r, g, blue, alpha.unwrap_or(255)))
+                });
                 Ok(())
             },
         )?,

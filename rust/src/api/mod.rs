@@ -14,10 +14,10 @@
 use mlua::Table;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::sync::{OnceLock, Arc};
+use std::sync::{Arc, OnceLock};
 
 // storage 子模块在 api/storage.rs 中导入，此处保留全局句柄类型引用
-use crate::storage::{Store, Searcher};
+use crate::storage::{Searcher, Store};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
 
@@ -407,8 +407,8 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 // 子模块声明 — 按子系统拆分，消除 589 行单文件
 // ═══════════════════════════════════════════════════════════
 
-pub mod storage;
 pub mod canvas;
+pub mod storage;
 
 // 存储引擎直通轨 (V3.4.0+ Flutter → Rust 免 Lua 中转)
 pub use storage::*;

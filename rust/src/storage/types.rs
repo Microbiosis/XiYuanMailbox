@@ -1,9 +1,10 @@
 // types.rs — 跨模块共享数据结构
 //
 // 序列化: serde (bincode) → redb blob 存储
-// Lua 桥接: mlua Table ↔ Rust struct (lua_api.rs)
+// Lua 桥接: Mail::to_lua_table() / Mail::from_lua_table() (字段映射唯一权威源)
 
 use serde::{Deserialize, Serialize};
+use mlua::{Lua, Table, Error as LuaError};
 
 /// 邮件主体
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -46,28 +47,124 @@ pub struct Mail {
 impl Default for Mail {
     fn default() -> Self {
         Self {
-            id: String::new(),
-            message_id: String::new(),
-            account_id: String::new(),
-            folder: "INBOX".into(),
-            uid: 0,
-            uid_validity: 0,
-            imap_flags: String::new(),
-            from_field: String::new(),
-            to_field: String::new(),
-            cc_field: String::new(),
-            subject_field: String::new(),
-            body_html: String::new(),
-            body_text: String::new(),
-            date: String::new(),
-            size: 0,
-            is_read: false,
-            is_starred: false,
-            has_attachments: false,
-            tags: Vec::new(),
-            attachments: Vec::new(),
+            id: String::new(), message_id: String::new(), account_id: String::new(),
+            folder: "INBOX".into(), uid: 0, uid_validity: 0, imap_flags: String::new(),
+            from_field: String::new(), to_field: String::new(), cc_field: String::new(),
+            subject_field: String::new(), body_html: String::new(), body_text: String::new(),
+            date: String::new(), size: 0,
+            is_read: false, is_starred: false, has_attachments: false,
+            tags: Vec::new(), attachments: Vec::new(),
         }
     }
+}
+
+// ── Lua 桥接 — Mail 字段映射的唯一权威源 ──
+// 新增字段时只需修改此处，lua_api.rs 和 api.rs 通过
+// Mail::to_lua_table() / Mail::from_lua_table() 自动同步。
+
+impl Mail {
+    /// Rust Mail → Lua Table（字段名与旧 XiYuanDB 完全一致）
+    pub fn to_lua_table(&self, lua: &Lua) -> mlua::Result<Table> {
+        let t = lua.create_table()?;
+
+        t.set("id", self.id.as_str())?;
+        t.set("message_id", self.message_id.as_str())?;
+        t.set("account_id", self.account_id.as_str())?;
+        t.set("folder", self.folder.as_str())?;
+        t.set("from_field", self.from_field.as_str())?;
+        t.set("to_field", self.to_field.as_str())?;
+        t.set("cc_field", self.cc_field.as_str())?;
+        t.set("subject_field", self.subject_field.as_str())?;
+        t.set("body_html", self.body_html.as_str())?;
+        t.set("body_text", self.body_text.as_str())?;
+        t.set("date", self.date.as_str())?;
+        t.set("size", self.size)?;
+        t.set("is_read", self.is_read)?;
+        t.set("is_starred", self.is_starred)?;
+        t.set("has_attachments", self.has_attachments)?;
+
+        let tags_tbl = lua.create_table_with_capacity(self.tags.len(), 0)?;
+        for (i, tag) in self.tags.iter().enumerate() {
+            tags_tbl.set(i + 1, tag.as_str())?;
+        }
+        t.set("tags", tags_tbl)?;
+
+        t.set("uid", self.uid)?;
+        t.set("uid_validity", self.uid_validity)?;
+        t.set("imap_flags", self.imap_flags.as_str())?;
+
+        let att_tbl = lua.create_table_with_capacity(self.attachments.len(), 0)?;
+        for (i, att) in self.attachments.iter().enumerate() {
+            let row = lua.create_table()?;
+            row.set("filename", att.filename.as_str())?;
+            row.set("mime_type", att.mime_type.as_str())?;
+            row.set("size", att.size)?;
+            row.set("content_id", att.content_id.as_str())?;
+            att_tbl.set(i + 1, row)?;
+        }
+        t.set("attachments", att_tbl)?;
+
+        Ok(t)
+    }
+
+    /// Lua Table → Rust Mail（结构体构造强制所有字段必须覆盖，编译器保证不遗漏）
+    pub fn from_lua_table(t: &Table) -> mlua::Result<Self> {
+        let tags = {
+            let tbl: Option<Table> = t.get("tags").ok();
+            tbl.map(|tbl| lua_table_to_vec(&tbl).unwrap_or_default()).unwrap_or_default()
+        };
+        let attachments = {
+            let tbl: Option<Table> = t.get("attachments").ok();
+            match tbl {
+                Some(tbl) => {
+                    let mut v = Vec::new();
+                    for i in 1..=tbl.len().unwrap_or(0) {
+                        if let Ok(row) = tbl.get::<Table>(i) {
+                            v.push(Attachment {
+                                filename: row.get("filename").unwrap_or_default(),
+                                mime_type: row.get("mime_type").unwrap_or_default(),
+                                size: row.get("size").unwrap_or(0),
+                                content_id: row.get("content_id").unwrap_or_default(),
+                            });
+                        }
+                    }
+                    v
+                }
+                None => Vec::new(),
+            }
+        };
+
+        Ok(Mail {
+            id: t.get("id").unwrap_or_default(),
+            message_id: t.get("message_id").unwrap_or_default(),
+            account_id: t.get("account_id").unwrap_or_default(),
+            folder: t.get("folder").unwrap_or_else(|_| "INBOX".into()),
+            uid: t.get("uid").unwrap_or(0),
+            uid_validity: t.get("uid_validity").unwrap_or(0),
+            imap_flags: t.get("imap_flags").unwrap_or_default(),
+            from_field: t.get("from_field").unwrap_or_default(),
+            to_field: t.get("to_field").unwrap_or_default(),
+            cc_field: t.get("cc_field").unwrap_or_default(),
+            subject_field: t.get("subject_field").unwrap_or_default(),
+            body_html: t.get("body_html").unwrap_or_default(),
+            body_text: t.get("body_text").unwrap_or_default(),
+            date: t.get("date").unwrap_or_default(),
+            size: t.get("size").unwrap_or(0),
+            is_read: t.get("is_read").unwrap_or(false),
+            is_starred: t.get("is_starred").unwrap_or(false),
+            has_attachments: t.get("has_attachments").unwrap_or(false),
+            tags,
+            attachments,
+        })
+    }
+}
+
+pub(crate) fn lua_table_to_vec<T: mlua::FromLua>(tbl: &Table) -> mlua::Result<Vec<T>> {
+    let mut v = Vec::new();
+    for i in 1..=tbl.len().unwrap_or(0) {
+        if let Ok(val) = tbl.get::<T>(i) { v.push(val); }
+    }
+    Ok(v)
 }
 
 /// 邮件附件

@@ -78,6 +78,15 @@ fn main() -> anyhow::Result<()> {
         xiyuan_core::storage::Store::open(data_dir)
             .map_err(|e| anyhow::anyhow!("存储引擎初始化失败: {e}"))?
     );
+    // 注入全局句柄，使 api.rs 直通轨 API 共享同一引擎
+    let searcher_global = Arc::new(
+        xiyuan_core::storage::Searcher::open(
+            &data_dir.join("xiyuan_index"),
+            store.redb().clone(),
+            store.schema.clone(),
+        ).map_err(|e| anyhow::anyhow!("搜索引擎初始化失败: {e}"))?
+    );
+    xiyuan_core::api::api_storage_set_engine(store.clone(), searcher_global);
 
     // ── 事件总线 ──
     xiyuan_core::event_bus::init();

@@ -9,8 +9,17 @@
 //   painter.flush(name)             → 原子交换前后缓冲
 //   painter.flush_all()             → 刷新全部画板
 
-use crate::canvas::{global_canvas, Pixel};
+use crate::canvas::{global_canvas, Pixel, PixelBuffer};
 use mlua::{Lua, Result as LuaResult, Table};
+
+/// 获取画板并加锁，执行操作；画板不存在或锁获取失败时静默忽略
+fn with_canvas(name: &str, f: impl FnOnce(&mut PixelBuffer)) {
+    if let Some(buf) = global_canvas().get(name) {
+        if let Ok(mut board) = buf.lock() {
+            f(&mut board);
+        }
+    }
+}
 
 /// 注册绘图 API 到 Lua 全局表
 pub fn register(lua: &Lua) -> LuaResult<()> {
@@ -31,11 +40,7 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         "set_pixel",
         lua.create_function(
             |_, (name, x, y, r, g, blue, alpha): (String, u32, u32, u8, u8, u8, Option<u8>)| {
-                if let Some(buf) = global_canvas().get(&name) {
-                    if let Ok(mut board) = buf.lock() {
-                        board.set_pixel(x, y, Pixel::new(r, g, blue, alpha.unwrap_or(255)));
-                    }
-                }
+                with_canvas(&name, |board| board.set_pixel(x, y, Pixel::new(r, g, blue, alpha.unwrap_or(255))));
                 Ok(())
             },
         )?,
@@ -47,27 +52,9 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         lua.create_function(
             |_,
              (name, x0, y0, x1, y1, r, g, blue, alpha): (
-                String,
-                i32,
-                i32,
-                i32,
-                i32,
-                u8,
-                u8,
-                u8,
-                Option<u8>,
+                String, i32, i32, i32, i32, u8, u8, u8, Option<u8>,
             )| {
-                if let Some(buf) = global_canvas().get(&name) {
-                    if let Ok(mut board) = buf.lock() {
-                        board.draw_line(
-                            x0,
-                            y0,
-                            x1,
-                            y1,
-                            Pixel::new(r, g, blue, alpha.unwrap_or(255)),
-                        );
-                    }
-                }
+                with_canvas(&name, |board| board.draw_line(x0, y0, x1, y1, Pixel::new(r, g, blue, alpha.unwrap_or(255))));
                 Ok(())
             },
         )?,
@@ -79,53 +66,33 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         lua.create_function(
             |_,
              (name, x, y, w, h, r, g, blue, alpha): (
-                String,
-                u32,
-                u32,
-                u32,
-                u32,
-                u8,
-                u8,
-                u8,
-                Option<u8>,
+                String, u32, u32, u32, u32, u8, u8, u8, Option<u8>,
             )| {
-                if let Some(buf) = global_canvas().get(&name) {
-                    if let Ok(mut board) = buf.lock() {
-                        board.fill_rect(x, y, w, h, Pixel::new(r, g, blue, alpha.unwrap_or(255)));
-                    }
-                }
+                with_canvas(&name, |board| board.fill_rect(x, y, w, h, Pixel::new(r, g, blue, alpha.unwrap_or(255))));
                 Ok(())
             },
         )?,
     )?;
 
-    // painter.clear(name, r, g, b) — 清空画板为纯色
+    // painter.clear(name, r, g, b)
     painter.set(
         "clear",
         lua.create_function(|_, (name, r, g, b): (String, u8, u8, u8)| {
-            if let Some(buf) = global_canvas().get(&name) {
-                if let Ok(mut board) = buf.lock() {
-                    board.clear(Pixel::new(r, g, b, 255));
-                }
-            }
+            with_canvas(&name, |board| board.clear(Pixel::new(r, g, b, 255)));
             Ok(())
         })?,
     )?;
 
-    // painter.flush(name) — 交换指定画板的前后缓冲
+    // painter.flush(name)
     painter.set(
         "flush",
         lua.create_function(|_, name: String| {
-            if let Some(buf) = global_canvas().get(&name) {
-                if let Ok(mut b) = buf.lock() {
-                    b.flush();
-                }
-            }
+            with_canvas(&name, |board| board.flush());
             Ok(())
         })?,
     )?;
 
-    // painter.flush_all() — 刷新全部画板
+    // painter.flush_all()
     painter.set(
         "flush_all",
         lua.create_function(|_, _: ()| {

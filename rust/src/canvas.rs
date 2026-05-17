@@ -143,11 +143,11 @@ impl PixelBuffer {
 
     /// 清空后端缓冲区
     pub fn clear(&mut self, pixel: Pixel) {
-        for i in (0..self.back.len()).step_by(4) {
-            self.back[i] = pixel.r;
-            self.back[i + 1] = pixel.g;
-            self.back[i + 2] = pixel.b;
-            self.back[i + 3] = pixel.a;
+        for chunk in self.back.chunks_exact_mut(4) {
+            chunk[0] = pixel.r;
+            chunk[1] = pixel.g;
+            chunk[2] = pixel.b;
+            chunk[3] = pixel.a;
         }
         self.dirty.store(true, Ordering::Release);
     }
@@ -308,6 +308,14 @@ pub fn canvas_list() -> Vec<String> {
 use std::ffi::CStr;
 use std::os::raw::c_char;
 
+/// 将 C 字符串指针转换为 Rust String（FFI 辅助函数）
+unsafe fn cstr_to_string(ptr: *const c_char) -> Option<String> {
+    if ptr.is_null() {
+        return None;
+    }
+    unsafe { CStr::from_ptr(ptr).to_str().ok().map(|s| s.to_string()) }
+}
+
 /// FFI: 锁定画板，返回前端缓冲区指针信息
 ///
 /// # Safety
@@ -322,15 +330,13 @@ pub unsafe extern "C" fn xiyuan_canvas_lock(
     out_height: *mut u32,
     out_len: *mut usize,
 ) -> *const u8 {
-    if name_ptr.is_null() || out_width.is_null() || out_height.is_null() || out_len.is_null() {
+    if out_width.is_null() || out_height.is_null() || out_len.is_null() {
         return std::ptr::null();
     }
 
-    let name = unsafe {
-        match CStr::from_ptr(name_ptr).to_str() {
-            Ok(s) => s.to_string(),
-            Err(_) => return std::ptr::null(),
-        }
+    let name = match unsafe { cstr_to_string(name_ptr) } {
+        Some(s) => s,
+        None => return std::ptr::null(),
     };
 
     match canvas_lock(&name) {
@@ -353,17 +359,10 @@ pub unsafe extern "C" fn xiyuan_canvas_lock(
 /// `name_ptr` 必须指向有效的 null-terminated C 字符串。
 #[no_mangle]
 pub unsafe extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
-    if name_ptr.is_null() {
-        return false;
-    }
-
-    let name = unsafe {
-        match CStr::from_ptr(name_ptr).to_str() {
-            Ok(s) => s.to_string(),
-            Err(_) => return false,
-        }
+    let name = match unsafe { cstr_to_string(name_ptr) } {
+        Some(s) => s,
+        None => return false,
     };
-
     canvas_unlock(&name)
 }
 
@@ -379,15 +378,13 @@ pub unsafe extern "C" fn xiyuan_canvas_size(
     out_width: *mut u32,
     out_height: *mut u32,
 ) -> bool {
-    if name_ptr.is_null() || out_width.is_null() || out_height.is_null() {
+    if out_width.is_null() || out_height.is_null() {
         return false;
     }
 
-    let name = unsafe {
-        match CStr::from_ptr(name_ptr).to_str() {
-            Ok(s) => s.to_string(),
-            Err(_) => return false,
-        }
+    let name = match unsafe { cstr_to_string(name_ptr) } {
+        Some(s) => s,
+        None => return false,
     };
 
     match canvas_size(&name) {

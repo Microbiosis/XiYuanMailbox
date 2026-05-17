@@ -473,6 +473,7 @@ fn ensure_searcher() -> anyhow::Result<&'static Arc<Searcher>> {
 
 /// 初始化存储引擎（可选的显式预热调用，Flutter 侧也可不调，首次 API 访问自动延迟初始化）
 /// 如果 main.rs CLI 已初始化，此调用无操作（OnceLock 已设置）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_init() -> anyhow::Result<bool> {
     init_storage_engine()?;
     Ok(true)
@@ -511,7 +512,8 @@ pub fn api_storage_search(
     Ok(result.mails.iter().map(storage_mail_to_info).collect())
 }
 
-/// 切换已读状态
+/// 切换已读状态（纯写通道投递 + 立即返回，不等待 Tantivy 刷盘）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     let store = ensure_store()?;
     // 先读当前状态，再翻转
@@ -527,7 +529,8 @@ pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-/// 切换星标状态
+/// 切换星标状态（纯写通道投递 + 立即返回）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
     let store = ensure_store()?;
     store.patch_mail_meta(MailPatch {
@@ -541,14 +544,16 @@ pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-/// 删除邮件
+/// 删除邮件（纯写通道投递 + 立即返回）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
     let store = ensure_store()?;
     store.delete_mail(mail_id).map_err(|e| anyhow::anyhow!("{e}"))?;
     Ok(true)
 }
 
-/// 获取单封邮件（redb 直读，微秒级）
+/// 获取单封邮件（redb 直读，微秒级，主线程安全）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo>> {
     let store = ensure_store()?;
     let mail = store.get_mail(&mail_id).map_err(|e| anyhow::anyhow!("{e}"))?;

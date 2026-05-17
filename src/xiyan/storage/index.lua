@@ -11,12 +11,42 @@ V3.4.0 改造: 130+ 业务模块一行不动。
   3. Facet 路径  — 文件夹路径透传，由 Rust search.rs 处理
 ]]
 
+-- ═══════════════════════════════════════════════════════════
+-- 垫片日志通道 — 绝不让错误无声消失
+-- ═══════════════════════════════════════════════════════════
+local _log_error
+do
+    local ok, LogMod = pcall(require, "xiyan.core.XiYuanLog")
+    if ok and LogMod and LogMod.new then
+        local logger = LogMod.new({ level = LogMod.LEVEL.INFO })
+        _log_error = function(msg)
+            logger:error("[Shim] " .. tostring(msg))
+        end
+    else
+        -- XiYuanLog 不可用时降级为 stderr 写入
+        local stderr = io.stderr
+        _log_error = function(msg)
+            stderr:write(string.format("[SHIM_ERROR] %s: %s\n",
+                os.date("%Y-%m-%dT%H:%M:%S"), tostring(msg)))
+            stderr:flush()
+        end
+    end
+end
+
 local M = {
     DB     = nil,  -- DBProxy 实例
     Index  = nil,  -- IndexProxy 实例
     Cache  = nil,  -- XiYuanCache (不变)
     Maildir = nil, -- XiYuanMaildir (不变)
 }
+
+-- 内部辅助: 提取 table 的 key 列表 (日志用)
+local function get_keys(t)
+    if type(t) ~= "table" then return {} end
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = tostring(k) end
+    return keys
+end
 
 -- ═══════════════════════════════════════════════════════════
 -- DB 代理 (兼容旧 XiYuanDB 全部公开 API)
@@ -81,7 +111,10 @@ function DBProxy:insert(table_name, data)
         -- 设置走 ext.db 无直接 insert，由 Rust Store.set_setting 处理
         return 1
     end
-    -- 未知表 — 静默返回 0，不做 error 破坏调用方
+    -- 未知表 — 记录错误但返回 0，不破坏调用方
+    _log_error(string.format("DBProxy:insert 未知表 '%s' (data keys: %s)",
+        tostring(table_name),
+        table.concat(get_keys(data or {}), ",")))
     return 0
 end
 
@@ -104,6 +137,7 @@ function DBProxy:update(table_name, data, where)
     elseif table_name == "accounts" or table_name == "settings" then
         return 1
     end
+    _log_error(string.format("DBProxy:update 未知表 '%s'", tostring(table_name)))
     return 0
 end
 
@@ -117,17 +151,20 @@ function DBProxy:delete(table_name, where)
     elseif table_name == "accounts" then
         return 1
     end
+    _log_error(string.format("DBProxy:delete 未知表 '%s'", tostring(table_name)))
     return 0
 end
 
--- query / execute — 返回空集 + ok，不抛 error（避免调用方 crash）
+-- query / execute — 垫片不支持原生 SQL，记录错误但返回空集保证调用方不崩溃
 function DBProxy:query(sql, ...)
-    -- 旧代码极少用原生 SQL，遇到时静默返回空集
+    _log_error(string.format("DBProxy:query 原生SQL被垫片拦截 (前80字符): %s",
+        tostring(sql):sub(1, 80)))
     return {}
 end
 
 function DBProxy:execute(sql, ...)
-    -- 返回 (true, empty_result)，模拟成功但不做实际操作
+    _log_error(string.format("DBProxy:execute 原生SQL被垫片拦截 (前80字符): %s",
+        tostring(sql):sub(1, 80)))
     return true, { rows = {}, changes = 0, last_insert_rowid = 0 }
 end
 
@@ -284,7 +321,11 @@ function IndexProxy:search(query, options)
     if options.folder then params.folder = options.folder end
     if options.account_id then params.account_id = options.account_id end
 
-    local result = ext.db.search(params)
+    local ok, result = pcall(ext.db.search, params)
+    if not ok then
+        _log_error(string.format("IndexProxy:search ext.db调用失败: %s", tostring(result)))
+        return {}
+    end
     if not result or not result.mails then return {} end
 
     local rows = {}
@@ -322,7 +363,11 @@ function IndexProxy:search_advanced(criteria, options)
     if criteria.is_starred  ~= nil then params.is_starred  = criteria.is_starred  end
     if criteria.has_attachments ~= nil then params.has_attachments = criteria.has_attachments end
 
-    local result = ext.db.search(params)
+    local ok, result = pcall(ext.db.search, params)
+    if not ok then
+        _log_error(string.format("IndexProxy:search_advanced ext.db调用失败: %s", tostring(result)))
+        return {}
+    end
     if not result or not result.mails then return {} end
 
     local rows = {}

@@ -1009,14 +1009,35 @@ function XiYuanPaths.cwd()
             end
         end
     end
-    -- 方法 2: 环境变量降级（popen 不可用时）
+    -- 方法 2: os.execute 重定向到临时文件（popen 不可用时的回退）
+    local tmpname = os.tmpname()
+    local tmp_cmd
+    if XiYuanPaths.is_windows() then
+        tmp_cmd = 'cd > "' .. tmpname .. '" 2>nul'
+    else
+        tmp_cmd = 'pwd > "' .. tmpname .. '" 2>/dev/null'
+    end
+    local exit_code = os.execute(tmp_cmd)
+    if exit_code == 0 or exit_code == true then
+        local f = io.open(tmpname, "r")
+        if f then
+            local result = f:read("*l")
+            f:close()
+            os.remove(tmpname)
+            if result and #result > 0 then
+                return XiYuanPaths.normalize(result)
+            end
+        end
+    end
+
+    -- 方法 3: 环境变量降级
     local pwd = os.getenv("PWD")
     if pwd then return XiYuanPaths.normalize(pwd) end
     if XiYuanPaths.is_windows() then
         local cd = os.getenv("CD") or os.getenv("=C:")
         if cd then return XiYuanPaths.normalize(cd) end
     end
-    -- 方法 3: 最后降级
+    -- 方法 4: 最后降级
     return "."
 end
 

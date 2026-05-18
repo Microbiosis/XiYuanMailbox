@@ -212,6 +212,7 @@ jobs:
         env:
           LUA_PATH: "./src/?.lua;./src/?/init.lua;./tests/?.lua;;"
         run: |
+          set +e
           PASSED=0
           FAILED=0
           FAIL_LOG=$(mktemp)
@@ -229,7 +230,11 @@ jobs:
               echo "✅"
             else
               FAILED=$((FAILED + 1))
-              echo "❌"
+              echo "❌ (exit=$EXIT_CODE)"
+              # Print last lines immediately for quick diagnosis
+              echo "--- last 8 lines ---"
+              echo "$OUTPUT" | tail -8
+              echo "--- end ---"
               echo "=== $test_file ===" >> "$FAIL_LOG"
               echo "$OUTPUT" >> "$FAIL_LOG"
               echo "" >> "$FAIL_LOG"
@@ -241,7 +246,7 @@ jobs:
           echo "======== Results: $PASSED passed, $FAILED failed ========"
 
           if [ "$FAILED" -gt 0 ]; then
-            echo "======== Failed Details ========"
+            echo "======== Full Failed Details ========"
             cat "$FAIL_LOG"
             rm -f "$FAIL_LOG"
             exit 1

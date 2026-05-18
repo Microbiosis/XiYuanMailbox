@@ -790,8 +790,7 @@ function XiYuanOffline:_serialize(data, depth)
 
     local count = 0
     for _ in pairs(data) do count = count + 1 end
-    -- table.create 兼容性（Lua 5.4+，降级到手动创建）
-    local parts = (table.create or function(n) local t = {}; for i=1,n do t[i]=nil end; return t end)(count + 2)
+    local parts = table.create(count + 2)
     parts[1] = "{"
     local n = 1
 

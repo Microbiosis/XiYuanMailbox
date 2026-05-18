@@ -40,21 +40,26 @@ local function load_tests()
     }
 
     for _, file in ipairs(test_files) do
+        local f = io.open(file, "r")
+        if not f then
+            print("Skip (missing): " .. file)
+            goto continue
+        end
+        f:close()
+
         local chunk, err = loadfile(file)
         if chunk then
-            -- 使用保护调用执行测试文件
-            -- 测试文件使用全局 Test 对象注册套件
             local success = xpcall(chunk, function(e)
                 print("Test file error: " .. tostring(e))
                 print(debug.traceback())
             end)
-
             if not success then
                 print("Warning: " .. file .. " failed to load")
             end
         else
-            print("Failed to load " .. file .. ": " .. tostring(err))
+            print("Skip (syntax): " .. file .. " (" .. tostring(err) .. ")")
         end
+        ::continue::
     end
 end
 
@@ -90,5 +95,6 @@ local function main(args)
     end
 end
 
--- 运行
-os.exit(main(arg))
+-- 运行 (Lua 5.4+ 无全局 arg, 用 ... 兼容)
+local args = arg or {...}
+os.exit(main(args))

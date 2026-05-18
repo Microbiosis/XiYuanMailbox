@@ -266,7 +266,11 @@ impl WriteActor {
         let key = mail.id.clone();
         let val = serialize(&mail)?;
         self.write_to_redb(&key, &val)?;
-        self.idx_tx.try_send(IndexCmd::Reindex { mail: Box::new(mail) }).ok();
+        self.idx_tx
+            .try_send(IndexCmd::Reindex {
+                mail: Box::new(mail),
+            })
+            .ok();
         Ok(())
     }
 
@@ -314,7 +318,11 @@ impl WriteActor {
 
         let val = serialize(&mail)?;
         self.write_to_redb(&patch.id, &val)?;
-        self.idx_tx.try_send(IndexCmd::Reindex { mail: Box::new(mail) }).ok();
+        self.idx_tx
+            .try_send(IndexCmd::Reindex {
+                mail: Box::new(mail),
+            })
+            .ok();
         Ok(())
     }
 

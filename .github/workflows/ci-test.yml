@@ -1,0 +1,13 @@
+name: CI Test
+
+on:
+  push:
+    branches: [feature/canvas-rendering]
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "GitHub Runner OK"
+      - uses: actions/checkout@v6
+      - run: ls rust/src/storage/

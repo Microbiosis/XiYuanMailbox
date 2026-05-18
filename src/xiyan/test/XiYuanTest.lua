@@ -21,20 +21,6 @@ if io.popen then
     end
 end
 
--- table.create polyfill（部分 Lua 5.4 构建未包含此函数）
-if not table.create then
-    table.create = function(narr, nrec)
-        local t = {}
-        if narr and narr > 0 then
-            for i = 1, narr do
-                t[i] = nrec or 0
-            end
-        end
-        return t
-    end
-end
-
-------------------------------------------------------------------------------
 -- 模块定义
 ------------------------------------------------------------------------------
 

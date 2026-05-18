@@ -40,13 +40,6 @@ local function load_tests()
     }
 
     for _, file in ipairs(test_files) do
-        local f = io.open(file, "r")
-        if not f then
-            print("Skip (missing): " .. file)
-            goto continue
-        end
-        f:close()
-
         local chunk, err = loadfile(file)
         if chunk then
             local success = xpcall(chunk, function(e)
@@ -57,9 +50,8 @@ local function load_tests()
                 print("Warning: " .. file .. " failed to load")
             end
         else
-            print("Skip (syntax): " .. file .. " (" .. tostring(err) .. ")")
+            print("Skip: " .. file .. " (" .. tostring(err) .. ")")
         end
-        ::continue::
     end
 end
 

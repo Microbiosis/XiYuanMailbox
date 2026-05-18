@@ -68,8 +68,7 @@ class _MailTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (mail.isStarred)
-            Icon(Icons.star, color: cs.tertiary, size: 16),
+          if (mail.isStarred) Icon(Icons.star, color: cs.tertiary, size: 16),
           const SizedBox(width: 4),
           if (mail.attachments.isNotEmpty)
             Icon(Icons.attachment, color: cs.outline, size: 16),

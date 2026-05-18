@@ -60,7 +60,8 @@ class _InboxPageState extends State<InboxPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.error_outline,
-                            size: 48, color: Theme.of(context).colorScheme.error),
+                            size: 48,
+                            color: Theme.of(context).colorScheme.error),
                         const SizedBox(height: 12),
                         Text('加载失败',
                             style: Theme.of(context).textTheme.titleMedium),

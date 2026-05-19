@@ -72,7 +72,7 @@ include_dir = "0.7"
 lru = "0.18"
 
 # 纯 Rust KV 存储
-redb = "2"
+redb = "4"
 # 纯 Rust 全文检索
 tantivy = "0.22"
 # 序列化

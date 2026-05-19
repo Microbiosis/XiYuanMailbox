@@ -1,12 +1,14 @@
 // search.rs — Tantivy 统一查询引擎
 
-use redb::Database;
+use redb::{Database, ReadableDatabase};
 use std::path::Path;
 use std::sync::Arc;
 use tantivy::{
     collector::TopDocs,
     query::{BooleanQuery, Occur, QueryParser, TermQuery},
-    Index, IndexReader, ReloadPolicy, SnippetGenerator,
+    schema::OwnedValue,
+    snippet::SnippetGenerator,
+    Index, IndexReader, ReloadPolicy,
 };
 
 use crate::storage::schema::{MailSchema, TABLE_MAILS};
@@ -65,7 +67,7 @@ impl Searcher {
         let searcher = self.reader.searcher();
         let query = self.build_query(q)?;
 
-        let collector = TopDocs::with_limit(q.limit).and_offset(q.offset);
+        let collector = TopDocs::with_limit(q.limit).and_offset(q.offset).order_by_score();
         let top_docs = searcher
             .search(&query, &collector)
             .map_err(|e| StoreError::Tantivy(e.to_string()))?;
@@ -76,8 +78,9 @@ impl Searcher {
             .filter_map(|(_score, doc_addr)| {
                 let doc: tantivy::TantivyDocument = searcher.doc(*doc_addr).ok()?;
                 let val = doc.get_first(self.schema.f_id)?;
-                match val {
-                    tantivy::schema::OwnedValue::Str(s) => Some(s.to_string()),
+                let owned: OwnedValue = val.into();
+                match owned {
+                    OwnedValue::Str(s) => Some(s.to_string()),
                     _ => None,
                 }
             })
@@ -180,7 +183,11 @@ impl Searcher {
         if q.date_from.is_some() || q.date_to.is_some() {
             let from = q.date_from.unwrap_or(0);
             let to = q.date_to.unwrap_or(i64::MAX);
-            let date_query = tantivy::query::RangeQuery::new_i64("date_ts".to_string(), from..to);
+            use std::ops::Bound;
+            let date_query = tantivy::query::FastFieldRangeQuery::new(
+                Bound::Included(tantivy::Term::from_field_i64(self.schema.f_date, from)),
+                Bound::Included(tantivy::Term::from_field_i64(self.schema.f_date, to)),
+            );
             clauses.push((Occur::Must, Box::new(date_query)));
         }
 

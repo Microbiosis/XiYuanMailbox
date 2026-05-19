@@ -3,7 +3,7 @@
 // 红写 (redb):   同步落盘，立即 commit，断电不丢
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
-use redb::Database;
+use redb::{Database, ReadableDatabase};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;

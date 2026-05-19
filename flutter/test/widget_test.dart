@@ -28,7 +28,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(_buildApp());
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.push(MaterialPageRoute(builder: (_) => const SettingsPage()));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
     await tester.pump();
     await tester.pump();
 

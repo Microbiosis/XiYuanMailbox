@@ -251,7 +251,7 @@ class _PluginManagerPageState extends State<PluginManagerPage> {
   }
 
   void _showConfirmDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('安装「${_inspectResult!.name}」？'),

@@ -74,7 +74,7 @@ lru = "0.18"
 # 纯 Rust KV 存储
 redb = "4"
 # 纯 Rust 全文检索
-tantivy = "0.22"
+tantivy = "0.26"
 # 序列化
 bincode = "3"
 

@@ -35,8 +35,6 @@ local io = io
 local os = os
 local math = math
 
-pcall(require, "xiyan") -- 确保 init.lua 的 io.popen 安全包装已加载
-
 ------------------------------------------------------------------------------
 -- 平台检测
 ------------------------------------------------------------------------------ @en Get OS
@@ -288,6 +286,12 @@ function XiYuanPaths.join(...)
     return XiYuanPaths.normalize(result)
 end
 
+-- 安全 io.popen 包装
+local function safe_popen(cmd)
+    local ok, handle = pcall(io.popen, cmd)
+    if ok and handle then return handle end
+    return nil
+end
 
 --- 检查是否为绝对路径
 -- @function is_absolute @en Check if path is absolute
@@ -562,7 +566,7 @@ function XiYuanPaths.exists(path)
     end
 
     -- 检查目录
-    local handle = io.popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
+    local handle = safe_popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
     if handle then
         local result = handle:read("*l")
         handle:close()
@@ -650,7 +654,7 @@ function XiYuanPaths.size(path)
     end
 
     if XiYuanPaths.is_windows() then
-        local handle = io.popen('dir /a "' .. path .. '" 2>nul')
+        local handle = safe_popen('dir /a "' .. path .. '" 2>nul')
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -660,7 +664,7 @@ function XiYuanPaths.size(path)
             end
         end
     else
-        local handle = io.popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = safe_popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -681,7 +685,7 @@ function XiYuanPaths.mtime(path)
     end
 
     if XiYuanPaths.is_windows() then
-        local handle = io.popen('for %I in ("' .. path .. '") do @echo %~tI')
+        local handle = safe_popen('for %I in ("' .. path .. '") do @echo %~tI')
         if handle then
             local datestr = handle:read("*l")
             handle:close()
@@ -697,7 +701,7 @@ function XiYuanPaths.mtime(path)
             return os.time()
         end
     else
-        local handle = io.popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = safe_popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -733,7 +737,7 @@ function XiYuanPaths.list(path, recursive, filter)
 
     if XiYuanPaths.is_windows() then
         local cmd = recursive and "dir /s /b /a:-d " or "dir /b /a:-d "
-        local handle = io.popen(cmd .. '"' .. path .. '" 2>nul')
+        local handle = safe_popen(cmd .. '"' .. path .. '" 2>nul')
         if handle then
             for line in handle:lines() do
                 if line and line ~= "" then
@@ -747,7 +751,7 @@ function XiYuanPaths.list(path, recursive, filter)
         end
     else
         local cmd = recursive and "find " or "ls -1p "
-        local handle = io.popen(cmd .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = safe_popen(cmd .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             for line in handle:lines() do
                 if line and line ~= "" and line ~= path then
@@ -985,7 +989,7 @@ function XiYuanPaths.cwd()
     -- 方法 1: 尝试 io.popen（可能函数存在但调用时抛 "not supported"）
     local handle
     if XiYuanPaths.is_windows() then
-        local ok = pcall(function() handle = io.popen("cd 2>nul") end)
+        local ok = pcall(function() handle = safe_popen("cd 2>nul") end)
         if ok and handle then
             local result = handle:read("*l")
             handle:close()
@@ -994,7 +998,7 @@ function XiYuanPaths.cwd()
             end
         end
     else
-        local ok = pcall(function() handle = io.popen("pwd 2>/dev/null") end)
+        local ok = pcall(function() handle = safe_popen("pwd 2>/dev/null") end)
         if ok and handle then
             local result = handle:read("*l")
             handle:close()

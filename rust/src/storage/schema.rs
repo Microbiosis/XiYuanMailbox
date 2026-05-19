@@ -74,14 +74,16 @@ impl MailSchema {
         let f_has_attachments = builder.add_bool_field("has_attachments", FAST);
         let f_tags = builder.add_text_field("tags", STRING);
 
-        // ── Facet 注册 (分类聚合) ──
+        // ── Facet 注册 (分类聚合, 使用独立字段名避免与文本字段冲突) ──
+        // Tantivy 0.26 不允许 add_facet_field 使用已存在的字段名
+        // Source: https://docs.rs/tantivy/0.26.0/tantivy/schema/struct.SchemaBuilder.html
         let facet_opts = FacetOptions::default();
-        builder.add_facet_field("folder", facet_opts.clone());
-        builder.add_facet_field("account_id", facet_opts.clone());
-        builder.add_facet_field("is_read", facet_opts.clone());
-        builder.add_facet_field("is_starred", facet_opts.clone());
-        builder.add_facet_field("has_attachments", facet_opts.clone());
-        builder.add_facet_field("tags", facet_opts);
+        builder.add_facet_field("facet_folder", facet_opts.clone());
+        builder.add_facet_field("facet_account_id", facet_opts.clone());
+        builder.add_facet_field("facet_is_read", facet_opts.clone());
+        builder.add_facet_field("facet_is_starred", facet_opts.clone());
+        builder.add_facet_field("facet_has_attachments", facet_opts.clone());
+        builder.add_facet_field("facet_tags", facet_opts);
 
         let tantivy = builder.build();
 

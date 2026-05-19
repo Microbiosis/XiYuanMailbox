@@ -21,22 +21,60 @@ local Test = require("xiyan.test.XiYuanTest")
 local function load_tests()
     -- 核心模块测试
     local test_files = {
+        -- 核心模块 (Phase 1 重构后)
         "tests/unit/core/test_strings.lua",
         "tests/unit/core/test_paths.lua",
         "tests/unit/core/test_utils.lua",
         "tests/unit/core/test_config.lua",
+        -- 密码学
         "tests/unit/crypto/test_base64.lua",
+        "tests/unit/crypto/test_oauth.lua",
+        "tests/unit/crypto/test_tls.lua",
+        -- 插件
         "tests/unit/plugin/test_plugin.lua",
+        -- 主题
         "tests/unit/theme/test_theme.lua",
+        -- 搜索
         "tests/unit/search/test_search.lua",
+        -- 模板
         "tests/unit/template/test_template.lua",
+        -- 拼写检查
         "tests/unit/spell/test_spell.lua",
+        -- UI
         "tests/unit/ui/test_ui.lua",
+        "tests/unit/ui/test_xiyuan_notify.lua",
+        -- 平台
         "tests/unit/platform/test_platform.lua",
+        -- 协议
         "tests/unit/protocol/test_protocol.lua",
+        -- 安全
         "tests/unit/security/test_security.lua",
+        -- 导入导出
         "tests/unit/io/test_mbox_parser.lua",
         "tests/unit/io/test_eml_parser.lua",
+        "tests/unit/io/test_io.lua",
+        -- 服务
+        "tests/unit/service/test_account.lua",
+        "tests/unit/service/test_batch.lua",
+        "tests/unit/service/test_netclient.lua",
+        -- 组织
+        "tests/unit/org/test_rule.lua",
+        "tests/unit/org/test_smartfolder.lua",
+        "tests/unit/org/test_tag.lua",
+        -- 国际化
+        "tests/unit/i18n/test_i18n.lua",
+        -- 市场
+        "tests/unit/market/test_market.lua",
+        -- 优化
+        "tests/unit/optimize/test_optimize.lua",
+        -- QA
+        "tests/unit/qa/test_qa.lua",
+        -- 缓存
+        "tests/unit/cache/test_offline.lua",
+        -- 存储
+        "tests/unit/storage/test_maildir.lua",
+        -- 工具
+        "tests/unit/tools/test_cleanup.lua",
     }
 
     for _, file in ipairs(test_files) do

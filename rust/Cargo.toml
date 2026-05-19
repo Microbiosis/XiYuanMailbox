@@ -76,7 +76,7 @@ redb = "4"
 # 纯 Rust 全文检索
 tantivy = "0.26"
 # 序列化
-bincode = "3"
+bincode = "1"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
 flutter_rust_bridge = "=2.12.0"

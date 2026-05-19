@@ -1,13 +1,13 @@
 // search.rs — Tantivy 统一查询引擎
 
-use redb::{Database, ReadableDatabase};
+use redb::{Database, ReadableDatabase}; // redb 4.x: begin_read() 是 trait 方法, 须显式导入
 use std::path::Path;
 use std::sync::Arc;
 use tantivy::{
-    collector::TopDocs,
+    collector::TopDocs, // tantivy 0.26: TopDocs 不再 impl Collector, 需 terminal 方法 (见 L70)
     query::{BooleanQuery, Occur, QueryParser, TermQuery},
-    schema::OwnedValue,
-    snippet::SnippetGenerator,
+    schema::OwnedValue, // tantivy 0.26: CompactDocValue → OwnedValue 通过 From trait (见 L82)
+    snippet::SnippetGenerator, // tantivy 0.22: 导出从根模块移至子模块
     Index, IndexReader, ReloadPolicy,
 };
 
@@ -67,6 +67,8 @@ impl Searcher {
         let searcher = self.reader.searcher();
         let query = self.build_query(q)?;
 
+        // tantivy 0.26: TopDocs 不再是 Collector, order_by_score() 是终端方法返回 impl Collector
+        // Source: https://docs.rs/tantivy/0.26.0/tantivy/collector/struct.TopDocs.html
         let collector = TopDocs::with_limit(q.limit).and_offset(q.offset).order_by_score();
         let top_docs = searcher
             .search(&query, &collector)
@@ -78,6 +80,8 @@ impl Searcher {
             .filter_map(|(_score, doc_addr)| {
                 let doc: tantivy::TantivyDocument = searcher.doc(*doc_addr).ok()?;
                 let val = doc.get_first(self.schema.f_id)?;
+                // tantivy 0.26: get_first() 返回 CompactDocValue, 通过 From trait 转为 OwnedValue
+                // Source: https://docs.rs/tantivy/0.26.0/tantivy/schema/document/struct.CompactDocValue.html
                 let owned: OwnedValue = val.into();
                 match owned {
                     OwnedValue::Str(s) => Some(s.to_string()),
@@ -184,6 +188,9 @@ impl Searcher {
             let from = q.date_from.unwrap_or(0);
             let to = q.date_to.unwrap_or(i64::MAX);
             use std::ops::Bound;
+            // tantivy 0.24: FastFieldRangeQuery 替代 RangeQuery::new_i64 (快字段范围查询)
+            // tantivy 0.26: Term 构造用 from_field_i64 替代已移除的 Term::from(i64)
+            // Source: https://github.com/quickwit-oss/tantivy/blob/main/CHANGELOG.md
             let date_query = tantivy::query::FastFieldRangeQuery::new(
                 Bound::Included(tantivy::Term::from_field_i64(self.schema.f_date, from)),
                 Bound::Included(tantivy::Term::from_field_i64(self.schema.f_date, to)),

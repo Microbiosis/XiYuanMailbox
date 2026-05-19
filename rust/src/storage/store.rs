@@ -3,7 +3,8 @@
 // 红写 (redb):   同步落盘，立即 commit，断电不丢
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
-use redb::{Database, ReadableDatabase};
+use redb::{Database, ReadableDatabase}; // redb 4.x: begin_read() 是 trait 方法, 须显式导入
+// Source: https://docs.rs/redb/4.1.0/redb/trait.ReadableDatabase.html
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;

@@ -24,6 +24,13 @@ XiYuanPaths.__index = XiYuanPaths
 -- 依赖模块
 ------------------------------------------------------------------------------
 
+-- 跨平台 stderr 静默重定向 (消除硬编码 2>/dev/null)
+-- Source: AGENTS.md §2.1 — 禁止 Unix 重定向在 Windows 命令上
+local function rd_null()
+    if package.config:sub(1,1) == "\\" then return ">NUL 2>&1" end
+    return ">/dev/null 2>&1"
+end
+
 local type = type
 local pairs = pairs
 local ipairs = ipairs
@@ -46,7 +53,7 @@ function XiYuanPaths.get_os()
     -- 尝试 uname（Unix-like 环境），pcall 保护因平台不支持 popen
     local handle
     if io.popen then
-        local ok, h = pcall(io.popen,"uname -s 2>/dev/null")
+        local ok, h = pcall(io.popen, "uname -s " .. rd_null())
         if ok and h then handle = h end
     end
     if handle then
@@ -663,8 +670,17 @@ function XiYuanPaths.size(path)
                 return tonumber(size) or 0
             end
         end
+    elseif XiYuanPaths.is_macos() then
+        -- macOS BSD stat: -f %z (GNU stat 的 -c 参数在 macOS 上不存在)
+        local handle = safe_popen("stat -f %z " .. "'" .. path:gsub("'", "'\\''") .. "'")
+        if handle then
+            local result = handle:read("*l")
+            handle:close()
+            return tonumber(result) or 0
+        end
     else
-        local handle = safe_popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        -- Linux/Android: GNU stat
+        local handle = safe_popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "'")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -700,8 +716,17 @@ function XiYuanPaths.mtime(path)
             end
             return os.time()
         end
+    elseif XiYuanPaths.is_macos() then
+        -- macOS BSD stat: -f %m = mtime (epoch seconds), 替代 GNU stat -c %Y
+        local handle = safe_popen("stat -f %m " .. "'" .. path:gsub("'", "'\\''") .. "'")
+        if handle then
+            local result = handle:read("*l")
+            handle:close()
+            return tonumber(result) or 0
+        end
     else
-        local handle = safe_popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        -- Linux/Android: GNU stat
+        local handle = safe_popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "'")
         if handle then
             local result = handle:read("*l")
             handle:close()

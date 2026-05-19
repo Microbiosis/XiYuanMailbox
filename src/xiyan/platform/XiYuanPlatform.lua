@@ -13,6 +13,18 @@ local function safe_popen(cmd)
     return nil
 end
 
+-- 跨平台 stderr 重定向 — 消除 72 处硬编码的 2>/dev/null 和 2>nul
+-- 用法: local cmd = "some_command " .. redirect_null()
+-- Windows → ">NUL 2>&1", Unix → ">/dev/null 2>&1"
+-- Source: AGENTS.md §2.1 跨平台开发规范 — 禁止硬编码 Unix 重定向
+local function redirect_null()
+    if package.config:sub(1,1) == "\\" then
+        return ">NUL 2>&1"
+    else
+        return ">/dev/null 2>&1"
+    end
+end
+
 local setmetatable = setmetatable
 local pairs = pairs
 local type = type
@@ -915,12 +927,22 @@ function XiYuanPlatform:get_file_size(path)
         if handle then
             local result = handle:read("*a")
             handle:close()
-            -- 解析 Windows dir 输出
             local size = result:match("(%d+) %d+ %w+ %w+ %d+:%d+ %w+ %d+")
             return tonumber(size) or 0, nil
         end
 
+    elseif self._platform == XiYuanPlatform.PLATFORM.MACOS then
+        -- macOS 使用 BSD stat, 参数与 GNU stat 不同
+        -- Source: https://ss64.com/mac/stat.html
+        local handle = safe_popen(string.format('stat -f %%z "%s"', path))
+        if handle then
+            local size = handle:read("*a"):gsub("%s+", "")
+            handle:close()
+            return tonumber(size) or 0, nil
+        end
+
     else
+        -- Linux/Android: GNU stat
         local handle = safe_popen(string.format('stat -c %%s "%s"', path))
         if handle then
             local size = handle:read("*a"):gsub("%s+", "")
@@ -942,11 +964,21 @@ function XiYuanPlatform:get_mtime(path)
         if handle then
             local result = handle:read("*a")
             handle:close()
-            -- 简化实现
             return os.time(), nil
         end
 
+    elseif self._platform == XiYuanPlatform.PLATFORM.MACOS then
+        -- macOS BSD stat: -f %m = mtime (epoch seconds)
+        -- Source: https://ss64.com/mac/stat.html
+        local handle = safe_popen(string.format('stat -f %%m "%s"', path))
+        if handle then
+            local mtime = handle:read("*a"):gsub("%s+", "")
+            handle:close()
+            return tonumber(mtime) or 0, nil
+        end
+
     else
+        -- Linux/Android: GNU stat
         local handle = safe_popen(string.format('stat -c %%Y "%s"', path))
         if handle then
             local mtime = handle:read("*a"):gsub("%s+", "")

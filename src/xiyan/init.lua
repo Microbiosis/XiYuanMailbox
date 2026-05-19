@@ -299,7 +299,6 @@ function XiYuanApp:init(options)
         if account_config and account_config.email then
             local ok, acct = pcall(account_service.new, account_config)
             if ok and acct then
-                _G._XIYUAN_ACTIVE_ACCOUNT = acct
                 self._services.active_account = acct
                 self._log:info(string.format("活跃账户: %s (%s)",
                     account_config.email, account_config.provider or "unknown"))
@@ -314,7 +313,6 @@ function XiYuanApp:init(options)
                 provider = "none",
             })
             if ok and acct then
-                _G._XIYUAN_ACTIVE_ACCOUNT = acct
                 self._log:info("活跃账户: 待配置（ext_mail.lua 已就绪）")
             end
         end

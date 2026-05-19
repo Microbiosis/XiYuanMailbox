@@ -7,6 +7,12 @@ XiYuanPlatform.lua - XiYuan 跨平台抽象层
 ]]
 
 
+local function safe_popen(cmd)
+    local ok, handle = pcall(io.popen, cmd)
+    if ok and handle then return handle end
+    return nil
+end
+
 local setmetatable = setmetatable
 local pairs = pairs
 local type = type
@@ -16,8 +22,6 @@ local string = string
 local os = os
 local io = io
 local pcall = pcall
-
-pcall(require, "xiyan") -- 确保 init.lua 的 io.popen 安全包装已加载
 
 ------------------------------------------------------------------------------
 -- 模块定义
@@ -185,7 +189,7 @@ end
 -- @treturn string 架构名称
 --- 检测架构 @en Detect CPU architecture
 function XiYuanPlatform:_detect_arch()
-    local uname = io.popen("uname -m 2>/dev/null", "r")
+    local uname = safe_popen("uname -m 2>/dev/null", "r")
     if uname then
         local machine = uname:read("*a"):gsub("%s+", "")
         uname:close()
@@ -770,7 +774,7 @@ function XiYuanPlatform:is_dir(path)
         cmd = string.format('test -d "%s" && echo dir', path)
     end
 
-    local handle = io.popen(cmd)
+    local handle = safe_popen(cmd)
     if handle then
         local result = handle:read("*a")
         handle:close()
@@ -878,7 +882,7 @@ function XiYuanPlatform:list_dir(path, recursive)
 
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
         -- Windows 实现
-        local handle = io.popen(string.format('dir /b "%s"', path:gsub("/", "\\")))
+        local handle = safe_popen(string.format('dir /b "%s"', path:gsub("/", "\\")))
         if handle then
             for line in handle:lines() do
                 table.insert(files, line)
@@ -889,7 +893,7 @@ function XiYuanPlatform:list_dir(path, recursive)
     else
         -- Unix 实现
         local cmd = recursive and ("find \"" .. path .. "\" -type f") or ("ls -1 \"" .. path .. "\"")
-        local handle = io.popen(cmd)
+        local handle = safe_popen(cmd)
         if handle then
             for line in handle:lines() do
                 table.insert(files, line)
@@ -907,7 +911,7 @@ end
 --- 获取文件大小 @en Get file size
 function XiYuanPlatform:get_file_size(path)
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
-        local handle = io.popen(string.format('dir /b "%s"', path:gsub("/", "\\")))
+        local handle = safe_popen(string.format('dir /b "%s"', path:gsub("/", "\\")))
         if handle then
             local result = handle:read("*a")
             handle:close()
@@ -917,7 +921,7 @@ function XiYuanPlatform:get_file_size(path)
         end
 
     else
-        local handle = io.popen(string.format('stat -c %%s "%s"', path))
+        local handle = safe_popen(string.format('stat -c %%s "%s"', path))
         if handle then
             local size = handle:read("*a"):gsub("%s+", "")
             handle:close()
@@ -934,7 +938,7 @@ end
 --- 获取修改时间 @en Get modification time
 function XiYuanPlatform:get_mtime(path)
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
-        local handle = io.popen(string.format('dir /t:w "%s"', path:gsub("/", "\\")))
+        local handle = safe_popen(string.format('dir /t:w "%s"', path:gsub("/", "\\")))
         if handle then
             local result = handle:read("*a")
             handle:close()
@@ -943,7 +947,7 @@ function XiYuanPlatform:get_mtime(path)
         end
 
     else
-        local handle = io.popen(string.format('stat -c %%Y "%s"', path))
+        local handle = safe_popen(string.format('stat -c %%Y "%s"', path))
         if handle then
             local mtime = handle:read("*a"):gsub("%s+", "")
             handle:close()
@@ -963,7 +967,7 @@ end
 --- 获取 CPU 核心数 @en Get CPU count
 function XiYuanPlatform:get_cpu_count()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
-        local handle = io.popen("echo %NUMBER_OF_PROCESSORS%")
+        local handle = safe_popen("echo %NUMBER_OF_PROCESSORS%")
         if handle then
             local count = handle:read("*a"):gsub("%s+", "")
             handle:close()
@@ -971,7 +975,7 @@ function XiYuanPlatform:get_cpu_count()
         end
 
     else
-        local handle = io.popen("nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1")
+        local handle = safe_popen("nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1")
         if handle then
             local count = handle:read("*a"):gsub("%s+", "")
             handle:close()
@@ -987,7 +991,7 @@ end
 --- 获取总内存 @en Get total memory
 function XiYuanPlatform:get_total_memory()
     if self._platform == XiYuanPlatform.PLATFORM.WINDOWS then
-        local handle = io.popen("wmic OS get TotalVisibleMemorySize /value")
+        local handle = safe_popen("wmic OS get TotalVisibleMemorySize /value")
         if handle then
             local result = handle:read("*a")
             handle:close()
@@ -999,7 +1003,7 @@ function XiYuanPlatform:get_total_memory()
 
     else
         -- Linux/macOS
-        local handle = io.popen("cat /proc/meminfo 2>/dev/null | head -1")
+        local handle = safe_popen("cat /proc/meminfo 2>/dev/null | head -1")
         if handle then
             local result = handle:read("*a")
             handle:close()
@@ -1009,7 +1013,7 @@ function XiYuanPlatform:get_total_memory()
             end
         end
 
-        handle = io.popen("sysctl -n hw.memsize 2>/dev/null")
+        handle = safe_popen("sysctl -n hw.memsize 2>/dev/null")
         if handle then
             local result = handle:read("*a"):gsub("%s+", "")
             handle:close()
@@ -1035,7 +1039,7 @@ end
 -- @treturn string 主机名
 --- 获取主机名 @en Get hostname
 function XiYuanPlatform:get_hostname()
-    local handle = io.popen("hostname")
+    local handle = safe_popen("hostname")
     if handle then
         local hostname = handle:read("*a"):gsub("%s+", "")
         handle:close()

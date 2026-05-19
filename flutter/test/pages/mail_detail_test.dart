@@ -72,7 +72,7 @@ void main() {
     });
 
     testWidgets('shows no attachment chip when no attachments', (tester) async {
-      final mail = MailInfo(
+      const mail = MailInfo(
         id: 'test-id-002',
         from: 'a@b.com',
         to: 'c@d.com',

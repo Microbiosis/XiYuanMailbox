@@ -103,7 +103,7 @@ class _InboxPageState extends State<InboxPage> {
   }
 }
 
-class _MailSearchDelegate extends SearchDelegate {
+class _MailSearchDelegate extends SearchDelegate<String> {
   final MailService _service;
   _MailSearchDelegate(this._service);
 
@@ -115,7 +115,7 @@ class _MailSearchDelegate extends SearchDelegate {
   @override
   Widget buildLeading(BuildContext context) => IconButton(
         icon: const Icon(Icons.arrow_back),
-        onPressed: () => close(context, null),
+        onPressed: () => close(context, ''),
       );
 
   @override

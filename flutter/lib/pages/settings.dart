@@ -163,7 +163,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showSecurityInfo(BuildContext ctx) {
-    showDialog(
+    showDialog<void>(
       context: ctx,
       builder: (ctx) => AlertDialog(
         title: const Text('安全与加密'),
@@ -191,7 +191,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showLanguagePicker(BuildContext ctx) {
-    showDialog(
+    showDialog<void>(
       context: ctx,
       builder: (ctx) => SimpleDialog(
         title: const Text('选择语言'),

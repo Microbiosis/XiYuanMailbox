@@ -93,7 +93,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
       _testResult = null;
     });
     // 模拟连接测试（后端 IMAP/SMTP 测试接口就绪后替换）
-    await Future.delayed(const Duration(seconds: 2));
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) {
       setState(() {
         _testing = false;

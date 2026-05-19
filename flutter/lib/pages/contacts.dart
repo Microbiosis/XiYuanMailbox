@@ -149,7 +149,7 @@ class _ContactsPageState extends State<ContactsPage> {
   void _showAddDialog(BuildContext ctx) {
     final nameCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
-    showDialog(
+    showDialog<void>(
       context: ctx,
       builder: (ctx) => AlertDialog(
         title: const Text('添加联系人'),

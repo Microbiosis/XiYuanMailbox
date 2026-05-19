@@ -3,15 +3,12 @@
 
 return function(xp)
 
+local Shell = require("xiyan.core.XiYuanShell")
+
 local function safe_popen(cmd)
     local ok, handle = pcall(io.popen, cmd)
     if ok and handle then return handle end
     return nil
-end
-
-local function rd_null()
-    if xp.is_windows() then return ">NUL 2>&1" end
-    return ">/dev/null 2>&1"
 end
 
 -- ═══════════ 存在性检查 ═══════════
@@ -20,7 +17,7 @@ function xp.exists(path)
     if path == nil then return false end
     local file = io.open(path, "r")
     if file then file:close(); return true end
-    local handle = safe_popen("test -d " .. "'" .. (path:gsub("'", "'\\''")) .. "' " .. rd_null() .. " && echo yes || echo no")
+    local handle = safe_popen("test -d " .. "'" .. (path:gsub("'", "'\\''")) .. "' " .. Shell.null_redirect() .. " && echo yes || echo no")
     if handle then
         local result = handle:read("*l")
         handle:close()
@@ -51,7 +48,7 @@ function xp.is_dir(path, strict)
             if result == "yes" then return true end
         end
     else
-        local ok, handle = pcall(io.popen, "test -d " .. "'" .. (path:gsub("'", "'\\''")) .. "' " .. rd_null() .. " && echo yes || echo no")
+        local ok, handle = pcall(io.popen, "test -d " .. "'" .. (path:gsub("'", "'\\''")) .. "' " .. Shell.null_redirect() .. " && echo yes || echo no")
         if ok and handle then
             local result = handle:read("*l")
             handle:close()

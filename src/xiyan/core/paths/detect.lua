@@ -3,11 +3,7 @@
 
 return function(xp)
 
--- 跨平台 stderr 静默重定向
-local function rd_null()
-    if package.config:sub(1,1) == "\\" then return ">NUL 2>&1" end
-    return ">/dev/null 2>&1"
-end
+local Shell = require("xiyan.core.XiYuanShell")
 
 xp.SEP = package.config:sub(1, 1)
 xp.SEP_WINDOWS = "\\"
@@ -18,7 +14,7 @@ local _cached_os = nil
 function xp.get_os()
     local handle
     if io.popen then
-        local ok, h = pcall(io.popen, "uname -s " .. rd_null())
+        local ok, h = pcall(io.popen, "uname -s " .. Shell.null_redirect())
         if ok and h then handle = h end
     end
     if handle then

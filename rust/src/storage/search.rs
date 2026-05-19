@@ -212,7 +212,7 @@ impl Searcher {
 
         for id in ids {
             if let Ok(Some(blob)) = table.get(id.as_str()) {
-                if let Ok(mail) = bincode::deserialize::<Mail>(blob.value()) {
+                if let Ok((mail, _)) = bincode::serde::decode_from_slice(blob.value(), bincode::config::standard()) {
                     mails.push(mail);
                 }
             }

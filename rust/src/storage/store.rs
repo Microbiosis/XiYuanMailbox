@@ -191,8 +191,8 @@ impl Store {
         let txn = self.redb.begin_read()?;
         let table = txn.open_table(TABLE_MAILS)?;
         match table.get(id)? {
-            Some(blob) => bincode::deserialize(blob.value())
-                .map(Some)
+            Some(blob) => bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                .map(|(m, _)| Some(m))
                 .map_err(|e| StoreError::Serialize(e.to_string())),
             None => Ok(None),
         }
@@ -218,8 +218,12 @@ impl Store {
 
 // ── Write Actor ──
 
+// bincode 2.x: serde 变为可选 feature, 需要用 bincode::serde:: 命名空间
+// Source: https://docs.rs/bincode/2.0.1/bincode/serde/index.html
+// Source: https://rustsec.org/advisories/RUSTSEC-2025-0141 (bincode 1.x unmaintained)
 fn serialize<T: serde::Serialize>(val: &T) -> StoreResult<Vec<u8>> {
-    bincode::serialize(val).map_err(|e| StoreError::Serialize(e.to_string()))
+    bincode::serde::encode_to_vec(val, bincode::config::standard())
+        .map_err(|e| StoreError::Serialize(e.to_string()))
 }
 
 struct WriteActor {
@@ -298,7 +302,9 @@ impl WriteActor {
             let blob = table
                 .get(patch.id.as_str())?
                 .ok_or_else(|| StoreError::NotFound(patch.id.clone()))?;
-            bincode::deserialize(blob.value()).map_err(|e| StoreError::Serialize(e.to_string()))?
+            bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                .map(|(m, _)| m)
+                .map_err(|e| StoreError::Serialize(e.to_string()))?
         };
 
         if let Some(v) = patch.is_read {

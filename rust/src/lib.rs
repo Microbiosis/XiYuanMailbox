@@ -28,6 +28,7 @@ pub mod pgp;
 pub mod plugin_loader;
 pub mod socket;
 pub mod storage;
+pub mod sys;
 pub mod string;
 pub mod tls;
 pub mod vault;
@@ -65,6 +66,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "feed"
                     | "ai"
                     | "pgp"
+                    | "sys"
             ))
         })?,
     )?;
@@ -80,6 +82,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("feed", feed::create_module(lua)?)?;
     ext.set("ai", ai::create_module(lua)?)?;
     ext.set("pgp", pgp::create_module(lua)?)?;
+    ext.set("sys", sys::create_module(lua)?)?;
 
     lua.globals().set("ext", ext)?;
 
@@ -105,6 +108,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("feed",    ext.feed)
         reg("ai",      ext.ai)
         reg("pgp",     ext.pgp)
+        reg("sys",     ext.sys)
     "#,
     )
     .exec()?;

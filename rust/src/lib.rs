@@ -55,7 +55,16 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         lua.create_function(|_, name: String| {
             Ok(matches!(
                 name.as_str(),
-                "socket" | "hash" | "json" | "tls" | "bayes" | "vault" | "webdav" | "feed" | "ai" | "pgp"
+                "socket"
+                    | "hash"
+                    | "json"
+                    | "tls"
+                    | "bayes"
+                    | "vault"
+                    | "webdav"
+                    | "feed"
+                    | "ai"
+                    | "pgp"
             ))
         })?,
     )?;
@@ -73,8 +82,6 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("pgp", pgp::create_module(lua)?)?;
 
     lua.globals().set("ext", ext)?;
-
-
 
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(

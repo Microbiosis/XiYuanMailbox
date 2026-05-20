@@ -74,9 +74,11 @@ function XiYuanTLS.connect(host, port, protocol)
     tls._port = port
     tls._protocol = protocol or XiYuanTLS.PROTOCOL.HTTP
 
-    -- ext.tls: Rust rustls 纯 Rust TLS 实现
-    -- 已注册为 ext.bindings.tls (via lib.rs register_modules)
-    local ext_tls = require("ext.bindings.tls")
+    -- ext.tls: Rust rustls 纯 Rust TLS 实现 (仅 Rust 二进制内可用)
+    local ok_ext, ext_tls = pcall(require, "ext.bindings.tls")
+    if not ok_ext then
+        return nil, "ext.bindings.tls not available (requires Rust host)"
+    end
 
     local ok, stream = pcall(function()
         return ext_tls:connect(0, host)

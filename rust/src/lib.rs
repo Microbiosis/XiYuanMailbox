@@ -72,6 +72,8 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
 
     lua.globals().set("ext", ext)?;
 
+
+
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
         r#"

@@ -234,7 +234,7 @@ fn extract_domain(url: &str) -> Option<String> {
         .trim_start_matches("git@")
         .replace(':', "/");
 
-    let domain = s.split('/').next()?.split('@').last()?;
+    let domain = s.split('/').next()?.split('@').next_back()?;
     Some(domain.to_lowercase())
 }
 

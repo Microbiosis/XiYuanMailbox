@@ -24,12 +24,7 @@ XiYuanPaths.__index = XiYuanPaths
 -- 依赖模块
 ------------------------------------------------------------------------------
 
--- 跨平台 stderr 静默重定向 (消除硬编码 2>/dev/null)
--- Source: AGENTS.md §2.1 — 禁止 Unix 重定向在 Windows 命令上
-local function rd_null()
-    if package.config:sub(1,1) == "\\" then return ">NUL 2>&1" end
-    return ">/dev/null 2>&1"
-end
+local Shell = require("xiyan.core.XiYuanShell")
 
 local type = type
 local pairs = pairs
@@ -53,7 +48,7 @@ function XiYuanPaths.get_os()
     -- 尝试 uname（Unix-like 环境），pcall 保护因平台不支持 popen
     local handle
     if io.popen then
-        local ok, h = pcall(io.popen, "uname -s " .. rd_null())
+        local ok, h = pcall(io.popen, "uname -s " .. Shell.null_redirect())
         if ok and h then handle = h end
     end
     if handle then
@@ -291,13 +286,6 @@ function XiYuanPaths.join(...)
 
     -- 规范化结果
     return XiYuanPaths.normalize(result)
-end
-
--- 安全 io.popen 包装
-local function safe_popen(cmd)
-    local ok, handle = pcall(io.popen, cmd)
-    if ok and handle then return handle end
-    return nil
 end
 
 --- 检查是否为绝对路径
@@ -573,7 +561,7 @@ function XiYuanPaths.exists(path)
     end
 
     -- 检查目录
-    local handle = safe_popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
+    local handle = Shell.popen("test -d " .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null && echo yes || echo no")
     if handle then
         local result = handle:read("*l")
         handle:close()
@@ -661,7 +649,7 @@ function XiYuanPaths.size(path)
     end
 
     if XiYuanPaths.is_windows() then
-        local handle = safe_popen('dir /a "' .. path .. '" 2>nul')
+        local handle = Shell.popen('dir /a "' .. path .. '" 2>nul')
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -672,7 +660,7 @@ function XiYuanPaths.size(path)
         end
     elseif XiYuanPaths.is_macos() then
         -- macOS BSD stat: -f %z (GNU stat 的 -c 参数在 macOS 上不存在)
-        local handle = safe_popen("stat -f %z " .. "'" .. path:gsub("'", "'\\''") .. "'")
+        local handle = Shell.popen("stat -f %z " .. "'" .. path:gsub("'", "'\\''") .. "'")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -680,7 +668,7 @@ function XiYuanPaths.size(path)
         end
     else
         -- Linux/Android: GNU stat
-        local handle = safe_popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "'")
+        local handle = Shell.popen("stat -c %s " .. "'" .. path:gsub("'", "'\\''") .. "'")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -701,7 +689,7 @@ function XiYuanPaths.mtime(path)
     end
 
     if XiYuanPaths.is_windows() then
-        local handle = safe_popen('for %I in ("' .. path .. '") do @echo %~tI')
+        local handle = Shell.popen('for %I in ("' .. path .. '") do @echo %~tI')
         if handle then
             local datestr = handle:read("*l")
             handle:close()
@@ -718,7 +706,7 @@ function XiYuanPaths.mtime(path)
         end
     elseif XiYuanPaths.is_macos() then
         -- macOS BSD stat: -f %m = mtime (epoch seconds), 替代 GNU stat -c %Y
-        local handle = safe_popen("stat -f %m " .. "'" .. path:gsub("'", "'\\''") .. "'")
+        local handle = Shell.popen("stat -f %m " .. "'" .. path:gsub("'", "'\\''") .. "'")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -726,7 +714,7 @@ function XiYuanPaths.mtime(path)
         end
     else
         -- Linux/Android: GNU stat
-        local handle = safe_popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "'")
+        local handle = Shell.popen("stat -c %Y " .. "'" .. path:gsub("'", "'\\''") .. "'")
         if handle then
             local result = handle:read("*l")
             handle:close()
@@ -762,7 +750,7 @@ function XiYuanPaths.list(path, recursive, filter)
 
     if XiYuanPaths.is_windows() then
         local cmd = recursive and "dir /s /b /a:-d " or "dir /b /a:-d "
-        local handle = safe_popen(cmd .. '"' .. path .. '" 2>nul')
+        local handle = Shell.popen(cmd .. '"' .. path .. '" 2>nul')
         if handle then
             for line in handle:lines() do
                 if line and line ~= "" then
@@ -776,7 +764,7 @@ function XiYuanPaths.list(path, recursive, filter)
         end
     else
         local cmd = recursive and "find " or "ls -1p "
-        local handle = safe_popen(cmd .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
+        local handle = Shell.popen(cmd .. "'" .. path:gsub("'", "'\\''") .. "' 2>/dev/null")
         if handle then
             for line in handle:lines() do
                 if line and line ~= "" and line ~= path then
@@ -1014,7 +1002,7 @@ function XiYuanPaths.cwd()
     -- 方法 1: 尝试 io.popen（可能函数存在但调用时抛 "not supported"）
     local handle
     if XiYuanPaths.is_windows() then
-        local ok = pcall(function() handle = safe_popen("cd 2>nul") end)
+        local ok = pcall(function() handle = Shell.popen("cd 2>nul") end)
         if ok and handle then
             local result = handle:read("*l")
             handle:close()
@@ -1023,7 +1011,7 @@ function XiYuanPaths.cwd()
             end
         end
     else
-        local ok = pcall(function() handle = safe_popen("pwd 2>/dev/null") end)
+        local ok = pcall(function() handle = Shell.popen("pwd 2>/dev/null") end)
         if ok and handle then
             local result = handle:read("*l")
             handle:close()

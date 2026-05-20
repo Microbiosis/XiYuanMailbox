@@ -10,6 +10,8 @@ XiYuanMaildir - XiYuan Mailbox Maildir 格式处理
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local Shell = require("xiyan.core.XiYuanShell")
+
 local XiYuanMaildir = {}
 XiYuanMaildir.__index = XiYuanMaildir
 
@@ -842,29 +844,24 @@ end
 
 --- 创建目录（跨平台）
 function XiYuanMaildir:_mkdir(path)
-    if package.config:sub(1,1) == "\\" then
-        os.execute(string.format('mkdir "%s" 2>nul', path))
-    else
-        os.execute(string.format("mkdir -p '%s' 2>/dev/null", path))
-    end
+    Shell.mkdir(path)
 end
 
 --- 删除目录树（跨平台）
 function XiYuanMaildir:_rmrf(path)
-    if package.config:sub(1,1) == "\\" then
-        os.execute(string.format('rmdir /s /q "%s" 2>nul', path))
+    local q = "'" .. path:gsub("'", "'\\''") .. "'"
+    if Shell.is_windows() then
+        Shell.exec_quiet('rmdir /s /q "' .. path .. '"')
     else
-        os.execute(string.format("rm -rf '%s' 2>/dev/null", path))
+        Shell.exec_quiet("rm -rf " .. q)
     end
     return not self:_exists(path)
 end
 
 --- fsync（Windows 上为空操作）
 function XiYuanMaildir:_fsync(path)
-    if package.config:sub(1,1) == "\\" then
-        return true  -- Windows 不需要显式 sync
-    end
-    os.execute(string.format("sync -f '%s' 2>/dev/null", path))
+    if Shell.is_windows() then return true end
+    Shell.exec_quiet(string.format("sync -f '%s'", path:gsub("'", "'\\''")))
 end
 
 ------------------------------------------------------------------------------

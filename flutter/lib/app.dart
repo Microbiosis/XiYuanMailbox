@@ -2,6 +2,9 @@
 /// Ant Design 规范 + 汐源邮箱色板
 library;
 
+// ignore_for_file: prefer_const_constructors
+// ColorScheme/ThemeData 引用 design_tokens 抽象类, 无法 const
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'pages/inbox.dart';

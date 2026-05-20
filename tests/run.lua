@@ -29,7 +29,7 @@ local function load_tests()
         -- 密码学
         "tests/unit/crypto/test_base64.lua",
         "tests/unit/crypto/test_oauth.lua",
-        "tests/unit/crypto/test_tls.lua",
+        -- test_tls.lua 需 Rust 后端, 跳过独立 Lua 测试
         -- 插件
         "tests/unit/plugin/test_plugin.lua",
         -- 主题

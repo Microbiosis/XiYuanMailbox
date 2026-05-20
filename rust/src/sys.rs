@@ -17,7 +17,9 @@ fn lua_file_size(_lua: &Lua, path: String) -> LuaResult<Value> {
 fn lua_file_mtime(_lua: &Lua, path: String) -> LuaResult<Value> {
     match std::fs::metadata(&path) {
         Ok(meta) => {
-            let dur = meta.modified().unwrap_or(std::time::SystemTime::UNIX_EPOCH)
+            let dur = meta
+                .modified()
+                .unwrap_or(std::time::SystemTime::UNIX_EPOCH)
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default();
             Ok(Value::Integer(dur.as_secs() as i64))
@@ -82,7 +84,9 @@ fn lua_list_dir(lua: &Lua, path: String) -> LuaResult<Value> {
 /// 当前工作目录
 fn lua_cwd(lua: &Lua, _: ()) -> LuaResult<Value> {
     match std::env::current_dir() {
-        Ok(p) => Ok(Value::String(lua.create_string(&p.to_string_lossy().into_owned())?)),
+        Ok(p) => Ok(Value::String(
+            lua.create_string(&p.to_string_lossy().into_owned())?,
+        )),
         Err(e) => Err(mlua::Error::external(format!("cwd: {e}"))),
     }
 }
@@ -120,7 +124,9 @@ fn lua_env(lua: &Lua, name: String) -> LuaResult<Value> {
 /// 临时目录
 fn lua_temp_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
     let dir = std::env::temp_dir();
-    Ok(Value::String(lua.create_string(&dir.to_string_lossy().into_owned())?))
+    Ok(Value::String(
+        lua.create_string(&dir.to_string_lossy().into_owned())?,
+    ))
 }
 
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {

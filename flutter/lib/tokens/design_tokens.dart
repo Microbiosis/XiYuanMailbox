@@ -1,21 +1,50 @@
-/// XiYuan Mailbox Design Tokens
+/// XiYuan Mailbox Design Tokens — Ant Design 规范
 ///
-/// Source of truth for colors, spacing, typography, and radius.
-/// Mirrors assets/design-tokens.json and assets/design-tokens.css.
+/// 配色:
+///   #003da0  深蓝   Primary
+///   #216add  亮蓝   Secondary
+///   #eeeaff  浅紫   Surface
+///   #def0f8  浅蓝   Surface Container
+///   #F1B2D6  粉红   Tertiary
+///   #f4cbf2  浅粉   Tertiary Container
+///   #bfbff7  淡紫   Secondary Container
+///   #c28dff  紫色   Accent
 library;
 
 import 'package:flutter/material.dart';
 
-// ── Primitive Colors ──
+// ── Ant Design Primitive Colors ──
 abstract class AppColors {
-  static const blue50 = Color(0xFFE8F0FE);
-  static const blue500 = Color(0xFF1A73E8);
-  static const blue600 = Color(0xFF1557B0);
-  static const teal400 = Color(0xFF4DB6AC);
-  static const red400 = Color(0xFFF87171);
-  static const red500 = Color(0xFFDC2626);
-  static const coral400 = Color(0xFFFF8E8E);
-  static const coral500 = Color(0xFFFF6B6B);
+  // Primary 系列
+  static const primary = Color(0xFF003DA0);
+  static const primaryLight = Color(0xFF216ADD);
+  static const primaryBg = Color(0xFFE8F0FE);
+
+  // Secondary 系列
+  static const secondary = Color(0xFF216ADD);
+  static const secondaryContainer = Color(0xFFBFBFF7);
+  static const onSecondaryContainer = Color(0xFF003DA0);
+
+  // Tertiary 系列
+  static const tertiary = Color(0xFFF1B2D6);
+  static const tertiaryContainer = Color(0xFFF4CBF2);
+  static const onTertiaryContainer = Color(0xFF6B3A5E);
+
+  // Surface 系列
+  static const surface = Color(0xFFEEEAFF);
+  static const surfaceContainer = Color(0xFFDEF0F8);
+  static const surfaceBright = Color(0xFFFFFFFF);
+  static const surfaceDim = Color(0xFFD8D4F0);
+
+  // Accent
+  static const accent = Color(0xFFC28DFF);
+
+  // 功能色
+  static const error = Color(0xFFDC2626);
+  static const success = Color(0xFF4DB6AC);
+  static const warning = Color(0xFFF59E0B);
+
+  // Neutral
   static const gray50 = Color(0xFFFAFAFA);
   static const gray100 = Color(0xFFF5F5F5);
   static const gray200 = Color(0xFFE5E5E5);
@@ -23,6 +52,7 @@ abstract class AppColors {
   static const gray500 = Color(0xFF71717A);
   static const gray900 = Color(0xFF18181B);
   static const white = Color(0xFFFFFFFF);
+  static const black = Color(0xFF000000);
 }
 
 // ── Semantic Colors ──
@@ -33,6 +63,12 @@ abstract class AppSemanticColors {
       Theme.of(context).colorScheme.primaryContainer;
   static Color onPrimary(BuildContext context) =>
       Theme.of(context).colorScheme.onPrimary;
+  static Color secondary(BuildContext context) =>
+      Theme.of(context).colorScheme.secondary;
+  static Color secondaryContainer(BuildContext context) =>
+      Theme.of(context).colorScheme.secondaryContainer;
+  static Color tertiary(BuildContext context) =>
+      Theme.of(context).colorScheme.tertiary;
   static Color error(BuildContext context) =>
       Theme.of(context).colorScheme.error;
   static Color surface(BuildContext context) =>
@@ -43,11 +79,9 @@ abstract class AppSemanticColors {
       Theme.of(context).colorScheme.onSurface;
   static Color outline(BuildContext context) =>
       Theme.of(context).colorScheme.outline;
-  static Color tertiary(BuildContext context) =>
-      Theme.of(context).colorScheme.tertiary;
 }
 
-// ── Spacing (4px base) ──
+// ── Spacing (4px base, Ant Design grid) ──
 abstract class AppSpacing {
   static const double xxs = 4;
   static const double xs = 8;
@@ -58,20 +92,21 @@ abstract class AppSpacing {
   static const double xxl = 48;
 }
 
-// ── Radius ──
+// ── Radius (Ant Design 规范: 6px default, 8px card) ──
 abstract class AppRadius {
-  static const double sm = 6;
-  static const double md = 8;
-  static const double lg = 12;
-  static const double xl = 24;
+  static const double sm = 4;
+  static const double md = 6;
+  static const double lg = 8;
+  static const double xl = 12;
+  static const double xxl = 16;
 }
 
-// ── Typography Scale ──
+// ── Typography Scale (Ant Design 规范) ──
 abstract class AppText {
-  static const double xs = 11;
-  static const double sm = 13;
-  static const double base = 15;
-  static const double lg = 16;
+  static const double xs = 12;
+  static const double sm = 14;
+  static const double base = 16;
+  static const double lg = 18;
   static const double xl = 20;
   static const double xxl = 24;
   static const double xxxl = 30;

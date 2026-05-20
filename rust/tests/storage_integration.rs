@@ -88,7 +88,13 @@ fn test_batch_write() {
     let store = Store::open(&dir).expect("打开 Store");
 
     let mails: Vec<Mail> = (0..10)
-        .map(|i| test_mail(&format!("mail-{:03}", i), &format!("邮件 #{i}"), "sender@test.dev"))
+        .map(|i| {
+            test_mail(
+                &format!("mail-{:03}", i),
+                &format!("邮件 #{i}"),
+                "sender@test.dev",
+            )
+        })
         .collect();
     store.put_mail_batch(mails).expect("批量写入");
 
@@ -113,31 +119,37 @@ fn test_patch_mail_meta() {
     let dir = temp_dir("patch_meta");
     let store = Store::open(&dir).expect("打开 Store");
 
-    store.put_mail(test_mail("mail-002", "待标记", "a@b.com")).expect("写入");
+    store
+        .put_mail(test_mail("mail-002", "待标记", "a@b.com"))
+        .expect("写入");
 
     // 标记已读
-    store.patch_mail_meta(MailPatch {
-        id: "mail-002".to_string(),
-        is_read: Some(true),
-        is_starred: None,
-        imap_flags: None,
-        folder: None,
-        tags: None,
-    }).expect("标记已读");
+    store
+        .patch_mail_meta(MailPatch {
+            id: "mail-002".to_string(),
+            is_read: Some(true),
+            is_starred: None,
+            imap_flags: None,
+            folder: None,
+            tags: None,
+        })
+        .expect("标记已读");
 
     let mail = store.get_mail("mail-002").expect("读取").unwrap();
     assert!(mail.is_read, "应已标记已读");
     assert!(!mail.is_starred, "星标应不变");
 
     // 标记星标
-    store.patch_mail_meta(MailPatch {
-        id: "mail-002".to_string(),
-        is_read: None,
-        is_starred: Some(true),
-        imap_flags: None,
-        folder: None,
-        tags: None,
-    }).expect("标记星标");
+    store
+        .patch_mail_meta(MailPatch {
+            id: "mail-002".to_string(),
+            is_read: None,
+            is_starred: Some(true),
+            imap_flags: None,
+            folder: None,
+            tags: None,
+        })
+        .expect("标记星标");
 
     let mail = store.get_mail("mail-002").expect("读取").unwrap();
     assert!(mail.is_starred, "应已标记星标");
@@ -158,7 +170,9 @@ fn test_delete_mail() {
     let dir = temp_dir("delete");
     let store = Store::open(&dir).expect("打开 Store");
 
-    store.put_mail(test_mail("mail-003", "待删除", "x@y.com")).expect("写入");
+    store
+        .put_mail(test_mail("mail-003", "待删除", "x@y.com"))
+        .expect("写入");
     assert!(store.get_mail("mail-003").unwrap().is_some());
 
     store.delete_mail("mail-003".to_string()).expect("删除");

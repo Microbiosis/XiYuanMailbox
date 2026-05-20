@@ -8,7 +8,9 @@ use tantivy::{
     query::{BooleanQuery, Occur, QueryParser, TermQuery},
     schema::OwnedValue, // tantivy 0.26: CompactDocValue → OwnedValue 通过 From trait (见 L82)
     snippet::SnippetGenerator, // tantivy 0.22: 导出从根模块移至子模块
-    Index, IndexReader, ReloadPolicy,
+    Index,
+    IndexReader,
+    ReloadPolicy,
 };
 
 use crate::storage::schema::{MailSchema, TABLE_MAILS};
@@ -69,7 +71,9 @@ impl Searcher {
 
         // tantivy 0.26: TopDocs 不再是 Collector, order_by_score() 是终端方法返回 impl Collector
         // Source: https://docs.rs/tantivy/0.26.0/tantivy/collector/struct.TopDocs.html
-        let collector = TopDocs::with_limit(q.limit).and_offset(q.offset).order_by_score();
+        let collector = TopDocs::with_limit(q.limit)
+            .and_offset(q.offset)
+            .order_by_score();
         let top_docs = searcher
             .search(&query, &collector)
             .map_err(|e| StoreError::Tantivy(e.to_string()))?;
@@ -212,7 +216,9 @@ impl Searcher {
 
         for id in ids {
             if let Ok(Some(blob)) = table.get(id.as_str()) {
-                if let Ok((mail, _)) = bincode::serde::decode_from_slice(blob.value(), bincode::config::standard()) {
+                if let Ok((mail, _)) =
+                    bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                {
                     mails.push(mail);
                 }
             }

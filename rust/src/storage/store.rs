@@ -4,7 +4,7 @@
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
 use redb::{Database, ReadableDatabase}; // redb 4.x: begin_read() 是 trait 方法, 须显式导入
-// Source: https://docs.rs/redb/4.1.0/redb/trait.ReadableDatabase.html
+                                        // Source: https://docs.rs/redb/4.1.0/redb/trait.ReadableDatabase.html
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -191,9 +191,11 @@ impl Store {
         let txn = self.redb.begin_read()?;
         let table = txn.open_table(TABLE_MAILS)?;
         match table.get(id)? {
-            Some(blob) => bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
-                .map(|(m, _)| Some(m))
-                .map_err(|e| StoreError::Serialize(e.to_string())),
+            Some(blob) => {
+                bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                    .map(|(m, _)| Some(m))
+                    .map_err(|e| StoreError::Serialize(e.to_string()))
+            }
             None => Ok(None),
         }
     }

@@ -190,7 +190,7 @@ pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
     // 触发 LuaHost 初始化 → 同时初始化 VmPool
     let host = crate::lua_host::LuaHost::global();
     host.init_app(&root_path)?;
-    host.exec("return 'Coral 3.4.0'")
+    host.exec("return 'Pearl 3.5.0'")
 }
 
 /// 获取数据根路径

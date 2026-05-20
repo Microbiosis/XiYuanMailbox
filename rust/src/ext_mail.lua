@@ -285,6 +285,6 @@ ext.account_info = function()
 end
 
 return {
-    _VERSION = "3.4.0",
+    _VERSION = "3.5.0",
     _NAME = "ext_mail 适配层（委托 Lua 服务层）",
 }

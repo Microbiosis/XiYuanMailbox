@@ -9,11 +9,11 @@ version.lua - XiYuan Mailbox 版本信息
 return {
     VERSION = {
         major = 3,
-        minor = 4,
+        minor = 5,
         patch = 0,
-        string = "3.4.0",
-        codename = "Coral",
-        build = "20260507",
+        string = "3.5.0",
+        codename = "Pearl",
+        build = "20260521",
     },
 
     RUNTIME = {

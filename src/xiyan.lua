@@ -4,8 +4,8 @@
 -- Runtime: Rust (宿主机) + Lua 5.5 (逻辑层)
 
 local APP_NAME = "XiYuan Mailbox"
-local APP_VERSION = "3.4.0"
-local APP_CODE_NAME = "Coral"
+local APP_VERSION = "3.5.0"
+local APP_CODE_NAME = "Pearl"
 local APP_DESCRIPTION = "Rust host + Lua 5.5 logic layer"
 
 ------------------------------------------------------------------------------

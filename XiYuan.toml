@@ -1,10 +1,10 @@
-# XiYuan Mailbox v3.3 项目配置
+# XiYuan Mailbox V3.5 项目配置
 # 汐源邮箱 - 潮汐之源，连接无限
 
 [project]
 name = "XiYuan Mailbox"
-version = "3.4.0"
-codename = "Coral"
+version = "3.5.0"
+codename = "Pearl"
 description = "跨平台原生桌面邮件系统 — Rust 宿主机 + Lua 5.5 逻辑层"
 runtime = "Rust"
 authors = ["XiYuan Team"]

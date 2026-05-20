@@ -1,6 +1,6 @@
 [package]
 name = "xiyuan-flutter-bridge"
-version = "3.4.0"
+version = "3.5.0"
 edition = "2021"
 description = "flutter_rust_bridge 桥接层 — 将 root Rust crate 的类型安全暴露给 Flutter"
 

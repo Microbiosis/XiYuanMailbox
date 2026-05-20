@@ -85,7 +85,7 @@ fn lua_list_dir(lua: &Lua, path: String) -> LuaResult<Value> {
 fn lua_cwd(lua: &Lua, _: ()) -> LuaResult<Value> {
     match std::env::current_dir() {
         Ok(p) => Ok(Value::String(
-            lua.create_string(&p.to_string_lossy().into_owned())?,
+            lua.create_string(p.to_string_lossy().into_owned())?,
         )),
         Err(e) => Err(mlua::Error::external(format!("cwd: {e}"))),
     }
@@ -125,7 +125,7 @@ fn lua_env(lua: &Lua, name: String) -> LuaResult<Value> {
 fn lua_temp_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
     let dir = std::env::temp_dir();
     Ok(Value::String(
-        lua.create_string(&dir.to_string_lossy().into_owned())?,
+        lua.create_string(dir.to_string_lossy().into_owned())?,
     ))
 }
 

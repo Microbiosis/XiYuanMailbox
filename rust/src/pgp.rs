@@ -33,7 +33,7 @@ impl UserData for PgpEngine {
                     .build()
                     .map_err(|e| mlua::Error::external(format!("{e}")))?;
                 let key = key_params
-                    .generate(&mut rng)
+                    .generate(rng)
                     .map_err(|e| mlua::Error::external(format!("gen: {e}")))?;
                 let signed = key
                     .sign(&mut rng, String::new)
@@ -176,7 +176,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
                 .build()
                 .map_err(|e| mlua::Error::external(format!("{e}")))?;
             let key = key_params
-                .generate(&mut rng)
+                .generate(rng)
                 .map_err(|e| mlua::Error::external(format!("{e}")))?;
             let signed = key
                 .sign(&mut rng, String::new)

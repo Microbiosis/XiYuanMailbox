@@ -24,6 +24,7 @@ pub mod json;
 pub mod lru_cache;
 pub mod lua_host;
 pub mod manifest;
+pub mod pgp;
 pub mod plugin_loader;
 pub mod socket;
 pub mod storage;
@@ -54,7 +55,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         lua.create_function(|_, name: String| {
             Ok(matches!(
                 name.as_str(),
-                "socket" | "hash" | "json" | "tls" | "bayes" | "vault" | "webdav" | "feed" | "ai"
+                "socket" | "hash" | "json" | "tls" | "bayes" | "vault" | "webdav" | "feed" | "ai" | "pgp"
             ))
         })?,
     )?;
@@ -69,6 +70,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("webdav", webdav::create_module(lua)?)?;
     ext.set("feed", feed::create_module(lua)?)?;
     ext.set("ai", ai::create_module(lua)?)?;
+    ext.set("pgp", pgp::create_module(lua)?)?;
 
     lua.globals().set("ext", ext)?;
 
@@ -95,6 +97,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("webdav",  ext.webdav)
         reg("feed",    ext.feed)
         reg("ai",      ext.ai)
+        reg("pgp",     ext.pgp)
     "#,
     )
     .exec()?;

@@ -26,6 +26,7 @@ pub mod lua_host;
 pub mod manifest;
 pub mod pgp;
 pub mod plugin_loader;
+pub mod plugin_sandbox;
 pub mod socket;
 pub mod storage;
 pub mod string;
@@ -83,6 +84,15 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("ai", ai::create_module(lua)?)?;
     ext.set("pgp", pgp::create_module(lua)?)?;
     ext.set("sys", sys::create_module(lua)?)?;
+
+    // 活跃账户设置 — init.lua 调用, 存入 Rust OnceLock → 所有 VM 共享
+    ext.set(
+        "set_active_account",
+        lua.create_function(|_, json: String| {
+            let _ = crate::api::ACTIVE_ACCOUNT.set(json);
+            Ok(true)
+        })?,
+    )?;
 
     lua.globals().set("ext", ext)?;
 

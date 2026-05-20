@@ -1,3 +1,4 @@
+// plugin_loader.rs — 双轨制模块加载
 // plugin_loader.rs — 双轨制模块加载（爆雷点③缓解）
 //
 // 架构：

@@ -178,16 +178,21 @@ impl Drop for VmGuard {
         if let Some(lua) = self.lua.take() {
             // 轻量级清理，保留已加载的模块（package.preloaded 不动）
             let cleanup = r#"
-                -- 清除全局可变状态（保留内置模块和 ext 表）
+                -- 清除会话级全局变量（保留 Rust 注入的全局状态）
+                local _preserve = {
+                    ext = true,
+                    _XIYUAN_DATA_ROOT = true,
+                    _XIYUAN_ACTIVE_ACCOUNT = true,
+                }
                 for k, v in pairs(_G) do
                     if type(v) ~= "function" and type(v) ~= "table" then
-                        -- 跳过内置函数、字符串、数字
-                    elseif k:match("^_XIYUAN") or k == "xiyuan_heartbeat"
-                        or k == "xiyuan_save_state" or k == "ext" then
-                        _G[k] = nil  -- 清除会话级全局变量
+                        -- 跳过基本类型
+                    elseif k:match("^_XIYUAN") and not _preserve[k] then
+                        _G[k] = nil
                     end
                 end
-                -- 增量 GC（不用 full collect，保持低延迟）
+                _G.xiyuan_heartbeat = nil
+                _G.xiyuan_save_state = nil
                 collectgarbage("step", 100)
             "#;
             let _ = lua.load(cleanup).exec();

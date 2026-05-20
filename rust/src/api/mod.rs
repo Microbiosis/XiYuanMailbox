@@ -20,6 +20,9 @@ use std::sync::{Arc, OnceLock};
 use crate::storage::{Searcher, Store};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
+/// 活跃账户配置 JSON — init.lua 设置, with_vm 注入到每个瞬态 VM
+/// V3.5.0: 解决 VM 状态分裂 — 账户状态上浮到 Rust 层, 所有 VM 共享
+pub(crate) static ACTIVE_ACCOUNT: OnceLock<String> = OnceLock::new();
 
 /// 双核存储引擎全局句柄（首次访问时惰性初始化，Flutter/CLI 共享）
 static STORE: OnceLock<Arc<Store>> = OnceLock::new();
@@ -39,9 +42,12 @@ fn with_vm<R>(f: impl FnOnce(&mlua::Lua) -> anyhow::Result<R>) -> anyhow::Result
     if let Some(pool) = crate::vm_pool::try_global() {
         let guard = pool.acquire();
         let lua = guard.lua();
-        // 注入数据根路径（每个 VM 都需要）
+        // 注入全局状态（每个 VM 共享的 Rust 侧数据）
         if let Some(root) = DATA_ROOT.get() {
             let _ = lua.globals().set("_XIYUAN_DATA_ROOT", root.as_str());
+        }
+        if let Some(acct) = ACTIVE_ACCOUNT.get() {
+            let _ = lua.globals().set("_XIYUAN_ACTIVE_ACCOUNT", acct.as_str());
         }
         return f(lua);
     }
@@ -49,6 +55,9 @@ fn with_vm<R>(f: impl FnOnce(&mlua::Lua) -> anyhow::Result<R>) -> anyhow::Result
     let vm = crate::new_vm()?;
     if let Some(root) = DATA_ROOT.get() {
         let _ = vm.globals().set("_XIYUAN_DATA_ROOT", root.as_str());
+    }
+    if let Some(acct) = ACTIVE_ACCOUNT.get() {
+        let _ = vm.globals().set("_XIYUAN_ACTIVE_ACCOUNT", acct.as_str());
     }
     f(&vm)
 }
@@ -162,6 +171,12 @@ fn parse_or_default<T: serde::de::DeserializeOwned + Default>(json_str: &str) ->
 /// 初始化后端
 pub fn api_init() -> anyhow::Result<String> {
     api_init_with_root(".".to_string())
+}
+
+/// 设置活跃账户（init.lua 初始化账户后调用, 存入 Rust 全局 → 所有 VM 可见）
+pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
+    let _ = ACTIVE_ACCOUNT.set(account_json);
+    Ok(true)
 }
 
 /// 初始化后端并设置数据根路径

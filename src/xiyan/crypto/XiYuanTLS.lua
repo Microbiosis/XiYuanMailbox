@@ -68,6 +68,11 @@ end
 -- TLS 连接 (替代原 _init_context + _create_socket + _handshake)
 -- ══════════════════════════════════════════════
 
+-- 向后兼容别名
+XiYuanTLS.config = XiYuanTLS.new
+XiYuanTLS.VERSION = XiYuanTLS.TLS_VERSION
+XiYuanTLS.VERIFY = XiYuanTLS.VERIFY_MODE
+
 function XiYuanTLS.connect(host, port, protocol)
     local tls = XiYuanTLS.new()
     tls._host = host

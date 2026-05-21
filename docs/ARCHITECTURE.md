@@ -114,7 +114,7 @@ XiYuanMailbox/
 │   ├── offline/                # 离线支持
 │   ├── optimize/               # 性能优化 (4 模块)
 │   ├── org/                    # 组织管理 (7 模块)
-│   ├── platform/               # 跨平台 (6 模块)
+│   ├── platform/               # 跨平台薄封装 (委托 Rust ext.platform)
 │   ├── plugin/                 # 插件系统 (4 模块 + api/)
 │   ├── protocol/               # 邮件协议 (11 模块)
 │   ├── qa/                     # 质量保证 (3 模块)
@@ -207,6 +207,18 @@ main()
 | `ext.feed` | `feed.rs` | `ext.bindings.feed` | 插件订阅安装 |
 | `ext.ai` | `ai.rs` | `ext.bindings.ai` | AI/LLM 客户端 |
 | `ext.event` | `event_lua.rs` | `ext.bindings.event` | 事件订阅/发布 |
+| `ext.platform` | `platform/` | `ext.bindings.platform` | 跨平台抽象 (V3.5.0+) |
+
+**`ext.platform` 子模块** (V3.5.0+, 替代旧 `ext.sys`):
+
+| 子表 | 文件 | 功能 |
+|------|------|------|
+| `ext.platform.fs` | `platform/fs.rs` | 文件系统操作 (exists/mkdir/remove/list_dir/file_size/file_mtime/cwd) |
+| `ext.platform.path` | `platform/path.rs` | 路径工具 (normalize/join/dirname/basename/extension/sep/eol) |
+| `ext.platform.dirs` | `platform/dirs.rs` | 系统目录 (home/data/config/cache/temp/log) |
+| `ext.platform.system` | `platform/system.rs` | 系统信息 (os_name/arch/cpu_count/hostname/username/pid) |
+| `ext.platform.desktop` | `platform/desktop.rs` | 桌面交互 (open_url/open_file_manager/open_terminal) |
+| `ext.platform.env` | `platform/env.rs` | 环境变量 (get/set) |
 
 注入方式：Rust 创建 `ext` 全局表 → 注册到 `package.preloaded` 和 `package.loaded` → Lua 侧 `require("ext.bindings.xxx")` 直接获取。
 
@@ -497,7 +509,7 @@ ui/
 | `offline/` | 2 | XiYuanOffline (网络监控、离线队列、自动重试) |
 | `optimize/` | 4 | XiYuanBatchOptimizer, XiYuanCacheOptimizer, XiYuanConnectionPool |
 | `org/` | 7 | XiYuanRule/Engine/Manager, XiYuanSmartFolder, XiYuanTag/Manager |
-| `platform/` | 6 | XiYuanPlatform + 5 平台实现 (Windows/macOS/Linux/Android/Env) |
+| `platform/` | 2 | 薄封装 (index.lua 常量 + XiYuanEnv.lua 诊断)，实现委托 Rust ext.platform |
 | `plugin/` | 4 + api/ | XiYuanPlugin, XiYuanPluginManager, XiYuanPluginSandbox + API 层 |
 | `qa/` | 3 | XiYuanTestRunner (发现/并行/TAP输出), XiYuanCoverage |
 | `search/` | 4 | XiYuanSearchEngine, XiYuanSearchIndex, XiYuanSearchParser (AND/OR/NOT) |

@@ -16,6 +16,17 @@
 | Phase 2: 功能补全 | 4 | 6h | ✅ 已完成 — mtime ✅, 通知 ✅(已存在), OS检测统一 ✅, Socket回退(需外部库，跳过) |
 | Phase 3: 架构统一 | 3 | 5h | ✅ 已完成 — 路径合并 ✅, MACOS EOL ✅, 硬编码路径 ✅ |
 | Phase 4: 质量加固 | 3 | 3h | ✅ 已完成 (2026-05-04) |
+| Phase 5: 架构统一 (Rust) | 1 | 2h | ✅ 已完成 (2026-05-22) — 平台层从 Lua (shell命令) 迁移至 Rust platform/ 模块组 (stdlib) |
+
+### Phase 5: 架构统一完成 (2026-05-22)
+
+所有 shell 命令调用已通过 Rust `platform/` 模块组替代:
+
+- **P0: 命令注入风险** → 消除 (`std::process::Command` 参数数组)
+- **P0: uname nil 崩溃** → 消除 (编译期 `std::env::consts::OS`)
+- **P0: Unix 命令硬编码** → 消除 (`std::fs` 跨平台 API)
+- **P1/P2: 所有 shell-based 问题** → 消除
+- **净减少代码**: +843 (Rust) / -3857 (Lua) = 78% 代码量缩减
 
 ---
 

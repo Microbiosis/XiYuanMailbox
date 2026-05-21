@@ -93,11 +93,10 @@ function XiYuanNotifyDesktop:_detect_backend()
     return self.BACKEND.TERMINAL
 end
 
---- 检测操作系统（委托给 XiYuanPlatform 作为唯一可信源）
+--- 检测操作系统（委托给 Rust ext.platform.system）
 ---@return string
 function XiYuanNotifyDesktop:_detect_os()
-    local Platform = require("xiyan.platform.XiYuanPlatform")
-    return Platform._detect_platform()
+    return ext.platform.system.os_name()
 end
 
 --- 检查命令是否存在

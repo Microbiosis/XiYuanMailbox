@@ -30,7 +30,7 @@ pub mod plugin_sandbox;
 pub mod socket;
 pub mod storage;
 pub mod string;
-pub mod sys;
+pub mod platform;
 pub mod tls;
 pub mod vault;
 pub mod vm_pool;
@@ -67,7 +67,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "feed"
                     | "ai"
                     | "pgp"
-                    | "sys"
+                    | "platform"
             ))
         })?,
     )?;
@@ -83,7 +83,6 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("feed", feed::create_module(lua)?)?;
     ext.set("ai", ai::create_module(lua)?)?;
     ext.set("pgp", pgp::create_module(lua)?)?;
-    ext.set("sys", sys::create_module(lua)?)?;
 
     // 活跃账户设置 — init.lua 调用, 存入 Rust OnceLock → 所有 VM 共享
     ext.set(
@@ -95,6 +94,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     )?;
 
     lua.globals().set("ext", ext)?;
+
+    // 注册 platform 子模块 (需要 ext 已在全局表中)
+    platform::register(lua)?;
 
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
@@ -118,7 +120,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("feed",    ext.feed)
         reg("ai",      ext.ai)
         reg("pgp",     ext.pgp)
-        reg("sys",     ext.sys)
+        reg("platform", ext.platform)
     "#,
     )
     .exec()?;
@@ -378,9 +380,17 @@ mod tests {
     fn is_available() {
         let lua = new_vm().unwrap();
         let r: bool = lua
-            .load("return ext.is_available('socket')")
+            .load("return ext.is_available('platform')")
             .eval()
             .unwrap();
         assert!(r);
+    }
+
+    #[test]
+    fn platform_module_registered() {
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.platform ~= nil)").exec().unwrap();
+        lua.load("assert(ext.platform.fs ~= nil)").exec().unwrap();
+        lua.load("assert(ext.platform.system ~= nil)").exec().unwrap();
     }
 }

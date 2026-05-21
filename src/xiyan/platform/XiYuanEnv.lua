@@ -11,50 +11,32 @@ XiYuanEnv.__index = XiYuanEnv
 -- 最低 Lua 版本要求
 local MIN_MAJOR, MIN_MINOR = 5, 5
 
--- 平台检测（纯 Lua，无需 io.popen）
+-- 平台检测委托给 Rust ext.platform.system (编译期常量, 零 shell 调用)
+-- pcall 保护极端情况 (Rust 后端不可用时回退环境变量检测)
 local function detect_platform_raw()
-    if os.getenv("WINDIR") or os.getenv("SYSTEMROOT") then
-        return "windows"
+    local ok, name = pcall(function()
+        return ext.platform.system.os_name()
+    end)
+    if ok and name then
+        return name
     end
-    if os.getenv("ANDROID_ROOT") or os.getenv("ANDROID_DATA") then
-        return "android"
-    end
-    if os.getenv("TERMUX_VERSION") then
-        return "android"
-    end
-    -- macOS 检测（检查系统路径特征）
-    local f = io.open("/System/Library/CoreServices/SystemVersion.plist")
-    if f then f:close(); return "macos" end
-    -- 默认 Linux
+    -- 最终回退 (Rust 后端不可用时)
+    if os.getenv("WINDIR") or os.getenv("SYSTEMROOT") then return "windows" end
+    if os.getenv("ANDROID_ROOT") or os.getenv("ANDROID_DATA") then return "android" end
+    if os.getenv("TERMUX_VERSION") then return "android" end
     return "linux"
 end
 
--- CPU 架构检测（纯 Lua）
+-- CPU 架构检测委托给 Rust ext.platform.system (编译期常量)
 local function detect_arch_raw()
+    local ok, name = pcall(function()
+        return ext.platform.system.arch()
+    end)
+    if ok and name then
+        return name
+    end
+    -- 最终回退
     local bits = string.packsize("T") * 8
-    -- 尝试读取 /proc/cpuinfo (Linux/Android) 获取具体架构
-    local f = io.open("/proc/cpuinfo")
-    if f then
-        local content = f:read("*a")
-        f:close()
-        if content:find("aarch64") or content:find("ARMv8") then
-            return "arm64"
-        elseif content:find("armv7") or content:find("ARMv7") then
-            return "arm32"
-        elseif content:find("riscv64") or content:find("rv64") then
-            return "riscv64"
-        elseif content:find("riscv32") or content:find("rv32") then
-            return "riscv32"
-        end
-    end
-    -- Windows 环境变量
-    local arch = os.getenv("PROCESSOR_ARCHITECTURE")
-    if arch == "AMD64" or arch == "ARM64" then
-        return arch:lower()
-    elseif arch == "x86" then
-        return bits == 64 and "x86_64" or "x86"
-    end
-    -- 通过指针大小兜底
     if bits == 64 then return "x86_64" end
     return "unknown"
 end

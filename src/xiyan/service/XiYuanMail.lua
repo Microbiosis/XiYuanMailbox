@@ -828,6 +828,23 @@ function XiYuanMail:_quote_original(message)
 end
 
 ------------------------------------------------------------------------------
+-- 邮件发送 (委托 Rust ext.mail)
+------------------------------------------------------------------------------
+
+--- 发送邮件 (委托 ext.mail)
+-- @function send
+-- @tparam table session_id 会话 ID
+-- @tparam table envelope 邮件信封
+-- @treturn boolean 是否成功
+-- @treturn string|nil 错误信息
+function XiYuanMail:send(session_id, envelope)
+    if not _G.ext or not _G.ext.mail then
+        return false, "ext.mail not available"
+    end
+    return _G.ext.mail.send(session_id, envelope)
+end
+
+------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------
 

@@ -21,7 +21,7 @@ local _service_modules = {
     BatchOp = "xiyan.service.XiYuanBatchOp",
     Scheduler = "xiyan.service.XiYuanScheduler",
     Queue = "xiyan.service.XiYuanQueue",
-    NetClient = "xiyan.service.XiYuanNetClient",
+    -- NetClient 已删除，协议通信委托 Rust ext.mail
 }
 
 local _cache = {}
@@ -132,9 +132,5 @@ return {
             return load("Queue")
         end,
     }),
-    NetClient = setmetatable({}, {
-        __call = function()
-            return load("NetClient")
-        end,
-    }),
+    -- NetClient 已删除，协议通信委托 Rust ext.mail
 }

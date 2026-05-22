@@ -255,24 +255,8 @@ function XiYuanApp:init(options)
     self._modules.error = error_module
     self._log:info("错误处理模块已加载")
 
-    -- 加载协议模块
-    self._log:info("正在加载协议模块...")
-
-    local imap_module = load_protocol_module("XiYuanIMAP")
-    if imap_module then
-        self._protocols.imap = imap_module
-        self._log:info("IMAP 协议模块已加载")
-    else
-        self._log:warn("IMAP 协议模块加载失败")
-    end
-
-    local smtp_module = load_protocol_module("XiYuanSMTP")
-    if smtp_module then
-        self._protocols.smtp = smtp_module
-        self._log:info("SMTP 协议模块已加载")
-    else
-        self._log:warn("SMTP 协议模块加载失败")
-    end
+    -- 协议模块已迁移至 Rust (ext.mail)，不再从 Lua 侧加载
+    self._log:info("协议模块由 Rust ext.mail 提供")
 
     -- 加载服务模块
     self._log:info("正在加载服务模块...")

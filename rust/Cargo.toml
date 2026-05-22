@@ -76,6 +76,10 @@ include_dir = "0.7"
 # LRU 内存缓存（最近阅读邮件解析结果）
 lru = "0.18"
 
+# IMAP / SMTP 协议
+async-imap = "0.9"
+async-native-tls = "0.5"
+
 # 纯 Rust KV 存储
 redb = "4"
 # 纯 Rust 全文检索

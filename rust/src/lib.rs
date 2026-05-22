@@ -30,6 +30,7 @@ pub mod mime;
 pub mod manifest;
 pub mod pgp;
 pub mod plugin_loader;
+pub mod protocol;
 pub mod plugin_sandbox;
 pub mod rule;
 pub mod socket;
@@ -81,6 +82,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "e2ee"
                     | "offline"
                     | "cleanup"
+                    | "mail"
             ))
         })?,
     )?;
@@ -128,6 +130,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     offline::register(lua)?;
     cleanup::register(lua)?;
 
+    // 注册 protocol 子模块 (IMAP/SMTP/POP3)
+    protocol::register(lua)?;
+
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
         r#"
@@ -158,6 +163,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("e2ee",     ext.e2ee)
         reg("offline",  ext.offline)
         reg("cleanup",  ext.cleanup)
+        reg("mail",     ext.mail)
     "#,
     )
     .exec()?;

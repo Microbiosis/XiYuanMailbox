@@ -76,9 +76,13 @@ include_dir = "0.7"
 # LRU 内存缓存（最近阅读邮件解析结果）
 lru = "0.18"
 
-# IMAP / SMTP 协议
-async-imap = "0.9"
-async-native-tls = "0.5"
+# IMAP / SMTP / POP3 协议（同步阻塞 I/O）
+imap = "3.0.0-alpha.15"
+native-tls = "0.2"
+lettre = { version = "0.11", default-features = false, features = ["builder", "rustls-tls", "smtp-transport"] }
+
+# 唯一标识符（会话密钥）
+uuid = { version = "1", features = ["v4"] }
 
 # 纯 Rust KV 存储
 redb = "4"

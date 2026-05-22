@@ -1,11 +1,16 @@
-// protocol/imap/mod.rs
+// protocol/imap/mod.rs — IMAP 协议会话（基于 imap v3 同步 crate）
 pub mod types;
 
+use native_tls::TlsConnector;
+use native_tls::TlsStream;
+use std::net::TcpStream;
+
+/// IMAP 会话，持有 TLS 连接和登录状态
 pub struct ImapSession {
     pub host: String,
     pub port: u16,
     pub username: String,
-    pub connected: bool,
+    session: Option<imap::Session<TlsStream<TcpStream>>>,
 }
 
 impl ImapSession {
@@ -14,14 +19,195 @@ impl ImapSession {
             host: host.to_string(),
             port,
             username: username.to_string(),
-            connected: false,
+            session: None,
         }
     }
 
-    pub async fn connect(&mut self, _password: &str) -> Result<(), String> {
-        // TODO: full implementation requires tokio-compatible IMAP client
-        // (async-imap 0.9 uses async-io/futures-io, conflicting with project's tokio runtime)
-        self.connected = true;
+    pub fn connected(&self) -> bool {
+        self.session.is_some()
+    }
+
+    pub fn connect(&mut self, password: &str) -> Result<(), String> {
+        let tcp = TcpStream::connect((self.host.as_str(), self.port))
+            .map_err(|e| format!("IMAP TCP connect: {e}"))?;
+        let tls = TlsConnector::builder()
+            .build()
+            .map_err(|e| format!("TLS builder: {e}"))?;
+        let tls_stream = tls
+            .connect(&self.host, tcp)
+            .map_err(|e| format!("TLS handshake: {e}"))?;
+        let client = imap::Client::new(tls_stream);
+        let session = client
+            .login(&self.username, password)
+            .map_err(|(e, _)| format!("IMAP login: {e}"))?;
+        self.session = Some(session);
         Ok(())
+    }
+
+    pub fn list_folders(&mut self) -> Result<Vec<String>, String> {
+        let session = self.session.as_mut().ok_or("not connected")?;
+        let folders: Vec<String> = session
+            .list(None, Some("*"))
+            .map_err(|e| format!("list folders: {e}"))?
+            .iter()
+            .map(|f| f.name().to_string())
+            .collect();
+        Ok(folders)
+    }
+
+    pub fn select(&mut self, folder: &str) -> Result<(), String> {
+        let session = self.session.as_mut().ok_or("not connected")?;
+        session.select(folder).map_err(|e| format!("select: {e}"))?;
+        Ok(())
+    }
+
+    pub fn fetch_messages(
+        &mut self,
+        folder: &str,
+        opts: &types::FetchOptions,
+    ) -> Result<Vec<types::ImapMail>, String> {
+        let session = self.session.as_mut().ok_or("not connected")?;
+        session.select(folder).map_err(|e| format!("select: {e}"))?;
+
+        let limit = opts.limit.min(100);
+        let offset = opts.offset;
+
+        let uids: Vec<String> = session
+            .uid_search("ALL")
+            .map_err(|e| format!("search: {e}"))?
+            .into_iter()
+            .map(|u| u.to_string())
+            .collect();
+
+        let start = (offset as usize).min(uids.len());
+        let end = (start + limit as usize).min(uids.len());
+        let subset = &uids[start..end];
+
+        if subset.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let uid_range = subset.join(",");
+        let fetch_cmd = "(UID FLAGS INTERNALDATE RFC822.SIZE ENVELOPE BODY.PEEK[])";
+
+        let fetches = session
+            .uid_fetch(uid_range, fetch_cmd)
+            .map_err(|e| format!("fetch: {e}"))?;
+
+        let mails: Vec<types::ImapMail> = fetches
+            .iter()
+            .map(|m| {
+                let uid = m.uid.map(|u| u.to_string()).unwrap_or_default();
+
+                // 辅助函数：将 Cow<[u8]> 转为 &str
+                fn cow_bytes_to_str(b: &[u8]) -> &str {
+                    std::str::from_utf8(b).unwrap_or("")
+                }
+
+                let from = m
+                    .envelope()
+                    .and_then(|e| e.from.as_ref())
+                    .and_then(|addrs| addrs.first())
+                    .map(|a| {
+                        let name = a.name.as_deref().map(cow_bytes_to_str).unwrap_or("");
+                        let email_addr = format_addr(
+                            a.mailbox.as_deref().map(cow_bytes_to_str),
+                            a.host.as_deref().map(cow_bytes_to_str),
+                        );
+                        if name.is_empty() {
+                            email_addr
+                        } else {
+                            format!("{name} {email_addr}")
+                        }
+                    })
+                    .unwrap_or_default();
+                let to = m
+                    .envelope()
+                    .and_then(|e| e.to.as_ref())
+                    .and_then(|addrs| addrs.first())
+                    .map(|a| {
+                        format_addr(
+                            a.mailbox.as_deref().map(cow_bytes_to_str),
+                            a.host.as_deref().map(cow_bytes_to_str),
+                        )
+                    })
+                    .unwrap_or_default();
+                let cc = m
+                    .envelope()
+                    .and_then(|e| e.cc.as_ref())
+                    .and_then(|addrs| addrs.first())
+                    .map(|a| {
+                        format_addr(
+                            a.mailbox.as_deref().map(cow_bytes_to_str),
+                            a.host.as_deref().map(cow_bytes_to_str),
+                        )
+                    });
+                let subject = m
+                    .envelope()
+                    .and_then(|e| e.subject.as_ref())
+                    .map(|s| cow_bytes_to_str(s).to_string())
+                    .unwrap_or_default();
+                let date = m
+                    .envelope()
+                    .and_then(|e| e.date.as_ref())
+                    .map(|d| cow_bytes_to_str(d).to_string());
+                let body = m.body().map(|b| String::from_utf8_lossy(b).to_string());
+                let flags = m.flags().iter().map(|f| format!("{f}")).collect();
+                types::ImapMail {
+                    id: uid,
+                    from,
+                    to,
+                    cc,
+                    subject,
+                    body,
+                    date,
+                    flags,
+                    attachments: Vec::new(),
+                }
+            })
+            .collect();
+
+        Ok(mails)
+    }
+
+    pub fn search_ids(&mut self, query: &str) -> Result<Vec<String>, String> {
+        let session = self.session.as_mut().ok_or("not connected")?;
+        let uids = session
+            .uid_search(query)
+            .map_err(|e| format!("search: {e}"))?;
+        Ok(uids.into_iter().map(|u| u.to_string()).collect())
+    }
+
+    pub fn set_flags(&mut self, ids: &[String], flags: &[String]) -> Result<(), String> {
+        let session = self.session.as_mut().ok_or("not connected")?;
+        let flag_str = flags.join(" ");
+        for id in ids {
+            session
+                .uid_store(id, &format!("FLAGS ({flag_str})"))
+                .map_err(|e| format!("store flags: {e}"))?;
+        }
+        Ok(())
+    }
+}
+
+fn format_addr(mailbox: Option<&str>, host: Option<&str>) -> String {
+    match (mailbox, host) {
+        (Some(mb), Some(h)) => format!("{mb}@{h}"),
+        (Some(mb), None) => mb.to_string(),
+        _ => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_imap_session_creation() {
+        let session = ImapSession::new("imap.example.com", 993, "user@example.com");
+        assert_eq!(session.host, "imap.example.com");
+        assert_eq!(session.port, 993);
+        assert_eq!(session.username, "user@example.com");
+        assert!(!session.connected());
     }
 }

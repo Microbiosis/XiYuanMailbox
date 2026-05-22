@@ -54,6 +54,11 @@ rand = "0.10"
 # 字节序
 byteorder = "1"
 
+# 终端尺寸检测 (Task 1.1 V3.5.1 refactor)
+terminal_size = "0.4"
+# 系统区域语言检测 (Task 1.1 V3.5.1 refactor)
+sys-locale = "0.3"
+
 # 日志
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

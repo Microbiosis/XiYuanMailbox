@@ -188,6 +188,25 @@ fn display_name(lua: &Lua, _: ()) -> LuaResult<Value> {
     Ok(Value::String(lua.create_string(name)?))
 }
 
+fn terminal_size(lua: &Lua, _: ()) -> LuaResult<Value> {
+    match terminal_size::terminal_size() {
+        Some((w, h)) => {
+            let t = lua.create_table_with_capacity(0, 2)?;
+            t.set("cols", w.0 as i64)?;
+            t.set("rows", h.0 as i64)?;
+            Ok(Value::Table(t))
+        }
+        None => Ok(Value::Nil),
+    }
+}
+
+fn locale(lua: &Lua, _: ()) -> LuaResult<Value> {
+    match sys_locale::get_locale() {
+        Some(loc) => Ok(Value::String(lua.create_string(&loc)?)),
+        None => Ok(Value::Nil),
+    }
+}
+
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table()?;
     m.set("os_name", lua.create_function(os_name)?)?;
@@ -203,6 +222,8 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     m.set("pid", lua.create_function(pid)?)?;
     m.set("os_version", lua.create_function(os_version)?)?;
     m.set("identifier", lua.create_function(identifier)?)?;
+    m.set("terminal_size", lua.create_function(terminal_size)?)?;
+    m.set("locale", lua.create_function(locale)?)?;
     m.set("display_name", lua.create_function(display_name)?)?;
     Ok(m)
 }

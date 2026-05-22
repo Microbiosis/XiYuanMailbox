@@ -237,8 +237,6 @@ function XiYuanSearchEngine:_sort_results(results, sort_by)
         return results
     end
 
-    local sorted = { results = {}, total = results.total }
-
     table.sort(results.results, function(a, b)
         if sort_by == XiYuanSearchEngine.SORT.DATE_DESC then
             return (a.date or "") > (b.date or "")
@@ -252,7 +250,7 @@ function XiYuanSearchEngine:_sort_results(results, sort_by)
         return false
     end)
 
-    return sorted
+    return results
 end
 
 ------------------------------------------------------------------------------

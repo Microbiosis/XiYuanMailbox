@@ -26,7 +26,11 @@ pub struct OfflineQueue {
 static STORE: OnceLock<RwLock<OfflineQueue>> = OnceLock::new();
 
 pub(crate) fn get_store() -> &'static RwLock<OfflineQueue> {
-    STORE.get_or_init(|| RwLock::new(OfflineQueue { ops: Vec::new(), network: "online".into(), max_size: 1000 }))
+    STORE.get_or_init(|| RwLock::new(OfflineQueue {
+        ops: Vec::with_capacity(1000),
+        network: "online".into(),
+        max_size: 1000,
+    }))
 }
 
 use mlua::{Lua, Result as LuaResult, Table};

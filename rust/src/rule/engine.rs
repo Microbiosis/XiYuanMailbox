@@ -126,6 +126,7 @@ pub fn add_rule(_lua: &Lua, tbl: Table) -> LuaResult<Value> {
     let mut s = store.write().unwrap();
     let id = rule.id.clone();
     s.rules.insert(id, rule);
+    s.rebuild_cache();
     Ok(Value::Boolean(true))
 }
 
@@ -133,7 +134,11 @@ pub fn add_rule(_lua: &Lua, tbl: Table) -> LuaResult<Value> {
 pub fn remove_rule(_lua: &Lua, id: String) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
-    Ok(Value::Boolean(s.rules.remove(&id).is_some()))
+    let removed = s.rules.remove(&id).is_some();
+    if removed {
+        s.rebuild_cache();
+    }
+    Ok(Value::Boolean(removed))
 }
 
 /// ext.rule.get_rule(id) → rule_table | nil
@@ -150,33 +155,29 @@ pub fn get_rule(lua: &Lua, id: String) -> LuaResult<Value> {
 pub fn get_rules(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
-    let mut ids: Vec<(u8, i64, String)> = s
-        .rules
-        .iter()
-        .filter(|(_, r)| match &filter {
-            Some(f) => {
-                if let Ok(st) = f.get::<String>("status") {
-                    if r.status != st { return false; }
-                }
-                if let Ok(tp) = f.get::<String>("type") {
-                    if r.rule_type != tp { return false; }
-                }
-                if let Ok(en) = f.get::<bool>("enabled") {
-                    if r.enabled != en { return false; }
-                }
-                if let Ok(fld) = f.get::<String>("folder") {
-                    if !r.folders.is_empty() && !r.folders.contains(&fld) { return false; }
-                }
-                true
-            }
-            None => true,
-        })
-        .map(|(_, r)| (r.priority, r.created_at, r.id.clone()))
-        .collect();
-    ids.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     let tbl = lua.create_table()?;
-    for (i, (_, _, id)) in ids.iter().enumerate() {
-        tbl.set(i + 1, id.as_str())?;
+    let mut idx = 0i64;
+    for id in &s.sorted_cache {
+        let r = match s.rules.get(id) {
+            Some(r) => r,
+            None => continue,
+        };
+        if let Some(ref f) = filter {
+            if let Ok(st) = f.get::<String>("status") {
+                if r.status != st { continue; }
+            }
+            if let Ok(tp) = f.get::<String>("type") {
+                if r.rule_type != tp { continue; }
+            }
+            if let Ok(en) = f.get::<bool>("enabled") {
+                if r.enabled != en { continue; }
+            }
+            if let Ok(fld) = f.get::<String>("folder") {
+                if !r.folders.is_empty() && !r.folders.contains(&fld) { continue; }
+            }
+        }
+        idx += 1;
+        tbl.set(idx, id.as_str())?;
     }
     Ok(Value::Table(tbl))
 }
@@ -221,10 +222,11 @@ pub fn execute(
     let mut matched_ids = Vec::new();
     let mut action_results = Vec::new();
 
-    let mut sorted: Vec<&super::Rule> = s.rules.values().collect();
-    sorted.sort_by(|a, b| b.priority.cmp(&a.priority).then(a.created_at.cmp(&b.created_at)));
-
-    for rule in sorted {
+    for id in &s.sorted_cache {
+        let rule = match s.rules.get(id) {
+            Some(r) => r,
+            None => continue,
+        };
         if !rule.enabled || rule.status != "enabled" { continue; }
         if let Some(ref f) = folder {
             if !rule.folders.is_empty() && !rule.folders.contains(f) { continue; }
@@ -267,6 +269,7 @@ pub fn set_enabled(_lua: &Lua, (id, enabled): (String, bool)) -> LuaResult<Value
     let mut s = store.write().unwrap();
     if let Some(r) = s.rules.get_mut(&id) {
         r.enabled = enabled;
+        s.rebuild_cache();
         Ok(Value::Boolean(true))
     } else {
         Ok(Value::Boolean(false))
@@ -278,5 +281,6 @@ pub fn clear_rules(_lua: &Lua, _: ()) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     s.rules.clear();
+    s.sorted_cache.clear();
     Ok(Value::Boolean(true))
 }

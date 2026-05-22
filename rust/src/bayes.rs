@@ -122,24 +122,22 @@ impl BayesClassifier {
         let mut spam_score = prior_spam.ln();
         let mut ham_score = prior_ham.ln();
 
-        // 计算每个 token 的区分度
-        let mut token_probs: Vec<(String, f64)> = Vec::new();
+        // 计算每个 token 的区分度，只保留 top 5
+        let mut token_probs: Vec<(&str, f64)> = Vec::with_capacity(tokens.len());
 
         for token in &tokens {
             if let Some(ws) = words.get(token) {
-                // P(token|spam) / P(token|ham) 的对数比
                 let p_spam = (ws.spam_count as f64 + 1.0) / (spam_total as f64 + vocab_size);
                 let p_ham = (ws.ham_count as f64 + 1.0) / (ham_total as f64 + vocab_size);
 
                 spam_score += p_spam.ln();
                 ham_score += p_ham.ln();
 
-                // 区分度 = |P(spam|token) - 0.5| * 词频
                 let conditional =
                     ws.spam_count as f64 / (ws.spam_count + ws.ham_count).max(1) as f64;
                 let discriminative =
                     (conditional - 0.5).abs() * (ws.spam_count + ws.ham_count) as f64;
-                token_probs.push((token.clone(), discriminative));
+                token_probs.push((token.as_str(), discriminative));
             }
         }
 
@@ -155,11 +153,15 @@ impl BayesClassifier {
         // Top 5 最具区分度的词
         token_probs.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         token_probs.truncate(5);
+        let top_tokens: Vec<(String, f64)> = token_probs
+            .into_iter()
+            .map(|(t, s)| (t.to_string(), s))
+            .collect();
 
         ClassifyResult {
             spam_prob,
             is_spam: spam_prob >= self.threshold,
-            top_tokens: token_probs,
+            top_tokens,
         }
     }
 

@@ -36,8 +36,8 @@ pub fn enqueue(_lua: &Lua, (op_type, params, priority): (String, Option<Table>, 
         retries: 0, max_retries: 3,
         created_at: now(),
     };
-    s.ops.push(op);
-    s.ops.sort_by_key(|o| o.priority);
+    let idx = s.ops.binary_search_by_key(&op.priority, |o| o.priority).unwrap_or_else(|i| i);
+    s.ops.insert(idx, op);
     Ok(Value::Boolean(true))
 }
 

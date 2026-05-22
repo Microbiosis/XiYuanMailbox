@@ -73,7 +73,7 @@ class _MailTile extends StatelessWidget {
           if (mail.attachments.isNotEmpty)
             Icon(Icons.attachment, color: cs.outline, size: 16),
           const SizedBox(width: 8),
-          Text(_formatDate(mail.date),
+          Text(_formatDisplayDate(mail.date),
               style: TextStyle(fontSize: 12, color: cs.outline)),
         ],
       ),
@@ -83,14 +83,21 @@ class _MailTile extends StatelessWidget {
     );
   }
 
-  String _formatDate(String? dateStr) {
-    if (dateStr == null) return '';
-    final dt = DateTime.tryParse(dateStr);
-    if (dt == null) return '';
+  static String _formatDisplayDate(String? dateStr) {
+    if (dateStr == null || dateStr.isEmpty) return '';
+    // 只解析前 10 字符 (yyyy-mm-dd) 或前 16 字符 (yyyy-mm-ddThh:mm)
+    final len = dateStr.length;
+    if (len < 10) return '';
+    final year = int.tryParse(dateStr.substring(0, 4));
+    final month = int.tryParse(dateStr.substring(5, 7));
+    final day = int.tryParse(dateStr.substring(8, 10));
+    if (year == null || month == null || day == null) return '';
+    final hour = len >= 13 ? int.tryParse(dateStr.substring(11, 13)) : 0;
+    final minute = len >= 16 ? int.tryParse(dateStr.substring(14, 16)) : 0;
     final now = DateTime.now();
-    if (dt.year == now.year && dt.month == now.month && dt.day == now.day) {
-      return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    if (year == now.year && month == now.month && day == now.day) {
+      return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
     }
-    return '${dt.month}/${dt.day}';
+    return '$month/$day';
   }
 }

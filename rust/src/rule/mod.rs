@@ -38,12 +38,30 @@ pub struct Rule {
 
 pub struct RuleStore {
     pub rules: HashMap<String, Rule>,
+    /// 预排序的规则 ID 缓存（优先级降序 → 创建时间升序），
+    /// 在 add/remove/set_enabled/clear 时重建，execute 时直接使用
+    pub sorted_cache: Vec<String>,
+}
+
+impl RuleStore {
+    fn rebuild_cache(&mut self) {
+        let mut entries: Vec<(&String, &Rule)> = self.rules.iter().collect();
+        entries.sort_by(|a, b| {
+            b.1.priority
+                .cmp(&a.1.priority)
+                .then(a.1.created_at.cmp(&b.1.created_at))
+        });
+        self.sorted_cache = entries.into_iter().map(|(id, _)| id.clone()).collect();
+    }
 }
 
 static STORE: OnceLock<RwLock<RuleStore>> = OnceLock::new();
 
 pub(crate) fn get_store() -> &'static RwLock<RuleStore> {
-    STORE.get_or_init(|| RwLock::new(RuleStore { rules: HashMap::new() }))
+    STORE.get_or_init(|| RwLock::new(RuleStore {
+        rules: HashMap::new(),
+        sorted_cache: Vec::new(),
+    }))
 }
 
 use mlua::{Lua, Result as LuaResult, Table};

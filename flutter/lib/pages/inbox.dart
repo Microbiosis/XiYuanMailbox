@@ -125,6 +125,9 @@ class _MailSearchDelegate extends SearchDelegate<String> {
   Widget buildSuggestions(BuildContext context) => _buildSearchResults(context);
 
   Widget _buildSearchResults(BuildContext context) {
+    if (query.isEmpty) {
+      return const Center(child: Text('输入关键词搜索邮件'));
+    }
     return FutureBuilder(
       future: _service.search(query),
       builder: (ctx, snapshot) {

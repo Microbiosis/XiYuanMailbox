@@ -61,7 +61,10 @@ fn parse_param(s: &str) -> Option<(String, String)> {
 
 /// ext.mime.decode_header_word(value) → RFC 2047 解码（手动解析，零依赖）
 fn decode_header_word(lua: &Lua, value: String) -> LuaResult<Value> {
-    let mut result = value.clone();
+    if !value.contains("=?") {
+        return Ok(Value::String(lua.create_string(&value)?));
+    }
+    let mut result = value;
     let mut start = 0usize;
     while let Some(pos) = result[start..].find("=?") {
         let abs_start = start + pos;

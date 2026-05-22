@@ -45,11 +45,14 @@ fn mlua_value_to_json(v: &mlua::Value) -> serde_json::Value {
         mlua::Value::Table(t) => {
             let has_key_1: bool = t.contains_key(1).unwrap_or(false);
             if has_key_1 {
-                let mut arr = Vec::new();
+                let mut arr = Vec::with_capacity(t.len().unwrap_or(0) as usize);
                 for i in 1u32.. {
                     if let Ok(Some(v)) = t.get::<Option<mlua::Value>>(i) {
                         arr.push(mlua_value_to_json(&v));
                     } else {
+                        break;
+                    }
+                    if arr.len() == arr.capacity() {
                         break;
                     }
                 }

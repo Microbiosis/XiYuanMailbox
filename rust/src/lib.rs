@@ -498,4 +498,91 @@ mod tests {
         .exec()
         .unwrap();
     }
+
+    // Spell 测试使用静态互斥锁序列化（全局 OnceLock 状态跨 VM 共享）
+    static SPELL_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn spell_module_registered() {
+        let _guard = SPELL_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.spell ~= nil)").exec().unwrap();
+        lua.load("assert(ext.spell.init ~= nil)").exec().unwrap();
+        lua.load("assert(ext.spell.has_word ~= nil)").exec().unwrap();
+        lua.load("assert(ext.spell.suggest ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn spell_is_available() {
+        let _guard = SPELL_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        let r: bool = lua.load("return ext.is_available('spell')").eval().unwrap();
+        assert!(r);
+    }
+
+    #[test]
+    fn spell_init_and_check() {
+        let _guard = SPELL_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            ext.spell.init("./data/dictionaries", "en_US")
+            assert(ext.spell.has_word("hello"), "hello should exist")
+            assert(ext.spell.has_word("email"), "email should exist")
+            assert(not ext.spell.has_word("xyznonexistent"), "fake word should not exist")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn spell_add_and_remove_word() {
+        let _guard = SPELL_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            ext.spell.init("./data/dictionaries", "en_US")
+            ext.spell.add_word("microbiosis")
+            assert(ext.spell.has_word("microbiosis"), "added word should exist")
+            ext.spell.remove_word("microbiosis")
+            assert(not ext.spell.has_word("microbiosis"), "removed word should not exist")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn spell_suggest() {
+        let _guard = SPELL_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            ext.spell.init("./data/dictionaries", "en_US")
+            local suggestions = ext.spell.suggest("recieve", 3)
+            assert(#suggestions > 0, "should have suggestions")
+            assert(suggestions[1] == "receive", "first suggestion should be receive")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn spell_check_text() {
+        let _guard = SPELL_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            ext.spell.init("./data/dictionaries", "en_US")
+            local result = ext.spell.check_text("hello wrld xyz123")
+            assert(result.errors ~= nil, "errors table missing")
+            assert(result.stats ~= nil, "stats table missing")
+            assert(result.stats.words_checked >= 2, "should check at least 2 words")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
 }

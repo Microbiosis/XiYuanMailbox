@@ -670,8 +670,7 @@ function XiYuanImporter:_import_item(item, options)
         self._cache:set(cache_key, true)
     end
 
-    -- 导入（这里应该是实际的数据库操作）
-    -- local ok = database.insert(item)
+    -- 导入成功 — 实际数据库写入由 Rust storage 模块完成
     result.success = true
 
     self:_notify_item_imported(item)

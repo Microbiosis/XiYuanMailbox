@@ -8,7 +8,7 @@ XiYuan Mailbox 开发规范与项目状态文档。
 **项目环境快照**: [docs/ENVIRONMENT_SNAPSHOT.md](./docs/ENVIRONMENT_SNAPSHOT.md)
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
 **修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
-**V3.4.0 开发规划**: [PLAN.md](./PLAN.md)
+**V3.5.0 开发规划**: [PLAN.md](./PLAN.md)
 **架构优化方案**: [docs/OPTIMIZATION_PLAN.md](./docs/OPTIMIZATION_PLAN.md)
 **跨平台兼容性方案**: [docs/CROSS_PLATFORM_PLAN.md](./docs/CROSS_PLATFORM_PLAN.md)
 
@@ -21,33 +21,43 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | V3.4.0 "Coral" |
+| 版本 | V3.5.0 "Pearl" |
 | 编程语言 | Rust (宿主机) + Lua 5.5 (逻辑层) |
-| Lua 代码行数 | ~62,000 |
-| Rust 代码行数 | ~8,000 |
-| Lua 源文件数 | 140 |
-| Rust 源文件数 | 31（含 webdav/ 子模块） |
-| 测试文件数 | 37 (Lua) + 4 (Flutter) |
-| 测试用例数 | 64 (Rust) + 26 (Flutter) + 37 文件 (Lua) |
+| Lua 代码行数 | ~55,000 |
+| Rust 代码行数 | ~14,000 |
+| Lua 源文件数 | 125 |
+| Rust 源文件数 | 66（含 webdav/mime/spell/crypto/e2ee/rule/offline/cleanup/storage/platform/api 子模块） |
+| 测试文件数 | 36 (Lua) |
+| 测试用例数 | 95 (Rust) + 26 (Flutter) + 36 文件 (Lua) |
 | CI 门禁 | 9 个 Job (fmt/clippy/test/audit/cross-compile/coverage) |
-| 文档目录数 | 1 (docs/) |
+| ADR 数量 | 2 (docs/adr/) |
 
 ### 1.2 项目结构
 
 ```
 XiYuanMailbox/
 ├── rust/              # Rust 宿主机源码
-│   ├── Cargo.toml     # Rust 项目配置
+│   ├── Cargo.toml     # Rust 项目配置 (xiyuan-core 3.5.0)
 │   ├── rust-toolchain.toml
-│   └── src/           # 28 个 .rs 源文件
-├── src/xiyan/         # Lua 逻辑层源码
+│   └── src/           # 66 个 .rs 源文件
+│       ├── api/       # flutter_rust_bridge API
+│       ├── crypto/    # E2EE 密钥管理
+│       ├── e2ee/      # E2EE 协议
+│       ├── mime/      # MIME 编解码
+│       ├── spell/     # 拼写检查
+│       ├── rule/      # 规则引擎
+│       ├── offline/   # 离线队列
+│       ├── cleanup/   # 清理向导
+│       ├── webdav/    # WebDAV 同步
+│       ├── storage/   # redb + tantivy
+│       └── platform/  # 跨平台抽象
+├── src/xiyan/         # Lua 逻辑层源码 (125 个文件)
 │   ├── cache/         # 缓存模块
 │   ├── core/          # 核心模块
 │   ├── crypto/        # 加密模块
 │   ├── i18n/          # 国际化
 │   ├── io/            # 输入输出
 │   ├── market/        # 市场模块
-│   ├── offline/       # 离线模块
 │   ├── optimize/      # 优化模块
 │   ├── org/           # 组织模块
 │   ├── platform/      # 平台模块
@@ -56,20 +66,19 @@ XiYuanMailbox/
 │   ├── qa/            # 质量保证
 │   ├── search/        # 搜索模块
 │   ├── service/       # 服务模块
-│   ├── spell/         # 拼写检查
 │   ├── storage/       # 存储模块
 │   ├── template/      # 模板模块
 │   ├── test/          # 测试框架
 │   ├── tools/         # 工具模块
 │   └── ui/            # 用户界面
 ├── flutter/           # Flutter UI (Dart)
-├── tests/             # 测试目录
-├── docs/              # 文档目录
+├── tests/             # 测试目录 (36 个 Lua 测试文件)
+├── docs/              # 文档目录 (30+ 文档 + 2 ADR)
 ├── config/            # 配置目录
-├── themes/            # 主题目录
+├── themes/            # 主题目录 (7 套)
 ├── plugins/           # 插件目录
-├── scripts/           # 开发脚本
-├── data/              # 数据目录
+├── scripts/           # 开发脚本 (17 个)
+├── locale/            # 语言文件
 └── assets/            # 资源目录
 ```
 
@@ -107,10 +116,11 @@ XiYuanMailbox/
 
 | 约束 | 值 | 说明 |
 |------|-----|------|
-| Rust 版本 | 1.85 | rust-toolchain.toml 锁定 |
-| Lua 版本 | 5.5 | Lua 5.5 由 mlua 内嵌 |
+| Rust 版本 | 1.89 | rust-toolchain.toml 锁定 |
+| Lua 版本 | 5.5 | Lua 5.5 由 mlua 0.11.6 内嵌 |
 | 宿主机 | Rust (mlua + tokio) | Rust 为唯一宿主机，入口 main.rs |
 | 包管理器 | Cargo | Rust 依赖管理 |
+| 跨平台编译 | cargo-zigbuild + Zig 0.14 | 7 个目标架构 |
 | 支持平台 | Linux, macOS, Windows 10/11, Android | 跨平台支持 |
 
 ### 2.3 Windows 平台支持
@@ -154,7 +164,7 @@ XiYuanMailbox/
 ```lua
 --- 模块名称.lua - 模块简短描述
 -- @module XiYuanModule
--- @release V3.4.0
+-- @release V3.5.0
 
 -- 模块代码
 
@@ -174,20 +184,20 @@ return {
 | 加密模块 | crypto/ | XiYuanE2EE, XiYuanPGP |
 | 存储模块 | storage/ | XiYuanDB, XiYuanMaildir |
 | 缓存模块 | cache/ | XiYuanCache |
-| 离线模块 | offline/ | XiYuanOffline |
+| 离线适配层 | offline/ | 桥接到 Rust offline 模块 |
 | 搜索模块 | search/ | XiYuanSearchEngine |
-| 组织模块 | org/ | XiYuanSmartFolder, XiYuanTag |
+| 组织模块 | org/ | XiYuanSmartFolder, XiYuanTag, XiYuanTagManager |
 | 国际化 | i18n/ | XiYuanI18n |
 | 输入输出 | io/ | XiYuanImporter, XiYuanExporter |
 | 平台适配 | platform/ | XiYuanPlatform |
 | 插件系统 | plugin/ | XiYuanPluginManager |
 | 插件市场 | market/ | XiYuanPluginMarket |
 | 性能优化 | optimize/ | XiYuanBatchOptimizer |
-| 拼写检查 | spell/ | XiYuanSpellChecker |
 | 模板引擎 | template/ | XiYuanTemplateEngine |
 | 质量保证 | qa/ | XiYuanTestRunner |
-| 工具模块 | tools/ | XiYuanAnalyzer, XiYuanCleanup |
+| 工具模块 | tools/ | XiYuanAnalyzer, XiYuanCryptoUtils |
 | 测试框架 | test/ | XiYuanTest |
+| Rust 宿主 | rust/src/ | MIME, Spell, Crypto, E2EE, Rule, Offline, Cleanup, WebDAV, Storage, Platform |
 
 ### 3.3 模块大小规范
 
@@ -389,10 +399,12 @@ docs/
 
 | 版本 | 代号 | 含义 |
 |------|------|------|
-| 3.0.x | Ocean | 海洋版本 |
-| 3.1.x | Moonlight | 月光版本 |
-| 3.2.x | Stellar | 星辰版本 |
-| 3.3.x | Tide | 潮汐版本 |
+| 3.0.x | Ocean | 海洋 — 初始 7 层架构 |
+| 3.1.x | Moonlight | 月光 — 插件系统 + 测试框架 |
+| 3.2.x | Stellar | 星辰 — 批量操作 + 离线同步 |
+| 3.3.x | Tide | 潮汐 — 跨平台 + 真协议栈 |
+| 3.4.x | Coral | 珊瑚 — Rust 化宿主机 (C 扩展移除) |
+| 3.5.x | Pearl | 珍珠 — Lua→Rust 模块批量迁移, Flutter 全链路 |
 
 ### 6.3 提交信息规范
 
@@ -454,13 +466,13 @@ docs/
 
 | 层级 | 名称 | 目录 | 职责 |
 |------|------|------|------|
-| L1 | Presentation Layer | ui/, plugin/ | 用户界面和插件系统 |
+| L1 | Presentation Layer | ui/, plugin/, flutter/ | 用户界面和插件系统 |
 | L2 | Business Layer | service/ | 账户、邮件、联系人、同步等业务逻辑 |
 | L3 | Protocol Layer | protocol/ | IMAP、SMTP、POP3、MIME 等邮件协议 |
 | L4 | Storage Layer | storage/, cache/ | 数据持久化和缓存 |
 | L5 | Crypto Layer | crypto/ | 加密、签名、认证等安全功能 |
 | L6 | Foundation Layer | core/, io/, tools/ | 工具、配置、日志、事件等基础设施 |
-| L7 | Extension Layer | ext/ | C/C++ 扩展，用于性能关键操作 |
+| L7 | Rust Host Layer | rust/src/ | 性能关键模块 (MIME/Spell/Crypto/Rule/WebDAV) |
 
 详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
@@ -557,21 +569,23 @@ find src/xiyan -type d -empty
 | 测试约束 | ✅ 通过 | 100% |
 | 文档约束 | ✅ 通过 | 100% |
 | 文件约束 | ✅ 通过 | 100% |
-| 模块大小规范 | ⚠️ 警告 | 0% (20 个模块超标) |
+| 模块大小规范 | ⚠️ 警告 | 少量模块接近阈值 |
 
-**整体合规率**: 92%
+**整体合规率**: 95%
 
 ### 10.2 最近检查记录
 
 | 日期 | 检查类型 | 发现问题 | 已修复 |
 |------|----------|----------|--------|
+| 2026-05-22 | 文档同步更新 | README/AGENTS/API 版本号对齐至 V3.5.0 | ✅ |
+| 2026-05-14 | 架构决策 | ADR-0001, ADR-0002 已记录 | ✅ |
 | 2026-05-03 | 架构缺陷修复 | 9 个问题 | 9 个 |
 | 2026-05-03 | 全面检查 | 8 个问题 | 8 个 |
 | 2026-05-02 | 重复模块 | 7 个问题 | 7 个 |
 
 ---
 
-**最后更新**: 2026-05-10 CST
+**最后更新**: 2026-05-22 CST
 
 ---
 

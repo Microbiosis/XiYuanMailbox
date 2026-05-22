@@ -1,7 +1,7 @@
 # XiYuan Mailbox API 文档
 
-**版本**: V3.4.0 "Coral"
-**最后更新**: 2026-05-10
+**版本**: V3.5.0 "Pearl"
+**最后更新**: 2026-05-22
 
 ---
 
@@ -20,6 +20,8 @@
 11. [测试框架](#11-测试框架)
 12. [插件系统](#12-插件系统)
 13. [通知系统](#13-通知系统)
+14. [Rust 宿主 API](#14-rust-宿主-api)
+15. [错误代码](#错误代码)
 
 ---
 
@@ -1306,6 +1308,176 @@ notify:mark_all_read()
 - macOS: osascript
 - Windows: PowerShell ToastNotification
 - 终端: 回退为打印输出
+
+---
+
+## 14. Rust 宿主 API
+
+Rust 宿主通过 `flutter_rust_bridge` 和 `mlua` 暴露两组 API：面向 Flutter 前端的 Dart FFI 接口，以及面向 Lua 逻辑层的 `ext.*` 全局函数。
+
+### 14.1 Flutter Bridge API (api/)
+
+**路径**: `rust/src/api/`
+
+```rust
+// 存储 API — 邮件 CRUD
+pub fn api_fetch_inbox(account_id: String) -> Vec<MailMetadata>
+pub fn api_fetch_mail(mail_id: String) -> Option<MailEnvelope>
+pub fn api_send_mail(account_id: String, mail: MailInput) -> Result<String>
+pub fn api_search_mails(account_id: String, query: String) -> Vec<MailMetadata>
+pub fn api_account_info(account_id: String) -> Option<AccountInfo>
+
+// 事件 API — Flutter ↔ Rust 双向通信
+pub fn api_event_poll(since: u64) -> Vec<Event>
+pub fn api_event_publish(event_type: String, payload: Vec<u8>)
+
+// Canvas API — Pixel Canvas 渲染
+pub fn api_canvas_create(width: u32, height: u32) -> CanvasHandle
+pub fn api_canvas_draw_pixel(handle: CanvasHandle, x: u32, y: u32, color: u32)
+pub fn api_canvas_render(handle: CanvasHandle) -> Vec<u8>
+```
+
+### 14.2 Lua 扩展 API (ext.*)
+
+Rust 宿主向 Lua 沙箱注册的全局函数，Lua 逻辑层通过 `ext.*` 调用。
+
+#### ext.mime
+
+```lua
+-- MIME 编解码 (由 rust/src/mime/ 实现)
+ext.mime.base64_encode(data) -> string
+ext.mime.base64_decode(encoded) -> string
+ext.mime.qp_encode(data) -> string
+ext.mime.qp_decode(encoded) -> string
+ext.mime.parse_mime(raw) -> table
+ext.mime.build_mime(parts) -> string
+ext.mime.format_date(ts) -> string
+ext.mime.parse_content_type(header) -> table
+```
+
+#### ext.spell
+
+```lua
+-- 拼写检查 (由 rust/src/spell/ 实现)
+ext.spell.init(lang) -> boolean
+ext.spell.check(word) -> boolean
+ext.spell.suggest(word, max) -> table
+ext.spell.add_word(word)
+ext.spell.remove_word(word)
+```
+
+#### ext.crypto
+
+```lua
+-- E2EE 密钥管理 (由 rust/src/crypto/ 实现)
+ext.crypto.generate_keypair() -> table
+ext.crypto.store_key(id, key_data)
+ext.crypto.get_key(id) -> table
+ext.crypto.delete_key(id)
+ext.crypto.list_keys() -> table
+ext.crypto.lock(password)
+ext.crypto.unlock(password) -> boolean
+ext.crypto.derive_key(password, salt) -> string
+ext.crypto.gen_symmetric() -> string
+```
+
+#### ext.e2ee
+
+```lua
+-- E2EE 协议 (由 rust/src/e2ee/ 实现)
+ext.e2ee.create_session() -> table
+ext.e2ee.close_session(session_id)
+ext.e2ee.encrypt(session_id, plaintext) -> string
+ext.e2ee.decrypt(session_id, ciphertext) -> string
+```
+
+#### ext.rule
+
+```lua
+-- 规则引擎 (由 rust/src/rule/ 实现)
+ext.rule.add_rule(rule) -> string
+ext.rule.remove_rule(id)
+ext.rule.get_rules() -> table
+ext.rule.set_enabled(id, enabled)
+ext.rule.evaluate(rule, context) -> boolean
+ext.rule.execute(rule, context) -> table
+```
+
+#### ext.offline
+
+```lua
+-- 离线队列 (由 rust/src/offline/ 实现)
+ext.offline.enqueue(op) -> string
+ext.offline.dequeue() -> table
+ext.offline.peek() -> table
+ext.offline.size() -> number
+ext.offline.clear()
+```
+
+#### ext.cleanup
+
+```lua
+-- 清理向导 (由 rust/src/cleanup/ 实现)
+ext.cleanup.analyze() -> table
+ext.cleanup.wizard_steps() -> table
+ext.cleanup.execute(step)
+```
+
+#### ext.webdav
+
+```lua
+-- WebDAV 同步 (由 rust/src/webdav/ 实现)
+ext.webdav.client_new(config) -> table
+ext.webdav.propfind(client, path, depth) -> table
+ext.webdav.get(client, path) -> string
+ext.webdav.put(client, path, data)
+ext.webdav.delete(client, path)
+```
+
+#### ext.platform
+
+```lua
+-- 跨平台抽象 (由 rust/src/platform/ 实现)
+ext.platform.temp_dir() -> string
+ext.platform.config_dir() -> string
+ext.platform.data_dir() -> string
+ext.platform.cache_dir() -> string
+ext.platform.home_dir() -> string
+ext.platform.os_name() -> string
+ext.platform.os_version() -> string
+ext.platform.arch() -> string
+```
+
+#### ext.bayes
+
+```lua
+-- 贝叶斯垃圾过滤 (由 rust/src/bayes.rs 实现)
+ext.bayes.train(text, is_spam)
+ext.bayes.classify(text) -> number  -- 0.0 ~ 1.0
+ext.bayes.save(path)
+ext.bayes.load(path) -> boolean
+```
+
+#### ext.vault
+
+```lua
+-- 加密保险库 (由 rust/src/vault.rs 实现)
+ext.vault.init(password) -> boolean
+ext.vault.store(key, value)
+ext.vault.get(key) -> string
+ext.vault.delete(key)
+ext.vault.export(password) -> string
+ext.vault.import(data, password) -> boolean
+```
+
+#### ext.watchdog
+
+```lua
+-- 健康监控 (由 rust/src/watchdog.rs 实现)
+ext.watchdog.heartbeat()
+ext.watchdog.status() -> table
+ext.watchdog.trigger(component)
+```
 
 ---
 

@@ -19,7 +19,13 @@ pub struct CleanupSuggestion {
 static STORE: OnceLock<RwLock<WizardState>> = OnceLock::new();
 
 fn get_store() -> &'static RwLock<WizardState> {
-    STORE.get_or_init(|| RwLock::new(WizardState { step: "welcome".into(), preset: "quick_clean".into(), suggestions: Vec::new() }))
+    STORE.get_or_init(|| {
+        RwLock::new(WizardState {
+            step: "welcome".into(),
+            preset: "quick_clean".into(),
+            suggestions: Vec::new(),
+        })
+    })
 }
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
@@ -29,7 +35,10 @@ fn analyze(lua: &Lua, (_mails, _options): (Option<Table>, Option<Table>)) -> Lua
     // 简化：返回预设建议
     let tbl = lua.create_table()?;
     let s = lua.create_table()?;
-    s.set("type", "large_files")?; s.set("count", 5)?; s.set("size_mb", 150)?; s.set("description", "5 large attachments (>10MB)")?;
+    s.set("type", "large_files")?;
+    s.set("count", 5)?;
+    s.set("size_mb", 150)?;
+    s.set("description", "5 large attachments (>10MB)")?;
     tbl.set(1, s)?;
     Ok(Value::Table(tbl))
 }
@@ -80,7 +89,8 @@ fn next_step(lua: &Lua, _: ()) -> LuaResult<Value> {
         "confirm" => "executing",
         "executing" => "complete",
         _ => "complete",
-    }.into();
+    }
+    .into();
     Ok(Value::String(lua.create_string(&s.step)?))
 }
 
@@ -88,7 +98,9 @@ fn next_step(lua: &Lua, _: ()) -> LuaResult<Value> {
 fn get_suggestions(lua: &Lua, _: ()) -> LuaResult<Value> {
     let tbl = lua.create_table()?;
     let s = lua.create_table()?;
-    s.set("type", "old_mail")?; s.set("count", 42)?; s.set("size_mb", 300)?;
+    s.set("type", "old_mail")?;
+    s.set("count", 42)?;
+    s.set("size_mb", 300)?;
     s.set("description", "42 emails older than 1 year")?;
     tbl.set(1, s)?;
     Ok(Value::Table(tbl))
@@ -96,12 +108,12 @@ fn get_suggestions(lua: &Lua, _: ()) -> LuaResult<Value> {
 
 pub fn register(lua: &Lua) -> LuaResult<()> {
     let c = lua.create_table()?;
-    c.set("analyze",           lua.create_function(analyze)?)?;
-    c.set("get_preset",        lua.create_function(get_preset)?)?;
-    c.set("estimate_savings",  lua.create_function(estimate_savings)?)?;
-    c.set("start_wizard",      lua.create_function(start_wizard)?)?;
-    c.set("next_step",         lua.create_function(next_step)?)?;
-    c.set("get_suggestions",   lua.create_function(get_suggestions)?)?;
+    c.set("analyze", lua.create_function(analyze)?)?;
+    c.set("get_preset", lua.create_function(get_preset)?)?;
+    c.set("estimate_savings", lua.create_function(estimate_savings)?)?;
+    c.set("start_wizard", lua.create_function(start_wizard)?)?;
+    c.set("next_step", lua.create_function(next_step)?)?;
+    c.set("get_suggestions", lua.create_function(get_suggestions)?)?;
     let ext: Table = lua.globals().get("ext")?;
     ext.set("cleanup", c)?;
     lua.globals().set("ext", ext)?;

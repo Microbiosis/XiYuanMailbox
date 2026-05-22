@@ -7,6 +7,10 @@ pub struct SmtpSession {
 
 impl SmtpSession {
     pub fn new(host: &str, port: u16) -> Self {
-        Self { host: host.to_string(), port, connected: false }
+        Self {
+            host: host.to_string(),
+            port,
+            connected: false,
+        }
     }
 }

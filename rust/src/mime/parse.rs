@@ -326,13 +326,10 @@ fn parse_part(lua: &Lua, part_raw: &str) -> LuaResult<Table> {
         .and_then(|h: &Table| h.get::<Table>("params").ok())
         .unwrap_or_else(|| lua.create_table().unwrap());
 
-    let filename: Option<String> = disp_params
-        .get("filename")
-        .ok()
-        .or_else(|| {
-            let ct_params: Option<Table> = ct_table.get("params").ok();
-            ct_params.and_then(|p: Table| p.get("name").ok())
-        });
+    let filename: Option<String> = disp_params.get("filename").ok().or_else(|| {
+        let ct_params: Option<Table> = ct_table.get("params").ok();
+        ct_params.and_then(|p: Table| p.get("name").ok())
+    });
 
     let part = lua.create_table()?;
     part.set("headers", headers)?;
@@ -350,9 +347,7 @@ fn parse_part(lua: &Lua, part_raw: &str) -> LuaResult<Table> {
 
 fn decode_part_content(_lua: &Lua, part: &Table) -> LuaResult<String> {
     let content: String = part.get("content").unwrap_or_default();
-    let encoding: String = part
-        .get("encoding")
-        .unwrap_or_else(|_| "7bit".to_string());
+    let encoding: String = part.get("encoding").unwrap_or_else(|_| "7bit".to_string());
     match encoding.to_lowercase().as_str() {
         "base64" => {
             const CHARS: &[u8] =
@@ -548,16 +543,13 @@ fn parse(lua: &Lua, raw: Option<String>) -> LuaResult<Value> {
             msg.set("attachments", attachments)?;
         }
     } else {
-        let body_decoded = decode_part_content(
-            lua,
-            &{
-                let p = lua.create_table()?;
-                p.set("content", body.as_str())?;
-                p.set("encoding", encoding)?;
-                p.set("content_type", ct_table.clone())?;
-                p
-            },
-        )?;
+        let body_decoded = decode_part_content(lua, &{
+            let p = lua.create_table()?;
+            p.set("content", body.as_str())?;
+            p.set("encoding", encoding)?;
+            p.set("content_type", ct_table.clone())?;
+            p
+        })?;
         msg.set("body", body_decoded.clone())?;
 
         let mime_type: Option<String> = ct_table.get("type")?;

@@ -13,10 +13,10 @@ pub mod api;
 pub mod bayes;
 pub mod buffer;
 pub mod canvas;
-pub mod cleanup;
-pub mod e2ee;
 pub mod canvas_lua;
+pub mod cleanup;
 pub mod crypto;
+pub mod e2ee;
 pub mod error;
 pub mod event_bus;
 pub mod event_lua;
@@ -25,19 +25,19 @@ pub mod hash;
 pub mod json;
 pub mod lru_cache;
 pub mod lua_host;
-pub mod offline;
-pub mod mime;
 pub mod manifest;
+pub mod mime;
+pub mod offline;
 pub mod pgp;
+pub mod platform;
 pub mod plugin_loader;
-pub mod protocol;
 pub mod plugin_sandbox;
+pub mod protocol;
 pub mod rule;
 pub mod socket;
 pub mod spell;
 pub mod storage;
 pub mod string;
-pub mod platform;
 pub mod tls;
 pub mod vault;
 pub mod vm_pool;
@@ -434,7 +434,9 @@ mod tests {
         let lua = new_vm().unwrap();
         lua.load("assert(ext.platform ~= nil)").exec().unwrap();
         lua.load("assert(ext.platform.fs ~= nil)").exec().unwrap();
-        lua.load("assert(ext.platform.system ~= nil)").exec().unwrap();
+        lua.load("assert(ext.platform.system ~= nil)")
+            .exec()
+            .unwrap();
     }
 
     #[test]
@@ -443,8 +445,12 @@ mod tests {
         lua.load("assert(ext.mime ~= nil)").exec().unwrap();
         lua.load("assert(ext.mime.parse ~= nil)").exec().unwrap();
         lua.load("assert(ext.mime.build ~= nil)").exec().unwrap();
-        lua.load("assert(ext.mime.base64_encode ~= nil)").exec().unwrap();
-        lua.load("assert(ext.mime.qp_decode ~= nil)").exec().unwrap();
+        lua.load("assert(ext.mime.base64_encode ~= nil)")
+            .exec()
+            .unwrap();
+        lua.load("assert(ext.mime.qp_decode ~= nil)")
+            .exec()
+            .unwrap();
     }
 
     #[test]
@@ -540,7 +546,9 @@ mod tests {
         let lua = new_vm().unwrap();
         lua.load("assert(ext.spell ~= nil)").exec().unwrap();
         lua.load("assert(ext.spell.init ~= nil)").exec().unwrap();
-        lua.load("assert(ext.spell.has_word ~= nil)").exec().unwrap();
+        lua.load("assert(ext.spell.has_word ~= nil)")
+            .exec()
+            .unwrap();
         lua.load("assert(ext.spell.suggest ~= nil)").exec().unwrap();
     }
 
@@ -625,7 +633,9 @@ mod tests {
         let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
         lua.load("assert(ext.crypto ~= nil)").exec().unwrap();
-        lua.load("assert(ext.crypto.gen_symmetric ~= nil)").exec().unwrap();
+        lua.load("assert(ext.crypto.gen_symmetric ~= nil)")
+            .exec()
+            .unwrap();
         lua.load("assert(ext.crypto.store ~= nil)").exec().unwrap();
         lua.load("assert(ext.crypto.lock ~= nil)").exec().unwrap();
     }
@@ -633,7 +643,10 @@ mod tests {
     #[test]
     fn crypto_is_available() {
         let lua = new_vm().unwrap();
-        let r: bool = lua.load("return ext.is_available('crypto')").eval().unwrap();
+        let r: bool = lua
+            .load("return ext.is_available('crypto')")
+            .eval()
+            .unwrap();
         assert!(r);
     }
 
@@ -641,47 +654,60 @@ mod tests {
     fn crypto_gen_symmetric() {
         let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local key = ext.crypto.gen_symmetric("AES-256")
             assert(key ~= nil)
             assert(key.key_id ~= nil, "key_id missing")
             assert(type(key.key) == "string", "key not a string")
             assert(#key.key == 32, "wrong key size: " .. #key.key)
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn crypto_store_and_get() {
         let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local key = ext.crypto.gen_symmetric("AES-256")
             local ok = ext.crypto.store(key.key_id, key)
             assert(ok, "store failed")
             local got = ext.crypto.get(key.key_id)
             assert(got ~= nil, "get failed")
             assert(got.key_id == key.key_id, "key_id mismatch")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn crypto_lock_unlock() {
         let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             assert(ext.crypto.is_locked() == false, "should not be locked initially")
             ext.crypto.lock()
             assert(ext.crypto.is_locked(), "should be locked")
             ext.crypto.unlock("test_password")
             assert(ext.crypto.is_locked() == false, "should be unlocked")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn crypto_list_and_delete() {
         let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local key1 = ext.crypto.gen_symmetric("AES-256")
             local key2 = ext.crypto.gen_symmetric("AES-256")
             ext.crypto.store(key1.key_id, key1)
@@ -691,19 +717,26 @@ mod tests {
             ext.crypto.delete(key1.key_id)
             local list2 = ext.crypto.list()
             assert(#list2 == #list - 1, "delete didn't reduce count")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn crypto_derive_key() {
         let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local derived = ext.crypto.derive_key("password123", "saltsalt", "AES-256")
             assert(derived ~= nil)
             assert(type(derived.key) == "string")
             assert(#derived.key == 32, "wrong derived key size")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     static RULE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -728,7 +761,8 @@ mod tests {
     fn rule_add_and_remove() {
         let _guard = RULE_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local rule = { id = "r1", name = "Test", conditions = {
                 { field = "subject", operator = "contains", value = "hello" }
             }, actions = {{ type = "mark_read" }} }
@@ -736,14 +770,18 @@ mod tests {
             assert(ext.rule.get_rule("r1") ~= nil, "rule should exist")
             ext.rule.remove_rule("r1")
             assert(ext.rule.get_rule("r1") == nil, "rule should be removed")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn rule_evaluate() {
         let _guard = RULE_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             ext.rule.add_rule({ id = "r2", name = "Spam",
                 conditions = { { field = "subject", operator = "contains", value = "spam" } },
                 actions = {{ type = "move_to_trash" }}
@@ -756,14 +794,18 @@ mod tests {
             local matched = ext.rule.evaluate("r2", mail)
             assert(matched, "rule should match")
             ext.rule.remove_rule("r2")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn rule_get_rules() {
         let _guard = RULE_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             ext.rule.add_rule({ id = "r3", name = "A", priority = 5 })
             ext.rule.add_rule({ id = "r4", name = "B", priority = 10 })
             local ids = ext.rule.get_rules()
@@ -774,14 +816,18 @@ mod tests {
             assert(found_high, "r4 (highest priority) should be in list")
             ext.rule.remove_rule("r3")
             ext.rule.remove_rule("r4")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn rule_execute() {
         let _guard = RULE_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             ext.rule.add_rule({ id = "r5", name = "Match", conditions = {
                 { field = "from", operator = "contains", value = "test" }
             }, actions = {{ type = "mark_read" }} })
@@ -790,14 +836,18 @@ mod tests {
             assert(#result.matched_ids == 1, "should have 1 match")
             assert(#result.actions == 1, "should have 1 action")
             ext.rule.remove_rule("r5")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn rule_set_enabled() {
         let _guard = RULE_TEST_LOCK.lock().unwrap();
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             ext.rule.add_rule({ id = "r6", name = "Toggle" })
             ext.rule.set_enabled("r6", false)
             local r = ext.rule.get_rule("r6")
@@ -806,79 +856,108 @@ mod tests {
             r = ext.rule.get_rule("r6")
             assert(r.enabled == true, "should be enabled")
             ext.rule.remove_rule("r6")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn e2ee_module_registered() {
         let lua = new_vm().unwrap();
         lua.load("assert(ext.e2ee ~= nil)").exec().unwrap();
-        lua.load("assert(ext.e2ee.create_session ~= nil)").exec().unwrap();
+        lua.load("assert(ext.e2ee.create_session ~= nil)")
+            .exec()
+            .unwrap();
     }
 
     #[test]
     fn e2ee_create_and_close_session() {
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local s = ext.e2ee.create_session("peer1")
             assert(s.id ~= nil, "session id missing")
             assert(s.state == "active")
             ext.e2ee.close_session(s.id)
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn e2ee_encrypt_decrypt() {
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local s = ext.e2ee.create_session("peer1")
             local ct = ext.e2ee.encrypt(s.id, "Hello World")
             assert(ct ~= nil, "encrypt failed")
             local pt = ext.e2ee.decrypt(s.id, ct)
             assert(pt == "Hello World", "decrypt mismatch")
             ext.e2ee.close_session(s.id)
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn offline_module_registered() {
         let lua = new_vm().unwrap();
         lua.load("assert(ext.offline ~= nil)").exec().unwrap();
-        lua.load("assert(ext.offline.enqueue ~= nil)").exec().unwrap();
-        lua.load("assert(ext.offline.dequeue ~= nil)").exec().unwrap();
+        lua.load("assert(ext.offline.enqueue ~= nil)")
+            .exec()
+            .unwrap();
+        lua.load("assert(ext.offline.dequeue ~= nil)")
+            .exec()
+            .unwrap();
     }
 
     #[test]
     fn offline_enqueue_dequeue() {
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             ext.offline.enqueue("send_mail", { to = "test@test.com" }, 1)
             assert(ext.offline.size() == 1, "size should be 1")
             local op = ext.offline.dequeue()
             assert(op ~= nil, "dequeue should return op")
             assert(op.type == "send_mail")
             assert(ext.offline.size() == 0, "size should be 0 after dequeue")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 
     #[test]
     fn cleanup_module_registered() {
         let lua = new_vm().unwrap();
         lua.load("assert(ext.cleanup ~= nil)").exec().unwrap();
-        lua.load("assert(ext.cleanup.analyze ~= nil)").exec().unwrap();
-        lua.load("assert(ext.cleanup.start_wizard ~= nil)").exec().unwrap();
+        lua.load("assert(ext.cleanup.analyze ~= nil)")
+            .exec()
+            .unwrap();
+        lua.load("assert(ext.cleanup.start_wizard ~= nil)")
+            .exec()
+            .unwrap();
     }
 
     #[test]
     fn cleanup_wizard_steps() {
         let lua = new_vm().unwrap();
-        lua.load(r#"
+        lua.load(
+            r#"
             local step = ext.cleanup.start_wizard("quick_clean")
             assert(step == "analyzing")
             step = ext.cleanup.next_step()
             assert(step == "results")
             step = ext.cleanup.next_step()
             assert(step == "select_items")
-        "#).exec().unwrap();
+        "#,
+        )
+        .exec()
+        .unwrap();
     }
 }

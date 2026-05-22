@@ -14,24 +14,37 @@ pub struct OAuth2Token {
 
 impl OAuth2Store {
     pub fn new() -> Self {
-        Self { tokens: Mutex::new(HashMap::new()) }
+        Self {
+            tokens: Mutex::new(HashMap::new()),
+        }
     }
 
     pub fn get_token(&self, account_id: &str) -> Option<String> {
-        self.tokens.lock().unwrap()
+        self.tokens
+            .lock()
+            .unwrap()
             .get(account_id)
             .map(|t| t.access_token.clone())
     }
 
-    pub fn store_token(&self, account_id: &str, access_token: &str, refresh_token: &str, expires_in: u64) {
+    pub fn store_token(
+        &self,
+        account_id: &str,
+        access_token: &str,
+        refresh_token: &str,
+        expires_in: u64,
+    ) {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs() as i64;
-        self.tokens.lock().unwrap().insert(account_id.to_string(), OAuth2Token {
-            access_token: access_token.to_string(),
-            refresh_token: refresh_token.to_string(),
-            expires_at: now + expires_in as i64,
-        });
+        self.tokens.lock().unwrap().insert(
+            account_id.to_string(),
+            OAuth2Token {
+                access_token: access_token.to_string(),
+                refresh_token: refresh_token.to_string(),
+                expires_at: now + expires_in as i64,
+            },
+        );
     }
 }

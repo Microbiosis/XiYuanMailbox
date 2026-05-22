@@ -34,19 +34,33 @@ pub struct E2EEState {
 static STORE: OnceLock<RwLock<E2EEState>> = OnceLock::new();
 
 pub(crate) fn get_store() -> &'static RwLock<E2EEState> {
-    STORE.get_or_init(|| RwLock::new(E2EEState { sessions: HashMap::new(), tickets: HashMap::new() }))
+    STORE.get_or_init(|| {
+        RwLock::new(E2EEState {
+            sessions: HashMap::new(),
+            tickets: HashMap::new(),
+        })
+    })
 }
 
 use mlua::{Lua, Result as LuaResult, Table};
 
 pub fn register(lua: &Lua) -> LuaResult<()> {
     let e = lua.create_table()?;
-    e.set("create_session", lua.create_function(protocol::create_session)?)?;
-    e.set("close_session",  lua.create_function(protocol::close_session)?)?;
-    e.set("encrypt",        lua.create_function(protocol::encrypt)?)?;
-    e.set("decrypt",        lua.create_function(protocol::decrypt)?)?;
-    e.set("issue_ticket",   lua.create_function(protocol::issue_ticket)?)?;
-    e.set("verify_ticket",  lua.create_function(protocol::verify_ticket)?)?;
+    e.set(
+        "create_session",
+        lua.create_function(protocol::create_session)?,
+    )?;
+    e.set(
+        "close_session",
+        lua.create_function(protocol::close_session)?,
+    )?;
+    e.set("encrypt", lua.create_function(protocol::encrypt)?)?;
+    e.set("decrypt", lua.create_function(protocol::decrypt)?)?;
+    e.set("issue_ticket", lua.create_function(protocol::issue_ticket)?)?;
+    e.set(
+        "verify_ticket",
+        lua.create_function(protocol::verify_ticket)?,
+    )?;
     let ext: Table = lua.globals().get("ext")?;
     ext.set("e2ee", e)?;
     lua.globals().set("ext", ext)?;

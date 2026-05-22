@@ -39,7 +39,9 @@ fn open_file_manager(_lua: &Lua, path: String) -> LuaResult<Value> {
         }
         #[cfg(target_os = "windows")]
         {
-            Command::new("explorer").arg(&path.replace('/', "\\")).spawn()
+            Command::new("explorer")
+                .arg(&path.replace('/', "\\"))
+                .spawn()
         }
         #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
         {
@@ -78,7 +80,10 @@ fn open_terminal(_lua: &Lua, cwd: Option<String>) -> LuaResult<Value> {
         }
         #[cfg(target_os = "macos")]
         {
-            Command::new("open").args(["-a", "Terminal"]).spawn().is_ok()
+            Command::new("open")
+                .args(["-a", "Terminal"])
+                .spawn()
+                .is_ok()
         }
         #[cfg(target_os = "windows")]
         {
@@ -104,10 +109,7 @@ fn open_terminal(_lua: &Lua, cwd: Option<String>) -> LuaResult<Value> {
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table()?;
     m.set("open_url", lua.create_function(open_url)?)?;
-    m.set(
-        "open_file_manager",
-        lua.create_function(open_file_manager)?,
-    )?;
+    m.set("open_file_manager", lua.create_function(open_file_manager)?)?;
     m.set("open_terminal", lua.create_function(open_terminal)?)?;
     Ok(m)
 }

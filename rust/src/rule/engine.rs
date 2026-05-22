@@ -49,9 +49,7 @@ fn parse_rule(tbl: &Table) -> LuaResult<super::Rule> {
         Vec::new()
     };
     let folders: Vec<String> = if let Ok(ft) = tbl.get::<Table>("folders") {
-        (1i64..)
-            .map_while(|i| ft.get::<String>(i).ok())
-            .collect()
+        (1i64..).map_while(|i| ft.get::<String>(i).ok()).collect()
     } else {
         Vec::new()
     };
@@ -164,16 +162,24 @@ pub fn get_rules(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
         };
         if let Some(ref f) = filter {
             if let Ok(st) = f.get::<String>("status") {
-                if r.status != st { continue; }
+                if r.status != st {
+                    continue;
+                }
             }
             if let Ok(tp) = f.get::<String>("type") {
-                if r.rule_type != tp { continue; }
+                if r.rule_type != tp {
+                    continue;
+                }
             }
             if let Ok(en) = f.get::<bool>("enabled") {
-                if r.enabled != en { continue; }
+                if r.enabled != en {
+                    continue;
+                }
             }
             if let Ok(fld) = f.get::<String>("folder") {
-                if !r.folders.is_empty() && !r.folders.contains(&fld) { continue; }
+                if !r.folders.is_empty() && !r.folders.contains(&fld) {
+                    continue;
+                }
             }
         }
         idx += 1;
@@ -202,10 +208,22 @@ pub fn evaluate(
         }
     }
     let matched = match rule.logic.as_str() {
-        "all" => rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, &mail)),
-        "any" => rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, &mail)),
-        "none" => !rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, &mail)),
-        "not_all" => !rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, &mail)),
+        "all" => rule
+            .conditions
+            .iter()
+            .all(|c| super::matcher::evaluate_condition(c, &mail)),
+        "any" => rule
+            .conditions
+            .iter()
+            .any(|c| super::matcher::evaluate_condition(c, &mail)),
+        "none" => !rule
+            .conditions
+            .iter()
+            .any(|c| super::matcher::evaluate_condition(c, &mail)),
+        "not_all" => !rule
+            .conditions
+            .iter()
+            .all(|c| super::matcher::evaluate_condition(c, &mail)),
         _ => false,
     };
     Ok(Value::Boolean(matched))
@@ -227,15 +245,31 @@ pub fn execute(
             Some(r) => r,
             None => continue,
         };
-        if !rule.enabled || rule.status != "enabled" { continue; }
+        if !rule.enabled || rule.status != "enabled" {
+            continue;
+        }
         if let Some(ref f) = folder {
-            if !rule.folders.is_empty() && !rule.folders.contains(f) { continue; }
+            if !rule.folders.is_empty() && !rule.folders.contains(f) {
+                continue;
+            }
         }
         let matched = match rule.logic.as_str() {
-            "all" => rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, &mail)),
-            "any" => rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, &mail)),
-            "none" => !rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, &mail)),
-            "not_all" => !rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, &mail)),
+            "all" => rule
+                .conditions
+                .iter()
+                .all(|c| super::matcher::evaluate_condition(c, &mail)),
+            "any" => rule
+                .conditions
+                .iter()
+                .any(|c| super::matcher::evaluate_condition(c, &mail)),
+            "none" => !rule
+                .conditions
+                .iter()
+                .any(|c| super::matcher::evaluate_condition(c, &mail)),
+            "not_all" => !rule
+                .conditions
+                .iter()
+                .all(|c| super::matcher::evaluate_condition(c, &mail)),
             _ => false,
         };
         if matched {
@@ -245,7 +279,9 @@ pub fn execute(
                 at.set("type", action.action_type.as_str())?;
                 action_results.push(at);
             }
-            if rule.stop_on_match && exec_mode == "first_match" { break; }
+            if rule.stop_on_match && exec_mode == "first_match" {
+                break;
+            }
         }
     }
 

@@ -49,23 +49,26 @@ use mlua::{Lua, Result as LuaResult, Table};
 pub fn register(lua: &Lua) -> LuaResult<()> {
     let crypto = lua.create_table()?;
     crypto.set("gen_symmetric", lua.create_function(keygen::gen_symmetric)?)?;
-    crypto.set("gen_keypair",   lua.create_function(keygen::gen_keypair)?)?;
-    crypto.set("gen_session",   lua.create_function(keygen::gen_session)?)?;
-    crypto.set("derive_key",    lua.create_function(keygen::derive_key)?)?;
-    crypto.set("random_bytes",  lua.create_function(keygen::random_bytes_lua)?)?;
-    crypto.set("store",         lua.create_function(keystore::store_key)?)?;
-    crypto.set("get",           lua.create_function(keystore::get_key)?)?;
-    crypto.set("delete",        lua.create_function(keystore::delete_key)?)?;
-    crypto.set("list",          lua.create_function(keystore::list_keys)?)?;
-    crypto.set("rotate",        lua.create_function(keystore::rotate_key)?)?;
-    crypto.set("revoke",        lua.create_function(keystore::revoke_key)?)?;
-    crypto.set("import",        lua.create_function(keystore::import_key)?)?;
-    crypto.set("export",        lua.create_function(keystore::export_key)?)?;
-    crypto.set("lock",          lua.create_function(keystore::lock_store)?)?;
-    crypto.set("unlock",        lua.create_function(keystore::unlock_store)?)?;
-    crypto.set("save",          lua.create_function(keystore::save_store)?)?;
-    crypto.set("load",          lua.create_function(keystore::load_store)?)?;
-    crypto.set("is_locked",     lua.create_function(keystore::is_locked)?)?;
+    crypto.set("gen_keypair", lua.create_function(keygen::gen_keypair)?)?;
+    crypto.set("gen_session", lua.create_function(keygen::gen_session)?)?;
+    crypto.set("derive_key", lua.create_function(keygen::derive_key)?)?;
+    crypto.set(
+        "random_bytes",
+        lua.create_function(keygen::random_bytes_lua)?,
+    )?;
+    crypto.set("store", lua.create_function(keystore::store_key)?)?;
+    crypto.set("get", lua.create_function(keystore::get_key)?)?;
+    crypto.set("delete", lua.create_function(keystore::delete_key)?)?;
+    crypto.set("list", lua.create_function(keystore::list_keys)?)?;
+    crypto.set("rotate", lua.create_function(keystore::rotate_key)?)?;
+    crypto.set("revoke", lua.create_function(keystore::revoke_key)?)?;
+    crypto.set("import", lua.create_function(keystore::import_key)?)?;
+    crypto.set("export", lua.create_function(keystore::export_key)?)?;
+    crypto.set("lock", lua.create_function(keystore::lock_store)?)?;
+    crypto.set("unlock", lua.create_function(keystore::unlock_store)?)?;
+    crypto.set("save", lua.create_function(keystore::save_store)?)?;
+    crypto.set("load", lua.create_function(keystore::load_store)?)?;
+    crypto.set("is_locked", lua.create_function(keystore::is_locked)?)?;
 
     let ext: Table = lua.globals().get("ext")?;
     ext.set("crypto", crypto)?;

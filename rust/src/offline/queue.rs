@@ -5,38 +5,57 @@ use rand08::RngCore;
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 }
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}
 
 fn encode_op(lua: &Lua, op: &super::OfflineOp) -> LuaResult<Table> {
     let t = lua.create_table()?;
-    t.set("id", op.id.as_str())?; t.set("type", op.op_type.as_str())?;
-    t.set("priority", op.priority)?; t.set("status", op.status.as_str())?;
-    t.set("retries", op.retries)?; t.set("created_at", op.created_at)?;
+    t.set("id", op.id.as_str())?;
+    t.set("type", op.op_type.as_str())?;
+    t.set("priority", op.priority)?;
+    t.set("status", op.status.as_str())?;
+    t.set("retries", op.retries)?;
+    t.set("created_at", op.created_at)?;
     Ok(t)
 }
 
 fn parse_params(tbl: &Table) -> HashMap<String, String> {
     let mut m = HashMap::new();
     for pair in tbl.pairs::<String, String>() {
-        if let Ok((k, v)) = pair { m.insert(k, v); }
+        if let Ok((k, v)) = pair {
+            m.insert(k, v);
+        }
     }
     m
 }
 
-pub fn enqueue(_lua: &Lua, (op_type, params, priority): (String, Option<Table>, Option<u8>)) -> LuaResult<Value> {
+pub fn enqueue(
+    _lua: &Lua,
+    (op_type, params, priority): (String, Option<Table>, Option<u8>),
+) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
-    if s.ops.len() >= s.max_size { return Ok(Value::Boolean(false)); }
+    if s.ops.len() >= s.max_size {
+        return Ok(Value::Boolean(false));
+    }
     let op = super::OfflineOp {
         id: format!("{:016x}", rand08::rngs::OsRng.next_u64()),
         op_type,
         params: params.map(|t| parse_params(&t)).unwrap_or_default(),
         priority: priority.unwrap_or(5),
         status: "pending".into(),
-        retries: 0, max_retries: 3,
+        retries: 0,
+        max_retries: 3,
         created_at: now(),
     };
-    let idx = s.ops.binary_search_by_key(&op.priority, |o| o.priority).unwrap_or_else(|i| i);
+    let idx = s
+        .ops
+        .binary_search_by_key(&op.priority, |o| o.priority)
+        .unwrap_or_else(|i| i);
     s.ops.insert(idx, op);
     Ok(Value::Boolean(true))
 }
@@ -44,7 +63,9 @@ pub fn enqueue(_lua: &Lua, (op_type, params, priority): (String, Option<Table>, 
 pub fn dequeue(lua: &Lua, _: ()) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
-    if s.ops.is_empty() { return Ok(Value::Nil); }
+    if s.ops.is_empty() {
+        return Ok(Value::Nil);
+    }
     let op = s.ops.remove(0);
     Ok(Value::Table(encode_op(lua, &op)?))
 }
@@ -61,7 +82,12 @@ pub fn peek(lua: &Lua, _: ()) -> LuaResult<Value> {
 pub fn sync_ops(lua: &Lua, _: ()) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
-    let pending: Vec<super::OfflineOp> = s.ops.iter().filter(|o| o.status == "pending").cloned().collect();
+    let pending: Vec<super::OfflineOp> = s
+        .ops
+        .iter()
+        .filter(|o| o.status == "pending")
+        .cloned()
+        .collect();
     drop(s);
     let tbl = lua.create_table()?;
     for (i, op) in pending.iter().enumerate() {
@@ -84,7 +110,9 @@ pub fn retry(_lua: &Lua, op_id: String) -> LuaResult<Value> {
 }
 
 pub fn size(_lua: &Lua, _: ()) -> LuaResult<Value> {
-    Ok(Value::Integer(super::get_store().read().unwrap().ops.len() as i64))
+    Ok(Value::Integer(
+        super::get_store().read().unwrap().ops.len() as i64
+    ))
 }
 
 pub fn clear(_lua: &Lua, _: ()) -> LuaResult<Value> {

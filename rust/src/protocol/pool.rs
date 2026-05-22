@@ -31,7 +31,13 @@ pub fn disconnect(_pool: &SessionPool, _sid: &str) -> LuaResult<Value> {
     Ok(Value::Boolean(true))
 }
 
-pub fn fetch(lua: &Lua, _pool: &SessionPool, _sid: &str, _folder: &str, _opts: Option<Table>) -> LuaResult<Value> {
+pub fn fetch(
+    lua: &Lua,
+    _pool: &SessionPool,
+    _sid: &str,
+    _folder: &str,
+    _opts: Option<Table>,
+) -> LuaResult<Value> {
     Ok(Value::Table(lua.create_table()?))
 }
 
@@ -43,7 +49,12 @@ pub fn search(lua: &Lua, _pool: &SessionPool, _sid: &str, _query: &str) -> LuaRe
     Ok(Value::Table(lua.create_table()?))
 }
 
-pub fn set_flags(_pool: &SessionPool, _sid: &str, _ids: &[String], _flags: &[String]) -> LuaResult<Value> {
+pub fn set_flags(
+    _pool: &SessionPool,
+    _sid: &str,
+    _ids: &[String],
+    _flags: &[String],
+) -> LuaResult<Value> {
     Ok(Value::Boolean(true))
 }
 

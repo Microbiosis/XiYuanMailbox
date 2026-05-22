@@ -46,9 +46,11 @@ fn target_triple(lua: &Lua, _: ()) -> LuaResult<Value> {
         "riscv32" => "riscv32",
         other => other,
     };
-    Ok(Value::String(
-        lua.create_string(format!("{}-{}", std::env::consts::OS, arch_map))?,
-    ))
+    Ok(Value::String(lua.create_string(format!(
+        "{}-{}",
+        std::env::consts::OS,
+        arch_map
+    ))?))
 }
 
 fn cpu_count(_lua: &Lua, _: ()) -> LuaResult<Value> {
@@ -76,10 +78,7 @@ fn total_memory(_lua: &Lua, _: ()) -> LuaResult<Value> {
     }
     #[cfg(target_os = "macos")]
     {
-        if let Ok(output) = Command::new("sysctl")
-            .args(["-n", "hw.memsize"])
-            .output()
-        {
+        if let Ok(output) = Command::new("sysctl").args(["-n", "hw.memsize"]).output() {
             if let Ok(bytes) = String::from_utf8(output.stdout) {
                 if let Ok(n) = bytes.trim().parse::<i64>() {
                     return Ok(Value::Integer(n));
@@ -146,10 +145,7 @@ fn os_version(lua: &Lua, _: ()) -> LuaResult<Value> {
     }
     #[cfg(target_os = "macos")]
     {
-        if let Ok(output) = Command::new("sw_vers")
-            .arg("-productVersion")
-            .output()
-        {
+        if let Ok(output) = Command::new("sw_vers").arg("-productVersion").output() {
             if let Ok(ver) = String::from_utf8(output.stdout) {
                 return Ok(Value::String(
                     lua.create_string(&format!("macOS {}", ver.trim()))?,

@@ -58,10 +58,12 @@ impl RuleStore {
 static STORE: OnceLock<RwLock<RuleStore>> = OnceLock::new();
 
 pub(crate) fn get_store() -> &'static RwLock<RuleStore> {
-    STORE.get_or_init(|| RwLock::new(RuleStore {
-        rules: HashMap::new(),
-        sorted_cache: Vec::new(),
-    }))
+    STORE.get_or_init(|| {
+        RwLock::new(RuleStore {
+            rules: HashMap::new(),
+            sorted_cache: Vec::new(),
+        })
+    })
 }
 
 use mlua::{Lua, Result as LuaResult, Table};
@@ -69,12 +71,12 @@ use mlua::{Lua, Result as LuaResult, Table};
 /// 注册 ext.rule 子表
 pub fn register(lua: &Lua) -> LuaResult<()> {
     let rule = lua.create_table()?;
-    rule.set("add_rule",    lua.create_function(engine::add_rule)?)?;
+    rule.set("add_rule", lua.create_function(engine::add_rule)?)?;
     rule.set("remove_rule", lua.create_function(engine::remove_rule)?)?;
-    rule.set("get_rule",    lua.create_function(engine::get_rule)?)?;
-    rule.set("get_rules",   lua.create_function(engine::get_rules)?)?;
-    rule.set("evaluate",    lua.create_function(engine::evaluate)?)?;
-    rule.set("execute",     lua.create_function(engine::execute)?)?;
+    rule.set("get_rule", lua.create_function(engine::get_rule)?)?;
+    rule.set("get_rules", lua.create_function(engine::get_rules)?)?;
+    rule.set("evaluate", lua.create_function(engine::evaluate)?)?;
+    rule.set("execute", lua.create_function(engine::execute)?)?;
     rule.set("set_enabled", lua.create_function(engine::set_enabled)?)?;
     rule.set("clear_rules", lua.create_function(engine::clear_rules)?)?;
 

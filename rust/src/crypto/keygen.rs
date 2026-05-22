@@ -1,9 +1,9 @@
 // keygen.rs — 安全随机数、PBKDF2-SHA256、密钥 ID/指纹生成
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
-use rand08::RngCore;
-use rand08::rngs::OsRng;
 use hmac::{KeyInit, Mac};
+use mlua::{Lua, Result as LuaResult, Table, Value};
+use rand08::rngs::OsRng;
+use rand08::RngCore;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const KDF_ITERATIONS: u32 = 100_000;
@@ -41,7 +41,9 @@ fn pbkdf2_sha256(password: &[u8], salt: &[u8], iterations: u32, key_len: usize) 
     let mut written = 0usize;
 
     for block_idx in 1u32.. {
-        if written >= key_len { break; }
+        if written >= key_len {
+            break;
+        }
         // U1 = HMAC-SHA256(password, salt || block_idx)
         let mut data = salt.to_vec();
         data.extend_from_slice(&block_idx.to_be_bytes());
@@ -163,12 +165,7 @@ pub fn gen_session(lua: &Lua, opts: Option<Table>) -> LuaResult<Value> {
 /// ext.crypto.derive_key(password, salt?, algorithm?, opts?) → key_info
 pub fn derive_key(
     lua: &Lua,
-    (password, salt, algorithm, opts): (
-        String,
-        Option<String>,
-        Option<String>,
-        Option<Table>,
-    ),
+    (password, salt, algorithm, opts): (String, Option<String>, Option<String>, Option<Table>),
 ) -> LuaResult<Value> {
     let algo = algorithm.unwrap_or_else(|| "AES-256".to_string());
     let key_size = key_size_for_algo(&algo);

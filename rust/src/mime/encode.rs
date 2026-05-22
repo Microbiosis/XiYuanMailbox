@@ -135,9 +135,7 @@ fn qp_encode(_lua: &Lua, (str, line_length): (String, Option<usize>)) -> LuaResu
     let mut out = String::with_capacity(bytes.len() * 2);
     let mut line_pos = 0usize;
     for (i, &byte) in bytes.iter().enumerate() {
-        let needs_encode = byte < 33
-            || byte > 126
-            || byte == b'=';
+        let needs_encode = byte < 33 || byte > 126 || byte == b'=';
         if needs_encode {
             out.push_str(&format!("={:02X}", byte));
             line_pos += 3;
@@ -199,9 +197,7 @@ fn decode_filename(lua: &Lua, filename: String) -> LuaResult<Value> {
             if !encoded.is_empty() {
                 let cleaned: String = encoded
                     .chars()
-                    .filter(|c| {
-                        c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '='
-                    })
+                    .filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=')
                     .collect();
                 let mut decode_table = [0u8; 128];
                 for (i, &c) in BASE64_CHARS.iter().enumerate() {

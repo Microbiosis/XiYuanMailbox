@@ -28,7 +28,12 @@ fn data_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
             .to_string_lossy()
             .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("var/lib/xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("var/lib/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home_raw())
                     .join(".local/share/xiyan")
@@ -36,7 +41,12 @@ fn data_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
                     .into_owned()
             }),
         _ => std::env::var("XDG_DATA_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home_raw())
                     .join(".local/share/xiyan")
@@ -60,7 +70,12 @@ fn config_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
             .to_string_lossy()
             .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("etc/xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("etc/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home_raw())
                     .join(".config/xiyan")
@@ -68,7 +83,12 @@ fn config_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
                     .into_owned()
             }),
         _ => std::env::var("XDG_CONFIG_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home_raw())
                     .join(".config/xiyan")
@@ -92,7 +112,12 @@ fn cache_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
             .to_string_lossy()
             .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("tmp/xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("tmp/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home_raw())
                     .join(".cache/xiyan")
@@ -100,7 +125,12 @@ fn cache_dir(lua: &Lua, _: ()) -> LuaResult<Value> {
                     .into_owned()
             }),
         _ => std::env::var("XDG_CACHE_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home_raw())
                     .join(".cache/xiyan")
@@ -154,7 +184,12 @@ fn data_dir_raw() -> String {
             .to_string_lossy()
             .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("var/lib/xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("var/lib/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home)
                     .join(".local/share/xiyan")
@@ -162,7 +197,12 @@ fn data_dir_raw() -> String {
                     .into_owned()
             }),
         _ => std::env::var("XDG_DATA_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .unwrap_or_else(|_| {
                 PathBuf::from(&home)
                     .join(".local/share/xiyan")

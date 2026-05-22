@@ -2,8 +2,8 @@
 
 use aes_gcm::{aead::Aead, Aes256Gcm, KeyInit, Nonce};
 use mlua::{Lua, Result as LuaResult, Table, Value};
-use rand08::RngCore;
 use rand08::rngs::OsRng;
+use rand08::RngCore;
 use std::collections::HashMap;
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -60,9 +60,7 @@ fn encode_key_info(lua: &Lua, info: &super::KeyInfo) -> LuaResult<Table> {
 fn parse_key_info(tbl: &Table) -> LuaResult<super::KeyInfo> {
     Ok(super::KeyInfo {
         key_id: tbl.get("key_id").unwrap_or_default(),
-        key_type: tbl
-            .get("type")
-            .unwrap_or_else(|_| "symmetric".to_string()),
+        key_type: tbl.get("type").unwrap_or_else(|_| "symmetric".to_string()),
         algorithm: tbl
             .get("algorithm")
             .unwrap_or_else(|_| "AES-256".to_string()),
@@ -86,9 +84,7 @@ fn parse_key_info(tbl: &Table) -> LuaResult<super::KeyInfo> {
             .unwrap_or_default()
         },
         created: tbl.get("created").unwrap_or_else(|_| now()),
-        expires: tbl
-            .get("expires")
-            .unwrap_or_else(|_| now() + 365 * 86400),
+        expires: tbl.get("expires").unwrap_or_else(|_| now() + 365 * 86400),
         metadata: {
             let m: Option<Table> = tbl.get("metadata").ok();
             m.map(|mt| {
@@ -103,9 +99,7 @@ fn parse_key_info(tbl: &Table) -> LuaResult<super::KeyInfo> {
             .unwrap_or_default()
         },
         fingerprint: tbl.get("fingerprint").unwrap_or_default(),
-        status: tbl
-            .get("status")
-            .unwrap_or_else(|_| "active".to_string()),
+        status: tbl.get("status").unwrap_or_else(|_| "active".to_string()),
     })
 }
 
@@ -139,16 +133,12 @@ pub fn get_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
         return Ok(Value::Nil);
     }
     if s.revoked.contains(&key_id) {
-        return Ok(Value::String(
-            lua.create_string("ERR: key revoked")?,
-        ));
+        return Ok(Value::String(lua.create_string("ERR: key revoked")?));
     }
     match s.keys.get(&key_id) {
         Some(info) => {
             if info.expires > 0 && now() > info.expires {
-                return Ok(Value::String(
-                    lua.create_string("ERR: key expired")?,
-                ));
+                return Ok(Value::String(lua.create_string("ERR: key expired")?));
             }
             Ok(Value::Table(encode_key_info(lua, info)?))
         }
@@ -333,17 +323,11 @@ pub fn save_store(lua: &Lua, path: String) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
     if s.locked {
-        return Ok(Value::String(
-            lua.create_string("ERR: store locked")?,
-        ));
+        return Ok(Value::String(lua.create_string("ERR: store locked")?));
     }
     let master_key = match s.master_key {
         Some(ref k) => *k,
-        None => {
-            return Ok(Value::String(
-                lua.create_string("ERR: not unlocked")?,
-            ))
-        }
+        None => return Ok(Value::String(lua.create_string("ERR: not unlocked")?)),
     };
 
     // 序列化密钥库（key 用 hex 编码）
@@ -411,19 +395,12 @@ pub fn load_store(lua: &Lua, path: String) -> LuaResult<Value> {
     let mut s = store.write().unwrap();
     let master_key = match s.master_key {
         Some(ref k) => *k,
-        None => {
-            return Ok(Value::String(
-                lua.create_string("ERR: not unlocked")?,
-            ))
-        }
+        None => return Ok(Value::String(lua.create_string("ERR: not unlocked")?)),
     };
 
-    let file_data =
-        fs::read(&path).map_err(|e| mlua::Error::external(format!("read: {e}")))?;
+    let file_data = fs::read(&path).map_err(|e| mlua::Error::external(format!("read: {e}")))?;
     if file_data.len() < 44 {
-        return Ok(Value::String(
-            lua.create_string("ERR: invalid file")?,
-        ));
+        return Ok(Value::String(lua.create_string("ERR: invalid file")?));
     }
     let (_salt, rest) = file_data.split_at(32);
     let (nonce_bytes, ciphertext) = rest.split_at(12);

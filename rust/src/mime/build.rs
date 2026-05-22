@@ -37,20 +37,19 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
                     }
                 }
             };
-            if headers
-                .as_ref()
-                .map_or(true, |h: &Table| {
-                    !h.contains_key(header_key.to_lowercase().as_str())
-                        .unwrap_or(false)
-                })
-            {
+            if headers.as_ref().map_or(true, |h: &Table| {
+                !h.contains_key(header_key.to_lowercase().as_str())
+                    .unwrap_or(false)
+            }) {
                 lines.push(format!("{}: {}", header_key, v));
             }
         }
     }
 
     let parts: Option<Table> = message.get("parts")?;
-    let has_parts = parts.as_ref().map_or(false, |p: &Table| p.len().unwrap_or(0) > 0);
+    let has_parts = parts
+        .as_ref()
+        .map_or(false, |p: &Table| p.len().unwrap_or(0) > 0);
     let attachments: Option<Table> = message.get("attachments")?;
     let has_attachments = attachments
         .as_ref()
@@ -95,9 +94,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
                         write_part(
                             &mut lines,
                             &boundary,
-                            ct_raw
-                                .as_deref()
-                                .unwrap_or("application/octet-stream"),
+                            ct_raw.as_deref().unwrap_or("application/octet-stream"),
                             &cs,
                             &content,
                             filename.as_deref(),
@@ -150,11 +147,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
         } else {
             "text/plain"
         };
-        let encoding = if content
-            .as_bytes()
-            .iter()
-            .any(|&b| b > 127 || b < 32)
-        {
+        let encoding = if content.as_bytes().iter().any(|&b| b > 127 || b < 32) {
             "base64"
         } else {
             "7bit"
@@ -191,11 +184,7 @@ fn write_part(
             fn_
         ));
     }
-    let encoding = if content
-        .as_bytes()
-        .iter()
-        .any(|&b| b > 127 || b < 32)
-    {
+    let encoding = if content.as_bytes().iter().any(|&b| b > 127 || b < 32) {
         "base64"
     } else {
         "7bit"
@@ -220,9 +209,8 @@ fn format_content_type(_lua: &Lua, ct: Table) -> LuaResult<Value> {
     if let Some(p) = params {
         for pair in p.pairs::<String, String>() {
             let (k, v) = pair?;
-            if v.contains(|c: char| {
-                !c.is_ascii_alphanumeric() && c != '-' && c != '_' && c != '.'
-            }) {
+            if v.contains(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_' && c != '.')
+            {
                 result.push_str(&format!("; {}=\"{}\"", k, v.replace('"', "\\\"")));
             } else {
                 result.push_str(&format!("; {}={}", k, v));

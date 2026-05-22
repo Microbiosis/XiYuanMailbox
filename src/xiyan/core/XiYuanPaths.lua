@@ -26,6 +26,17 @@ XiYuanPaths.__index = XiYuanPaths
 
 local Shell = require("xiyan.core.XiYuanShell")
 
+-- Rust ext.platform.dirs 降级 (Rust 优先, 独立 Lua 环境用下方回退逻辑)
+local _dirs = nil
+do
+    local ok, mod = pcall(function()
+        if _G.ext and _G.ext.platform and _G.ext.platform.dirs then
+            return _G.ext.platform.dirs
+        end
+    end)
+    if ok and mod then _dirs = mod end
+end
+
 local type = type
 local pairs = pairs
 local ipairs = ipairs
@@ -45,41 +56,10 @@ local math = math
 -- @function get_os @en Get OS
 -- @treturn string windows|macos|linux|unix|unknown @en Get OS
 function XiYuanPaths.get_os()
-    -- 尝试 uname（Unix-like 环境），pcall 保护因平台不支持 popen
-    local handle
-    if io.popen then
-        local ok, h = pcall(io.popen, "uname -s " .. Shell.null_redirect())
-        if ok and h then handle = h end
-    end
-    if handle then
-        local platform = handle:read("*l")
-        handle:close()
-        if platform then
-            platform = string.lower(platform)
-            if platform == "darwin" then
-                return "macos"
-            elseif platform == "windows" or platform == "mingw" or platform == "msys" then
-                return "windows"
-            elseif platform == "linux" then
-                return "linux"
-            elseif platform == "freebsd" then
-                return "unix"
-            end
-            return "unix"
-        end
-    end
-    -- 回退：环境变量检测（零外部命令依赖）
-    if os.getenv("WINDIR") or os.getenv("SYSTEMROOT") then
-        return "windows"
-    end
-    local home = os.getenv("HOME") or ""
-    if home:match("^/Users/") then
-        return "macos"
-    end
-    return "linux"
+    return Shell.os()
 end
 
--- 缓存 OS 检测结果（避免重复 io.popen）
+-- 缓存 OS 检测结果（避免重复函数调用）
 local _cached_os = nil
 
 --- 检查是否为 Windows @en Is Windows
@@ -839,6 +819,7 @@ end
 -- @function config_dir @en Get config directory
 -- @treturn string 配置目录路径 @en Get config directory
 function XiYuanPaths.config_dir()
+    if _dirs then return _dirs.config() end
     if XiYuanPaths.is_windows() then
         return os.getenv("APPDATA") or XiYuanPaths.join(XiYuanPaths.home(), "AppData", "Roaming")
     elseif XiYuanPaths.is_macos() then
@@ -852,6 +833,7 @@ end
 -- @function data_dir @en Get data directory
 -- @treturn string 数据目录路径 @en Get data directory
 function XiYuanPaths.data_dir()
+    if _dirs then return _dirs.data() end
     if XiYuanPaths.is_windows() then
         return os.getenv("LOCALAPPDATA") or XiYuanPaths.join(XiYuanPaths.home(), "AppData", "Local")
     elseif XiYuanPaths.is_macos() then
@@ -865,6 +847,7 @@ end
 -- @function cache_dir @en Get cache directory
 -- @treturn string 缓存目录路径 @en Get cache directory
 function XiYuanPaths.cache_dir()
+    if _dirs then return _dirs.cache() end
     if XiYuanPaths.is_windows() then
         return os.getenv("LOCALAPPDATA") or XiYuanPaths.join(XiYuanPaths.home(), "AppData", "Local", "Cache")
     elseif XiYuanPaths.is_macos() then
@@ -878,6 +861,7 @@ end
 -- @function temp_dir @en Get temp directory
 -- @treturn string 临时目录路径 @en Get temp directory
 function XiYuanPaths.temp_dir()
+    if _dirs then return _dirs.temp() end
     local tmp = os.getenv("TMPDIR") or os.getenv("TMP") or os.getenv("TEMP")
     if tmp then
         return XiYuanPaths.normalize(tmp)

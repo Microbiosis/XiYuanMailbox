@@ -23,6 +23,7 @@ pub mod hash;
 pub mod json;
 pub mod lru_cache;
 pub mod lua_host;
+pub mod mime;
 pub mod manifest;
 pub mod pgp;
 pub mod plugin_loader;

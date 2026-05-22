@@ -79,6 +79,7 @@ tantivy = "0.26"
 bincode = { version = "2", features = ["serde"] }
 pgp = "0.14"
 rand08 = { package = "rand", version = "0.8" }
+aes-gcm = "0.10"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
 flutter_rust_bridge = "=2.12.0"

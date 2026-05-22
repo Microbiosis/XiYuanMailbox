@@ -14,6 +14,7 @@ pub mod bayes;
 pub mod buffer;
 pub mod canvas;
 pub mod canvas_lua;
+pub mod crypto;
 pub mod error;
 pub mod event_bus;
 pub mod event_lua;
@@ -71,6 +72,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "platform"
                     | "mime"
                     | "spell"
+                    | "crypto"
             ))
         })?,
     )?;
@@ -107,6 +109,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     // 注册 spell 子模块
     spell::register(lua)?;
 
+    // 注册 crypto 子模块
+    crypto::register(lua)?;
+
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
         r#"
@@ -132,6 +137,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("platform", ext.platform)
         reg("mime",     ext.mime)
         reg("spell",    ext.spell)
+        reg("crypto",   ext.crypto)
     "#,
     )
     .exec()?;

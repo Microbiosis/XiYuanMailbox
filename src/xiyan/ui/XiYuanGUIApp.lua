@@ -110,13 +110,8 @@ function XiYuanGUIApp:init(options)
 end
 
 function XiYuanGUIApp:_init_tui_fallback(err)
-    self._backend = "tui"
-    local ok, TUIApp = pcall(require, "xiyan.ui.XiYuanTUIApp")
-    if ok then
-        self._tui = TUIApp.new()
-        return self._tui:init({ app = self._app })
-    end
-    return false, "TUI fallback failed: " .. tostring(err)
+    -- TUI fallback 已迁移至 Flutter terminal_view
+    return false, "TUI has been migrated to Flutter: " .. tostring(err)
 end
 
 ------------------------------------------------------------------------------

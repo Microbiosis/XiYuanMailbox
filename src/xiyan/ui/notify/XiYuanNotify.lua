@@ -5,7 +5,6 @@
 
 -- 加载子模块
 local XiYuanNotifyTypes = require("xiyan.ui.notify.XiYuanNotifyTypes")
-local XiYuanNotifyDesktop = require("xiyan.ui.notify.XiYuanNotifyDesktop")
 local XiYuanNotifyTemplates = require("xiyan.ui.notify.XiYuanNotifyTemplates")
 
 -- 类定义
@@ -75,12 +74,8 @@ function XiYuanNotify.new(options)
     -- 事件回调
     self._callbacks = {}
 
-    -- 桌面通知后端
-    self._desktop = XiYuanNotifyDesktop.new({
-        force_backend = self._config.force_backend,
-        timeout = self._config.desktop_timeout,
-        default_icon = self._config.default_icon,
-    })
+    -- 桌面通知后端（已迁移至 Flutter NotificationService）
+    self._desktop = nil
 
     return self
 end
@@ -453,6 +448,7 @@ function XiYuanNotify:_send_desktop_notification(notification)
         timeout = self._config.desktop_timeout,
     }
 
+    if not self._desktop then return end  -- 桌面通知已迁移至 Flutter
     local success, err = self._desktop:send(desktop_notif)
     if not success then
         self:_emit("desktop_send_failed", err)
@@ -475,12 +471,14 @@ function XiYuanNotify:_play_notification_sound(notification)
         sound_name = "Pop"
     end
 
+    if not self._desktop then return end  -- 桌面通知已迁移至 Flutter
     self._desktop:play_sound(sound_name)
 end
 
 --- 更新徽章
 ---@param count number
 function XiYuanNotify:_send_badge_update(count)
+    if not self._desktop then return end  -- 桌面通知已迁移至 Flutter
     self._desktop:get_badge_icon(count)
 end
 
@@ -927,6 +925,7 @@ end
 --- 获取桌面后端信息
 ---@return table
 function XiYuanNotify:get_desktop_backend()
+    if not self._desktop then return {} end  -- 桌面通知已迁移至 Flutter
     return self._desktop:get_backend_info()
 end
 
@@ -992,11 +991,11 @@ XiYuanNotify.LEVEL = XiYuanNotifyTypes.PRIORITY
 XiYuanNotify.CHANNEL = XiYuanNotifyTypes.CHANNEL
 XiYuanNotify.DND_PRESET = XiYuanNotifyTypes.DND_PRESET
 XiYuanNotify.AGGREGATION = XiYuanNotifyTypes.AGGREGATION
-XiYuanNotify.BACKEND = XiYuanNotifyDesktop.BACKEND
+XiYuanNotify.BACKEND = {}  -- 桌面通知后端已迁移至 Flutter
 XiYuanNotify.ICON = XiYuanNotifyTypes.ICON
 XiYuanNotify.TEMPLATE = XiYuanNotifyTypes.TEMPLATE
 XiYuanNotify.CATEGORY_RULES = XiYuanNotifyTypes.CATEGORY_RULES
 XiYuanNotify.Types = XiYuanNotifyTypes
-XiYuanNotify.Desktop = XiYuanNotifyDesktop
+XiYuanNotify.Desktop = nil  -- 桌面通知后端已迁移至 Flutter
 
 return XiYuanNotify

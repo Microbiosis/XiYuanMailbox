@@ -21,6 +21,9 @@ dependencies:
   shared_preferences: ^2.2.0
   path_provider: ^2.1.0
 
+  # 通知
+  flutter_local_notifications: ^18.0.0
+
   # UI 组件
   google_fonts: ^6.3.2
   flutter_svg: ^2.0.0

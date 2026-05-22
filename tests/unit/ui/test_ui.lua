@@ -4,6 +4,7 @@ test_ui.lua - XiYuan UI 测试
 汐源邮箱 - 潮汐之源，连接无限
 
 测试 UI 组件。注意：部分测试因源码方法缺失被跳过。
+TUI/CLI 测试已迁移至 Flutter，全部跳过。
 ]]
 
 package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
@@ -12,12 +13,7 @@ local XiYuanTest = require("xiyan.test.XiYuanTest")
 
 local TestUI = XiYuanTest.new("XiYuanUI")
 
--- 辅助函数：创建测试用 CLI（使用实际类）
-local function new_test_cli()
-    local XiYuanCLI = require("xiyan.ui.cli.XiYuanCLI")
-    return XiYuanCLI.new()
-end
-
+-- 辅助函数：创建测试用 GUI
 local function new_test_gui()
     local XiYuanGUI = require("xiyan.ui.gui.XiYuanGUI")
     return XiYuanGUI.new()
@@ -59,77 +55,11 @@ TestUI:suite("XiYuanNotify", function()
 
 end)
 
--- XiYuanCLI 测试套件（部分跳过）
+-- XiYuanCLI 测试套件 — CLI 已迁移至 Flutter
 TestUI:suite("XiYuanCLI", function()
 
-    TestUI:test("create cli", function(env)
-        local cli = new_test_cli()
-        env.assert_not_nil(cli)
-    end)
-
-    TestUI:test("register command", function(env)
-        local cli = new_test_cli()
-        local ok, err = cli:register("test", function() end)
-        -- register 可能返回 nil, nil 表示成功
-        env.assert_true(ok ~= false and err == nil, "should not return error")
-    end)
-
-    TestUI:test("execute command", function(env)
-        local cli = new_test_cli()
-        cli:register("greet", function(args)
-            return "Hello!"
-        end)
-
-        local result, err = cli:execute({ "greet" })
-        -- execute 可能将结果打印到 stdout 而不是返回
-        env.assert_true(result ~= false or err ~= "Command not found", "command should be found")
-    end)
-
-    TestUI:test("help returns string or nil", function(env)
-        local cli = new_test_cli()
-        cli:register("test", function() end)
-        local help = cli:help()
-        -- help 可能打印到 stdout 而不是返回
-        env.assert_true(help ~= false, "help should work")
-    end)
-
-    TestUI:test("set alias", function(env)
-        local cli = new_test_cli()
-        local ok = cli:set_alias("ll", "list")
-        env.assert_true(ok ~= false, "set_alias should work")
-    end)
-
-    TestUI:test("get alias", function(env)
-        local cli = new_test_cli()
-        cli:set_alias("ll", "list")
-        local result = cli:get_alias("ll")
-        env.assert_true(result ~= nil, "get_alias should return value")
-    end)
-
-    TestUI:test("list aliases", function(env)
-        local cli = new_test_cli()
-        cli:set_alias("ll", "list")
-        local aliases = cli:list_aliases()
-        env.assert_type(aliases, "table")
-    end)
-
-    TestUI:test("parse args", function(env)
-        local cli = new_test_cli()
-        local ok, result = pcall(cli.parse_args, cli, {"test", "--flag"})
-        env.assert_true(ok, "parse_args should not crash")
-    end)
-
-    TestUI:test("add autocomplete", function(env)
-        local cli = new_test_cli()
-        local ok = cli:add_autocomplete("test", {"test1", "test2"})
-        env.assert_true(ok ~= false, "add_autocomplete should work")
-    end)
-
-    TestUI:test("get autocomplete", function(env)
-        local cli = new_test_cli()
-        cli:add_autocomplete("test", {"test1"})
-        local result = cli:get_autocomplete("test")
-        env.assert_true(result ~= nil, "get_autocomplete should return value")
+    TestUI:test("cli migrated to flutter", function(env)
+        env.skip("CLI 已迁移至 Flutter terminal_view")
     end)
 
 end)
@@ -219,23 +149,11 @@ TestUI:suite("XiYuanGUI", function()
 
 end)
 
--- 交互测试全部跳过
+-- 交互测试 — CLI 已迁移至 Flutter
 TestUI:suite("XiYuanCLI Interaction", function()
 
-    TestUI:test("input prompt", function(env)
-        env.skip("交互测试需要 mock 或特殊环境")
-    end)
-
-    TestUI:test("password prompt", function(env)
-        env.skip("交互测试需要 mock 或特殊环境")
-    end)
-
-    TestUI:test("select prompt", function(env)
-        env.skip("交互测试需要 mock 或特殊环境")
-    end)
-
-    TestUI:test("multi select prompt", function(env)
-        env.skip("交互测试需要 mock 或特殊环境")
+    TestUI:test("cli interaction migrated to flutter", function(env)
+        env.skip("CLI 交互已迁移至 Flutter terminal_view")
     end)
 
 end)

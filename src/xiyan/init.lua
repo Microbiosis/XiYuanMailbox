@@ -78,8 +78,7 @@ local APP_RUNTIME = "Rust"
 --- 运行模式
 local MODE = {
     GUI = "gui",           -- 原生桌面界面
-    TUI = "tui",           -- 终端界面
-    CLI = "cli",            -- 命令行模式
+    -- TUI 和 CLI 已迁移至 Flutter
 }
 
 ------------------------------------------------------------------------------
@@ -344,11 +343,9 @@ function XiYuanApp:run()
     -- 发送启动事件
     self._event_bus:emit("app:before_start", self)
 
-    -- 根据模式启动界面
+    -- 根据模式启动界面（TUI/CLI 已迁移至 Flutter）
     local mode_name = {
         [MODE.GUI] = "GUI 界面",
-        [MODE.TUI] = "TUI 界面",
-        [MODE.CLI] = "CLI 模式",
     }
 
     self._log:info("启动模式: " .. (mode_name[self._mode] or "未知"))
@@ -365,30 +362,10 @@ function XiYuanApp:run()
         self._ui = gui.new()
         self._ui:init({ app = self })
         self._ui:run()
-    elseif self._mode == MODE.TUI then
-        local ok, tui = pcall(require, "xiyan.ui.XiYuanTUIApp")
-        if not ok then
-            self._log:fatal("TUI 模块加载失败: " .. tostring(tui))
-            self._running = false
-            return false, "TUI 模块加载失败: " .. tostring(tui)
-        end
-        self._ui = tui.new()
-        self._ui:init({ app = self })
-        self._ui:run()
-    elseif self._mode == MODE.CLI then
-        local ok, cli_mod = pcall(require, "xiyan.ui.cli.XiYuanCLI")
-        if not ok then
-            self._log:fatal("CLI 模块加载失败: " .. tostring(cli_mod))
-            self._running = false
-            return false, "CLI 模块加载失败: " .. tostring(cli_mod)
-        end
-        self._ui = cli_mod.new({
-            program_name = "XiYuan CLI",
-            version = APP_VERSION,
-            include_builtins = true,
-            app = self,
-        })
-        self._ui:init()
+    elseif self._mode == "tui" or self._mode == "cli" then
+        self._log:warn("TUI/CLI 模式已迁移至 Flutter，请使用 GUI 模式")
+        self._running = false
+        return false, "TUI/CLI mode has been migrated to Flutter terminal view"
     end
 
     -- 发送启动完成事件

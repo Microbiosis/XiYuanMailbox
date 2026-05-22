@@ -13,8 +13,6 @@ XiYuan UI Layer - UI 层模块索引
 local _ui_modules = {
     -- 应用入口
     GUIApp = "xiyan.ui.XiYuanGUIApp",
-    TUIApp = "xiyan.ui.XiYuanTUIApp",
-    CLI = "xiyan.ui.cli.XiYuanCLI",
 
     -- 设计系统（V3.3.0 新增）
     Tokens = "xiyan.ui.tokens",
@@ -29,7 +27,6 @@ local _ui_modules = {
 
     -- 通知
     Notify = "xiyan.ui.notify.XiYuanNotify",
-    NotifyDesktop = "xiyan.ui.notify.XiYuanNotifyDesktop",
     NotifyTemplates = "xiyan.ui.notify.XiYuanNotifyTemplates",
     NotifyTypes = "xiyan.ui.notify.XiYuanNotifyTypes",
 
@@ -39,9 +36,6 @@ local _ui_modules = {
     Widget = "xiyan.ui.gui.XiYuanWidget",
     Dialog = "xiyan.ui.gui.XiYuanDialog",
     Event = "xiyan.ui.gui.XiYuanEvent",
-
-    -- TUI
-    TUI = "xiyan.ui.XiYuanTUI",
 }
 
 local _cache = {}
@@ -125,16 +119,6 @@ return {
             return load("GUIApp")
         end,
     }),
-    TUIApp = setmetatable({}, {
-        __call = function()
-            return load("TUIApp")
-        end,
-    }),
-    CLI = setmetatable({}, {
-        __call = function()
-            return load("CLI")
-        end,
-    }),
     Theme = setmetatable({}, {
         __call = function()
             return load("Theme")
@@ -155,11 +139,6 @@ return {
             return load("Notify")
         end,
     }),
-    NotifyDesktop = setmetatable({}, {
-        __call = function()
-            return load("NotifyDesktop")
-        end,
-    }),
     NotifyTemplates = setmetatable({}, {
         __call = function()
             return load("NotifyTemplates")
@@ -173,11 +152,6 @@ return {
     GUI = setmetatable({}, {
         __call = function()
             return load("GUI")
-        end,
-    }),
-    TUI = setmetatable({}, {
-        __call = function()
-            return load("TUI")
         end,
     }),
 }

@@ -33,22 +33,7 @@ function Shell.os()
     if _sys then
         _cached_os = _sys:os_name()
     else
-        local sep = package.config:sub(1, 1)
-        if sep == "\\" then _cached_os = "windows"
-        else
-            local ok, h = pcall(io.popen, "uname -s 2>/dev/null", "r")
-            if ok and h then
-                local n = h:read("*l")
-                h:close()
-                if n then
-                    n = n:lower()
-                    if n == "darwin" then _cached_os = "macos"
-                    elseif n == "linux" then
-                        _cached_os = os.getenv("TERMUX_VERSION") and "android" or "linux"
-                    else _cached_os = "linux" end
-                else _cached_os = "linux" end
-            else _cached_os = "linux" end
-        end
+        _cached_os = "linux"
     end
     return _cached_os
 end

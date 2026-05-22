@@ -591,4 +591,92 @@ mod tests {
         .exec()
         .unwrap();
     }
+
+    static CRYPTO_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn crypto_module_registered() {
+        let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.crypto ~= nil)").exec().unwrap();
+        lua.load("assert(ext.crypto.gen_symmetric ~= nil)").exec().unwrap();
+        lua.load("assert(ext.crypto.store ~= nil)").exec().unwrap();
+        lua.load("assert(ext.crypto.lock ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn crypto_is_available() {
+        let lua = new_vm().unwrap();
+        let r: bool = lua.load("return ext.is_available('crypto')").eval().unwrap();
+        assert!(r);
+    }
+
+    #[test]
+    fn crypto_gen_symmetric() {
+        let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local key = ext.crypto.gen_symmetric("AES-256")
+            assert(key ~= nil)
+            assert(key.key_id ~= nil, "key_id missing")
+            assert(type(key.key) == "string", "key not a string")
+            assert(#key.key == 32, "wrong key size: " .. #key.key)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn crypto_store_and_get() {
+        let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local key = ext.crypto.gen_symmetric("AES-256")
+            local ok = ext.crypto.store(key.key_id, key)
+            assert(ok, "store failed")
+            local got = ext.crypto.get(key.key_id)
+            assert(got ~= nil, "get failed")
+            assert(got.key_id == key.key_id, "key_id mismatch")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn crypto_lock_unlock() {
+        let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            assert(ext.crypto.is_locked() == false, "should not be locked initially")
+            ext.crypto.lock()
+            assert(ext.crypto.is_locked(), "should be locked")
+            ext.crypto.unlock("test_password")
+            assert(ext.crypto.is_locked() == false, "should be unlocked")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn crypto_list_and_delete() {
+        let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local key1 = ext.crypto.gen_symmetric("AES-256")
+            local key2 = ext.crypto.gen_symmetric("AES-256")
+            ext.crypto.store(key1.key_id, key1)
+            ext.crypto.store(key2.key_id, key2)
+            local list = ext.crypto.list()
+            assert(#list >= 2, "list too short: " .. #list)
+            ext.crypto.delete(key1.key_id)
+            local list2 = ext.crypto.list()
+            assert(#list2 == #list - 1, "delete didn't reduce count")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn crypto_derive_key() {
+        let _guard = CRYPTO_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local derived = ext.crypto.derive_key("password123", "saltsalt", "AES-256")
+            assert(derived ~= nil)
+            assert(type(derived.key) == "string")
+            assert(#derived.key == 32, "wrong derived key size")
+        "#).exec().unwrap();
+    }
 }

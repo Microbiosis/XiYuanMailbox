@@ -15,8 +15,6 @@ crypto/index.lua - XiYuan Mailbox 加密层索引
 local M = {
     Base64 = nil,       -- XiYuanBase64 (延迟加载)
     TLS = nil,          -- XiYuanTLS (延迟加载)
-    Key = nil,          -- XiYuanKeyManager (延迟加载)
-    KeyGenerator = nil, -- XiYuanKeyGenerator (延迟加载)
     PGP = nil,          -- XiYuanPGP (延迟加载)
     E2EE = nil,         -- XiYuanE2EE (延迟加载)
     OAuth = nil,        -- XiYuanOAuth (延迟加载)
@@ -53,26 +51,6 @@ function M.get_tls()
         M.TLS = load_module("XiYuanTLS")
     end
     return M.TLS
-end
-
---- 获取密钥管理模块
--- @function get_key
--- @treturn XiYuanKeyManager 密钥管理
-function M.get_key()
-    if not M.Key then
-        M.Key = load_module("XiYuanKeyManager")
-    end
-    return M.Key
-end
-
---- 获取密钥生成器
--- @function get_key_generator
--- @treturn XiYuanKeyGenerator 密钥生成器
-function M.get_key_generator()
-    if not M.KeyGenerator then
-        M.KeyGenerator = load_module("XiYuanKeyGenerator")
-    end
-    return M.KeyGenerator
 end
 
 --- 获取 PGP 模块
@@ -118,12 +96,6 @@ setmetatable(M, {
         elseif key == "TLS" then
             self.TLS = load_module("XiYuanTLS")
             return self.TLS
-        elseif key == "Key" then
-            self.Key = load_module("XiYuanKeyManager")
-            return self.Key
-        elseif key == "KeyGenerator" then
-            self.KeyGenerator = load_module("XiYuanKeyGenerator")
-            return self.KeyGenerator
         elseif key == "PGP" then
             self.PGP = load_module("XiYuanPGP")
             return self.PGP

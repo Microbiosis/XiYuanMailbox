@@ -8,12 +8,10 @@ XiYuan Tools - 工具模块索引
 
 local XiYuanAnalyzer = require("xiyan.tools.XiYuanAnalyzer")
 local XiYuanQuota = require("xiyan.tools.XiYuanQuota")
-local XiYuanCleanupWizard = require("xiyan.tools.XiYuanCleanupWizard")
 local XiYuanCryptoUtils = require("xiyan.tools.XiYuanCryptoUtils")
 
 return {
     Analyzer = XiYuanAnalyzer,
     Quota = XiYuanQuota,
-    CleanupWizard = XiYuanCleanupWizard,
     CryptoUtils = XiYuanCryptoUtils,
 }

@@ -11,7 +11,8 @@
       "PowerShell(New-Item *)",
       "PowerShell(git *)",
       "Bash(git *)",
-      "Bash(cargo check *)"
+      "Bash(cargo check *)",
+      "PowerShell(Set-Location \"D:\\\\Github\\\\XiYuanMailbox\"; \\(Get-Content rust/src/lib.rs | Measure-Object -Line\\).Lines)"
     ]
   }
 }

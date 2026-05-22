@@ -16,7 +16,6 @@ local M = {
     Base64 = nil,       -- XiYuanBase64 (延迟加载)
     TLS = nil,          -- XiYuanTLS (延迟加载)
     PGP = nil,          -- XiYuanPGP (延迟加载)
-    E2EE = nil,         -- XiYuanE2EE (延迟加载)
     OAuth = nil,        -- XiYuanOAuth (延迟加载)
 }
 
@@ -63,16 +62,6 @@ function M.get_pgp()
     return M.PGP
 end
 
---- 获取 E2EE 模块
--- @function get_e2ee
--- @treturn XiYuanE2EE 端到端加密
-function M.get_e2ee()
-    if not M.E2EE then
-        M.E2EE = load_module("XiYuanE2EE")
-    end
-    return M.E2EE
-end
-
 --- 获取 OAuth 模块
 -- @function get_oauth
 -- @treturn XiYuanOAuth OAuth 加密
@@ -99,9 +88,6 @@ setmetatable(M, {
         elseif key == "PGP" then
             self.PGP = load_module("XiYuanPGP")
             return self.PGP
-        elseif key == "E2EE" then
-            self.E2EE = load_module("XiYuanE2EE")
-            return self.E2EE
         elseif key == "OAuth" then
             self.OAuth = load_module("XiYuanOAuth")
             return self.OAuth

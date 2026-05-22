@@ -13,6 +13,8 @@ pub mod api;
 pub mod bayes;
 pub mod buffer;
 pub mod canvas;
+pub mod cleanup;
+pub mod e2ee;
 pub mod canvas_lua;
 pub mod crypto;
 pub mod error;
@@ -23,6 +25,7 @@ pub mod hash;
 pub mod json;
 pub mod lru_cache;
 pub mod lua_host;
+pub mod offline;
 pub mod mime;
 pub mod manifest;
 pub mod pgp;
@@ -75,6 +78,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "spell"
                     | "crypto"
                     | "rule"
+                    | "e2ee"
+                    | "offline"
+                    | "cleanup"
             ))
         })?,
     )?;
@@ -117,6 +123,11 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     // 注册 rule 子模块
     rule::register(lua)?;
 
+    // 注册 e2ee / offline / cleanup 子模块
+    e2ee::register(lua)?;
+    offline::register(lua)?;
+    cleanup::register(lua)?;
+
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
         r#"
@@ -144,6 +155,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("spell",    ext.spell)
         reg("crypto",   ext.crypto)
         reg("rule",     ext.rule)
+        reg("e2ee",     ext.e2ee)
+        reg("offline",  ext.offline)
+        reg("cleanup",  ext.cleanup)
     "#,
     )
     .exec()?;
@@ -786,6 +800,79 @@ mod tests {
             r = ext.rule.get_rule("r6")
             assert(r.enabled == true, "should be enabled")
             ext.rule.remove_rule("r6")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn e2ee_module_registered() {
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.e2ee ~= nil)").exec().unwrap();
+        lua.load("assert(ext.e2ee.create_session ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn e2ee_create_and_close_session() {
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local s = ext.e2ee.create_session("peer1")
+            assert(s.id ~= nil, "session id missing")
+            assert(s.state == "active")
+            ext.e2ee.close_session(s.id)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn e2ee_encrypt_decrypt() {
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local s = ext.e2ee.create_session("peer1")
+            local ct = ext.e2ee.encrypt(s.id, "Hello World")
+            assert(ct ~= nil, "encrypt failed")
+            local pt = ext.e2ee.decrypt(s.id, ct)
+            assert(pt == "Hello World", "decrypt mismatch")
+            ext.e2ee.close_session(s.id)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn offline_module_registered() {
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.offline ~= nil)").exec().unwrap();
+        lua.load("assert(ext.offline.enqueue ~= nil)").exec().unwrap();
+        lua.load("assert(ext.offline.dequeue ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn offline_enqueue_dequeue() {
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            ext.offline.enqueue("send_mail", { to = "test@test.com" }, 1)
+            assert(ext.offline.size() == 1, "size should be 1")
+            local op = ext.offline.dequeue()
+            assert(op ~= nil, "dequeue should return op")
+            assert(op.type == "send_mail")
+            assert(ext.offline.size() == 0, "size should be 0 after dequeue")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn cleanup_module_registered() {
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.cleanup ~= nil)").exec().unwrap();
+        lua.load("assert(ext.cleanup.analyze ~= nil)").exec().unwrap();
+        lua.load("assert(ext.cleanup.start_wizard ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn cleanup_wizard_steps() {
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local step = ext.cleanup.start_wizard("quick_clean")
+            assert(step == "analyzing")
+            step = ext.cleanup.next_step()
+            assert(step == "results")
+            step = ext.cleanup.next_step()
+            assert(step == "select_items")
         "#).exec().unwrap();
     }
 }

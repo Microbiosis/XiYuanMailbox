@@ -60,7 +60,7 @@ rust/src/mime/
 
 ### 3.2 API 设计
 
-所有函数通过 `ext.mime.*` 扁平暴露给 Lua：
+所有函数通过 `ext.mime.*` 子表暴露给 Lua（与现有 ext.socket / ext.hash / ext.platform 等模块模式一致）：
 
 #### encode.rs
 
@@ -114,25 +114,28 @@ rust/src/mime/
 ```rust
 // mod.rs
 pub fn register(lua: &Lua) -> LuaResult<()> {
+    let mime = lua.create_table()?;
+    mime.set("base64_encode",      lua.create_function(encode::base64_encode)?)?;
+    mime.set("base64_decode",      lua.create_function(encode::base64_decode)?)?;
+    mime.set("qp_encode",          lua.create_function(encode::qp_encode)?)?;
+    mime.set("qp_decode",          lua.create_function(encode::qp_decode)?)?;
+    mime.set("encode_filename",    lua.create_function(encode::encode_filename)?)?;
+    mime.set("decode_filename",    lua.create_function(encode::decode_filename)?)?;
+    mime.set("parse",              lua.create_function(parse::parse)?)?;
+    mime.set("parse_content_type", lua.create_function(parse::parse_content_type)?)?;
+    mime.set("decode_header_word", lua.create_function(parse::decode_header_word)?)?;
+    mime.set("build",              lua.create_function(build::build)?)?;
+    mime.set("format_content_type",lua.create_function(build::format_content_type)?)?;
+    mime.set("format_date",        lua.create_function(build::format_date)?)?;
+
     let ext: Table = lua.globals().get("ext")?;
-    ext.set("mime_base64_encode",      lua.create_function(encode::base64_encode)?)?;
-    ext.set("mime_base64_decode",      lua.create_function(encode::base64_decode)?)?;
-    ext.set("mime_qp_encode",          lua.create_function(encode::qp_encode)?)?;
-    ext.set("mime_qp_decode",          lua.create_function(encode::qp_decode)?)?;
-    ext.set("mime_encode_filename",    lua.create_function(encode::encode_filename)?)?;
-    ext.set("mime_decode_filename",    lua.create_function(encode::decode_filename)?)?;
-    ext.set("mime_parse",              lua.create_function(parse::parse)?)?;
-    ext.set("mime_parse_content_type", lua.create_function(parse::parse_content_type)?)?;
-    ext.set("mime_decode_header_word", lua.create_function(parse::decode_header_word)?)?;
-    ext.set("mime_build",              lua.create_function(build::build)?)?;
-    ext.set("mime_format_content_type",lua.create_function(build::format_content_type)?)?;
-    ext.set("mime_format_date",        lua.create_function(build::format_date)?)?;
+    ext.set("mime", mime)?;
     lua.globals().set("ext", ext)?;
     Ok(())
 }
 ```
 
-注意：API 扁平注册为 `ext.mime_xxx()` 而非 `ext.mime.xxx()`（子表），与现有 ext.socket / ext.hash 等模式一致。
+注册为 `ext.mime.*` 子表，与现有 ext.socket / ext.hash / ext.platform 等模块模式一致。
 
 ### 3.5 废弃 base64.rs
 
@@ -157,17 +160,17 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
 
 ```lua
 -- 改前                                  改后
-MIME.parse(raw, options)          →  ext.mime_parse(raw, options)
-MIME.build(message, options)      →  ext.mime_build(message, options)
-MIME.quoted_printable_decode(c)   →  ext.mime_qp_decode(c)
-MIME.build(message)               →  ext.mime_build(message)
+MIME.parse(raw, options)          →  ext.mime.parse(raw, options)
+MIME.build(message, options)      →  ext.mime.build(message, options)
+MIME.quoted_printable_decode(c)   →  ext.mime.qp_decode(c)
+MIME.build(message)               →  ext.mime.build(message)
 ```
 
 #### `XiYuanAccount.lua` (3处)
 
 ```lua
-MIME.parse(data.raw)              →  ext.mime_parse(data.raw)
-MIME.build(message)               →  ext.mime_build(message)
+MIME.parse(data.raw)              →  ext.mime.parse(data.raw)
+MIME.build(message)               →  ext.mime.build(message)
 MIME.get_content_by_type(p, t)    →  [提取为本地工具函数]
 ```
 

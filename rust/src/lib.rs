@@ -28,6 +28,7 @@ pub mod manifest;
 pub mod pgp;
 pub mod plugin_loader;
 pub mod plugin_sandbox;
+pub mod rule;
 pub mod socket;
 pub mod spell;
 pub mod storage;
@@ -73,6 +74,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "mime"
                     | "spell"
                     | "crypto"
+                    | "rule"
             ))
         })?,
     )?;
@@ -112,6 +114,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     // 注册 crypto 子模块
     crypto::register(lua)?;
 
+    // 注册 rule 子模块
+    rule::register(lua)?;
+
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
         r#"
@@ -138,6 +143,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("mime",     ext.mime)
         reg("spell",    ext.spell)
         reg("crypto",   ext.crypto)
+        reg("rule",     ext.rule)
     "#,
     )
     .exec()?;

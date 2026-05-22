@@ -11,14 +11,8 @@ XiYuanGUIApp.__index = XiYuanGUIApp
 ------------------------------------------------------------------------------
 
 local function detect_platform()
-    if package.config:sub(1, 1) == "\\" then return "windows" end
-    local f = io.popen("uname -s 2>/dev/null", "r")
-    if f then
-        local s = f:read("*a"):lower()
-        f:close()
-        if s:find("darwin") then return "macos"
-        elseif s:find("linux") then return "linux"
-        end
+    if _G.ext and _G.ext.platform and _G.ext.platform.system then
+        return _G.ext.platform.system.os_name()
     end
     return "unknown"
 end

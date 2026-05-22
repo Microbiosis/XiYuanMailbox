@@ -230,7 +230,11 @@ function XiYuanLog.new(options)
         -- 确保目录存在
         local dir = string.match(self._file_path, "^(.+)/[^/]+$")
         if dir then
-            if package.config:sub(1,1) == "\\" then os.execute('mkdir "' .. dir .. '" 2>nul') else os.execute("mkdir -p '" .. dir .. "' 2>/dev/null") end
+            if _G.ext and _G.ext.platform and _G.ext.platform.fs then
+                _G.ext.platform.fs.mkdir(dir)
+            else
+                os.execute('mkdir "' .. dir .. '" 2>nul')
+            end
         end
 
         self._file = io.open(self._file_path, "a")

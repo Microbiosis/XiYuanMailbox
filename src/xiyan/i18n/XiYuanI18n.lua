@@ -119,6 +119,17 @@ end
 -- 语言检测
 ------------------------------------------------------------------------------
 
+--- 检测系统区域设置（优先使用 Rust ext.platform）
+-- @local
+-- @treturn string 区域代码（如 "zh_CN"），回退到 "en"
+local function detect_system_locale()
+    if _G.ext and _G.ext.platform and _G.ext.platform.system and _G.ext.platform.system.locale then
+        local loc = _G.ext.platform.system.locale()
+        if loc then return loc end
+    end
+    return "en"
+end
+
 --- 检测系统语言
 --- 检测系统语言 @en Detect system language
 --- 检测语言 @en Detect current language
@@ -136,22 +147,13 @@ function XiYuanI18n:detect_language()
         end
     end
 
-    -- Windows 语言设置（仅在 Windows 上尝试注册表查询）
-    lang = os.getenv("LANG") or os.getenv("LC_MESSAGES")
-    if not lang and package.config:sub(1,1) == "\\" then
-        -- 读取 Windows 注册表
-        local handle = io.popen("reg query \"HKCU\\Control Panel\\International\" /v LocaleName 2>nul")
-        if handle then
-            local result = handle:read("*a")
-            handle:close()
-            lang = result:match("LocaleName%s+REG_SZ%s+(%S+)")
-            if lang then
-                local detected = self:_map_windows_locale(lang)
-                if detected then
-                    self._current_lang = detected
-                    return detected
-                end
-            end
+    -- 系统语言检测（优先使用 Rust ext.platform）
+    lang = detect_system_locale()
+    if lang then
+        local detected = self:_parse_locale(lang)
+        if detected then
+            self._current_lang = detected
+            return detected
         end
     end
 

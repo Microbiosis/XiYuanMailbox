@@ -12,7 +12,17 @@
       "PowerShell(git *)",
       "Bash(git *)",
       "Bash(cargo check *)",
-      "PowerShell(Set-Location \"D:\\\\Github\\\\XiYuanMailbox\"; \\(Get-Content rust/src/lib.rs | Measure-Object -Line\\).Lines)"
+      "PowerShell(Set-Location \"D:\\\\Github\\\\XiYuanMailbox\"; \\(Get-Content rust/src/lib.rs | Measure-Object -Line\\).Lines)",
+      "Bash(Get-ChildItem D:\\\\Github\\\\XiYuanMailbox *)",
+      "Bash(Get-ChildItem -Path \"D:\\\\Github\\\\XiYuanMailbox\\\\rust\\\\src\" -Recurse -Filter \"*.rs\")",
+      "Bash(Measure-Object)",
+      "Bash(Select-Object -ExpandProperty Count)",
+      "Bash(cargo test *)",
+      "Bash(Get-ChildItem -Path \"D:\\\\Github\\\\XiYuanMailbox\" -Depth 1 -Directory)",
+      "Bash(Select-Object Name)",
+      "PowerShell(lua -e \"package.path='./src/?.lua;./src/?/init.lua;' .. package.path; require\\('xiyan.core.XiYuanShell'\\)\")",
+      "Bash(lua *)",
+      "PowerShell($env:LUA_PATH = \"D:/Github/XiYuanMailbox/src/?.lua;D:/Github/XiYuanMailbox/src/?/init.lua;;\"; C:\\\\Users\\\\Weish\\\\lua-5.5.0\\\\src\\\\lua.exe -e \"local ok, result = pcall\\(require, 'xiyan.core.XiYuanPaths'\\); if ok then print\\('LOAD OK: ' .. type\\(result\\)\\); print\\('get_os: ' .. result.get_os\\(\\)\\); print\\('config_dir: ' .. result.config_dir\\(\\)\\); print\\('data_dir: ' .. result.data_dir\\(\\)\\); print\\('cache_dir: ' .. result.cache_dir\\(\\)\\); print\\('temp_dir: ' .. result.temp_dir\\(\\)\\) else print\\('LOAD FAIL: ' .. tostring\\(result\\)\\) end\")"
     ]
   }
 }

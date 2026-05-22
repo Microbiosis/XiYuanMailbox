@@ -270,12 +270,13 @@ impl Vault {
     pub fn export_encrypted(&self) -> String {
         let store = self.encrypted_store.read().unwrap();
         let map: HashMap<&String, &Vec<u8>> = store.iter().collect();
-        crate::base64::encode(&serde_json::to_vec(&map).unwrap_or_default())
+        crate::mime::encode::base64_encode_bytes(&serde_json::to_vec(&map).unwrap_or_default())
     }
 
     /// 从 SQLite 加载加密密钥库
     pub fn import_encrypted(&self, data: &str) -> Result<(), String> {
-        let bytes = base64_decode(data)?;
+        let bytes = crate::mime::encode::base64_decode_bytes(data)
+            .map_err(|e| format!("base64: {e}"))?;
         let map: HashMap<String, Vec<u8>> =
             serde_json::from_slice(&bytes).map_err(|e| format!("反序列化: {e}"))?;
         *self.encrypted_store.write().unwrap() = map;
@@ -297,55 +298,6 @@ impl Default for Vault {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
-    const DECODE: [i8; 128] = {
-        let mut t = [-1i8; 128];
-        let chars = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut i = 0u8;
-        while i < 64 {
-            t[chars[i as usize] as usize] = i as i8;
-            i += 1;
-        }
-        t
-    };
-
-    let s = s.trim_end_matches('=');
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let bytes: Vec<u8> = s
-        .bytes()
-        .filter_map(|b| {
-            if b < 128 {
-                let v = DECODE[b as usize];
-                if v >= 0 {
-                    Some(v as u8)
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
-        })
-        .collect();
-
-    for chunk in bytes.chunks(4) {
-        if chunk.len() < 2 {
-            break;
-        }
-        let n = ((chunk[0] as u32) << 18)
-            | ((chunk[1] as u32) << 12)
-            | ((*chunk.get(2).unwrap_or(&0) as u32) << 6)
-            | (*chunk.get(3).unwrap_or(&0) as u32);
-        out.push((n >> 16) as u8);
-        if chunk.len() > 2 {
-            out.push((n >> 8) as u8);
-        }
-        if chunk.len() > 3 {
-            out.push(n as u8);
-        }
-    }
-    Ok(out)
 }
 
 // ═══════════════════════════════════════════════════════════

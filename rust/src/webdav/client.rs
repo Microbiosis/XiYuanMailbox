@@ -9,7 +9,7 @@ use tracing::{debug, info, warn};
 
 use super::http::{build_request, parse_response, HttpResponse};
 use super::propfind::{parse_propfind, WebDavEntry};
-use crate::base64;
+use crate::mime::encode;
 use crate::tls::client_config;
 
 const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -52,7 +52,7 @@ impl WebDavClient {
             (host_port.to_string(), if use_tls { 443 } else { 80 })
         };
 
-        let auth = base64::encode(format!("{username}:{password}").as_bytes());
+        let auth = encode::base64_encode_bytes(format!("{username}:{password}").as_bytes());
 
         info!("WebDAV 客户端已配置: {host}:{port}{root_path}");
 

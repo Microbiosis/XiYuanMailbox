@@ -10,7 +10,6 @@ mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 
 pub mod ai;
 pub mod api;
-pub mod base64;
 pub mod bayes;
 pub mod buffer;
 pub mod canvas;
@@ -69,6 +68,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "ai"
                     | "pgp"
                     | "platform"
+                    | "mime"
             ))
         })?,
     )?;
@@ -99,6 +99,9 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     // 注册 platform 子模块 (需要 ext 已在全局表中)
     platform::register(lua)?;
 
+    // 注册 mime 子模块
+    mime::register(lua)?;
+
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
     lua.load(
         r#"
@@ -122,6 +125,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("ai",      ext.ai)
         reg("pgp",     ext.pgp)
         reg("platform", ext.platform)
+        reg("mime",     ext.mime)
     "#,
     )
     .exec()?;

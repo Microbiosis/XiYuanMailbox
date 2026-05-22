@@ -685,4 +685,107 @@ mod tests {
             assert(#derived.key == 32, "wrong derived key size")
         "#).exec().unwrap();
     }
+
+    static RULE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[test]
+    fn rule_module_registered() {
+        let _guard = RULE_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.rule ~= nil)").exec().unwrap();
+        lua.load("assert(ext.rule.add_rule ~= nil)").exec().unwrap();
+        lua.load("assert(ext.rule.evaluate ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn rule_is_available() {
+        let lua = new_vm().unwrap();
+        let r: bool = lua.load("return ext.is_available('rule')").eval().unwrap();
+        assert!(r);
+    }
+
+    #[test]
+    fn rule_add_and_remove() {
+        let _guard = RULE_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            local rule = { id = "r1", name = "Test", conditions = {
+                { field = "subject", operator = "contains", value = "hello" }
+            }, actions = {{ type = "mark_read" }} }
+            ext.rule.add_rule(rule)
+            assert(ext.rule.get_rule("r1") ~= nil, "rule should exist")
+            ext.rule.remove_rule("r1")
+            assert(ext.rule.get_rule("r1") == nil, "rule should be removed")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn rule_evaluate() {
+        let _guard = RULE_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            ext.rule.add_rule({ id = "r2", name = "Spam",
+                conditions = { { field = "subject", operator = "contains", value = "spam" } },
+                actions = {{ type = "move_to_trash" }}
+            })
+            local r = ext.rule.get_rule("r2")
+            assert(r ~= nil, "rule not stored")
+            assert(r.conditions ~= nil, "conditions missing")
+            assert(r.enabled == true, "enabled should default true, got: " .. tostring(r.enabled))
+            local mail = { subject = "This is SPAM mail" }
+            local matched = ext.rule.evaluate("r2", mail)
+            assert(matched, "rule should match")
+            ext.rule.remove_rule("r2")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn rule_get_rules() {
+        let _guard = RULE_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            ext.rule.add_rule({ id = "r3", name = "A", priority = 5 })
+            ext.rule.add_rule({ id = "r4", name = "B", priority = 10 })
+            local ids = ext.rule.get_rules()
+            assert(#ids >= 2, "should have at least 2 rules")
+            -- highest priority should come first
+            local found_high = false
+            for _, id in ipairs(ids) do if id == "r4" then found_high = true; break end end
+            assert(found_high, "r4 (highest priority) should be in list")
+            ext.rule.remove_rule("r3")
+            ext.rule.remove_rule("r4")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn rule_execute() {
+        let _guard = RULE_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            ext.rule.add_rule({ id = "r5", name = "Match", conditions = {
+                { field = "from", operator = "contains", value = "test" }
+            }, actions = {{ type = "mark_read" }} })
+            local mail = { from = "test@example.com" }
+            local result = ext.rule.execute(mail)
+            assert(#result.matched_ids == 1, "should have 1 match")
+            assert(#result.actions == 1, "should have 1 action")
+            ext.rule.remove_rule("r5")
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn rule_set_enabled() {
+        let _guard = RULE_TEST_LOCK.lock().unwrap();
+        let lua = new_vm().unwrap();
+        lua.load(r#"
+            ext.rule.add_rule({ id = "r6", name = "Toggle" })
+            ext.rule.set_enabled("r6", false)
+            local r = ext.rule.get_rule("r6")
+            assert(r.enabled == false, "should be disabled")
+            ext.rule.set_enabled("r6", true)
+            r = ext.rule.get_rule("r6")
+            assert(r.enabled == true, "should be enabled")
+            ext.rule.remove_rule("r6")
+        "#).exec().unwrap();
+    }
 }

@@ -55,6 +55,19 @@ fn parse_rule(tbl: &Table) -> LuaResult<super::Rule> {
     } else {
         Vec::new()
     };
+    // 使用 Value 显式判断避免 Nil→bool 自动转换问题
+    let enabled = match tbl.get::<mlua::Value>("enabled") {
+        Ok(mlua::Value::Boolean(v)) => v,
+        _ => true,
+    };
+    let stop_on_match = match tbl.get::<mlua::Value>("stop_on_match") {
+        Ok(mlua::Value::Boolean(v)) => v,
+        _ => true,
+    };
+    let created_at = match tbl.get::<mlua::Value>("created_at") {
+        Ok(mlua::Value::Integer(n)) => n,
+        _ => now(),
+    };
     Ok(super::Rule {
         id: tbl.get("id").unwrap_or_else(|_| format!("{:x}", now())),
         name: tbl.get("name").unwrap_or_default(),
@@ -65,9 +78,9 @@ fn parse_rule(tbl: &Table) -> LuaResult<super::Rule> {
         conditions,
         actions,
         folders,
-        stop_on_match: tbl.get("stop_on_match").unwrap_or(true),
-        created_at: tbl.get("created_at").unwrap_or_else(|_| now()),
-        enabled: tbl.get("enabled").unwrap_or(true),
+        stop_on_match,
+        created_at,
+        enabled,
     })
 }
 

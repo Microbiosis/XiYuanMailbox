@@ -10,7 +10,4 @@ return {
     XiYuanSmartFolder = require("xiyan.org.XiYuanSmartFolder"),
     XiYuanTag = require("xiyan.org.XiYuanTag"),
     XiYuanTagManager = require("xiyan.org.XiYuanTagManager"),
-    XiYuanRule = require("xiyan.org.XiYuanRule"),
-    XiYuanRuleEngine = require("xiyan.org.XiYuanRuleEngine"),
-    XiYuanRuleManager = require("xiyan.org.XiYuanRuleManager"),
 }

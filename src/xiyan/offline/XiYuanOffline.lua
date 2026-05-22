@@ -517,13 +517,12 @@ end
 function XiYuanOffline:_handle_update_rule(operation)
     local acct = self:_get_active_account()
     if not acct then return {success = false, reason = "no active account"} end
-    local rules = require("xiyan.org.XiYuanRuleManager")
     if operation.action == "add" then
-        local ok, err = pcall(rules.add_rule, rules, operation.rule)
+        local ok, err = pcall(ext.rule.add_rule, operation.rule)
         if not ok then return {success = false, reason = tostring(err)} end
         return {success = true}
     elseif operation.action == "remove" then
-        local ok, err = pcall(rules.remove_rule, rules, operation.rule_id)
+        local ok, err = pcall(ext.rule.remove_rule, operation.rule_id)
         if not ok then return {success = false, reason = tostring(err)} end
         return {success = true}
     end

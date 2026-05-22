@@ -14,7 +14,6 @@ local XiYuanMail = {}
 XiYuanMail.__index = XiYuanMail
 
 local Base64 = require("xiyan.crypto.XiYuanBase64")
-local MIME = require("xiyan.protocol.XiYuanMIME")
 
 ------------------------------------------------------------------------------
 -- 常量定义
@@ -97,7 +96,7 @@ function XiYuanMail:parse(raw, options)
     options = options or {}
 
 
-    return MIME.parse(raw, options)
+    return ext.mime.parse(raw)
 end
 
 --- 解析头部
@@ -230,7 +229,7 @@ end
 function XiYuanMail:build(message, options)
     options = options or {}
 
-    return MIME.build(message, options)
+    return ext.mime.build(message)
 end
 
 --- 构建简单邮件
@@ -566,7 +565,7 @@ function XiYuanMail:_decode_content(part)
         content = Base64.decode(content)
     elseif part.encoding == TRANSFER_ENCODING.QUOTED_PRINTABLE then
     
-        content = MIME.quoted_printable_decode(content)
+        content = ext.mime.qp_decode(content)
     end
 
     return content
@@ -789,7 +788,7 @@ function XiYuanMail:forward(message, params)
 
     -- 添加原始邮件作为附件
 
-    local raw = MIME.build(message)
+    local raw = ext.mime.build(message)
     table.insert(forward.attachments or {}, {
         filename = "Forwarded_message.eml",
         content_type = CONTENT_TYPE.MESSAGE_RFC822,

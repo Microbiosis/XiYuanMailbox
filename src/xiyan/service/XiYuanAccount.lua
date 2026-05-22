@@ -702,6 +702,27 @@ end
 -- @tparam number uid 邮件 UID @en Message UID
 -- @tparam[opt] string subtype 子类型 @en Subtype
 -- @treturn string 正文内容 @en Body content
+-- 从 XiYuanMIME.lua 提取的本地工具函数：遍历 parts 树查找匹配的 content-type
+local function get_content_by_type(parsed, subtype)
+    if not parsed then return nil end
+    subtype = subtype or "plain"
+    if parsed.parts then
+        for _, part in ipairs(parsed.parts) do
+            if part.content_type and part.content_type.subtype == subtype then
+                return part.content
+            end
+            if part.parts then
+                local content = get_content_by_type(part, subtype)
+                if content then return content end
+            end
+        end
+    end
+    if parsed.content_type and parsed.content_type.subtype == subtype then
+        return parsed.body or parsed.text
+    end
+    return nil
+end
+
 function XiYuanAccount:get_body(folder, uid, subtype)
     subtype = subtype or "text"
 
@@ -711,11 +732,10 @@ function XiYuanAccount:get_body(folder, uid, subtype)
     end
 
     -- 解析 MIME
-    local MIME = require("xiyan.protocol.XiYuanMIME")
-    local parsed = MIME.parse(data.raw)
+    local parsed = ext.mime.parse(data.raw)
 
     -- 提取指定类型正文
-    local content = MIME.get_content_by_type(parsed, subtype)
+    local content = get_content_by_type(parsed, subtype)
     return content, parsed.content_type
 end
 
@@ -887,8 +907,7 @@ function XiYuanAccount:save_draft(message)
     end
 
     -- 序列化邮件
-    local MIME = require("xiyan.protocol.XiYuanMIME")
-    local raw = MIME.build(message)
+    local raw = ext.mime.build(message)
 
     local ok, err = self._imap:select(self._config.folders.drafts)
     if not ok then
@@ -949,8 +968,7 @@ function XiYuanAccount:send_message(message, callback)
     end
 
     -- 序列化邮件
-    local MIME = require("xiyan.protocol.XiYuanMIME")
-    local raw = MIME.build(message)
+    local raw = ext.mime.build(message)
 
     -- 发送
     local from = message.from or self._config.identity_email or self._config.email

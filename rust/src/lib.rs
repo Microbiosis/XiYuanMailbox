@@ -398,4 +398,98 @@ mod tests {
         lua.load("assert(ext.platform.fs ~= nil)").exec().unwrap();
         lua.load("assert(ext.platform.system ~= nil)").exec().unwrap();
     }
+
+    #[test]
+    fn mime_module_registered() {
+        let lua = new_vm().unwrap();
+        lua.load("assert(ext.mime ~= nil)").exec().unwrap();
+        lua.load("assert(ext.mime.parse ~= nil)").exec().unwrap();
+        lua.load("assert(ext.mime.build ~= nil)").exec().unwrap();
+        lua.load("assert(ext.mime.base64_encode ~= nil)").exec().unwrap();
+        lua.load("assert(ext.mime.qp_decode ~= nil)").exec().unwrap();
+    }
+
+    #[test]
+    fn mime_is_available() {
+        let lua = new_vm().unwrap();
+        let r: bool = lua.load("return ext.is_available('mime')").eval().unwrap();
+        assert!(r);
+    }
+
+    #[test]
+    fn mime_base64_roundtrip() {
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            local original = "Hello, World!"
+            local encoded = ext.mime.base64_encode(original, 0)
+            local decoded = ext.mime.base64_decode(encoded)
+            assert(decoded == original, "base64 roundtrip failed")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn mime_qp_roundtrip() {
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            local original = "Hello World! = test line"
+            local encoded = ext.mime.qp_encode(original, 76)
+            local decoded = ext.mime.qp_decode(encoded)
+            assert(decoded == original, "QP roundtrip failed: got " .. decoded)
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn mime_parse_simple() {
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            local raw = "From: sender@test.com\r\nTo: rcpt@test.com\r\nSubject: Test\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello World"
+            local msg = ext.mime.parse(raw)
+            assert(msg.headers ~= nil, "headers missing")
+            assert(msg.content_type ~= nil, "content_type missing")
+            assert(msg.content_type.type == "text", "wrong type: " .. (msg.content_type.type or "nil"))
+            assert(msg.content_type.subtype == "plain", "wrong subtype")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn mime_parse_content_type() {
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            local ct = ext.mime.parse_content_type('text/plain; charset="utf-8"; boundary=abc')
+            assert(ct.type == "text", "wrong type: " .. ct.type)
+            assert(ct.subtype == "plain", "wrong subtype: " .. ct.subtype)
+            assert(ct.params.charset == "utf-8", "wrong charset")
+            assert(ct.params.boundary == "abc", "wrong boundary")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn mime_format_date() {
+        let lua = new_vm().unwrap();
+        lua.load(
+            r#"
+            local date = ext.mime.format_date(0)
+            assert(type(date) == "string", "not a string")
+            assert(#date > 20, "date too short: " .. date)
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
 }

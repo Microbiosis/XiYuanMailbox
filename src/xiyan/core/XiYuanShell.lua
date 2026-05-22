@@ -36,8 +36,8 @@ function Shell.os()
         local sep = package.config:sub(1, 1)
         if sep == "\\" then _cached_os = "windows"
         else
-            local h = io.popen("uname -s 2>/dev/null", "r")
-            if h then
+            local ok, h = pcall(io.popen, "uname -s 2>/dev/null", "r")
+            if ok and h then
                 local n = h:read("*l")
                 h:close()
                 if n then

@@ -15,7 +15,7 @@ crypto/index.lua - XiYuan Mailbox 加密层索引
 local M = {
     Base64 = nil,       -- XiYuanBase64 (延迟加载)
     TLS = nil,          -- XiYuanTLS (延迟加载)
-    PGP = nil,          -- XiYuanPGP (延迟加载)
+    PGP = nil,          -- ext.pgp (Rust 模块)
     OAuth = nil,        -- XiYuanOAuth (延迟加载)
 }
 
@@ -54,10 +54,10 @@ end
 
 --- 获取 PGP 模块
 -- @function get_pgp
--- @treturn XiYuanPGP OpenPGP
+-- @treturn table OpenPGP (Rust ext.pgp)
 function M.get_pgp()
     if not M.PGP then
-        M.PGP = load_module("XiYuanPGP")
+        M.PGP = ext.pgp or require("ext.bindings.pgp")
     end
     return M.PGP
 end
@@ -86,7 +86,7 @@ setmetatable(M, {
             self.TLS = load_module("XiYuanTLS")
             return self.TLS
         elseif key == "PGP" then
-            self.PGP = load_module("XiYuanPGP")
+            self.PGP = ext.pgp or require("ext.bindings.pgp")
             return self.PGP
         elseif key == "OAuth" then
             self.OAuth = load_module("XiYuanOAuth")

@@ -148,6 +148,22 @@ impl UserData for PgpEngine {
             this.public_keys.lock().unwrap().push(key);
             Ok(true)
         });
+
+        methods.add_method("list_keys", |_lua, this, (): ()| {
+            use pgp::types::PublicKeyTrait;
+            let pk = this.public_keys.lock().unwrap();
+            let list: Vec<String> = pk
+                .iter()
+                .map(|k| {
+                    k.fingerprint()
+                        .as_bytes()
+                        .iter()
+                        .map(|b| format!("{:02X}", b))
+                        .collect()
+                })
+                .collect();
+            Ok(list)
+        });
     }
 }
 
@@ -186,6 +202,32 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
                 String::from_utf8_lossy(&signed.to_armored_bytes(opts).unwrap_or_default())
                     .to_string(),
             )
+        })?,
+    )?;
+
+    // 模块级别 encrypt（无需先创建 engine）
+    m.set(
+        "encrypt",
+        lua.create_function(|_lua, (plaintext, pubkey): (String, String)| {
+            use pgp::composed::{Deserializable, Message};
+            use pgp::crypto::sym::SymmetricKeyAlgorithm;
+            use pgp::ArmorOptions;
+            let mut rng = PgpRng;
+            let (pub_key, _) = pgp::SignedPublicKey::from_string(&pubkey)
+                .map_err(|e| mlua::Error::external(format!("parse key: {e}")))?;
+            pub_key
+                .verify()
+                .map_err(|e| mlua::Error::external(format!("verify key: {e}")))?;
+            let msg = Message::new_literal_bytes("", plaintext.as_bytes());
+            let encrypted = msg
+                .encrypt_to_keys_seipdv1(&mut rng, SymmetricKeyAlgorithm::AES256, &[&pub_key])
+                .map_err(|e| mlua::Error::external(format!("encrypt: {e}")))?;
+            Ok(String::from_utf8_lossy(
+                &encrypted
+                    .to_armored_bytes(ArmorOptions::default())
+                    .unwrap_or_default(),
+            )
+            .to_string())
         })?,
     )?;
 

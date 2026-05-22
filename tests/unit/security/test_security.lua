@@ -1,8 +1,7 @@
 --[[
-XiYuanE2EE + XiYuanKeyManager 已迁移至 Rust（rust/src/e2ee/, rust/src/crypto/）
+XiYuanE2EE + XiYuanKeyManager + XiYuanPGP 已迁移至 Rust
+（rust/src/e2ee/, rust/src/crypto/, rust/src/pgp.rs）
 测试覆盖由 Rust 确保: cd rust && cargo test
-
-XiYuanPGP 仍为 Lua 模块 (src/xiyan/crypto/XiYuanPGP.lua)
 ]]
 
 package.path = "./src/?.lua;./src/?/init.lua;" .. package.path

@@ -163,6 +163,9 @@ String _zhYearsAgo(int n) => '$n 年前';
 String _zhMailCount(int n) => '$n 封邮件';
 String _zhUnreadCount(int n) => '$n 封未读';
 
+String _zhTwMailCount(int n) => '$n 封郵件';
+String _zhTwUnreadCount(int n) => '$n 封未讀';
+
 /// 繁体中文
 const _zhTW = _Strings(
   appName: '汐源信箱',
@@ -199,8 +202,8 @@ const _zhTW = _Strings(
   timeDaysAgo: _zhDaysAgo,
   timeMonthsAgo: _zhMonthsAgo,
   timeYearsAgo: _zhYearsAgo,
-  mailCount: (n) => '$n 封郵件',
-  unreadCount: (n) => '$n 封未讀',
+  mailCount: _zhTwMailCount,
+  unreadCount: _zhTwUnreadCount,
 );
 
 /// 英语 (美式)
@@ -293,6 +296,14 @@ const _enGB = _Strings(
   unreadCount: _enUnreadCount,
 );
 
+String _jaMinutesAgo(int n) => '$n 分前';
+String _jaHoursAgo(int n) => '$n 時間前';
+String _jaDaysAgo(int n) => '$n 日前';
+String _jaMonthsAgo(int n) => '$n ヶ月前';
+String _jaYearsAgo(int n) => '$n 年前';
+String _jaMailCount(int n) => '$n 件のメール';
+String _jaUnreadCount(int n) => '$n 件の未読';
+
 /// 日语
 const _jaJP = _Strings(
   appName: '汐源メール',
@@ -324,14 +335,22 @@ const _jaJP = _Strings(
   errorServer: 'サーバーエラー',
   errorUnknown: '不明なエラー',
   timeJustNow: 'たった今',
-  timeMinutesAgo: (n) => '$n 分前',
-  timeHoursAgo: (n) => '$n 時間前',
-  timeDaysAgo: (n) => '$n 日前',
-  timeMonthsAgo: (n) => '$n ヶ月前',
-  timeYearsAgo: (n) => '$n 年前',
-  mailCount: (n) => '$n 件のメール',
-  unreadCount: (n) => '$n 件の未読',
+  timeMinutesAgo: _jaMinutesAgo,
+  timeHoursAgo: _jaHoursAgo,
+  timeDaysAgo: _jaDaysAgo,
+  timeMonthsAgo: _jaMonthsAgo,
+  timeYearsAgo: _jaYearsAgo,
+  mailCount: _jaMailCount,
+  unreadCount: _jaUnreadCount,
 );
+
+String _koMinutesAgo(int n) => '${n}분 전';
+String _koHoursAgo(int n) => '${n}시간 전';
+String _koDaysAgo(int n) => '${n}일 전';
+String _koMonthsAgo(int n) => '${n}개월 전';
+String _koYearsAgo(int n) => '${n}년 전';
+String _koMailCount(int n) => '${n}통의 메일';
+String _koUnreadCount(int n) => '${n}통의 읽지 않은 메일';
 
 /// 韩语
 const _koKR = _Strings(
@@ -364,14 +383,22 @@ const _koKR = _Strings(
   errorServer: '서버 오류',
   errorUnknown: '알 수 없는 오류',
   timeJustNow: '방금',
-  timeMinutesAgo: (n) => '${n}분 전',
-  timeHoursAgo: (n) => '${n}시간 전',
-  timeDaysAgo: (n) => '${n}일 전',
-  timeMonthsAgo: (n) => '${n}개월 전',
-  timeYearsAgo: (n) => '${n}년 전',
-  mailCount: (n) => '${n}통의 메일',
-  unreadCount: (n) => '${n}통의 읽지 않은 메일',
+  timeMinutesAgo: _koMinutesAgo,
+  timeHoursAgo: _koHoursAgo,
+  timeDaysAgo: _koDaysAgo,
+  timeMonthsAgo: _koMonthsAgo,
+  timeYearsAgo: _koYearsAgo,
+  mailCount: _koMailCount,
+  unreadCount: _koUnreadCount,
 );
+
+String _deMinutesAgo(int n) => 'vor $n Minute${n == 1 ? '' : 'n'}';
+String _deHoursAgo(int n) => 'vor $n Stunde${n == 1 ? '' : 'n'}';
+String _deDaysAgo(int n) => 'vor $n Tag${n == 1 ? '' : 'en'}';
+String _deMonthsAgo(int n) => 'vor $n Monat${n == 1 ? '' : 'en'}';
+String _deYearsAgo(int n) => 'vor $n Jahr${n == 1 ? '' : 'en'}';
+String _deMailCount(int n) => '$n E-Mail${n == 1 ? '' : 's'}';
+String _deUnreadCount(int n) => '$n ungelesen';
 
 /// 德语
 const _deDE = _Strings(
@@ -404,14 +431,22 @@ const _deDE = _Strings(
   errorServer: 'Serverfehler',
   errorUnknown: 'Unbekannter Fehler',
   timeJustNow: 'Gerade eben',
-  timeMinutesAgo: (n) => 'vor $n Minute${n == 1 ? '' : 'n'}',
-  timeHoursAgo: (n) => 'vor $n Stunde${n == 1 ? '' : 'n'}',
-  timeDaysAgo: (n) => 'vor $n Tag${n == 1 ? '' : 'en'}',
-  timeMonthsAgo: (n) => 'vor $n Monat${n == 1 ? '' : 'en'}',
-  timeYearsAgo: (n) => 'vor $n Jahr${n == 1 ? '' : 'en'}',
-  mailCount: (n) => '$n E-Mail${n == 1 ? '' : 's'}',
-  unreadCount: (n) => '$n ungelesen',
+  timeMinutesAgo: _deMinutesAgo,
+  timeHoursAgo: _deHoursAgo,
+  timeDaysAgo: _deDaysAgo,
+  timeMonthsAgo: _deMonthsAgo,
+  timeYearsAgo: _deYearsAgo,
+  mailCount: _deMailCount,
+  unreadCount: _deUnreadCount,
 );
+
+String _frMinutesAgo(int n) => 'il y a $n minute${n > 1 ? 's' : ''}';
+String _frHoursAgo(int n) => 'il y a $n heure${n > 1 ? 's' : ''}';
+String _frDaysAgo(int n) => 'il y a $n jour${n > 1 ? 's' : ''}';
+String _frMonthsAgo(int n) => 'il y a $n mois';
+String _frYearsAgo(int n) => 'il y a $n an${n > 1 ? 's' : ''}';
+String _frMailCount(int n) => '$n courriel${n > 1 ? 's' : ''}';
+String _frUnreadCount(int n) => '$n non lu${n > 1 ? 's' : ''}';
 
 /// 法语
 const _frFR = _Strings(
@@ -444,14 +479,22 @@ const _frFR = _Strings(
   errorServer: 'Erreur serveur',
   errorUnknown: 'Erreur inconnue',
   timeJustNow: "À l'instant",
-  timeMinutesAgo: (n) => 'il y a $n minute${n > 1 ? 's' : ''}',
-  timeHoursAgo: (n) => 'il y a $n heure${n > 1 ? 's' : ''}',
-  timeDaysAgo: (n) => 'il y a $n jour${n > 1 ? 's' : ''}',
-  timeMonthsAgo: (n) => 'il y a $n mois',
-  timeYearsAgo: (n) => 'il y a $n an${n > 1 ? 's' : ''}',
-  mailCount: (n) => '$n courriel${n > 1 ? 's' : ''}',
-  unreadCount: (n) => '$n non lu${n > 1 ? 's' : ''}',
+  timeMinutesAgo: _frMinutesAgo,
+  timeHoursAgo: _frHoursAgo,
+  timeDaysAgo: _frDaysAgo,
+  timeMonthsAgo: _frMonthsAgo,
+  timeYearsAgo: _frYearsAgo,
+  mailCount: _frMailCount,
+  unreadCount: _frUnreadCount,
 );
+
+String _esMinutesAgo(int n) => 'hace $n minuto${n > 1 ? 's' : ''}';
+String _esHoursAgo(int n) => 'hace $n hora${n > 1 ? 's' : ''}';
+String _esDaysAgo(int n) => 'hace $n día${n > 1 ? 's' : ''}';
+String _esMonthsAgo(int n) => 'hace $n mes${n > 1 ? 'es' : ''}';
+String _esYearsAgo(int n) => 'hace $n año${n > 1 ? 's' : ''}';
+String _esMailCount(int n) => '$n correo${n > 1 ? 's' : ''}';
+String _esUnreadCount(int n) => '$n sin leer';
 
 /// 西班牙语
 const _esES = _Strings(
@@ -484,14 +527,22 @@ const _esES = _Strings(
   errorServer: 'Error del servidor',
   errorUnknown: 'Error desconocido',
   timeJustNow: 'Ahora mismo',
-  timeMinutesAgo: (n) => 'hace $n minuto${n > 1 ? 's' : ''}',
-  timeHoursAgo: (n) => 'hace $n hora${n > 1 ? 's' : ''}',
-  timeDaysAgo: (n) => 'hace $n día${n > 1 ? 's' : ''}',
-  timeMonthsAgo: (n) => 'hace $n mes${n > 1 ? 'es' : ''}',
-  timeYearsAgo: (n) => 'hace $n año${n > 1 ? 's' : ''}',
-  mailCount: (n) => '$n correo${n > 1 ? 's' : ''}',
-  unreadCount: (n) => '$n sin leer',
+  timeMinutesAgo: _esMinutesAgo,
+  timeHoursAgo: _esHoursAgo,
+  timeDaysAgo: _esDaysAgo,
+  timeMonthsAgo: _esMonthsAgo,
+  timeYearsAgo: _esYearsAgo,
+  mailCount: _esMailCount,
+  unreadCount: _esUnreadCount,
 );
+
+String _ruMinutesAgo(int n) => '$n минуту назад';
+String _ruHoursAgo(int n) => '$n час назад';
+String _ruDaysAgo(int n) => '$n день назад';
+String _ruMonthsAgo(int n) => '$n месяц назад';
+String _ruYearsAgo(int n) => '$n год назад';
+String _ruMailCount(int n) => '$n письмо';
+String _ruUnreadCount(int n) => '$n непрочитанное';
 
 /// 俄语
 const _ruRU = _Strings(
@@ -524,14 +575,22 @@ const _ruRU = _Strings(
   errorServer: 'Ошибка сервера',
   errorUnknown: 'Неизвестная ошибка',
   timeJustNow: 'Только что',
-  timeMinutesAgo: (n) => '$n минуту назад',
-  timeHoursAgo: (n) => '$n час назад',
-  timeDaysAgo: (n) => '$n день назад',
-  timeMonthsAgo: (n) => '$n месяц назад',
-  timeYearsAgo: (n) => '$n год назад',
-  mailCount: (n) => '$n письмо',
-  unreadCount: (n) => '$n непрочитанное',
+  timeMinutesAgo: _ruMinutesAgo,
+  timeHoursAgo: _ruHoursAgo,
+  timeDaysAgo: _ruDaysAgo,
+  timeMonthsAgo: _ruMonthsAgo,
+  timeYearsAgo: _ruYearsAgo,
+  mailCount: _ruMailCount,
+  unreadCount: _ruUnreadCount,
 );
+
+String _ptMinutesAgo(int n) => 'há $n minuto${n > 1 ? 's' : ''}';
+String _ptHoursAgo(int n) => 'há $n hora${n > 1 ? 's' : ''}';
+String _ptDaysAgo(int n) => 'há $n dia${n > 1 ? 's' : ''}';
+String _ptMonthsAgo(int n) => 'há $n mês${n > 1 ? 'es' : ''}';
+String _ptYearsAgo(int n) => 'há $n ano${n > 1 ? 's' : ''}';
+String _ptMailCount(int n) => '$n e-mail${n > 1 ? 's' : ''}';
+String _ptUnreadCount(int n) => '$n não lido${n > 1 ? 's' : ''}';
 
 /// 葡萄牙语 (巴西)
 const _ptBR = _Strings(
@@ -564,13 +623,13 @@ const _ptBR = _Strings(
   errorServer: 'Erro do servidor',
   errorUnknown: 'Erro desconhecido',
   timeJustNow: 'Agora mesmo',
-  timeMinutesAgo: (n) => 'há $n minuto${n > 1 ? 's' : ''}',
-  timeHoursAgo: (n) => 'há $n hora${n > 1 ? 's' : ''}',
-  timeDaysAgo: (n) => 'há $n dia${n > 1 ? 's' : ''}',
-  timeMonthsAgo: (n) => 'há $n mês${n > 1 ? 'es' : ''}',
-  timeYearsAgo: (n) => 'há $n ano${n > 1 ? 's' : ''}',
-  mailCount: (n) => '$n e-mail${n > 1 ? 's' : ''}',
-  unreadCount: (n) => '$n não lido${n > 1 ? 's' : ''}',
+  timeMinutesAgo: _ptMinutesAgo,
+  timeHoursAgo: _ptHoursAgo,
+  timeDaysAgo: _ptDaysAgo,
+  timeMonthsAgo: _ptMonthsAgo,
+  timeYearsAgo: _ptYearsAgo,
+  mailCount: _ptMailCount,
+  unreadCount: _ptUnreadCount,
 );
 
 /// locale 字符串 → 翻译映射

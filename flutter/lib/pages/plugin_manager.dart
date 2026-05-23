@@ -13,8 +13,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../services/plugin_store_service.dart';
 import '../tokens/design_tokens.dart';
-import '../bridge/api.dart';
-import '../i18n/app_localizations.dart';
 
 class PluginManagerPage extends StatelessWidget {
   const PluginManagerPage({super.key});

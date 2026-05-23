@@ -294,7 +294,7 @@ class PluginStoreService extends ChangeNotifier {
 
   Map<String, int> get byCategory {
     final map = <String, int>{};
-    for (final p in _installedPlugins) {
+    for (final _ in _installedPlugins) {
       final cat = 'general'; // TODO: 从 plugin info 获取 category
       map[cat] = (map[cat] ?? 0) + 1;
     }

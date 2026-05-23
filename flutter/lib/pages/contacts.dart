@@ -5,7 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
-import '../bridge/api.dart' show ContactInfo;
+
+/// 联系人信息（bridge API 就绪后替换为 frb 生成的 ContactInfo）
+class ContactInfo {
+  final String id;
+  final String name;
+  final String email;
+  final String? groupName;
+
+  const ContactInfo({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.groupName,
+  });
+}
 
 class ContactsPage extends StatefulWidget {
   const ContactsPage({super.key});
@@ -57,7 +71,7 @@ class _ContactsPageState extends State<ContactsPage> {
           !c.email.contains(_filter)) {
         return false;
       }
-      if (_groupFilter.isNotEmpty && c.groupName ?? '' != _groupFilter) {
+      if (_groupFilter.isNotEmpty && (c.groupName ?? '') != _groupFilter) {
         return false;
       }
       return true;
@@ -126,7 +140,9 @@ class _ContactsPageState extends State<ContactsPage> {
               ),
             ),
           Expanded(
-            child: _filtered.isEmpty
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _filtered.isEmpty
                 ? const Center(
                     child: Text('暂无联系人',
                         style: TextStyle(color: AppColors.gray400, fontSize: 15)))
@@ -140,7 +156,7 @@ class _ContactsPageState extends State<ContactsPage> {
                         ),
                         title: Text(c.name),
                         subtitle: Text(c.email),
-                        trailing: c.groupName ?? ''.isNotEmpty
+                        trailing: (c.groupName ?? '').isNotEmpty
                             ? Chip(
                                 label: Text(c.groupName ?? '',
                                     style: const TextStyle(fontSize: 11)),

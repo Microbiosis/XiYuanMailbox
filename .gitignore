@@ -46,6 +46,9 @@ test-results/
 .DS_Store
 Thumbs.db
 
+# Claude Code 本地配置（含本机路径和权限，不应入库）
+.claude/settings.local.json
+
 # Windows 保留设备名 (禁止误输出产生的文件)
 NUL
 nul

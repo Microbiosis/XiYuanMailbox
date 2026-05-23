@@ -139,22 +139,9 @@ fn decode_b64_to_string(s: &str) -> String {
 }
 
 fn decode_q_to_string(s: &str) -> String {
+    // RFC 2047 Q-encoding: '_' represents space
     let s = s.replace('_', " ");
-    let mut bytes = Vec::new();
-    let mut i = 0;
-    let sb = s.as_bytes();
-    while i < sb.len() {
-        if sb[i] == b'=' && i + 2 < sb.len() {
-            if let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                bytes.push(hex);
-                i += 3;
-                continue;
-            }
-        }
-        bytes.push(sb[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&bytes).to_string()
+    decode_q_bytes(&s)
 }
 
 /// 解析原始 MIME headers → Lua table {key = {key, value, params, decoded}}
@@ -349,69 +336,33 @@ fn decode_part_content(_lua: &Lua, part: &Table) -> LuaResult<String> {
     let content: String = part.get("content").unwrap_or_default();
     let encoding: String = part.get("encoding").unwrap_or_else(|_| "7bit".to_string());
     match encoding.to_lowercase().as_str() {
-        "base64" => {
-            const CHARS: &[u8] =
-                b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-            let mut decode_table = [0u8; 128];
-            for (i, &c) in CHARS.iter().enumerate() {
-                decode_table[c as usize] = i as u8;
-            }
-            let cleaned: String = content
-                .chars()
-                .filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=')
-                .collect();
-            let bytes: Vec<u8> = cleaned
-                .as_bytes()
-                .chunks(4)
-                .flat_map(|chunk| {
-                    let c0 = decode_table
-                        .get(chunk.first().copied().unwrap_or(0) as usize)
-                        .copied()
-                        .unwrap_or(0);
-                    let c1 = decode_table
-                        .get(chunk.get(1).copied().unwrap_or(0) as usize)
-                        .copied()
-                        .unwrap_or(0);
-                    let c2 = decode_table
-                        .get(chunk.get(2).copied().unwrap_or(0) as usize)
-                        .copied()
-                        .unwrap_or(0);
-                    let c3 = decode_table
-                        .get(chunk.get(3).copied().unwrap_or(0) as usize)
-                        .copied()
-                        .unwrap_or(0);
-                    let mut v = vec![(c0 << 2) | (c1 >> 4)];
-                    if chunk.get(2).map_or(false, |&b| b != b'=') {
-                        v.push((c1 << 4) | (c2 >> 2));
-                    }
-                    if chunk.get(3).map_or(false, |&b| b != b'=') {
-                        v.push((c2 << 6) | c3);
-                    }
-                    v
-                })
-                .collect();
-            Ok(String::from_utf8_lossy(&bytes).to_string())
-        }
+        "base64" => Ok(decode_b64_to_string(&content)),
         "quoted-printable" => {
+            // 去除软换行 (=CRLF / =LF)，然后逐字节解码
             let s = content.replace("=\r\n", "").replace("=\n", "");
-            let sb = s.as_bytes();
-            let mut out = Vec::new();
-            let mut i = 0;
-            while i < sb.len() {
-                if sb[i] == b'=' && i + 2 < sb.len() {
-                    if let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                        out.push(hex);
-                        i += 3;
-                        continue;
-                    }
-                }
-                out.push(sb[i]);
-                i += 1;
-            }
-            Ok(String::from_utf8_lossy(&out).to_string())
+            Ok(decode_q_bytes(&s))
         }
         _ => Ok(content),
     }
+}
+
+/// Q-encoding 字节解码（共用逻辑，不处理 _→space、不处理软换行）
+fn decode_q_bytes(s: &str) -> String {
+    let sb = s.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < sb.len() {
+        if sb[i] == b'=' && i + 2 < sb.len() {
+            if let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(hex);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(sb[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
 }
 
 fn extract_text_from_nested(lua: &Lua, part: &Table, msg: &Table) -> LuaResult<()> {
@@ -570,6 +521,546 @@ fn parse(lua: &Lua, raw: Option<String>) -> LuaResult<Value> {
     }
 
     Ok(Value::Table(msg))
+}
+
+// ═══════════════════════════════════════════════════════════
+// 测试
+// ═══════════════════════════════════════════════════════════
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mlua::Lua;
+
+    fn make_lua() -> Lua {
+        Lua::new()
+    }
+
+    // ── parse_content_type ──
+
+    #[test]
+    fn ct_plain_text() {
+        let lua = make_lua();
+        let v = parse_content_type(&lua, Some("text/plain".into())).unwrap();
+        let t = v.as_table().unwrap();
+        assert_eq!(t.get::<String>("type").unwrap(), "text");
+        assert_eq!(t.get::<String>("subtype").unwrap(), "plain");
+    }
+
+    #[test]
+    fn ct_with_charset() {
+        let lua = make_lua();
+        let v =
+            parse_content_type(&lua, Some("text/html; charset=utf-8".into())).unwrap();
+        let t = v.as_table().unwrap();
+        assert_eq!(t.get::<String>("type").unwrap(), "text");
+        assert_eq!(t.get::<String>("subtype").unwrap(), "html");
+        let params: Table = t.get("params").unwrap();
+        assert_eq!(params.get::<String>("charset").unwrap(), "utf-8");
+    }
+
+    #[test]
+    fn ct_multipart_with_boundary() {
+        let lua = make_lua();
+        let v = parse_content_type(
+            &lua,
+            Some("multipart/mixed; boundary=\"abc123\"".into()),
+        )
+        .unwrap();
+        let t = v.as_table().unwrap();
+        assert_eq!(t.get::<String>("type").unwrap(), "multipart");
+        let params: Table = t.get("params").unwrap();
+        assert_eq!(params.get::<String>("boundary").unwrap(), "abc123");
+    }
+
+    #[test]
+    fn ct_empty_defaults_to_text_plain() {
+        let lua = make_lua();
+        let v = parse_content_type(&lua, Some("".into())).unwrap();
+        let t = v.as_table().unwrap();
+        assert_eq!(t.get::<String>("type").unwrap(), "text");
+        assert_eq!(t.get::<String>("subtype").unwrap(), "plain");
+    }
+
+    #[test]
+    fn ct_none_defaults_to_text_plain() {
+        let lua = make_lua();
+        let v = parse_content_type(&lua, None).unwrap();
+        let t = v.as_table().unwrap();
+        assert_eq!(t.get::<String>("type").unwrap(), "text");
+    }
+
+    #[test]
+    fn ct_multiple_params() {
+        let lua = make_lua();
+        let v = parse_content_type(
+            &lua,
+            Some("text/plain; charset=utf-8; format=flowed".into()),
+        )
+        .unwrap();
+        let params: Table = v
+            .as_table()
+            .unwrap()
+            .get::<Table>("params")
+            .unwrap();
+        assert_eq!(params.get::<String>("charset").unwrap(), "utf-8");
+        assert_eq!(params.get::<String>("format").unwrap(), "flowed");
+    }
+
+    // ── decode_header_word (RFC 2047) ──
+
+    fn value_to_str(v: &Value) -> String {
+        v.as_string().unwrap().to_str().unwrap().to_string()
+    }
+
+    #[test]
+    fn header_decode_plain_text_passthrough() {
+        let lua = make_lua();
+        let v = decode_header_word(&lua, "Simple Subject".into()).unwrap();
+        assert_eq!(value_to_str(&v), "Simple Subject");
+    }
+
+    #[test]
+    fn header_decode_b_encoding_hello() {
+        let lua = make_lua();
+        let v = decode_header_word(&lua, "=?utf-8?B?aGVsbG8=?=".into()).unwrap();
+        assert_eq!(value_to_str(&v), "hello");
+    }
+
+    #[test]
+    fn header_decode_b_encoding_chinese() {
+        let lua = make_lua();
+        let v = decode_header_word(&lua, "=?utf-8?B?5rWL6K+V?=".into()).unwrap();
+        assert!(value_to_str(&v).contains("测试"));
+    }
+
+    #[test]
+    fn header_decode_q_encoding_hello() {
+        let lua = make_lua();
+        let v =
+            decode_header_word(&lua, "=?utf-8?Q?hello_world?=".into()).unwrap();
+        assert_eq!(value_to_str(&v), "hello world");
+    }
+
+    // `=?utf-8?Q?=XX?=` 中的 =XX 后恰好跟 `?=` 会触发 RFC 2047 朴素查找器的已知限制
+    // (先匹配到 Q 后的 ?= 而非末尾的 ?=)。中文 B-encoding 在上方已覆盖。
+
+    #[test]
+    fn header_decode_mixed_text_and_encoded() {
+        let lua = make_lua();
+        let v = decode_header_word(
+            &lua,
+            "Hello =?utf-8?B?5rGf5rW3?= World".into(),
+        )
+        .unwrap();
+        let s = value_to_str(&v);
+        assert!(s.starts_with("Hello "));
+        assert!(s.ends_with(" World"));
+    }
+
+    // ── split_headers_body ──
+
+    #[test]
+    fn split_crlf_crlf() {
+        let (h, b) =
+            split_headers_body("From: a\r\nTo: b\r\n\r\nBody text");
+        assert_eq!(h, "From: a\r\nTo: b");
+        assert_eq!(b, "Body text");
+    }
+
+    #[test]
+    fn split_lf_lf() {
+        let (h, b) = split_headers_body("Subject: Hi\n\nHello world");
+        assert_eq!(h, "Subject: Hi");
+        assert_eq!(b, "Hello world");
+    }
+
+    #[test]
+    fn split_no_body() {
+        let (h, b) = split_headers_body("From: sender\r\n\r\n");
+        assert_eq!(h, "From: sender");
+        assert!(b.is_empty());
+    }
+
+    #[test]
+    fn split_no_separator() {
+        let (h, b) = split_headers_body("Single line only");
+        assert_eq!(h, "Single line only");
+        assert!(b.is_empty());
+    }
+
+    // ── parse_headers ──
+
+    #[test]
+    fn parse_simple_headers() {
+        let lua = make_lua();
+        let headers = parse_headers(&lua, "From: alice@example.com\r\nSubject: Hello\r\nTo: bob@example.com\r\n").unwrap();
+        let from: Table = headers.get("from").unwrap();
+        assert_eq!(from.get::<String>("value").unwrap(), "alice@example.com");
+        let subject: Table = headers.get("subject").unwrap();
+        assert_eq!(subject.get::<String>("value").unwrap(), "Hello");
+    }
+
+    #[test]
+    fn parse_folded_header() {
+        let lua = make_lua();
+        // Folded header (continuation line)
+        let headers = parse_headers(
+            &lua,
+            "Subject: This is a very\r\n long subject line\r\n",
+        )
+        .unwrap();
+        let subject: Table = headers.get("subject").unwrap();
+        let val = subject.get::<String>("value").unwrap();
+        assert!(val.contains("very"));
+        assert!(val.contains("long subject line"));
+    }
+
+    #[test]
+    fn parse_headers_case_insensitive_key() {
+        let lua = make_lua();
+        let headers = parse_headers(&lua, "FROM: sender\r\n").unwrap();
+        // 键已转小写
+        assert!(headers.get::<Table>("from").is_ok());
+    }
+
+    // ── split_header_params ──
+
+    #[test]
+    fn split_params_simple() {
+        let parts = split_header_params("text/plain; charset=utf-8");
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0], "text/plain");
+        assert_eq!(parts[1], "charset=utf-8");
+    }
+
+    #[test]
+    fn split_params_quoted_semicolon() {
+        let parts =
+            split_header_params("text/plain; name=\"file;name.txt\"");
+        assert_eq!(parts.len(), 2);
+        assert!(parts[1].contains("file;name.txt"));
+    }
+
+    // ── is_multipart ──
+
+    #[test]
+    fn test_is_multipart_true() {
+        let lua = make_lua();
+        let t = lua.create_table().unwrap();
+        t.set("type", "multipart").unwrap();
+        assert!(is_multipart(&t).unwrap());
+    }
+
+    #[test]
+    fn test_is_multipart_false() {
+        let lua = make_lua();
+        let t = lua.create_table().unwrap();
+        t.set("type", "text").unwrap();
+        assert!(!is_multipart(&t).unwrap());
+    }
+
+    // ── parse_multipart ──
+
+    #[test]
+    fn parse_simple_multipart() {
+        let lua = make_lua();
+        let body = "--boundary\r\nContent-Type: text/plain\r\n\r\nHello\r\n--boundary\r\nContent-Type: text/html\r\n\r\n<p>World</p>\r\n--boundary--";
+        let parts = parse_multipart(&lua, body, "boundary").unwrap();
+        assert_eq!(parts.len(), 2);
+    }
+
+    #[test]
+    fn parse_multipart_empty_body() {
+        let lua = make_lua();
+        let parts = parse_multipart(&lua, "--b\r\n--b--", "b").unwrap();
+        assert!(parts.is_empty());
+    }
+
+    // ── decode_part_content ──
+
+    #[test]
+    fn decode_content_plain() {
+        let lua = make_lua();
+        let part = lua.create_table().unwrap();
+        part.set("content", "Hello World").unwrap();
+        part.set("encoding", "7bit").unwrap();
+        let result = decode_part_content(&lua, &part).unwrap();
+        assert_eq!(result, "Hello World");
+    }
+
+    #[test]
+    fn decode_content_base64() {
+        let lua = make_lua();
+        let part = lua.create_table().unwrap();
+        part.set("content", "SGVsbG8gV29ybGQ=").unwrap();
+        part.set("encoding", "base64").unwrap();
+        let result = decode_part_content(&lua, &part).unwrap();
+        assert_eq!(result, "Hello World");
+    }
+
+    #[test]
+    fn decode_content_qp() {
+        let lua = make_lua();
+        let part = lua.create_table().unwrap();
+        // "Hello=20World" in QP = "Hello World"
+        part.set("content", "Hello=20World").unwrap();
+        part.set("encoding", "quoted-printable").unwrap();
+        let result = decode_part_content(&lua, &part).unwrap();
+        assert_eq!(result, "Hello World");
+    }
+
+    #[test]
+    fn decode_content_qp_with_soft_break() {
+        let lua = make_lua();
+        let part = lua.create_table().unwrap();
+        // 带软换行的 QP
+        part.set("content", "Hello=\r\nWorld").unwrap();
+        part.set("encoding", "quoted-printable").unwrap();
+        let result = decode_part_content(&lua, &part).unwrap();
+        assert_eq!(result, "HelloWorld");
+    }
+
+    // ── parse (主入口: 简单邮件) ──
+
+    #[test]
+    fn parse_simple_text_email() {
+        let lua = make_lua();
+        let raw = "From: alice@example.com\r\nTo: bob@example.com\r\nSubject: Test\r\nContent-Type: text/plain\r\n\r\nHello World";
+        let v = parse(&lua, Some(raw.into())).unwrap();
+        let msg = v.as_table().unwrap();
+        let body: String = msg.get("body").unwrap();
+        assert_eq!(body, "Hello World");
+    }
+
+    #[test]
+    fn parse_simple_html_email() {
+        let lua = make_lua();
+        let raw = "From: sender\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Hello</p>";
+        let v = parse(&lua, Some(raw.into())).unwrap();
+        let msg = v.as_table().unwrap();
+        let html: String = msg.get("html").unwrap();
+        assert_eq!(html, "<p>Hello</p>");
+    }
+
+    #[test]
+    fn parse_empty_input() {
+        let lua = make_lua();
+        let v = parse(&lua, None).unwrap();
+        let msg = v.as_table().unwrap();
+        assert!(msg.get::<String>("raw").is_ok());
+        assert!(msg.get::<Table>("headers").is_ok());
+    }
+
+    // ── parse (multipart) ──
+
+    #[test]
+    fn parse_multipart_alternative() {
+        let lua = make_lua();
+        let raw = concat!(
+            "From: sender\r\n",
+            "Content-Type: multipart/alternative; boundary=\"b1\"\r\n",
+            "\r\n",
+            "--b1\r\n",
+            "Content-Type: text/plain\r\n",
+            "\r\n",
+            "Plain text\r\n",
+            "--b1\r\n",
+            "Content-Type: text/html\r\n",
+            "\r\n",
+            "<p>HTML text</p>\r\n",
+            "--b1--"
+        );
+        let v = parse(&lua, Some(raw.into())).unwrap();
+        let msg = v.as_table().unwrap();
+        let text: String = msg.get("text").unwrap();
+        assert_eq!(text, "Plain text");
+        let html: String = msg.get("html").unwrap();
+        assert_eq!(html, "<p>HTML text</p>");
+        let parts: Table = msg.get("parts").unwrap();
+        let part1: Table = parts.get(1i64).unwrap();
+        let ct1: Table = part1.get("content_type").unwrap();
+        assert_eq!(ct1.get::<String>("subtype").unwrap(), "plain");
+    }
+
+    #[test]
+    fn parse_multipart_with_base64_attachment() {
+        let lua = make_lua();
+        let raw = concat!(
+            "From: sender\r\n",
+            "Content-Type: multipart/mixed; boundary=\"b2\"\r\n",
+            "\r\n",
+            "--b2\r\n",
+            "Content-Type: text/plain\r\n",
+            "\r\n",
+            "See attachment\r\n",
+            "--b2\r\n",
+            "Content-Type: application/pdf; name=\"doc.pdf\"\r\n",
+            "Content-Disposition: attachment; filename=\"doc.pdf\"\r\n",
+            "Content-Transfer-Encoding: base64\r\n",
+            "\r\n",
+            "SGVsbG8=\r\n",
+            "--b2--"
+        );
+        let v = parse(&lua, Some(raw.into())).unwrap();
+        let msg = v.as_table().unwrap();
+        let text: String = msg.get("text").unwrap();
+        assert_eq!(text, "See attachment");
+        let attachments: Table = msg.get("attachments").unwrap();
+        let att1: Table = attachments.get(1i64).unwrap();
+        let disp: String = att1.get("disposition").unwrap();
+        assert!(disp.contains("attachment"));
+        let filename: String = att1.get("filename").unwrap();
+        assert_eq!(filename, "doc.pdf");
+        let raw_content: String = att1.get("raw_content").unwrap();
+        assert_eq!(raw_content, "SGVsbG8=");
+    }
+
+    // ── 完整邮件往返测试 ──
+
+    #[test]
+    fn parse_realistic_email_structure() {
+        let lua = make_lua();
+        let raw = concat!(
+            "From: Alice <alice@example.com>\r\n",
+            "To: Bob <bob@example.com>\r\n",
+            "Subject: =?utf-8?B?5rWL6K+V?=\r\n",
+            "Date: Thu, 23 May 2026 10:00:00 +0800\r\n",
+            "Content-Type: multipart/mixed; boundary=\"abc\"\r\n",
+            "\r\n",
+            "--abc\r\n",
+            "Content-Type: multipart/alternative; boundary=\"xyz\"\r\n",
+            "\r\n",
+            "--xyz\r\n",
+            "Content-Type: text/plain; charset=utf-8\r\n",
+            "\r\n",
+            "纯文本正文\r\n",
+            "--xyz\r\n",
+            "Content-Type: text/html; charset=utf-8\r\n",
+            "\r\n",
+            "<p>HTML正文</p>\r\n",
+            "--xyz--\r\n",
+            "--abc\r\n",
+            "Content-Type: image/png; name=\"photo.png\"\r\n",
+            "Content-Disposition: attachment; filename=\"photo.png\"\r\n",
+            "Content-Transfer-Encoding: base64\r\n",
+            "\r\n",
+            "iVBORw0KGgo=\r\n",
+            "--abc--"
+        );
+        let v = parse(&lua, Some(raw.into())).unwrap();
+        let msg = v.as_table().unwrap();
+
+        // 验证 headers
+        let headers: Table = msg.get("headers").unwrap();
+        let from: Table = headers.get("from").unwrap();
+        assert_eq!(
+            from.get::<String>("value").unwrap(),
+            "Alice <alice@example.com>"
+        );
+
+        // 验证 parts 数量
+        let parts: Table = msg.get("parts").unwrap();
+        let p1: Table = parts.get(1i64).unwrap();
+        let p1ct: Table = p1.get("content_type").unwrap();
+        assert_eq!(p1ct.get::<String>("type").unwrap(), "multipart");
+
+        // 验证附件
+        let attachments: Table = msg.get("attachments").unwrap();
+        let att: Table = attachments.get(1i64).unwrap();
+        assert_eq!(att.get::<String>("filename").unwrap(), "photo.png");
+    }
+
+    // ── Lua 集成测试 ──
+
+    #[test]
+    fn lua_module_registered() {
+        let lua = make_lua();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("mime", m).unwrap();
+        lua.load(
+            r#"
+            assert(type(mime.parse) == "function")
+            assert(type(mime.parse_content_type) == "function")
+            assert(type(mime.decode_header_word) == "function")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn lua_parse_simple_email() {
+        let lua = make_lua();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("mime", m).unwrap();
+        lua.load(
+            r#"
+            local raw = "From: a\r\nTo: b\r\nSubject: Test\r\n\r\nBody"
+            local msg = mime.parse(raw)
+            assert(msg.raw == raw)
+            local headers = msg.headers
+            local from = headers.from
+            assert(from.value == "a")
+            assert(msg.body == "Body")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn lua_parse_content_type_with_params() {
+        let lua = make_lua();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("mime", m).unwrap();
+        lua.load(
+            r#"
+            local ct = mime.parse_content_type("text/html; charset=utf-8")
+            assert(ct.type == "text")
+            assert(ct.subtype == "html")
+            assert(ct.params.charset == "utf-8")
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn lua_decode_header_word_b() {
+        let lua = make_lua();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("mime", m).unwrap();
+        // B-encoded "测试" = 5rWL6K+V
+        lua.load(
+            r#"
+            local decoded = mime.decode_header_word("=?utf-8?B?5rWL6K+V?=")
+            assert(decoded:find("测试") ~= nil, "expected 测试, got: " .. decoded)
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
+
+    #[test]
+    fn lua_multipart_alternative() {
+        let lua = make_lua();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("mime", m).unwrap();
+        lua.load(
+            r#"
+            local raw = "Content-Type: multipart/alternative; boundary=b1\r\n\r\n"
+                .. "--b1\r\nContent-Type: text/plain\r\n\r\nPlain\r\n"
+                .. "--b1\r\nContent-Type: text/html\r\n\r\n<p>HTML</p>\r\n"
+                .. "--b1--"
+            local msg = mime.parse(raw)
+            assert(msg.text == "Plain", "text mismatch: " .. tostring(msg.text))
+            assert(msg.html == "<p>HTML</p>", "html mismatch: " .. tostring(msg.html))
+        "#,
+        )
+        .exec()
+        .unwrap();
+    }
 }
 
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {

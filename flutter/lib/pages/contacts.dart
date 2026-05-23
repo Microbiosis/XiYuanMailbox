@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 import '../bridge/api.dart' show ContactInfo;
 
@@ -77,7 +79,7 @@ class _ContactsPageState extends State<ContactsPage> {
         title: const Text('联系人'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person_add),
+            icon: const Icon(LucideIcons.userPlus),
             tooltip: '添加联系人',
             onPressed: () => _showAddDialog(context),
           ),
@@ -92,7 +94,7 @@ class _ContactsPageState extends State<ContactsPage> {
               controller: _searchCtrl,
               decoration: const InputDecoration(
                 hintText: '搜索联系人...',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(LucideIcons.search),
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -127,7 +129,7 @@ class _ContactsPageState extends State<ContactsPage> {
             child: _filtered.isEmpty
                 ? const Center(
                     child: Text('暂无联系人',
-                        style: TextStyle(color: Colors.grey, fontSize: 15)))
+                        style: TextStyle(color: AppColors.gray400, fontSize: 15)))
                 : ListView.builder(
                     itemCount: _filtered.length,
                     itemBuilder: (_, i) {

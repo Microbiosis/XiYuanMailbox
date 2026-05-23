@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../services/mail_service.dart';
 import '../utils/breakpoints.dart';
@@ -146,7 +147,7 @@ class _ComposePageState extends State<ComposePage> {
                                     color: Theme.of(context)
                                         .colorScheme
                                         .onPrimary))
-                            : const Icon(Icons.send),
+                            : const Icon(LucideIcons.send),
                         label: const Text('发送'),
                       ),
                     ),

@@ -4,12 +4,12 @@
 /// 语义层 (SemanticTokens) → 用途别名，区分 light/dark
 /// 组件层 (ComponentTokens) → 组件专用，引用语义令牌
 ///
-/// 配色方案: Ant Design 规范 + 汐源邮箱色板
-///   主色    #003da0 深蓝
-///   辅色    #216add 亮蓝
-///   表面    #eeeaff 浅紫
-///   容器    #def0f8 浅蓝
-///   强调    #c28dff 紫色
+/// 配色方案: 汐源邮箱品牌色板 (紫罗兰/洋红系)
+///   主色    #66327C 深紫
+///   辅色    #77428D 紫罗兰
+///   表面    #F3EFF5 浅紫灰
+///   容器    #E8E0EC 淡紫
+///   强调    #CC5595 洋红
 library;
 
 import 'package:flutter/material.dart';
@@ -23,24 +23,25 @@ abstract class AppColors {
   AppColors._();
 
   // ── Primary ──
-  static const primary = Color(0xFF003DA0);
-  static const primaryLight = Color(0xFF216ADD);
-  static const primaryBg = Color(0xFFE8F0FE);
+  static const primary = Color(0xFF66327C);
+  static const primaryLight = Color(0xFF77428D);
+  static const primaryLighter = Color(0xFF8F77B5);
+  static const primaryBg = Color(0xFFF0E8F4);
 
   // ── Secondary ──
-  static const secondary = Color(0xFF216ADD);
-  static const secondaryContainer = Color(0xFFBFBFF7);
+  static const secondary = Color(0xFF983680);
+  static const secondaryContainer = Color(0xFF8B2671);
 
   // ── Tertiary ──
-  static const tertiary = Color(0xFFF1B2D6);
-  static const tertiaryContainer = Color(0xFFF4CBF2);
+  static const tertiary = Color(0xFFCC5595);
+  static const tertiaryContainer = Color(0xFF7E1671);
 
   // ── Surface ──
-  static const surface = Color(0xFFEEEAFF);
-  static const surfaceContainer = Color(0xFFDEF0F8);
+  static const surface = Color(0xFFF3EFF5);
+  static const surfaceContainer = Color(0xFFE8E0EC);
 
   // ── Accent ──
-  static const accent = Color(0xFFC28DFF);
+  static const accent = Color(0xFFCC5595);
 
   // ── 功能色 ──
   static const error = Color(0xFFDC2626);
@@ -61,8 +62,8 @@ abstract class AppColors {
   static const darkSurface = Color(0xFF1A1A2E);
   static const darkSurfaceElevated = Color(0xFF2A2A3E);
   static const darkError = Color(0xFFF87171);
-  static const darkTertiaryContainer = Color(0xFF5C3A52);
-  static const darkSecondaryContainer = Color(0xFF3D3D7F);
+  static const darkTertiaryContainer = Color(0xFF3D2238);
+  static const darkSecondaryContainer = Color(0xFF3D2848);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -159,8 +160,8 @@ class SemanticTokens {
     statusSuccessBg: Color(0xFFE8F5F4),
     statusWarningBg: Color(0xFFFEF3E0),
     statusErrorBg: Color(0xFFFEE9E9),
-    interactiveHover: Color(0x14003DA0),
-    interactivePressed: Color(0x1E003DA0),
+    interactiveHover: Color(0x1466327C),
+    interactivePressed: Color(0x1E66327C),
   );
 
   // ── Dark ──
@@ -169,26 +170,26 @@ class SemanticTokens {
     surfaceElevated: AppColors.darkSurfaceElevated,
     surfaceDim: AppColors.black,
     surfaceContainer: AppColors.darkSurfaceElevated,
-    textPrimary: Color(0xFFE5E5E5),
-    textSecondary: Color(0xFFA1A1A1),
-    textDisabled: Color(0xFF71717A),
+    textPrimary: AppColors.gray200,
+    textSecondary: AppColors.gray400,
+    textDisabled: AppColors.gray500,
     textOnPrimary: AppColors.white,
-    borderDefault: Color(0xFF71717A),
+    borderDefault: AppColors.gray500,
     borderFocus: AppColors.primaryLight,
     borderError: AppColors.darkError,
     actionPrimary: AppColors.primaryLight,
-    actionHover: AppColors.primary,
+    actionHover: AppColors.primaryLighter,
     actionPressed: AppColors.primaryLight,
     actionDisabledBg: Color(0xFF3A3A4E),
-    actionDisabledFg: Color(0xFF71717A),
-    statusSuccess: Color(0xFF4DB6AC),
-    statusWarning: Color(0xFFF59E0B),
+    actionDisabledFg: AppColors.gray500,
+    statusSuccess: AppColors.success,
+    statusWarning: AppColors.warning,
     statusError: AppColors.darkError,
     statusSuccessBg: Color(0xFF1A3A36),
     statusWarningBg: Color(0xFF3A3020),
     statusErrorBg: Color(0xFF3A2020),
-    interactiveHover: Color(0x14216ADD),
-    interactivePressed: Color(0x1E216ADD),
+    interactiveHover: Color(0x1477428D),
+    interactivePressed: Color(0x1E77428D),
   );
 
   /// 按亮度取对应语义令牌集

@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 
 class AccountConfigPage extends StatefulWidget {
@@ -147,7 +149,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
                   labelText: '显示名称',
                   hintText: '张三',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person),
+                  prefixIcon: Icon(LucideIcons.user),
                 ),
               ),
               const SizedBox(height: 12),
@@ -157,7 +159,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
                   labelText: '邮箱地址',
                   hintText: 'user@example.com',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.email),
+                  prefixIcon: Icon(LucideIcons.mail),
                 ),
                 keyboardType: TextInputType.emailAddress,
               ),
@@ -167,7 +169,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
                 decoration: const InputDecoration(
                   labelText: '密码 / 应用专用密码',
                   border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.lock),
+                  prefixIcon: Icon(LucideIcons.lock),
                 ),
                 obscureText: true,
               ),
@@ -255,8 +257,8 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.wifi_find),
+                            strokeWidth: 2, color: AppColors.white))
+                    : const Icon(LucideIcons.wifi),
                 label: const Text('测试连接'),
               ),
               if (_testResult != null) ...[
@@ -264,12 +266,12 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
+                    color: AppColors.primaryBg,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.info_outline, color: Colors.blue),
+                      const Icon(LucideIcons.info, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(child: Text(_testResult!)),
                     ],

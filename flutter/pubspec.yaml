@@ -29,6 +29,7 @@ dependencies:
   # UI 组件
   google_fonts: ^6.3.2
   flutter_svg: ^2.0.0
+  lucide_icons: ^0.257.0
   intl: ^0.20.2
 
 dev_dependencies:

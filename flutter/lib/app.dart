@@ -32,24 +32,24 @@ class XiYuanApp extends StatelessWidget {
       brightness: brightness,
       primary: sem.actionPrimary,
       onPrimary: sem.textOnPrimary,
-      primaryContainer: isLight ? AppColors.primaryLight : AppColors.primary,
+      primaryContainer: isLight ? AppColors.primaryLighter : AppColors.primaryLight,
       onPrimaryContainer: sem.textOnPrimary,
-      secondary: AppColors.secondary,
+      secondary: AppColors.tertiary,
       onSecondary: sem.textOnPrimary,
       secondaryContainer: isLight
-          ? AppColors.secondaryContainer
+          ? AppColors.secondary
           : AppColors.darkSecondaryContainer,
       onSecondaryContainer: isLight
-          ? AppColors.primary
-          : AppColors.secondaryContainer,
-      tertiary: AppColors.tertiary,
+          ? AppColors.white
+          : AppColors.primaryLighter,
+      tertiary: AppColors.accent,
       onTertiary: sem.textPrimary,
       tertiaryContainer: isLight
-          ? AppColors.tertiaryContainer
+          ? AppColors.primaryLighter
           : AppColors.darkTertiaryContainer,
       onTertiaryContainer: isLight
           ? AppColors.gray500
-          : AppColors.tertiaryContainer,
+          : AppColors.primaryLighter,
       error: sem.statusError,
       onError: isLight ? AppColors.white : AppColors.black,
       surface: sem.surfaceDefault,

@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../services/mail_service.dart';
 import '../utils/breakpoints.dart';
@@ -34,18 +35,18 @@ class _InboxPageState extends State<InboxPage> {
         title: const Text('收件箱'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.contacts),
+            icon: const Icon(LucideIcons.contact),
             tooltip: '联系人',
             onPressed: () => Navigator.pushNamed(context, '/contacts'),
           ),
           IconButton(
-            icon: const Icon(Icons.search),
+            icon: const Icon(LucideIcons.search),
             tooltip: '搜索邮件',
             onPressed: () => _showSearch(context),
           ),
           if (isMobile)
             IconButton(
-              icon: const Icon(Icons.settings),
+              icon: const Icon(LucideIcons.settings),
               onPressed: () => Navigator.pushNamed(context, '/settings'),
             ),
         ],
@@ -59,7 +60,7 @@ class _InboxPageState extends State<InboxPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.error_outline,
+                        Icon(LucideIcons.alertCircle,
                             size: 48,
                             color: Theme.of(context).colorScheme.error),
                         const SizedBox(height: 12),
@@ -73,7 +74,7 @@ class _InboxPageState extends State<InboxPage> {
                         const SizedBox(height: 16),
                         FilledButton.tonalIcon(
                           onPressed: () => service.loadInbox(),
-                          icon: const Icon(Icons.refresh, size: 18),
+                          icon: const Icon(LucideIcons.refreshCw, size: 18),
                           label: const Text('重试'),
                         ),
                       ],
@@ -88,7 +89,7 @@ class _InboxPageState extends State<InboxPage> {
               tooltip: '写邮件',
               child: Semantics(
                 label: '写新邮件',
-                child: const Icon(Icons.edit),
+                child: const Icon(LucideIcons.pencil),
               ),
             )
           : null,
@@ -109,12 +110,12 @@ class _MailSearchDelegate extends SearchDelegate<String> {
 
   @override
   List<Widget> buildActions(BuildContext context) => [
-        IconButton(icon: const Icon(Icons.clear), onPressed: () => query = ''),
+        IconButton(icon: const Icon(LucideIcons.x), onPressed: () => query = ''),
       ];
 
   @override
   Widget buildLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back),
+        icon: const Icon(LucideIcons.arrowLeft),
         onPressed: () => close(context, ''),
       );
 

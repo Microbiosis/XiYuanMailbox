@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import '../bridge/api.dart';
 
 class MailList extends StatelessWidget {
@@ -68,10 +69,10 @@ class _MailTile extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (mail.isStarred) Icon(Icons.star, color: cs.tertiary, size: 16),
+          if (mail.isStarred) Icon(LucideIcons.star, color: cs.tertiary, size: 16),
           const SizedBox(width: 4),
           if (mail.attachments.isNotEmpty)
-            Icon(Icons.attachment, color: cs.outline, size: 16),
+            Icon(LucideIcons.paperclip, color: cs.outline, size: 16),
           const SizedBox(width: 8),
           Text(_formatDisplayDate(mail.date),
               style: TextStyle(fontSize: 12, color: cs.outline)),

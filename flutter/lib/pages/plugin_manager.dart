@@ -9,8 +9,10 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../services/plugin_store_service.dart';
+import '../tokens/design_tokens.dart';
 import '../bridge/api.dart';
 import '../i18n/app_localizations.dart';
 
@@ -39,13 +41,13 @@ class _PluginStoreShell extends StatelessWidget {
         actions: [
           if (store.currentView != PluginView.detail)
             IconButton(
-              icon: const Icon(Icons.search),
+              icon: const Icon(LucideIcons.search),
               tooltip: '搜索插件',
               onPressed: () => _showSearch(context),
             ),
           if (store.currentView == PluginView.detail)
             IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const Icon(LucideIcons.arrowLeft),
               tooltip: '返回',
               onPressed: store.deselectPlugin,
             ),
@@ -60,9 +62,9 @@ class _PluginStoreShell extends StatelessWidget {
                 ),
                 onTap: (i) => _onTabTap(context, i),
                 tabs: const [
-                  Tab(text: '浏览', icon: Icon(Icons.store)),
-                  Tab(text: '已安装', icon: Icon(Icons.extension)),
-                  Tab(text: '更新', icon: Icon(Icons.system_update)),
+                  Tab(text: '浏览', icon: Icon(LucideIcons.store)),
+                  Tab(text: '已安装', icon: Icon(LucideIcons.puzzle)),
+                  Tab(text: '更新', icon: Icon(LucideIcons.refreshCw)),
                 ],
               ),
       ),
@@ -70,7 +72,7 @@ class _PluginStoreShell extends StatelessWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showInstallDialog(context),
         tooltip: '从源码安装',
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
     );
   }
@@ -139,12 +141,12 @@ class _BrowseView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.store, size: 64, color: Colors.grey.shade300),
+            Icon(LucideIcons.store, size: 64, color: AppColors.gray200),
             const SizedBox(height: 16),
-            Text('暂无可用插件', style: TextStyle(color: Colors.grey.shade500)),
+            Text('暂无可用插件', style: TextStyle(color: AppColors.gray400)),
             const SizedBox(height: 8),
             Text('点击右下角 + 从源码安装插件',
-                style: TextStyle(color: Colors.grey.shade400, fontSize: 12)),
+                style: TextStyle(color: AppColors.gray400, fontSize: 12)),
           ],
         ),
       );
@@ -181,9 +183,9 @@ class _InstalledView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.extension_off, size: 64, color: Colors.grey.shade300),
+            Icon(LucideIcons.puzzle, size: 64, color: AppColors.gray200),
             const SizedBox(height: 16),
-            Text('暂无已安装插件', style: TextStyle(color: Colors.grey.shade500)),
+            Text('暂无已安装插件', style: TextStyle(color: AppColors.gray400)),
           ],
         ),
       );
@@ -196,10 +198,10 @@ class _InstalledView extends StatelessWidget {
           child: Row(
             children: [
               Text('共 ${plugins.length} 个插件',
-                  style: TextStyle(color: Colors.grey.shade600)),
+                  style: TextStyle(color: AppColors.gray500)),
               const Spacer(),
               Text('${plugins.where((p) => p.enabled).length} 个已启用',
-                  style: TextStyle(color: Colors.green.shade600, fontSize: 12)),
+                  style: TextStyle(color: AppColors.success, fontSize: 12)),
             ],
           ),
         ),
@@ -230,9 +232,9 @@ class _UpdatesView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle, size: 64, color: Colors.green.shade300),
+          Icon(LucideIcons.checkCircle, size: 64, color: AppColors.success),
           const SizedBox(height: 16),
-          Text('所有插件已是最新版本', style: TextStyle(color: Colors.grey.shade500)),
+          Text('所有插件已是最新版本', style: TextStyle(color: AppColors.gray400)),
         ],
       ),
     );
@@ -262,7 +264,7 @@ class _SearchView extends StatelessWidget {
                 ),
               ),
               Text('${results.length} 个结果',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 12)),
             ],
           ),
         ),
@@ -270,7 +272,7 @@ class _SearchView extends StatelessWidget {
           child: results.isEmpty
               ? Center(
                   child: Text('未找到匹配的插件',
-                      style: TextStyle(color: Colors.grey.shade500)))
+                      style: TextStyle(color: AppColors.gray400)))
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: results.length,
@@ -294,15 +296,15 @@ class _PluginDetailView extends StatelessWidget {
 
     if (plugin == null) {
       return Center(
-        child: Text('未选择插件', style: TextStyle(color: Colors.grey.shade500)),
+        child: Text('未选择插件', style: TextStyle(color: AppColors.gray400)),
       );
     }
 
     final riskColor = plugin.riskLevel <= 3
-        ? Colors.green
+        ? AppColors.success
         : plugin.riskLevel <= 6
-            ? Colors.orange
-            : Colors.red;
+            ? AppColors.warning
+            : AppColors.error;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -315,7 +317,7 @@ class _PluginDetailView extends StatelessWidget {
               CircleAvatar(
                 radius: 28,
                 backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                child: Icon(Icons.extension,
+                child: Icon(LucideIcons.puzzle,
                     color: Theme.of(context).colorScheme.primary),
               ),
               const SizedBox(width: 16),
@@ -328,7 +330,7 @@ class _PluginDetailView extends StatelessWidget {
                             fontSize: 20, fontWeight: FontWeight.bold)),
                     if (plugin.version != null)
                       Text('v${plugin.version}',
-                          style: TextStyle(color: Colors.grey.shade600)),
+                          style: TextStyle(color: AppColors.gray500)),
                   ],
                 ),
               ),
@@ -359,7 +361,7 @@ class _PluginDetailView extends StatelessWidget {
             Text('描述',
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade700)),
+                    color: AppColors.gray500)),
             const SizedBox(height: 4),
             Text(plugin.description!),
           ],
@@ -370,11 +372,11 @@ class _PluginDetailView extends StatelessWidget {
           Text('申请权限',
               style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey.shade700)),
+                  color: AppColors.gray500)),
           const SizedBox(height: 8),
           if (plugin.permissions.isEmpty)
             _PermissionChip(
-                label: '无特殊权限', icon: Icons.check, color: Colors.green)
+                label: '无特殊权限', icon: LucideIcons.check, color: AppColors.success)
           else
             Wrap(
               spacing: 8,
@@ -399,7 +401,7 @@ class _PluginDetailView extends StatelessWidget {
                     onPressed: () =>
                         store.togglePlugin(plugin.id, !plugin.enabled),
                     icon: Icon(
-                        plugin.enabled ? Icons.pause : Icons.play_arrow),
+                        plugin.enabled ? LucideIcons.pause : LucideIcons.play),
                     label: Text(plugin.enabled ? '禁用' : '启用'),
                   ),
                 ),
@@ -407,10 +409,10 @@ class _PluginDetailView extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _confirmUninstall(context, plugin),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(LucideIcons.trash2),
                     label: const Text('卸载'),
                     style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red),
+                        foregroundColor: AppColors.error),
                   ),
                 ),
               ],
@@ -420,7 +422,7 @@ class _PluginDetailView extends StatelessWidget {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () => _installFromDetail(context),
-                icon: const Icon(Icons.download),
+                icon: const Icon(LucideIcons.download),
                 label: const Text('安装'),
               ),
             ),
@@ -439,7 +441,7 @@ class _PluginDetailView extends StatelessWidget {
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<PluginStoreService>().uninstallPlugin(plugin.id);
@@ -473,7 +475,7 @@ class _DetailRow extends StatelessWidget {
           SizedBox(
               width: 60,
               child: Text(label,
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13))),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
         ],
       ),
@@ -514,10 +516,10 @@ class _PluginCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = context.read<PluginStoreService>();
     final riskColor = plugin.riskLevel <= 3
-        ? Colors.green
+        ? AppColors.success
         : plugin.riskLevel <= 6
-            ? Colors.orange
-            : Colors.red;
+            ? AppColors.warning
+            : AppColors.error;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -525,11 +527,11 @@ class _PluginCard extends StatelessWidget {
         leading: CircleAvatar(
           backgroundColor: plugin.enabled
               ? Theme.of(context).colorScheme.primaryContainer
-              : Colors.grey.shade200,
-          child: Icon(Icons.extension,
+              : AppColors.gray100,
+          child: Icon(LucideIcons.puzzle,
               color: plugin.enabled
                   ? Theme.of(context).colorScheme.primary
-                  : Colors.grey),
+                  : AppColors.gray400),
         ),
         title: Row(
           children: [
@@ -537,17 +539,17 @@ class _PluginCard extends StatelessWidget {
               child: Text(plugin.name,
                   style: TextStyle(
                     fontWeight: FontWeight.w500,
-                    color: plugin.enabled ? null : Colors.grey,
+                    color: plugin.enabled ? null : AppColors.gray400,
                   )),
             ),
             if (plugin.version != null)
               Text('v${plugin.version}',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                  style: TextStyle(fontSize: 11, color: AppColors.gray400)),
           ],
         ),
         subtitle: Row(
           children: [
-            Text(plugin.id, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+            Text(plugin.id, style: TextStyle(fontSize: 11, color: AppColors.gray400)),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -565,7 +567,7 @@ class _PluginCard extends StatelessWidget {
                 value: plugin.enabled,
                 onChanged: (v) => store.togglePlugin(plugin.id, v),
               )
-            : const Icon(Icons.chevron_right),
+            : const Icon(LucideIcons.chevronRight),
         onTap: () => store.selectPlugin(plugin.id),
       ),
     );
@@ -627,13 +629,13 @@ class _PaginationBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconButton(
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(LucideIcons.chevronLeft),
             onPressed: store.hasPrevPage ? store.prevPage : null,
           ),
           Text('第 ${store.page} 页',
               style: const TextStyle(fontSize: 13)),
           IconButton(
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(LucideIcons.chevronRight),
             onPressed: store.hasNextPage ? store.nextPage : null,
           ),
         ],
@@ -660,7 +662,7 @@ void _showSearch(BuildContext context) {
         autofocus: true,
         decoration: const InputDecoration(
           hintText: '输入插件名称或 ID',
-          prefixIcon: Icon(Icons.search),
+          prefixIcon: Icon(LucideIcons.search),
         ),
         onSubmitted: (q) {
           store.search(q);
@@ -696,7 +698,7 @@ void _showInstallDialog(BuildContext context) {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('粘贴 Lua 插件源码，系统将自动审查并安装。',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: AppColors.gray400)),
             const SizedBox(height: 12),
             TextField(
               controller: sourceCtrl,
@@ -716,7 +718,7 @@ void _showInstallDialog(BuildContext context) {
         TextButton(
             onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
         FilledButton.icon(
-          icon: const Icon(Icons.security),
+          icon: const Icon(LucideIcons.shieldCheck),
           label: const Text('审查并安装'),
           onPressed: () async {
             Navigator.pop(ctx);
@@ -728,7 +730,7 @@ void _showInstallDialog(BuildContext context) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                     content: Text(store.error!),
-                    backgroundColor: Colors.red),
+                    backgroundColor: AppColors.error),
               );
             }
           },
@@ -757,12 +759,12 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
               padding: const EdgeInsets.all(8),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: Colors.red.shade50,
+                color: AppColors.error.withAlpha(20),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning, color: Colors.red.shade700, size: 18),
+                  Icon(LucideIcons.alertTriangle, color: AppColors.error, size: 18),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text('高风险插件，请确认来源可信',
@@ -777,7 +779,7 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
                 style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 8),
           Text('将授予以下权限:',
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+              style: TextStyle(color: AppColors.gray500, fontSize: 12)),
           ...result.permissions.map((p) => Padding(
                 padding: const EdgeInsets.only(left: 8, top: 2),
                 child: Text('· $p',
@@ -797,7 +799,7 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
-                  backgroundColor: ok ? Colors.green : Colors.red,
+                  backgroundColor: ok ? AppColors.success : AppColors.error,
                 ),
               );
             }
@@ -814,17 +816,17 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
 // ════════════════════════════════════════════════════════════
 
 IconData _permIcon(String perm) {
-  if (perm.contains('network')) return Icons.wifi;
-  if (perm.contains('vault')) return Icons.vpn_key;
-  if (perm.contains('mail.read') || perm.contains('mail.write')) return Icons.email;
-  if (perm.contains('mail.send')) return Icons.send;
-  if (perm.contains('file')) return Icons.folder;
-  return Icons.check_circle_outline;
+  if (perm.contains('network')) return LucideIcons.wifi;
+  if (perm.contains('vault')) return LucideIcons.keyRound;
+  if (perm.contains('mail.read') || perm.contains('mail.write')) return LucideIcons.mail;
+  if (perm.contains('mail.send')) return LucideIcons.send;
+  if (perm.contains('file')) return LucideIcons.folder;
+  return LucideIcons.checkCircle;
 }
 
 Color _permColor(String perm) {
   if (perm.contains('network') ||
       perm.contains('vault.write') ||
-      perm.contains('mail.send')) return Colors.orange;
-  return Colors.blueGrey;
+      perm.contains('mail.send')) return AppColors.warning;
+  return AppColors.gray500;
 }

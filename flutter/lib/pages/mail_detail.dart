@@ -4,10 +4,12 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../bridge/api.dart';
 import '../services/mail_service.dart';
+import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 
 class MailDetailPage extends StatefulWidget {
@@ -101,7 +103,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
                 child: const Text('取消')),
             TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('删除', style: TextStyle(color: Colors.red))),
+                child: const Text('删除', style: TextStyle(color: AppColors.error))),
           ],
         ),
       );
@@ -121,8 +123,8 @@ class _MailDetailPageState extends State<MailDetailPage> {
         actions: [
           IconButton(
             icon: mail.isStarred
-                ? const Icon(Icons.star, color: Colors.amber)
-                : const Icon(Icons.star_border),
+                ? const Icon(LucideIcons.star, color: AppColors.warning)
+                : const Icon(LucideIcons.star),
             onPressed: _toggling
                 ? null
                 : () async {
@@ -137,8 +139,8 @@ class _MailDetailPageState extends State<MailDetailPage> {
           ),
           IconButton(
             icon: mail.isRead
-                ? const Icon(Icons.markunread)
-                : const Icon(Icons.drafts),
+                ? const Icon(LucideIcons.mail)
+                : const Icon(LucideIcons.mailOpen),
             onPressed: _toggling
                 ? null
                 : () async {
@@ -157,8 +159,8 @@ class _MailDetailPageState extends State<MailDetailPage> {
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.red))
-                : const Icon(Icons.delete_outline, color: Colors.red),
+                        strokeWidth: 2, color: AppColors.error))
+                : const Icon(LucideIcons.trash2, color: AppColors.error),
             onPressed: _deleting || _toggling ? null : doDelete,
             tooltip: '删除',
           ),
@@ -212,7 +214,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   ...mail.attachments.map((a) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.attachment),
+                        leading: const Icon(LucideIcons.paperclip),
                         title: Text(a.filename),
                         subtitle:
                             Text('${a.mimeType} · ${_formatSize(a.size)}'),
@@ -222,7 +224,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
                                 height: 18,
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.download, size: 18),
+                            : const Icon(LucideIcons.download, size: 18),
                         onTap: _downloading == null
                             ? () => _downloadAttachment(a, mail.id)
                             : null,
@@ -255,7 +257,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
           child: Row(
             children: [
               _ActionButton(
-                icon: Icons.reply,
+                icon: LucideIcons.reply,
                 label: '回复',
                 onTap: () =>
                     Navigator.pushNamed(context, '/compose', arguments: {
@@ -265,7 +267,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
               ),
               const SizedBox(width: 8),
               _ActionButton(
-                icon: Icons.reply_all,
+                icon: LucideIcons.replyAll,
                 label: '全部回复',
                 onTap: () =>
                     Navigator.pushNamed(context, '/compose', arguments: {
@@ -276,7 +278,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
               ),
               const SizedBox(width: 8),
               _ActionButton(
-                icon: Icons.forward,
+                icon: LucideIcons.forward,
                 label: '转发',
                 onTap: () =>
                     Navigator.pushNamed(context, '/compose', arguments: {
@@ -303,7 +305,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
           SizedBox(
               width: 56,
               child: Text(label,
-                  style: const TextStyle(color: Colors.grey, fontSize: 13))),
+                  style: const TextStyle(color: AppColors.gray400, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 14))),
         ],
       ),
@@ -316,7 +318,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          Text(label, style: const TextStyle(color: AppColors.gray400, fontSize: 12)),
           const SizedBox(height: 2),
           Text(value, style: const TextStyle(fontSize: 14)),
         ],

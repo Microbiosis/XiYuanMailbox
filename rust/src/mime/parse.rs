@@ -3,6 +3,8 @@
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 
+use crate::encoding;
+
 /// ext.mime.parse_content_type(ct_string) → {type, subtype, params}
 fn parse_content_type(lua: &Lua, ct: Option<String>) -> LuaResult<Value> {
     let tbl = lua.create_table()?;
@@ -96,46 +98,9 @@ fn decode_header_word(lua: &Lua, value: String) -> LuaResult<Value> {
 }
 
 fn decode_b64_to_string(s: &str) -> String {
-    const CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut decode_table = [0u8; 128];
-    for (i, &c) in CHARS.iter().enumerate() {
-        decode_table[c as usize] = i as u8;
-    }
-    let cleaned: String = s
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=')
-        .collect();
-    let bytes: Vec<u8> = cleaned
-        .as_bytes()
-        .chunks(4)
-        .flat_map(|chunk| {
-            let c0 = decode_table
-                .get(chunk.first().copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let c1 = decode_table
-                .get(chunk.get(1).copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let c2 = decode_table
-                .get(chunk.get(2).copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let c3 = decode_table
-                .get(chunk.get(3).copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let mut v = vec![(c0 << 2) | (c1 >> 4)];
-            if chunk.get(2).map_or(false, |&b| b != b'=') {
-                v.push((c1 << 4) | (c2 >> 2));
-            }
-            if chunk.get(3).map_or(false, |&b| b != b'=') {
-                v.push((c2 << 6) | c3);
-            }
-            v
-        })
-        .collect();
-    String::from_utf8_lossy(&bytes).to_string()
+    encoding::base64_decode(s)
+        .map(|bytes| String::from_utf8_lossy(&bytes).to_string())
+        .unwrap_or_default()
 }
 
 fn decode_q_to_string(s: &str) -> String {

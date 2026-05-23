@@ -4,8 +4,6 @@
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::encode;
-
 /// ext.mime.build(message) → MIME 字符串
 fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
     let mut lines: Vec<String> = Vec::new();
@@ -156,7 +154,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
         lines.push(format!("Content-Transfer-Encoding: {}", encoding));
         lines.push(String::new());
         if encoding == "base64" {
-            lines.push(encode::base64_encode_bytes(content.as_bytes()));
+            lines.push(crate::encoding::base64_encode(content.as_bytes()));
         } else {
             lines.push(content.to_string());
         }
@@ -192,7 +190,7 @@ fn write_part(
     lines.push(format!("Content-Transfer-Encoding: {}", encoding));
     lines.push(String::new());
     if encoding == "base64" {
-        lines.push(encode::base64_encode_bytes(content.as_bytes()));
+        lines.push(crate::encoding::base64_encode(content.as_bytes()));
     } else {
         lines.push(content.to_string());
     }

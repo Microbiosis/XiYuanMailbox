@@ -8,13 +8,7 @@ use sha2::{Digest, Sha256, Sha384, Sha512};
 use std::sync::Mutex;
 
 fn to_hex(bytes: &[u8]) -> String {
-    use std::fmt::Write;
-    bytes
-        .iter()
-        .fold(String::with_capacity(bytes.len() * 2), |mut s, b| {
-            let _ = write!(s, "{:02x}", b);
-            s
-        })
+    crate::encoding::hex_encode(bytes)
 }
 
 type HmacSha256 = Hmac<Sha256>;

@@ -1,30 +1,58 @@
-// encoding/mod.rs — Base64URL / Base32 / Base16 编解码 (Lua ext.encoding.*)
-// V3.5.1: 替换 Lua XiYuanBase64.lua 的纯 Lua 实现
+// encoding/mod.rs — Base64 / Base64URL / Base32 / Base16 编解码
+// V3.5.2: 统一所有 Base64/Hex 实现到此模块，消除跨模块重复
 
+use base64::Engine;
 use mlua::{Lua, Result as LuaResult, Table, Value};
 
 const BASE32_ALPHABET: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const BASE64_ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const BASE64URL_ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 // ═══════════════════════════════════════════════════════
-// Base64URL
+// pub(crate) 共享原语 — 所有模块统一入口
+// ═══════════════════════════════════════════════════════
+
+/// 标准 Base64 编码（无线段换行，供 vault/webdav/mime 内部使用）
+pub(crate) fn base64_encode(data: &[u8]) -> String {
+    base64::engine::general_purpose::STANDARD.encode(data)
+}
+
+/// 标准 Base64 解码（返回原始字节）
+pub(crate) fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
+    let cleaned: String = s
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect();
+    base64::engine::general_purpose::STANDARD
+        .decode(&cleaned)
+        .map_err(|e| format!("base64 decode: {e}"))
+}
+
+/// 十六进制编码（小写）
+pub(crate) fn hex_encode(data: &[u8]) -> String {
+    hex::encode(data)
+}
+
+/// 十六进制编码（大写）
+pub(crate) fn hex_encode_upper(data: &[u8]) -> String {
+    hex::encode_upper(data)
+}
+
+/// 十六进制解码
+pub(crate) fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
+    hex::decode(s).map_err(|e| format!("hex decode: {e}"))
+}
+
+// ═══════════════════════════════════════════════════════
+// Base64URL (Lua ext.encoding.*)
 // ═══════════════════════════════════════════════════════
 
 fn base64url_encode(lua: &Lua, data: String) -> LuaResult<Value> {
-    let encoded = crate::mime::encode::base64_encode_bytes(data.as_bytes());
-    let result = encoded
-        .trim_end_matches('=')
-        .replace('+', "-")
-        .replace('/', "_");
-    Ok(Value::String(lua.create_string(&result)?))
+    let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(data.as_bytes());
+    Ok(Value::String(lua.create_string(&encoded)?))
 }
 
 fn base64url_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
-    let mut std_s = s.replace('-', "+").replace('_', "/");
-    let padding = (4 - (std_s.len() % 4)) % 4;
-    std_s.push_str(&"=".repeat(padding));
-    let decoded = crate::mime::encode::base64_decode_bytes(&std_s)
+    let decoded = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(s.as_bytes())
         .map_err(|e| mlua::Error::external(format!("base64url decode: {e}")))?;
     Ok(Value::String(
         _lua.create_string(String::from_utf8_lossy(&decoded).into_owned())?,
@@ -86,43 +114,28 @@ fn base32_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
 }
 
 // ═══════════════════════════════════════════════════════
-// Base16 / Hex
+// Base16 / Hex (Lua ext.encoding.*)
 // ═══════════════════════════════════════════════════════
 
 fn base16_encode(lua: &Lua, data: String) -> LuaResult<Value> {
-    let hex: String = data
-        .bytes()
-        .flat_map(|b| {
-            [
-                b"0123456789ABCDEF"[(b >> 4) as usize],
-                b"0123456789ABCDEF"[(b & 0x0F) as usize],
-            ]
-        })
-        .map(|c| c as char)
-        .collect();
-    Ok(Value::String(lua.create_string(&hex)?))
+    Ok(Value::String(
+        lua.create_string(&hex_encode_upper(data.as_bytes()))?,
+    ))
 }
 
 fn base16_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
-    let clean = s.replace(char::is_whitespace, "");
-    if clean.len() % 2 != 0 {
-        return Err(mlua::Error::external("invalid hex length"));
-    }
-    let bytes: Vec<u8> = (0..clean.len())
-        .step_by(2)
-        .filter_map(|i| u8::from_str_radix(&clean[i..i + 2], 16).ok())
-        .collect();
+    let bytes = hex_decode(&s).map_err(|e| mlua::Error::external(e))?;
     Ok(Value::String(
         _lua.create_string(String::from_utf8_lossy(&bytes).into_owned())?,
     ))
 }
 
 // ═══════════════════════════════════════════════════════
-// Base64 detect / validate helpers
+// 检测 / 校验 / 尺寸辅助
 // ═══════════════════════════════════════════════════════
 
 fn is_valid_base64(_lua: &Lua, s: String) -> LuaResult<Value> {
-    let clean = s.replace(char::is_whitespace, "");
+    let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
     if clean.len() % 4 != 0 {
         return Ok(Value::Boolean(false));
     }
@@ -165,14 +178,8 @@ fn decoded_size(_lua: &Lua, len: u64) -> LuaResult<Value> {
 
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table()?;
-    m.set(
-        "base64url_encode",
-        lua.create_function(base64url_encode)?,
-    )?;
-    m.set(
-        "base64url_decode",
-        lua.create_function(base64url_decode)?,
-    )?;
+    m.set("base64url_encode", lua.create_function(base64url_encode)?)?;
+    m.set("base64url_decode", lua.create_function(base64url_decode)?)?;
     m.set("base32_encode", lua.create_function(base32_encode)?)?;
     m.set("base32_decode", lua.create_function(base32_decode)?)?;
     m.set("base16_encode", lua.create_function(base16_encode)?)?;
@@ -188,6 +195,35 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 mod tests {
     use super::*;
     use mlua::Lua;
+
+    #[test]
+    fn base64_roundtrip_bytes() {
+        let data = b"Hello World!";
+        let encoded = base64_encode(data);
+        let decoded = base64_decode(&encoded).unwrap();
+        assert_eq!(decoded, data);
+    }
+
+    #[test]
+    fn base64_decode_resilient_whitespace() {
+        let decoded = base64_decode("SGVsbG8g\nV29ybGQh").unwrap();
+        assert_eq!(decoded, b"Hello World!");
+    }
+
+    #[test]
+    fn hex_roundtrip_bytes() {
+        let data = b"Hello World!";
+        let encoded = hex_encode(data);
+        let decoded = hex_decode(&encoded).unwrap();
+        assert_eq!(decoded, data);
+        assert_eq!(encoded, "48656c6c6f20576f726c6421");
+    }
+
+    #[test]
+    fn hex_encode_upper_case() {
+        let encoded = hex_encode_upper(b"\xab\xcd");
+        assert_eq!(encoded, "ABCD");
+    }
 
     #[test]
     fn base64url_roundtrip() {

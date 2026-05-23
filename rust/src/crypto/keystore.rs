@@ -22,14 +22,11 @@ fn random_bytes(size: usize) -> Vec<u8> {
 }
 
 fn bytes_to_hex(data: &[u8]) -> String {
-    data.iter().map(|b| format!("{:02x}", b)).collect()
+    crate::encoding::hex_encode(data)
 }
 
 fn hex_to_bytes(hex: &str) -> Option<Vec<u8>> {
-    (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok())
-        .collect()
+    crate::encoding::hex_decode(hex).ok()
 }
 
 fn encode_key_info(lua: &Lua, info: &super::KeyInfo) -> LuaResult<Table> {

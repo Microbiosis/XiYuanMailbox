@@ -22,10 +22,7 @@ fn random_bytes(size: usize) -> Vec<u8> {
 }
 
 fn random_hex(size: usize) -> String {
-    random_bytes(size)
-        .iter()
-        .map(|b| format!("{:02X}", b))
-        .collect()
+    crate::encoding::hex_encode_upper(&random_bytes(size))
 }
 
 fn hmac_sha256(key: &[u8], data: &[u8]) -> Vec<u8> {

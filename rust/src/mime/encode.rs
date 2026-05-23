@@ -1,74 +1,15 @@
 // mime/encode.rs — Base64 / Quoted-Printable 编解码
 // 暴露为 ext.mime.*
+// V3.5.2: Base64 实现委托至 encoding 模块，消除重复
 
 use mlua::{Lua, Result as LuaResult, Value};
 
-const BASE64_CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// pub(crate): 供 vault/webdav 等模块内部调用（无线段换行）
-pub(crate) fn base64_encode_bytes(data: &[u8]) -> String {
-    let mut out = String::with_capacity(data.len() * 4 / 3 + 4);
-    for chunk in data.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
-        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        out.push(BASE64_CHARS[((n >> 18) & 0x3F) as usize] as char);
-        out.push(BASE64_CHARS[((n >> 12) & 0x3F) as usize] as char);
-        out.push(if chunk.len() > 1 {
-            BASE64_CHARS[((n >> 6) & 0x3F) as usize] as char
-        } else {
-            '='
-        });
-        out.push(if chunk.len() > 2 {
-            BASE64_CHARS[(n & 0x3F) as usize] as char
-        } else {
-            '='
-        });
-    }
-    out
-}
-
-/// pub(crate): 供 vault 等模块内部调用（返回 Vec<u8>）
-pub(crate) fn base64_decode_bytes(s: &str) -> Result<Vec<u8>, String> {
-    let mut decode_table = [0u8; 128];
-    for (i, &c) in BASE64_CHARS.iter().enumerate() {
-        decode_table[c as usize] = i as u8;
-    }
-    let s = s.trim_end_matches('=');
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    for chunk in s.as_bytes().chunks(4) {
-        let c0 = decode_table
-            .get(chunk.first().copied().unwrap_or(0) as usize)
-            .copied()
-            .unwrap_or(0);
-        let c1 = decode_table
-            .get(chunk.get(1).copied().unwrap_or(0) as usize)
-            .copied()
-            .unwrap_or(0);
-        let c2 = decode_table
-            .get(chunk.get(2).copied().unwrap_or(0) as usize)
-            .copied()
-            .unwrap_or(0);
-        let c3 = decode_table
-            .get(chunk.get(3).copied().unwrap_or(0) as usize)
-            .copied()
-            .unwrap_or(0);
-        out.push((c0 << 2) | (c1 >> 4));
-        if chunk.len() > 2 {
-            out.push((c1 << 4) | (c2 >> 2));
-        }
-        if chunk.len() > 3 {
-            out.push((c2 << 6) | c3);
-        }
-    }
-    Ok(out)
-}
+use crate::encoding;
 
 /// ext.mime.base64_encode(str, line_length) → 带换行的 Base64
 fn base64_encode(_lua: &Lua, (str, line_length): (String, Option<usize>)) -> LuaResult<Value> {
     let line_len = line_length.unwrap_or(76);
-    let encoded = base64_encode_bytes(str.as_bytes());
+    let encoded = encoding::base64_encode(str.as_bytes());
     if line_len == 0 || encoded.len() <= line_len {
         return Ok(Value::String(_lua.create_string(&encoded)?));
     }
@@ -84,44 +25,8 @@ fn base64_encode(_lua: &Lua, (str, line_length): (String, Option<usize>)) -> Lua
 
 /// ext.mime.base64_decode(str) → 原始字节
 fn base64_decode(lua: &Lua, str: String) -> LuaResult<Value> {
-    let cleaned: String = str
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=')
-        .collect();
-    let mut decode_table = [0u8; 128];
-    for (i, &c) in BASE64_CHARS.iter().enumerate() {
-        decode_table[c as usize] = i as u8;
-    }
-    let bytes: Vec<u8> = cleaned
-        .as_bytes()
-        .chunks(4)
-        .flat_map(|chunk| {
-            let c0 = decode_table
-                .get(chunk.first().copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let c1 = decode_table
-                .get(chunk.get(1).copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let c2 = decode_table
-                .get(chunk.get(2).copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let c3 = decode_table
-                .get(chunk.get(3).copied().unwrap_or(0) as usize)
-                .copied()
-                .unwrap_or(0);
-            let mut out = vec![(c0 << 2) | (c1 >> 4)];
-            if chunk.get(2).map_or(false, |&b| b != b'=') {
-                out.push((c1 << 4) | (c2 >> 2));
-            }
-            if chunk.get(3).map_or(false, |&b| b != b'=') {
-                out.push((c2 << 6) | c3);
-            }
-            out
-        })
-        .collect();
+    let bytes = encoding::base64_decode(&str)
+        .map_err(|e| mlua::Error::external(e))?;
     Ok(Value::String(lua.create_string(&bytes)?))
 }
 
@@ -183,7 +88,7 @@ fn encode_filename(lua: &Lua, (filename, charset): (String, Option<String>)) -> 
     {
         return Ok(Value::String(lua.create_string(&filename)?));
     }
-    let enc = base64_encode_bytes(filename.as_bytes());
+    let enc = encoding::base64_encode(filename.as_bytes());
     Ok(Value::String(
         lua.create_string(&format!("{}''{}", cs, enc))?,
     ))
@@ -195,45 +100,9 @@ fn decode_filename(lua: &Lua, filename: String) -> LuaResult<Value> {
     if let Some((_charset, rest)) = filename.split_once('\'') {
         if let Some((_lang, encoded)) = rest.split_once('\'') {
             if !encoded.is_empty() {
-                let cleaned: String = encoded
-                    .chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || *c == '+' || *c == '/' || *c == '=')
-                    .collect();
-                let mut decode_table = [0u8; 128];
-                for (i, &c) in BASE64_CHARS.iter().enumerate() {
-                    decode_table[c as usize] = i as u8;
+                if let Ok(bytes) = encoding::base64_decode(encoded) {
+                    return Ok(Value::String(lua.create_string(&bytes)?));
                 }
-                let bytes: Vec<u8> = cleaned
-                    .as_bytes()
-                    .chunks(4)
-                    .flat_map(|chunk| {
-                        let c0 = decode_table
-                            .get(chunk.first().copied().unwrap_or(0) as usize)
-                            .copied()
-                            .unwrap_or(0);
-                        let c1 = decode_table
-                            .get(chunk.get(1).copied().unwrap_or(0) as usize)
-                            .copied()
-                            .unwrap_or(0);
-                        let c2 = decode_table
-                            .get(chunk.get(2).copied().unwrap_or(0) as usize)
-                            .copied()
-                            .unwrap_or(0);
-                        let c3 = decode_table
-                            .get(chunk.get(3).copied().unwrap_or(0) as usize)
-                            .copied()
-                            .unwrap_or(0);
-                        let mut v = vec![(c0 << 2) | (c1 >> 4)];
-                        if chunk.get(2).map_or(false, |&b| b != b'=') {
-                            v.push((c1 << 4) | (c2 >> 2));
-                        }
-                        if chunk.get(3).map_or(false, |&b| b != b'=') {
-                            v.push((c2 << 6) | c3);
-                        }
-                        v
-                    })
-                    .collect();
-                return Ok(Value::String(lua.create_string(&bytes)?));
             }
         }
     }

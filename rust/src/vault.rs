@@ -270,13 +270,13 @@ impl Vault {
     pub fn export_encrypted(&self) -> String {
         let store = self.encrypted_store.read().unwrap();
         let map: HashMap<&String, &Vec<u8>> = store.iter().collect();
-        crate::mime::encode::base64_encode_bytes(&serde_json::to_vec(&map).unwrap_or_default())
+        crate::encoding::base64_encode(&serde_json::to_vec(&map).unwrap_or_default())
     }
 
     /// 从 SQLite 加载加密密钥库
     pub fn import_encrypted(&self, data: &str) -> Result<(), String> {
         let bytes =
-            crate::mime::encode::base64_decode_bytes(data).map_err(|e| format!("base64: {e}"))?;
+            crate::encoding::base64_decode(data).map_err(|e| format!("base64: {e}"))?;
         let map: HashMap<String, Vec<u8>> =
             serde_json::from_slice(&bytes).map_err(|e| format!("反序列化: {e}"))?;
         *self.encrypted_store.write().unwrap() = map;

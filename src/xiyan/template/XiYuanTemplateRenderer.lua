@@ -6,6 +6,7 @@
     保留 OOP API 供 Lua 侧兼容调用。
 ]]
 
+local XiYuanStrings = require("xiyan.core.XiYuanStrings")
 local XiYuanTemplateUtils = require("xiyan.template.XiYuanTemplateUtils")
 
 local XiYuanTemplateRenderer = {}

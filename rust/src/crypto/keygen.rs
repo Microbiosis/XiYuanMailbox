@@ -78,7 +78,7 @@ fn default_expiry(opts: &Table) -> i64 {
 }
 
 /// ext.crypto.gen_symmetric(algorithm, opts?) → key_info
-pub fn gen_symmetric(
+pub(crate) fn gen_symmetric(
     lua: &Lua,
     (algorithm, opts): (Option<String>, Option<Table>),
 ) -> LuaResult<Value> {
@@ -104,7 +104,7 @@ pub fn gen_symmetric(
 }
 
 /// ext.crypto.gen_keypair(algorithm, opts?) → {pub_info, priv_info}
-pub fn gen_keypair(
+pub(crate) fn gen_keypair(
     lua: &Lua,
     (algorithm, opts): (Option<String>, Option<Table>),
 ) -> LuaResult<Value> {
@@ -143,7 +143,7 @@ pub fn gen_keypair(
 }
 
 /// ext.crypto.gen_session(opts?) → key_info
-pub fn gen_session(lua: &Lua, opts: Option<Table>) -> LuaResult<Value> {
+pub(crate) fn gen_session(lua: &Lua, opts: Option<Table>) -> LuaResult<Value> {
     let opts = opts.unwrap_or_else(|| lua.create_table().unwrap());
     let ttl: Option<i64> = opts.get("ttl").ok();
     let key = random_bytes(32);
@@ -160,7 +160,7 @@ pub fn gen_session(lua: &Lua, opts: Option<Table>) -> LuaResult<Value> {
 }
 
 /// ext.crypto.derive_key(password, salt?, algorithm?, opts?) → key_info
-pub fn derive_key(
+pub(crate) fn derive_key(
     lua: &Lua,
     (password, salt, algorithm, opts): (String, Option<String>, Option<String>, Option<Table>),
 ) -> LuaResult<Value> {
@@ -197,7 +197,7 @@ pub fn derive_key(
 }
 
 /// ext.crypto.random_bytes(size?) → hex string
-pub fn random_bytes_lua(_lua: &Lua, size: Option<usize>) -> LuaResult<Value> {
+pub(crate) fn random_bytes_lua(_lua: &Lua, size: Option<usize>) -> LuaResult<Value> {
     let hex = random_hex(size.unwrap_or(32));
     Ok(Value::String(_lua.create_string(&hex)?))
 }

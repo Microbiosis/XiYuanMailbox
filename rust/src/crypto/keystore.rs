@@ -101,7 +101,7 @@ fn parse_key_info(tbl: &Table) -> LuaResult<super::KeyInfo> {
 }
 
 /// ext.crypto.store(key_id, key_info, user_id?)
-pub fn store_key(
+pub(crate) fn store_key(
     _lua: &Lua,
     (key_id, info_tbl, user_id): (String, Table, Option<String>),
 ) -> LuaResult<Value> {
@@ -123,7 +123,7 @@ pub fn store_key(
 }
 
 /// ext.crypto.get(key_id) → key_info | nil/err
-pub fn get_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
+pub(crate) fn get_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
     if s.locked {
@@ -144,7 +144,7 @@ pub fn get_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.delete(key_id)
-pub fn delete_key(_lua: &Lua, key_id: String) -> LuaResult<Value> {
+pub(crate) fn delete_key(_lua: &Lua, key_id: String) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     s.keys.remove(&key_id);
@@ -156,7 +156,7 @@ pub fn delete_key(_lua: &Lua, key_id: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.list(filter?) → {key_id, ...}
-pub fn list_keys(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
+pub(crate) fn list_keys(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
     let tbl = lua.create_table()?;
@@ -183,7 +183,7 @@ pub fn list_keys(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
 }
 
 /// ext.crypto.rotate(key_id) → new_key_info
-pub fn rotate_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
+pub(crate) fn rotate_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     let old = match s.keys.get(&key_id) {
@@ -207,7 +207,7 @@ pub fn rotate_key(lua: &Lua, key_id: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.revoke(key_id)
-pub fn revoke_key(_lua: &Lua, key_id: String) -> LuaResult<Value> {
+pub(crate) fn revoke_key(_lua: &Lua, key_id: String) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     if let Some(info) = s.keys.get_mut(&key_id) {
@@ -218,7 +218,7 @@ pub fn revoke_key(_lua: &Lua, key_id: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.import(data, format?, opts?) → key_info
-pub fn import_key(
+pub(crate) fn import_key(
     lua: &Lua,
     (data, format, _opts): (String, Option<String>, Option<Table>),
 ) -> LuaResult<Value> {
@@ -267,7 +267,7 @@ pub fn import_key(
 }
 
 /// ext.crypto.export(key_id, format?) → data
-pub fn export_key(lua: &Lua, (key_id, format): (String, Option<String>)) -> LuaResult<Value> {
+pub(crate) fn export_key(lua: &Lua, (key_id, format): (String, Option<String>)) -> LuaResult<Value> {
     let fmt = format.unwrap_or_else(|| "json".to_string());
     let store = super::get_store();
     let s = store.read().unwrap();
@@ -292,7 +292,7 @@ pub fn export_key(lua: &Lua, (key_id, format): (String, Option<String>)) -> LuaR
 }
 
 /// ext.crypto.lock()
-pub fn lock_store(_lua: &Lua, _: ()) -> LuaResult<Value> {
+pub(crate) fn lock_store(_lua: &Lua, _: ()) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     s.locked = true;
@@ -301,7 +301,7 @@ pub fn lock_store(_lua: &Lua, _: ()) -> LuaResult<Value> {
 }
 
 /// ext.crypto.unlock(password)
-pub fn unlock_store(_lua: &Lua, password: String) -> LuaResult<Value> {
+pub(crate) fn unlock_store(_lua: &Lua, password: String) -> LuaResult<Value> {
     use sha2::Digest;
     let mut hasher = sha2::Sha256::new();
     hasher.update(password.as_bytes());
@@ -316,7 +316,7 @@ pub fn unlock_store(_lua: &Lua, password: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.save(path) → AES-256-GCM 加密保存
-pub fn save_store(lua: &Lua, path: String) -> LuaResult<Value> {
+pub(crate) fn save_store(lua: &Lua, path: String) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
     if s.locked {
@@ -387,7 +387,7 @@ pub fn save_store(lua: &Lua, path: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.load(path) → AES-256-GCM 解密加载
-pub fn load_store(lua: &Lua, path: String) -> LuaResult<Value> {
+pub(crate) fn load_store(lua: &Lua, path: String) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     let master_key = match s.master_key {
@@ -455,7 +455,7 @@ pub fn load_store(lua: &Lua, path: String) -> LuaResult<Value> {
 }
 
 /// ext.crypto.is_locked() → bool
-pub fn is_locked(_lua: &Lua, _: ()) -> LuaResult<Value> {
+pub(crate) fn is_locked(_lua: &Lua, _: ()) -> LuaResult<Value> {
     let store = super::get_store();
     let s = store.read().unwrap();
     Ok(Value::Boolean(s.locked))

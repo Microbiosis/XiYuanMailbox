@@ -99,10 +99,6 @@ Test:suite("性能基准测试", function()
             Strings.base64_decode(string.rep("YQ==", 256))
         end, 5000))
 
-        table.insert(results, Benchmark.run("md5 (1KB)", function()
-            Strings.md5(string.rep("a", 1024))
-        end, 2000))
-
         table.insert(results, Benchmark.run("url_encode (特殊字符)", function()
             Strings.url_encode("hello world&foo=bar!@#$%")
         end, 10000))

@@ -63,16 +63,6 @@ function XiYuanStrings.is_empty(str, trim)
     return str == ""
 end
 
---- 检查字符串是否不为空 @en Check if string is not empty
--- @function is_not_empty
--- @tparam string str 字符串
--- @tparam[opt] boolean trim 是否先去除空白
--- @treturn boolean 是否不为空
---- 检查是否非空 @en Check if string is not empty
-function XiYuanStrings.is_not_empty(str, trim)
-    return not XiYuanStrings.is_empty(str, trim)
-end
-
 --- 检查字符串是否为空 @en Check if string is empty白
 -- @function is_blank
 -- @tparam string str 字符串
@@ -80,15 +70,6 @@ end
 --- 检查是否空白 @en Check if string is blank
 function XiYuanStrings.is_blank(str)
     return XiYuanStrings.is_empty(str, true)
-end
-
---- 检查字符串是否不为空 @en Check if string is not empty白
--- @function is_not_blank
--- @tparam string str 字符串
--- @treturn boolean 是否不为空白
---- 检查是否非空白 @en Check if string is not blank
-function XiYuanStrings.is_not_blank(str)
-    return not XiYuanStrings.is_blank(str)
 end
 
 ------------------------------------------------------------------------------
@@ -140,30 +121,6 @@ function XiYuanStrings.rtrim(str, charset)
     return string.match(str, "(.*[^" .. charset .. "])" .. charset .. "*$") or
            string.match(str, "^" .. charset .. "+$") or
            str
-end
-
---- 去除所有空白 @en Remove all whitespace
--- @function remove_whitespace
--- @tparam string str 字符串
--- @treturn string 处理后的字符串
---- 移除所有空白 @en Remove all whitespace
-function XiYuanStrings.remove_whitespace(str)
-    if str == nil then
-        return ""
-    end
-    return string.gsub(str, "%s+", "")
-end
-
---- 压缩连续空白 @en Collapse consecutive whitespace
--- @function collapse_whitespace
--- @tparam string str 字符串
--- @treturn string 处理后的字符串
---- 折叠空白 @en Collapse whitespace
-function XiYuanStrings.collapse_whitespace(str)
-    if str == nil then
-        return ""
-    end
-    return string.gsub(str, "%s+", " ")
 end
 
 ------------------------------------------------------------------------------

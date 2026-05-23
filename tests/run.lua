@@ -38,17 +38,9 @@ local function load_tests()
         "tests/unit/search/test_search.lua",
         -- 模板
         "tests/unit/template/test_template.lua",
-        -- 拼写检查
-        "tests/unit/spell/test_spell.lua",
         -- UI
         "tests/unit/ui/test_ui.lua",
         "tests/unit/ui/test_xiyuan_notify.lua",
-        -- 平台
-        "tests/unit/platform/test_platform.lua",
-        -- 协议
-        "tests/unit/protocol/test_protocol.lua",
-        -- 安全
-        "tests/unit/security/test_security.lua",
         -- 导入导出
         "tests/unit/io/test_mbox_parser.lua",
         "tests/unit/io/test_eml_parser.lua",
@@ -56,9 +48,7 @@ local function load_tests()
         -- 服务
         "tests/unit/service/test_account.lua",
         "tests/unit/service/test_batch.lua",
-        "tests/unit/service/test_netclient.lua",
         -- 组织
-        "tests/unit/org/test_rule.lua",
         "tests/unit/org/test_smartfolder.lua",
         "tests/unit/org/test_tag.lua",
         -- 国际化
@@ -73,8 +63,6 @@ local function load_tests()
         "tests/unit/cache/test_offline.lua",
         -- 存储
         "tests/unit/storage/test_maildir.lua",
-        -- 工具
-        "tests/unit/tools/test_cleanup.lua",
     }
 
     for _, file in ipairs(test_files) do

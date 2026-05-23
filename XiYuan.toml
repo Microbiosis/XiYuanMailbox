@@ -3,7 +3,7 @@
 
 [project]
 name = "XiYuan Mailbox"
-version = "3.5.0"
+version = "3.5.2"
 codename = "Pearl"
 description = "跨平台原生桌面邮件系统 — Rust 宿主机 + Lua 5.5 逻辑层"
 runtime = "Rust"

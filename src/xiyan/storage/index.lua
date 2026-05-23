@@ -155,17 +155,22 @@ function DBProxy:delete(table_name, where)
     return 0
 end
 
--- query / execute — 垫片不支持原生 SQL，记录错误但返回空集保证调用方不崩溃
+-- query / execute — SQL 已弃用，V3.5.2 起抛出明确错误
+-- 调用方必须迁移至 ext.db.* 或 IndexProxy 系列 API
 function DBProxy:query(sql, ...)
-    _log_error(string.format("DBProxy:query 原生SQL被垫片拦截 (前80字符): %s",
-        tostring(sql):sub(1, 80)))
-    return {}
+    local msg = string.format(
+        "DBProxy:query 原生 SQL 已弃用 (前80字符): %s — 请改用 ext.db.* API",
+        tostring(sql):sub(1, 80))
+    _log_error(msg)
+    error(msg, 2)
 end
 
 function DBProxy:execute(sql, ...)
-    _log_error(string.format("DBProxy:execute 原生SQL被垫片拦截 (前80字符): %s",
-        tostring(sql):sub(1, 80)))
-    return true, { rows = {}, changes = 0, last_insert_rowid = 0 }
+    local msg = string.format(
+        "DBProxy:execute 原生 SQL 已弃用 (前80字符): %s — 请改用 ext.db.* API",
+        tostring(sql):sub(1, 80))
+    _log_error(msg)
+    error(msg, 2)
 end
 
 -- ── 事务 (契约二) ──
@@ -202,34 +207,40 @@ end
 -- ── 兼容桩 (旧 API 不抛 error，静默返回) ──
 
 function DBProxy:builder()
-    -- 查询构建器已弃用，返回空构建器防止调用方 nil 崩溃
+    -- 查询构建器已弃用，所有链式调用最终 execute() 会抛出明确错误
+    local err_execute = function()
+        error("DBProxy:builder 链式查询构建器已弃用 — 请改用 IndexProxy:search(), IndexProxy:search_advanced() 或 ext.db.* API", 2)
+    end
+    local noop_chain = function() return self end
     return setmetatable({
-        select   = function() return self end,
-        from     = function() return self end,
-        where    = function() return self end,
-        order_by = function() return self end,
-        limit    = function() return self end,
-        offset   = function() return self end,
-        join     = function() return self end,
-        group_by = function() return self end,
-        having   = function() return self end,
-        execute  = function() return {} end,
-    }, { __index = function() return function() return {} end end })
+        select    = noop_chain,
+        from      = noop_chain,
+        where     = noop_chain,
+        order_by  = noop_chain,
+        limit     = noop_chain,
+        offset    = noop_chain,
+        join      = noop_chain,
+        group_by  = noop_chain,
+        having    = noop_chain,
+        execute   = err_execute,
+    }, { __index = function() return noop_chain end })
 end
 
-function DBProxy:quote_identifier(id)  return id  end
-function DBProxy:quote(val)           return val end
-function DBProxy:get_sql_type(val)    return type(val) == "number" and "REAL" or "TEXT" end
-function DBProxy:create_table(...)     return true end
-function DBProxy:drop_table(...)       return true end
-function DBProxy:table_exists(...)     return true end
-function DBProxy:get_table_info(...)   return {}   end
-function DBProxy:clear_cache()         end
-function DBProxy:get_cached_statement() return nil end
-function DBProxy:register_migration(...) end
-function DBProxy:migrate(...)          return 0    end
-function DBProxy:get_current_version() return 0    end
-function DBProxy:rollback_steps(n)     return true end
+-- V3.5.2: 以下均为已弃用桩方法，仅保留以防止旧代码 nil 崩溃
+-- 任何实际调用都应迁移至 ext.db.* 或直接移除
+function DBProxy:quote_identifier(id)    _log_error("DBProxy:quote_identifier 已弃用"); return id  end
+function DBProxy:quote(val)              _log_error("DBProxy:quote 已弃用");             return val end
+function DBProxy:get_sql_type(val)       _log_error("DBProxy:get_sql_type 已弃用");      return type(val) == "number" and "REAL" or "TEXT" end
+function DBProxy:create_table(...)       _log_error("DBProxy:create_table 已弃用");       return true end
+function DBProxy:drop_table(...)         _log_error("DBProxy:drop_table 已弃用");         return true end
+function DBProxy:table_exists(...)       _log_error("DBProxy:table_exists 已弃用");       return true end
+function DBProxy:get_table_info(...)     _log_error("DBProxy:get_table_info 已弃用");     return {}   end
+function DBProxy:clear_cache()           _log_error("DBProxy:clear_cache 已弃用")         end
+function DBProxy:get_cached_statement()  _log_error("DBProxy:get_cached_statement 已弃用"); return nil end
+function DBProxy:register_migration(...) _log_error("DBProxy:register_migration 已弃用")   end
+function DBProxy:migrate(...)            _log_error("DBProxy:migrate 已弃用");            return 0    end
+function DBProxy:get_current_version()   _log_error("DBProxy:get_current_version 已弃用"); return 0    end
+function DBProxy:rollback_steps(n)       _log_error("DBProxy:rollback_steps 已弃用");     return true end
 
 -- ═══════════════════════════════════════════════════════════
 -- 索引代理 (兼容旧 XiYuanIndex 全部公开 API)

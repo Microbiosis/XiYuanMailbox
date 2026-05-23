@@ -6,6 +6,8 @@
     保留 Lua 实现供渲染器直接调用。
 ]]
 
+local Strings = require("xiyan.core.XiYuanStrings")
+
 local XiYuanTemplateUtils = {}
 
 function XiYuanTemplateUtils.get_value(path, data)
@@ -24,14 +26,11 @@ function XiYuanTemplateUtils.get_value(path, data)
 end
 
 function XiYuanTemplateUtils.deep_copy(obj)
-    if type(obj) ~= "table" then return obj end
-    local copy = {}
-    for k, v in pairs(obj) do copy[k] = XiYuanTemplateUtils.deep_copy(v) end
-    return copy
+    return Strings.deep_copy(obj)
 end
 
 function XiYuanTemplateUtils.html_escape(str)
-    return (str:gsub("[&<>\"']", { ["&"]="&amp;", ["<"]="&lt;", [">"]="&gt;", ['"']="&quot;", ["'"]="&#39;" }))
+    return Strings.html_escape(str)
 end
 
 function XiYuanTemplateUtils.evaluate_condition(condition, data, strings)

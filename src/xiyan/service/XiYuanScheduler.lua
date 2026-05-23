@@ -11,6 +11,9 @@ XiYuanScheduler - 定时任务调度器
 ------------------------------------------------------------------------------
 
 local setmetatable = setmetatable
+local Strings = require("xiyan.core.XiYuanStrings")
+local generate_id = Strings.generate_id
+local merge_defaults = Strings.merge_defaults
 local XiYuanScheduler = {}
 XiYuanScheduler.__index = XiYuanScheduler
 XiYuanScheduler.__name = "XiYuanScheduler"
@@ -95,10 +98,7 @@ XiYuanScheduler.DEFAULTS = {
 function XiYuanScheduler.new(options)
     local self = setmetatable({}, XiYuanScheduler)
 
-    self._options = {}
-    for k, v in pairs(XiYuanScheduler.DEFAULTS) do
-        self._options[k] = options and options[k] or v
-    end
+    merge_defaults(self, XiYuanScheduler.DEFAULTS, options)
 
     -- 任务存储
     self._tasks = {}
@@ -608,7 +608,7 @@ end
 
 --- 生成任务 ID
 function XiYuanScheduler:_generate_id()
-    return "task_" .. os.time() .. "_" .. math.random(1000, 9999)
+    return generate_id("task_")
 end
 
 ------------------------------------------------------------------------------

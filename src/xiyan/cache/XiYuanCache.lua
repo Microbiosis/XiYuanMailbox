@@ -11,6 +11,7 @@ XiYuanCache - 本地缓存管理
 ------------------------------------------------------------------------------
 
 local setmetatable = setmetatable
+local estimate_size = require("xiyan.core.XiYuanStrings").estimate_size
 local XiYuanCache = {}
 XiYuanCache.__index = XiYuanCache
 XiYuanCache.__name = "XiYuanCache"
@@ -764,21 +765,7 @@ end
 -- @tparam mixed value 值 @en Value
 -- @treturn number 大小（字节） @en Size in bytes
 function XiYuanCache:_estimate_size(value)
-    if type(value) == "string" then
-        return #value
-    elseif type(value) == "number" then
-        return 8
-    elseif type(value) == "boolean" then
-        return 1
-    elseif type(value) == "table" then
-        local size = 0
-        for k, v in pairs(value) do
-            size = size + self:_estimate_size(k) + self:_estimate_size(v)
-        end
-        return size
-    else
-        return 0
-    end
+    return estimate_size(value)
 end
 
 --- 获取缓存项数量 @en Count entries

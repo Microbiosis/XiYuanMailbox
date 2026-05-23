@@ -7,6 +7,10 @@ XiYuanExporter - 数据导出引擎
 ]]
 
 local XiYuanCache = require("xiyan.cache.XiYuanCache")
+local Strings = require("xiyan.core.XiYuanStrings")
+local generate_id = Strings.generate_id
+local json_encode = Strings.json_encode
+local html_escape = Strings.html_escape
 
 local XiYuanExporter = {}
 XiYuanExporter.__index = XiYuanExporter
@@ -423,43 +427,7 @@ end
 
 --- JSON 编码 @en Encode value as JSON
 function XiYuanExporter:_json_encode(value)
-    if type(value) == "nil" then
-        return "null"
-    elseif type(value) == "boolean" then
-        return tostring(value)
-    elseif type(value) == "number" then
-        return tostring(value)
-    elseif type(value) == "string" then
-        -- JSON 标准转义
-        local escaped = value
-            :gsub("\\", "\\\\")
-            :gsub("\"", "\\\"")
-            :gsub("\n", "\\n")
-            :gsub("\r", "\\r")
-            :gsub("\t", "\\t")
-            :gsub("\f", "\\f")
-            :gsub("\b", "\\b")
-        return "\"" .. escaped .. "\""
-    elseif type(value) == "table" then
-        local parts = {}
-        local is_array = #value > 0
-
-        if is_array then
-            for _, v in ipairs(value) do
-                table.insert(parts, self:_json_encode(v))
-            end
-            return "[" .. table.concat(parts, ",") .. "]"
-        else
-            for k, v in pairs(value) do
-                if type(k) == "string" then
-                    table.insert(parts, string.format("%q: %s", k, self:_json_encode(v)))
-                end
-            end
-            return "{" .. table.concat(parts, ",") .. "}"
-        end
-    else
-        return "null"
-    end
+    return json_encode(value)
 end
 
 --- 格式化 VCF @en Format mail as VCF
@@ -626,28 +594,14 @@ end
 
 --- 转义 HTML @en Escape HTML value
 function XiYuanExporter:_escape_html(value)
-    if not value then
-        return ""
-    end
-    if type(value) ~= "string" then
-        value = tostring(value)
-    end
-
-    -- 链式替换 HTML 特殊字符
-    value = value:gsub("&", "&amp;")
-    value = value:gsub("<", "&lt;")
-    value = value:gsub(">", "&gt;")
-    value = value:gsub('"', "&quot;")
-    value = value:gsub("'", "&#39;")
-    value = value:gsub("\r\n", "<br>")
-    value = value:gsub("\n", "<br>")
-
-    return value
+    if not value then return "" end
+    if type(value) ~= "string" then value = tostring(value) end
+    return html_escape(value):gsub("\r\n", "<br>"):gsub("\n", "<br>")
 end
 
 --- 生成唯一 ID @en Generate unique ID
 function XiYuanExporter:_generate_id()
-    return string.format("export_%d_%d", os.time(), math.random(1000, 9999))
+    return generate_id("export_")
 end
 
 --- 通知进度 @en Notify progress

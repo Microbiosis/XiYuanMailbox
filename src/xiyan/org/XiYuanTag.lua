@@ -8,6 +8,7 @@ XiYuanTag.lua - 标签模块
 
 local setmetatable = setmetatable
 local type = type
+local generate_id = require("xiyan.core.XiYuanStrings").generate_id
 local pairs = pairs
 local ipairs = ipairs
 local table = table
@@ -515,7 +516,7 @@ end
 
 --- 生成唯一 ID
 function XiYuanTag:_generate_id()
-    return "tag_" .. os.time() .. "_" .. math.random(1000, 9999)
+    return generate_id("tag_")
 end
 
 --- 获取显示名称（支持国际化）

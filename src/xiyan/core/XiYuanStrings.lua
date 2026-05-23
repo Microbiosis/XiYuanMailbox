@@ -986,6 +986,111 @@ function XiYuanStrings.uuid()
     end)
 end
 
+--- 生成带前缀的短 ID @en Generate short ID with prefix
+-- @tparam string prefix 前缀
+-- @treturn string 如 "rule_1716500000_4832"
+function XiYuanStrings.generate_id(prefix)
+    prefix = prefix or ""
+    return prefix .. os.time() .. "_" .. math.random(1000, 9999)
+end
+
+--- 深拷贝表 @en Deep copy a table
+-- @tparam table t 源表
+-- @treturn table 深拷贝后的表
+function XiYuanStrings.deep_copy(t)
+    if type(t) ~= "table" then return t end
+    local copy = {}
+    for k, v in pairs(t) do
+        copy[XiYuanStrings.deep_copy(k)] = XiYuanStrings.deep_copy(v)
+    end
+    return setmetatable(copy, getmetatable(t))
+end
+
+--- JSON 编码（纯 Lua 实现）@en Encode value as JSON
+-- @tparam any value 要编码的值
+-- @treturn string JSON 字符串
+function XiYuanStrings.json_encode(value)
+    if value == nil then return "null" end
+    local t = type(value)
+    if t == "boolean" then return tostring(value) end
+    if t == "number" then return tostring(value) end
+    if t == "string" then
+        local escaped = value
+            :gsub("\\", "\\\\")
+            :gsub('"', '\\"')
+            :gsub("\n", "\\n")
+            :gsub("\r", "\\r")
+            :gsub("\t", "\\t")
+            :gsub("\f", "\\f")
+            :gsub("\b", "\\b")
+        return '"' .. escaped .. '"'
+    end
+    if t == "table" then
+        local parts = {}
+        local is_array = #value > 0
+        if is_array then
+            for _, v in ipairs(value) do
+                parts[#parts + 1] = XiYuanStrings.json_encode(v)
+            end
+            return "[" .. table.concat(parts, ",") .. "]"
+        else
+            for k, v in pairs(value) do
+                if type(k) == "string" then
+                    parts[#parts + 1] = XiYuanStrings.json_encode(k) .. ":" .. XiYuanStrings.json_encode(v)
+                end
+            end
+            return "{" .. table.concat(parts, ",") .. "}"
+        end
+    end
+    return "null"
+end
+
+--- JSON 解码（优先使用 cjson，降级返回 nil）@en Decode JSON string
+-- @tparam string str JSON 字符串
+-- @treturn table|nil 解码后的表
+local _cjson_ok, _cjson = pcall(require, "cjson")
+if not _cjson_ok then _cjson = nil end
+
+function XiYuanStrings.json_decode(str)
+    if not str or str == "" then return nil end
+    if _cjson then
+        local ok, result = pcall(_cjson.decode, str)
+        if ok then return result end
+    end
+    return nil
+end
+
+--- 估算值占用的字节数 @en Estimate byte size of a value
+-- @tparam any value 要估算的值
+-- @treturn number 字节数
+function XiYuanStrings.estimate_size(value)
+    if type(value) == "string" then
+        return #value
+    elseif type(value) == "number" then
+        return 8
+    elseif type(value) == "boolean" then
+        return 1
+    elseif type(value) == "table" then
+        local size = 0
+        for k, v in pairs(value) do
+            size = size + XiYuanStrings.estimate_size(k) + XiYuanStrings.estimate_size(v)
+        end
+        return size
+    end
+    return 0
+end
+
+--- 合并选项默认值 @en Merge options with defaults
+-- @tparam table self 对象（需有 _options 字段）
+-- @tparam table defaults 默认值表
+-- @tparam table|nil options 用户传入的选项
+function XiYuanStrings.merge_defaults(self_obj, defaults, options)
+    if not self_obj._options then self_obj._options = {} end
+    for k, v in pairs(defaults) do
+        self_obj._options[k] = options and options[k] or v
+    end
+end
+
 ------------------------------------------------------------------------------
 -- 模块导出
 ------------------------------------------------------------------------------

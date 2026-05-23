@@ -15,6 +15,7 @@ local string = string
 local os = os
 
 local Filter = require("xiyan.service.XiYuanFilter")
+local generate_id = require("xiyan.core.XiYuanStrings").generate_id
 
 ------------------------------------------------------------------------------
 -- 模块定义
@@ -562,7 +563,7 @@ end
 
 --- 生成唯一 ID
 function XiYuanSmartFolder:_generate_id()
-    return "smart_" .. os.time() .. "_" .. math.random(1000, 9999)
+    return generate_id("smart_")
 end
 
 --- 获取所有内置文件夹

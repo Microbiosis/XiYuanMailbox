@@ -10,6 +10,10 @@ XiYuanFilter - XiYuan Mailbox 邮件过滤器
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local Strings = require("xiyan.core.XiYuanStrings")
+local deep_copy = Strings.deep_copy
+local merge_defaults = Strings.merge_defaults
+
 local XiYuanFilter = {}
 XiYuanFilter.__index = XiYuanFilter
 
@@ -149,10 +153,7 @@ local DEFAULTS = {
 function XiYuanFilter.new(options)
     local self = setmetatable({}, XiYuanFilter)
 
-    self._options = {}
-    for k, v in pairs(DEFAULTS) do
-        self._options[k] = options and options[k] or v
-    end
+    merge_defaults(self, DEFAULTS, options)
 
     -- 规则存储
     self._rules = {}
@@ -960,16 +961,7 @@ end
 -- @tparam table obj 对象 @en Object
 -- @treturn table 拷贝 @en Copy
 function XiYuanFilter:_deep_copy(obj)
-    if type(obj) ~= "table" then
-        return obj
-    end
-
-    local copy = {}
-    for k, v in pairs(obj) do
-        copy[k] = self:_deep_copy(v)
-    end
-
-    return copy
+    return deep_copy(obj)
 end
 
 ------------------------------------------------------------------------------

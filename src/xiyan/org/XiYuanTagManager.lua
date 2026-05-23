@@ -576,9 +576,35 @@ function XiYuanTagManager:get_most_used_tags(limit)
     return results
 end
 
------------------------------------------------------------------------------- @en Save
--- 持久化 @en Save
------------------------------------------------------------------------------- @en Save
+--- 简易 JSON 序列化（cjson 不可用时的降级方案）
+function XiYuanTagManager:_simple_serialize(data)
+    if data == nil then return "null" end
+    local t = type(data)
+    if t == "boolean" then return data and "true" or "false" end
+    if t == "number" then return tostring(data) end
+    if t == "string" then
+        return '"' .. data:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n'):gsub('\r', '\\r'):gsub('\t', '\\t') .. '"'
+    end
+    if t == "table" then
+        -- 检测是否为数组（连续整数键）
+        local is_arr = #data > 0
+        local parts = {}
+        if is_arr then
+            for _, v in ipairs(data) do
+                parts[#parts + 1] = self:_simple_serialize(v)
+            end
+            return "[" .. table.concat(parts, ",") .. "]"
+        else
+            for k, v in pairs(data) do
+                if type(k) == "string" then
+                    parts[#parts + 1] = self:_simple_serialize(k) .. ":" .. self:_simple_serialize(v)
+                end
+            end
+            return "{" .. table.concat(parts, ",") .. "}"
+        end
+    end
+    return "null"
+end
 
 --- 保存到存储 @en Save
 function XiYuanTagManager:save()

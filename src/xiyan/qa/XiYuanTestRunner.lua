@@ -6,6 +6,8 @@ XiYuanTestRunner - 高级测试运行器
 提供测试发现、并行执行、覆盖率报告等功能。
 ]]
 
+local json_encode = require("xiyan.core.XiYuanStrings").json_encode
+
 local XiYuanTestRunner = {}
 XiYuanTestRunner.__index = XiYuanTestRunner
 XiYuanTestRunner.__name = "XiYuanTestRunner"
@@ -679,34 +681,7 @@ end
 -- @tparam mixed value 值 @en Value
 -- @treturn string JSON 字符串 @en JSON string
 function XiYuanTestRunner:_json_encode(value)
-    if type(value) == "nil" then
-        return "null"
-    elseif type(value) == "boolean" then
-        return tostring(value)
-    elseif type(value) == "number" then
-        return tostring(value)
-    elseif type(value) == "string" then
-        return string.format("%q", value)
-    elseif type(value) == "table" then
-        local parts = {}
-        local is_array = #value > 0
-
-        if is_array then
-            for _, v in ipairs(value) do
-                table.insert(parts, self:_json_encode(v))
-            end
-            return "[" .. table.concat(parts, ",") .. "]"
-        else
-            for k, v in pairs(value) do
-                if type(k) == "string" then
-                    table.insert(parts, string.format("%q:%s", k, self:_json_encode(v)))
-                end
-            end
-            return "{" .. table.concat(parts, ",") .. "}"
-        end
-    else
-        return "null"
-    end
+    return json_encode(value)
 end
 
 ------------------------------------------------------------------------------

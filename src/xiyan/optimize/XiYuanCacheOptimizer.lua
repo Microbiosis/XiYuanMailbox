@@ -6,6 +6,8 @@ XiYuanCacheOptimizer - 缓存优化器
 提供缓存性能监控、预热、压缩等优化功能。
 ]]
 
+local estimate_size = require("xiyan.core.XiYuanStrings").estimate_size
+
 local XiYuanCacheOptimizer = {}
 XiYuanCacheOptimizer.__index = XiYuanCacheOptimizer
 XiYuanCacheOptimizer.__name = "XiYuanCacheOptimizer"
@@ -480,21 +482,7 @@ end
 ---@param value any 任意值
 ---@return number 大小（字节）
 function XiYuanCacheOptimizer:estimate_size(value)
-    if type(value) == "string" then
-        return #value
-    elseif type(value) == "number" then
-        return 8
-    elseif type(value) == "boolean" then
-        return 1
-    elseif type(value) == "table" then
-        local size = 0
-        for k, v in pairs(value) do
-            size = size + self:estimate_size(k) + self:estimate_size(v)
-        end
-        return size
-    else
-        return 0
-    end
+    return estimate_size(value)
 end
 
 return XiYuanCacheOptimizer

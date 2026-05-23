@@ -11,6 +11,9 @@ XiYuanQueue - 发送队列
 ------------------------------------------------------------------------------
 
 local setmetatable = setmetatable
+local Strings = require("xiyan.core.XiYuanStrings")
+local generate_id = Strings.generate_id
+local merge_defaults = Strings.merge_defaults
 local XiYuanQueue = {}
 XiYuanQueue.__index = XiYuanQueue
 XiYuanQueue.__name = "XiYuanQueue"
@@ -91,10 +94,7 @@ XiYuanQueue.DEFAULTS = {
 function XiYuanQueue.new(options)
     local self = setmetatable({}, XiYuanQueue)
 
-    self._options = {}
-    for k, v in pairs(XiYuanQueue.DEFAULTS) do
-        self._options[k] = options and options[k] or v
-    end
+    merge_defaults(self, XiYuanQueue.DEFAULTS, options)
 
     -- 各类型队列
     self._queues = {
@@ -597,7 +597,7 @@ end
 
 --- 生成项目 ID
 function XiYuanQueue:_generate_id()
-    return "q_" .. os.time() .. "_" .. math.random(1000, 9999)
+    return generate_id("q_")
 end
 
 ------------------------------------------------------------------------------
@@ -817,7 +817,7 @@ function XiYuanQueue.create_send_queue(options)
     queue:set_sender(function(mail)
         -- 实际发送逻辑由邮件服务处理
         return {
-            message_id = "msg_" .. os.time() .. "_" .. math.random(1000, 9999),
+            message_id = generate_id("msg_"),
             timestamp = os.time(),
         }
     end)

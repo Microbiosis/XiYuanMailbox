@@ -10,6 +10,9 @@ XiYuanContact - XiYuan Mailbox 联系人管理
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local Strings = require("xiyan.core.XiYuanStrings")
+local generate_id = Strings.generate_id
+local merge_defaults = Strings.merge_defaults
 local XiYuanContact = {}
 XiYuanContact.__index = XiYuanContact
 
@@ -107,10 +110,7 @@ local DEFAULTS = {
 function XiYuanContact.new(options)
     local self = setmetatable({}, XiYuanContact)
 
-    self._options = {}
-    for k, v in pairs(DEFAULTS) do
-        self._options[k] = options and options[k] or v
-    end
+    merge_defaults(self, DEFAULTS, options)
 
     -- 存储
     self._contacts = {}     -- id -> Contact
@@ -152,7 +152,7 @@ function XiYuanContact:create(contact)
     end
 
     -- 生成 ID
-    local id = "contact_" .. os.time() .. "_" .. math.random(1000, 9999)
+    local id = generate_id("contact_")
 
     -- 创建联系人对象
     local new_contact = {
@@ -502,7 +502,7 @@ end
 -- @tparam table group 分组数据 @en Group data
 -- @treturn string 分组 ID @en Group ID
 function XiYuanContact:create_group(group)
-    local id = "group_" .. os.time() .. "_" .. math.random(1000, 9999)
+    local id = generate_id("group_")
 
     local new_group = {
         id = id,
@@ -1201,6 +1201,11 @@ end
 --- @treturn number
 function XiYuanContact:count()
     return #(self._contacts or {})
+end
+
+--- 生成唯一 ID
+function XiYuanContact:_generate_id()
+    return generate_id("contact_")
 end
 
 return XiYuanContact

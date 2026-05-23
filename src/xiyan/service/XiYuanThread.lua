@@ -10,6 +10,7 @@ XiYuanThread - XiYuan Mailbox 邮件线程
 -- 模块定义
 ------------------------------------------------------------------------------
 
+local generate_id = require("xiyan.core.XiYuanStrings").generate_id
 local XiYuanThread = {}
 XiYuanThread.__index = XiYuanThread
 
@@ -798,7 +799,7 @@ end
 ------------------------------------------------------------------------------
 
 function XiYuanThread:_generate_id()
-    return string.format("%08x%04x", os.time(), math.random(1, 65535))
+    return generate_id("thread_")
 end
 
 ------------------------------------------------------------------------------

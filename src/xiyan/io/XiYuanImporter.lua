@@ -9,6 +9,7 @@ V3.5.1: 手写 JSON 解析器替换为 ext.bindings.json
 ]]
 
 local XiYuanCache = require("xiyan.cache.XiYuanCache")
+local generate_id = require("xiyan.core.XiYuanStrings").generate_id
 
 -- JSON/EML/MBOX 解析委托 Rust (可用时)
 local function json_decode(str)
@@ -397,7 +398,7 @@ end
 
 --- 生成唯一 ID @en Generate unique ID
 function XiYuanImporter:_generate_id()
-    return string.format("import_%d_%d", os.time(), math.random(1000, 9999))
+    return generate_id("import_")
 end
 
 --- 通知进度 @en Notify progress

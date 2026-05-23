@@ -46,9 +46,9 @@ class _ContactsPageState extends State<ContactsPage> {
     } catch (_) {
       // API 未就绪时使用默认数据
       _contacts = [
-        ContactInfo(id: 'c1', name: '张三', email: 'zhangsan@example.com', groupName: '工作'),
-        ContactInfo(id: 'c2', name: '李四', email: 'lisi@example.com', groupName: '朋友'),
-        ContactInfo(id: 'c3', name: '王五', email: 'wangwu@example.com'),
+        const ContactInfo(id: 'c1', name: '张三', email: 'zhangsan@example.com', groupName: '工作'),
+        const ContactInfo(id: 'c2', name: '李四', email: 'lisi@example.com', groupName: '朋友'),
+        const ContactInfo(id: 'c3', name: '王五', email: 'wangwu@example.com'),
       ];
     }
     setState(() => _loading = false);

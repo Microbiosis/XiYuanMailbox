@@ -84,10 +84,10 @@ class PluginStoreService extends ChangeNotifier {
   String? get selectedPluginId => _selectedPluginId;
 
   // ── 数据 ──
-  List<PluginInfo> _installedPlugins = [];
+  final List<PluginInfo> _installedPlugins = [];
   List<PluginInfo> get installedPlugins => _installedPlugins;
 
-  List<PluginInfo> _searchResults = [];
+  final List<PluginInfo> _searchResults = [];
   List<PluginInfo> get searchResults => _searchResults;
 
   PluginInfo? _selectedPlugin;

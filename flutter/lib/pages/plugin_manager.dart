@@ -135,14 +135,14 @@ class _BrowseView extends StatelessWidget {
     final plugins = store.installedPlugins;
 
     if (plugins.isEmpty) {
-      return Center(
+      return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(LucideIcons.store, size: 64, color: AppColors.gray200),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text('暂无可用插件', style: TextStyle(color: AppColors.gray400)),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text('点击右下角 + 从源码安装插件',
                 style: TextStyle(color: AppColors.gray400, fontSize: 12)),
           ],
@@ -177,12 +177,12 @@ class _InstalledView extends StatelessWidget {
     final plugins = store.installedPlugins;
 
     if (plugins.isEmpty) {
-      return Center(
+      return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(LucideIcons.puzzle, size: 64, color: AppColors.gray200),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text('暂无已安装插件', style: TextStyle(color: AppColors.gray400)),
           ],
         ),
@@ -196,10 +196,10 @@ class _InstalledView extends StatelessWidget {
           child: Row(
             children: [
               Text('共 ${plugins.length} 个插件',
-                  style: TextStyle(color: AppColors.gray500)),
+                  style: const TextStyle(color: AppColors.gray500)),
               const Spacer(),
               Text('${plugins.where((p) => p.enabled).length} 个已启用',
-                  style: TextStyle(color: AppColors.success, fontSize: 12)),
+                  style: const TextStyle(color: AppColors.success, fontSize: 12)),
             ],
           ),
         ),
@@ -226,12 +226,12 @@ class _UpdatesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // TODO: 当 Rust 桥接提供 apiPluginCheckUpdates 时实现
-    return Center(
+    return const Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(LucideIcons.checkCircle, size: 64, color: AppColors.success),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Text('所有插件已是最新版本', style: TextStyle(color: AppColors.gray400)),
         ],
       ),
@@ -262,13 +262,13 @@ class _SearchView extends StatelessWidget {
                 ),
               ),
               Text('${results.length} 个结果',
-                  style: TextStyle(color: AppColors.gray500, fontSize: 12)),
+                  style: const TextStyle(color: AppColors.gray500, fontSize: 12)),
             ],
           ),
         ),
         Expanded(
           child: results.isEmpty
-              ? Center(
+              ? const Center(
                   child: Text('未找到匹配的插件',
                       style: TextStyle(color: AppColors.gray400)))
               : ListView.builder(
@@ -293,7 +293,7 @@ class _PluginDetailView extends StatelessWidget {
     final plugin = store.selectedPlugin;
 
     if (plugin == null) {
-      return Center(
+      return const Center(
         child: Text('未选择插件', style: TextStyle(color: AppColors.gray400)),
       );
     }
@@ -328,7 +328,7 @@ class _PluginDetailView extends StatelessWidget {
                             fontSize: 20, fontWeight: FontWeight.bold)),
                     if (plugin.version != null)
                       Text('v${plugin.version}',
-                          style: TextStyle(color: AppColors.gray500)),
+                          style: const TextStyle(color: AppColors.gray500)),
                   ],
                 ),
               ),
@@ -356,7 +356,7 @@ class _PluginDetailView extends StatelessWidget {
           if (plugin.author != null) _DetailRow('作者', plugin.author!),
           if (plugin.description != null) ...[
             const SizedBox(height: 12),
-            Text('描述',
+            const Text('描述',
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppColors.gray500)),
@@ -367,13 +367,13 @@ class _PluginDetailView extends StatelessWidget {
           const SizedBox(height: 16),
 
           // 权限
-          Text('申请权限',
+          const Text('申请权限',
               style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray500)),
           const SizedBox(height: 8),
           if (plugin.permissions.isEmpty)
-            _PermissionChip(
+            const _PermissionChip(
                 label: '无特殊权限', icon: LucideIcons.check, color: AppColors.success)
           else
             Wrap(
@@ -430,7 +430,7 @@ class _PluginDetailView extends StatelessWidget {
   }
 
   void _confirmUninstall(BuildContext context, PluginInfo plugin) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('卸载「${plugin.name}」？'),
@@ -473,7 +473,7 @@ class _DetailRow extends StatelessWidget {
           SizedBox(
               width: 60,
               child: Text(label,
-                  style: TextStyle(color: AppColors.gray500, fontSize: 13))),
+                  style: const TextStyle(color: AppColors.gray500, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
         ],
       ),
@@ -542,12 +542,12 @@ class _PluginCard extends StatelessWidget {
             ),
             if (plugin.version != null)
               Text('v${plugin.version}',
-                  style: TextStyle(fontSize: 11, color: AppColors.gray400)),
+                  style: const TextStyle(fontSize: 11, color: AppColors.gray400)),
           ],
         ),
         subtitle: Row(
           children: [
-            Text(plugin.id, style: TextStyle(fontSize: 11, color: AppColors.gray400)),
+            Text(plugin.id, style: const TextStyle(fontSize: 11, color: AppColors.gray400)),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -651,7 +651,7 @@ void _showSearch(BuildContext context) {
   final store = context.read<PluginStoreService>();
   final ctrl = TextEditingController(text: store.searchQuery);
 
-  showDialog(
+  showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('搜索插件'),
@@ -686,7 +686,7 @@ void _showSearch(BuildContext context) {
 void _showInstallDialog(BuildContext context) {
   final sourceCtrl = TextEditingController();
 
-  showDialog(
+  showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('从源码安装插件'),
@@ -744,7 +744,7 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
   final result = store.inspectResult;
   if (result == null) return;
 
-  showDialog(
+  showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text('安装「${result.name}」？'),
@@ -760,11 +760,11 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
                 color: AppColors.error.withAlpha(20),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Row(
+              child: const Row(
                 children: [
                   Icon(LucideIcons.alertTriangle, color: AppColors.error, size: 18),
-                  const SizedBox(width: 8),
-                  const Expanded(
+                  SizedBox(width: 8),
+                  Expanded(
                     child: Text('高风险插件，请确认来源可信',
                         style: TextStyle(fontSize: 12)),
                   ),
@@ -776,7 +776,7 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
             Text('版本: ${result.version}',
                 style: const TextStyle(fontSize: 12)),
           const SizedBox(height: 8),
-          Text('将授予以下权限:',
+          const Text('将授予以下权限:',
               style: TextStyle(color: AppColors.gray500, fontSize: 12)),
           ...result.permissions.map((p) => Padding(
                 padding: const EdgeInsets.only(left: 8, top: 2),
@@ -825,6 +825,8 @@ IconData _permIcon(String perm) {
 Color _permColor(String perm) {
   if (perm.contains('network') ||
       perm.contains('vault.write') ||
-      perm.contains('mail.send')) return AppColors.warning;
+      perm.contains('mail.send')) {
+    return AppColors.warning;
+  }
   return AppColors.gray500;
 }

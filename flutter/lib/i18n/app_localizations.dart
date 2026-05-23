@@ -344,13 +344,13 @@ const _jaJP = _Strings(
   unreadCount: _jaUnreadCount,
 );
 
-String _koMinutesAgo(int n) => '${n}분 전';
-String _koHoursAgo(int n) => '${n}시간 전';
-String _koDaysAgo(int n) => '${n}일 전';
-String _koMonthsAgo(int n) => '${n}개월 전';
-String _koYearsAgo(int n) => '${n}년 전';
-String _koMailCount(int n) => '${n}통의 메일';
-String _koUnreadCount(int n) => '${n}통의 읽지 않은 메일';
+String _koMinutesAgo(int n) => '$n분 전';
+String _koHoursAgo(int n) => '$n시간 전';
+String _koDaysAgo(int n) => '$n일 전';
+String _koMonthsAgo(int n) => '$n개월 전';
+String _koYearsAgo(int n) => '$n년 전';
+String _koMailCount(int n) => '$n통의 메일';
+String _koUnreadCount(int n) => '$n통의 읽지 않은 메일';
 
 /// 韩语
 const _koKR = _Strings(

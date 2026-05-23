@@ -502,36 +502,6 @@ class ComponentTokens {
       b == Brightness.light ? light : dark;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// 兼容性保留 — 旧版 API 转发
-// ═══════════════════════════════════════════════════════════════
-
-/// @deprecated 使用 [SemanticTokens] 替代
-abstract class AppSemanticColors {
-  static Color primary(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
-  static Color primaryContainer(BuildContext context) =>
-      Theme.of(context).colorScheme.primaryContainer;
-  static Color onPrimary(BuildContext context) =>
-      Theme.of(context).colorScheme.onPrimary;
-  static Color secondary(BuildContext context) =>
-      Theme.of(context).colorScheme.secondary;
-  static Color secondaryContainer(BuildContext context) =>
-      Theme.of(context).colorScheme.secondaryContainer;
-  static Color tertiary(BuildContext context) =>
-      Theme.of(context).colorScheme.tertiary;
-  static Color error(BuildContext context) =>
-      Theme.of(context).colorScheme.error;
-  static Color surface(BuildContext context) =>
-      Theme.of(context).colorScheme.surface;
-  static Color surfaceVariant(BuildContext context) =>
-      Theme.of(context).colorScheme.surfaceContainerHighest;
-  static Color onSurface(BuildContext context) =>
-      Theme.of(context).colorScheme.onSurface;
-  static Color outline(BuildContext context) =>
-      Theme.of(context).colorScheme.outline;
-}
-
 // ── Spacing (4px base) ──
 abstract class AppSpacing {
   AppSpacing._();
@@ -566,9 +536,3 @@ abstract class AppText {
   static const double xxxl = 30;
 }
 
-// ── Breakpoints ──
-abstract class AppBreakpoints {
-  AppBreakpoints._();
-  static const double mobile = 600;
-  static const double tablet = 900;
-}

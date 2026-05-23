@@ -19,7 +19,6 @@ pub mod config;
 pub mod crypto;
 pub mod e2ee;
 pub mod encoding;
-pub mod error;
 pub mod export;
 pub mod event_bus;
 pub mod event_lua;

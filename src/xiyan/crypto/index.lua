@@ -16,7 +16,6 @@ local M = {
     Base64 = nil,       -- XiYuanBase64 (延迟加载)
     TLS = nil,          -- XiYuanTLS (延迟加载)
     PGP = nil,          -- ext.pgp (Rust 模块)
-    OAuth = nil,        -- XiYuanOAuth (延迟加载)
 }
 
 --- 加载模块
@@ -62,16 +61,6 @@ function M.get_pgp()
     return M.PGP
 end
 
---- 获取 OAuth 模块
--- @function get_oauth
--- @treturn XiYuanOAuth OAuth 加密
-function M.get_oauth()
-    if not M.OAuth then
-        M.OAuth = load_module("XiYuanOAuth")
-    end
-    return M.OAuth
-end
-
 ------------------------------------------------------------------------------
 -- 便捷访问
 ------------------------------------------------------------------------------
@@ -88,9 +77,6 @@ setmetatable(M, {
         elseif key == "PGP" then
             self.PGP = ext.pgp or require("ext.bindings.pgp")
             return self.PGP
-        elseif key == "OAuth" then
-            self.OAuth = load_module("XiYuanOAuth")
-            return self.OAuth
         end
     end,
 })

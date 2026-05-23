@@ -88,21 +88,6 @@ local function load_core_module(name)
     end
 end
 
---- 加载协议模块
--- @local
--- @tparam string name 模块名称
--- @treturn[1] table 模块实例
--- @treturn[2] nil 加载失败
--- @treturn[2] string 错误信息
-local function load_protocol_module(name)
-    local ok, result = pcall(require, "xiyan.protocol." .. name)
-    if ok then
-        return result
-    else
-        return nil, result
-    end
-end
-
 --- 加载服务模块
 -- @local
 -- @tparam string name 模块名称
@@ -149,7 +134,6 @@ function XiYuanApp.new(options)
     self._event_bus = nil
 
     -- 子系统
-    self._protocols = {}
     self._services = {}
     self._ui = nil
 
@@ -354,14 +338,6 @@ function XiYuanApp:get_service(name)
     return self._services[name]
 end
 
---- 获取协议
--- @function get_protocol
--- @tparam string name 协议名称
--- @treturn[1] table 协议实例
--- @treturn[2] nil 协议不存在
-function XiYuanApp:get_protocol(name)
-    return self._protocols[name]
-end
 
 ------------------------------------------------------------------------------
 -- 全局入口点

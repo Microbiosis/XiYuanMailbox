@@ -1101,14 +1101,30 @@ function XiYuanContact:serialize()
     for _, c in ipairs(self._contacts or {}) do
         data.contacts[#data.contacts + 1] = {
             id = c.id,
-            type = c.type,
-            display_name = c.display_name,
-            fields = c.fields or {},
-            groups = c.groups or {},
-            avatar = c.avatar,
+            name = c.name,
+            first_name = c.first_name,
+            last_name = c.last_name,
+            emails = c.emails,
+            phones = c.phones,
+            addresses = c.addresses,
+            urls = c.urls,
+            ims = c.ims,
+            socials = c.socials,
+            organization = c.organization,
+            title = c.title,
+            department = c.department,
+            birthday = c.birthday,
             notes = c.notes,
-            created = c.created,
-            updated = c.updated,
+            avatar = c.avatar,
+            type = c.type,
+            groups = c.groups,
+            tags = c.tags,
+            is_favorite = c.is_favorite,
+            created_at = c.created_at,
+            updated_at = c.updated_at,
+            last_contact = c.last_contact,
+            contact_count = c.contact_count,
+            metadata = c.metadata,
         }
     end
     return json.encode(data)
@@ -1127,14 +1143,30 @@ function XiYuanContact:deserialize(json_str)
     for _, c in ipairs(data.contacts or {}) do
         local contact = {
             id = c.id or self:_generate_id(),
-            type = c.type or "individual",
-            display_name = c.display_name or "",
-            fields = c.fields or {},
-            groups = c.groups or {},
+            name = c.name or c.display_name or "",
+            first_name = c.first_name or "",
+            last_name = c.last_name or "",
+            emails = c.emails or self:_fields_to_emails(c.fields),
+            phones = c.phones or {},
+            addresses = c.addresses or {},
+            urls = c.urls or {},
+            ims = c.ims or {},
+            socials = c.socials or {},
+            organization = c.organization or "",
+            title = c.title or "",
+            department = c.department or "",
+            birthday = c.birthday or "",
+            notes = c.notes or "",
             avatar = c.avatar,
-            notes = c.notes,
-            created = c.created or os.date("!%Y-%m-%dT%H:%M:%SZ"),
-            updated = c.updated or os.date("!%Y-%m-%dT%H:%M:%SZ"),
+            type = c.type or CONTACT_TYPE.PERSONAL,
+            groups = c.groups or {},
+            tags = c.tags or {},
+            is_favorite = c.is_favorite or false,
+            created_at = c.created_at or c.created or os.time(),
+            updated_at = c.updated_at or c.updated or os.time(),
+            last_contact = c.last_contact or 0,
+            contact_count = c.contact_count or 0,
+            metadata = c.metadata or {},
         }
         self._contacts[#self._contacts + 1] = contact
     end
@@ -1143,29 +1175,25 @@ function XiYuanContact:deserialize(json_str)
     return true
 end
 
+--- 从旧版 fields 格式提取邮箱列表（向后兼容 deserialize V0）
+function XiYuanContact:_fields_to_emails(fields)
+    if not fields then return {} end
+    local emails = {}
+    for _, f in ipairs(fields) do
+        if f.type == "email" and f.value then
+            emails[#emails + 1] = { value = f.value, type = f.label or "other" }
+        end
+    end
+    return emails
+end
+
 --- 重建搜索索引 @en Rebuild search index
 function XiYuanContact:_rebuild_index()
     self._index = {}
+    self._by_email = {}
+    self._by_name = {}
     for _, c in ipairs(self._contacts or {}) do
-        local terms = {}
-        if c.display_name then
-            for word in string.gmatch(c.display_name:lower(), "%S+") do
-                terms[word] = true
-            end
-        end
-        for _, f in ipairs(c.fields or {}) do
-            if f.value then
-                for word in string.gmatch(tostring(f.value):lower(), "%S+") do
-                    terms[word] = true
-                end
-            end
-        end
-        for term in pairs(terms) do
-            if not self._index[term] then
-                self._index[term] = {}
-            end
-            self._index[term][#self._index[term] + 1] = c.id
-        end
+        self:_index_contact(c)
     end
 end
 

@@ -106,15 +106,12 @@ end
 --- 解析邮件头部 @en Parse mail headers
 function XiYuanMail:parse_headers(raw)
     local headers = {}
+    local last_key = nil
 
     for line in raw:gmatch("[^\r\n]+") do
         if line:match("^%s") then
-            -- 续行
-            local last_key = nil
-            for k, _ in pairs(headers) do
-                last_key = k
-            end
-            if last_key then
+            -- RFC 5322 §2.2.3: 续行以空白开头，附加到前一个头部字段的值
+            if last_key and headers[last_key] then
                 headers[last_key] = headers[last_key] .. " " .. line:gsub("^%s+", "")
             end
         else
@@ -125,10 +122,10 @@ function XiYuanMail:parse_headers(raw)
                 key = key:gsub("(%l)(%w*)", function(a, b) return a:upper() .. b end)
                 key = key:gsub("^%-", "")
                 headers[key] = value
+                last_key = key
             end
         end
 
-        -- 空行表示头部结束
         if line == "" then
             break
         end

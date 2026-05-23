@@ -53,10 +53,32 @@ pub mod webdav;
 
 use include_dir::{include_dir, Dir};
 use mlua::{Lua, Result as LuaResult, Table};
+use rand08::rngs::OsRng;
+use rand08::RngCore;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tracing::debug;
 
 /// 编译期嵌入 Lua 源码目录（130+ 模块焊进二进制数据段）
 static LUA_SOURCES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../src");
+
+// ═══════════════════════════════════════════════════════════
+// 共享工具函数
+// ═══════════════════════════════════════════════════════════
+
+/// Unix 时间戳（秒）
+pub(crate) fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}
+
+/// 安全随机字节
+pub(crate) fn random_bytes(size: usize) -> Vec<u8> {
+    let mut buf = vec![0u8; size];
+    OsRng.fill_bytes(&mut buf);
+    buf
+}
 
 // ═══════════════════════════════════════════════════════════
 // 模块注册

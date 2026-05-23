@@ -1,25 +1,10 @@
 // keygen.rs — 安全随机数、PBKDF2-SHA256、密钥 ID/指纹生成
 
+use crate::{now, random_bytes};
 use hmac::{KeyInit, Mac};
 use mlua::{Lua, Result as LuaResult, Table, Value};
-use rand08::rngs::OsRng;
-use rand08::RngCore;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 const KDF_ITERATIONS: u32 = 100_000;
-
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
-}
-
-fn random_bytes(size: usize) -> Vec<u8> {
-    let mut buf = vec![0u8; size];
-    OsRng.fill_bytes(&mut buf);
-    buf
-}
 
 fn random_hex(size: usize) -> String {
     crate::encoding::hex_encode_upper(&random_bytes(size))

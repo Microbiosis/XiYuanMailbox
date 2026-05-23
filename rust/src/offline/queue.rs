@@ -1,16 +1,9 @@
 // queue.rs — 离线操作队列
 
+use crate::now;
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use rand08::RngCore;
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
-}
 
 fn encode_op(lua: &Lua, op: &super::OfflineOp) -> LuaResult<Table> {
     let t = lua.create_table()?;

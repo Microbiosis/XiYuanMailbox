@@ -1,20 +1,8 @@
 // protocol.rs — E2EE 会话与加密协议
 
+use crate::{now, random_bytes};
 use mlua::{Lua, Result as LuaResult, Value};
 use rand08::RngCore;
-
-fn now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
-}
-
-fn random_bytes(size: usize) -> Vec<u8> {
-    let mut b = vec![0u8; size];
-    rand08::rngs::OsRng.fill_bytes(&mut b);
-    b
-}
 
 pub fn create_session(
     lua: &Lua,

@@ -1,15 +1,8 @@
 // engine.rs — 规则执行引擎
 
+use crate::now;
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
-}
 
 fn parse_rule(tbl: &Table) -> LuaResult<super::Rule> {
     let conditions: Vec<super::Condition> = if let Ok(ct) = tbl.get::<Table>("conditions") {

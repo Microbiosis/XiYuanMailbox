@@ -2,24 +2,11 @@
 
 use aes_gcm::{aead::Aead, Aes256Gcm, KeyInit, Nonce};
 use mlua::{Lua, Result as LuaResult, Table, Value};
+use crate::{now, random_bytes};
 use rand08::rngs::OsRng;
 use rand08::RngCore;
 use std::collections::HashMap;
 use std::fs;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
-}
-
-fn random_bytes(size: usize) -> Vec<u8> {
-    let mut buf = vec![0u8; size];
-    OsRng.fill_bytes(&mut buf);
-    buf
-}
 
 fn bytes_to_hex(data: &[u8]) -> String {
     crate::encoding::hex_encode(data)

@@ -3,8 +3,8 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../services/theme_notifier.dart';
+import '../services/locale_notifier.dart';
 import '../bridge/api.dart';
 import '../utils/breakpoints.dart';
 
@@ -19,35 +19,16 @@ class _SettingsPageState extends State<SettingsPage> {
   AccountInfo? _account;
   bool _loadingAccount = false;
   bool _notificationsEnabled = true;
-  String _language = 'zh_CN';
 
   @override
   void initState() {
     super.initState();
     _loadAccount();
-    _loadPrefs();
-  }
-
-  Future<void> _loadPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
-      setState(() {
-        _notificationsEnabled = prefs.getBool('notifications') ?? true;
-        _language = prefs.getString('language') ?? 'zh_CN';
-      });
-    }
   }
 
   Future<void> _setNotification(bool v) async {
     setState(() => _notificationsEnabled = v);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notifications', v);
-  }
-
-  Future<void> _setLanguage(String v) async {
-    setState(() => _language = v);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('language', v);
+    // 通知偏好暂存本地，后续可迁至 LocaleNotifier 同级 service
   }
 
   Future<void> _loadAccount() async {
@@ -64,6 +45,9 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final themeNotifier = context.watch<ThemeNotifier>();
+    final localeNotifier = context.watch<LocaleNotifier>();
+    final currentLocale = localeNotifier.locale;
+    final languageLabel = currentLocale.languageCode == 'zh' ? '简体中文' : 'English';
 
     return Scaffold(
       appBar: AppBar(title: const Text('设置')),
@@ -105,9 +89,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 ListTile(
                   leading: const Icon(Icons.language),
                   title: const Text('界面语言'),
-                  subtitle: Text(_language == 'zh_CN' ? '简体中文' : 'English'),
+                  subtitle: Text(languageLabel),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _showLanguagePicker(context),
+                  onTap: () => _showLanguagePicker(context, localeNotifier),
                 ),
               ]),
               _section(compact, '通知', [
@@ -146,7 +130,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   leading: Icon(Icons.info),
                   title: Text('XiYuan Mailbox'),
                   subtitle: Text(
-                      'V3.4.0 "Coral" — 潮汐之源\nRust 宿主机 · Lua 5.5 · Flutter'),
+                      'V3.5.2 "Pearl" — 潮汐之源\nRust 宿主机 · Lua 5.5 · Flutter'),
                 ),
                 const ListTile(
                   leading: Icon(Icons.sensors),
@@ -190,7 +174,8 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  void _showLanguagePicker(BuildContext ctx) {
+  void _showLanguagePicker(BuildContext ctx, LocaleNotifier localeNotifier) {
+    final currentLocale = localeNotifier.locale;
     showDialog<void>(
       context: ctx,
       builder: (ctx) => SimpleDialog(
@@ -199,26 +184,28 @@ class _SettingsPageState extends State<SettingsPage> {
           ListTile(
             title: const Text('简体中文 (zh_CN)'),
             leading: Icon(
-              _language == 'zh_CN'
+              currentLocale == const Locale('zh', 'CN')
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
-              color: _language == 'zh_CN' ? Colors.blue : null,
+              color:
+                  currentLocale == const Locale('zh', 'CN') ? Colors.blue : null,
             ),
             onTap: () {
-              _setLanguage('zh_CN');
+              localeNotifier.setLocale(const Locale('zh', 'CN'));
               Navigator.pop(ctx);
             },
           ),
           ListTile(
             title: const Text('English (en_US)'),
             leading: Icon(
-              _language == 'en_US'
+              currentLocale == const Locale('en', 'US')
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
-              color: _language == 'en_US' ? Colors.blue : null,
+              color:
+                  currentLocale == const Locale('en', 'US') ? Colors.blue : null,
             ),
             onTap: () {
-              _setLanguage('en_US');
+              localeNotifier.setLocale(const Locale('en', 'US'));
               Navigator.pop(ctx);
             },
           ),

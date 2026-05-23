@@ -1,0 +1,45 @@
+{
+  "@@locale": "zh_TW",
+  "appName": "汐源信箱",
+  "appDescription": "潮汐之源，連接無限",
+
+  "buttonOk": "確定",
+  "buttonCancel": "取消",
+  "buttonSave": "儲存",
+  "buttonDelete": "刪除",
+  "buttonEdit": "編輯",
+  "buttonSend": "傳送",
+  "buttonReply": "回覆",
+  "buttonForward": "轉寄",
+  "buttonCompose": "撰寫",
+
+  "folderInbox": "收件匣",
+  "folderSent": "已傳送",
+  "folderDrafts": "草稿",
+  "folderTrash": "垃圾桶",
+  "folderSpam": "垃圾郵件",
+  "folderArchive": "封存",
+
+  "statusSending": "傳送中...",
+  "statusSent": "已傳送",
+  "statusFailed": "傳送失敗",
+  "statusLoading": "載入中...",
+  "statusSaved": "已儲存",
+  "statusComposing": "撰寫中",
+
+  "errorNetwork": "網路錯誤",
+  "errorTimeout": "連線逾時",
+  "errorAuth": "驗證失敗",
+  "errorServer": "伺服器錯誤",
+  "errorUnknown": "未知錯誤",
+
+  "timeJustNow": "剛剛",
+  "timeMinutesAgo": "{n} 分鐘前",
+  "timeHoursAgo": "{n} 小時前",
+  "timeDaysAgo": "{n} 天前",
+  "timeMonthsAgo": "{n} 個月前",
+  "timeYearsAgo": "{n} 年前",
+
+  "mailCount": "{n} 封郵件",
+  "unreadCount": "{n} 封未讀"
+}

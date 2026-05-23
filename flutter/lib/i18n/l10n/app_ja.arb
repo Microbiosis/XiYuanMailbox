@@ -1,0 +1,80 @@
+{
+  "@@locale": "ja",
+  "appName": "汐源メール",
+  "appDescription": "潮汐の源、無限を繋ぐ",
+
+  "buttonOk": "OK",
+  "buttonCancel": "キャンセル",
+  "buttonSave": "保存",
+  "buttonDelete": "削除",
+  "buttonEdit": "編集",
+  "buttonSend": "送信",
+  "buttonReply": "返信",
+  "buttonForward": "転送",
+  "buttonCompose": "作成",
+
+  "folderInbox": "受信箱",
+  "folderSent": "送信済み",
+  "folderDrafts": "下書き",
+  "folderTrash": "ゴミ箱",
+  "folderSpam": "迷惑メール",
+  "folderArchive": "アーカイブ",
+
+  "statusSending": "送信中...",
+  "statusSent": "送信完了",
+  "statusFailed": "送信失敗",
+  "statusLoading": "読み込み中...",
+  "statusSaved": "保存済み",
+  "statusComposing": "作成中",
+
+  "errorNetwork": "ネットワークエラー",
+  "errorTimeout": "接続タイムアウト",
+  "errorAuth": "認証失敗",
+  "errorServer": "サーバーエラー",
+  "errorUnknown": "不明なエラー",
+
+  "timeJustNow": "たった今",
+  "timeMinutesAgo": "{n} 分前",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "timeHoursAgo": "{n} 時間前",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "timeDaysAgo": "{n} 日前",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "timeMonthsAgo": "{n} ヶ月前",
+  "@timeMonthsAgo": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "timeYearsAgo": "{n} 年前",
+  "@timeYearsAgo": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+
+  "mailCount": "{n} 件のメール",
+  "@mailCount": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  },
+  "unreadCount": "{n} 件の未読",
+  "@unreadCount": {
+    "placeholders": {
+      "n": { "type": "int" }
+    }
+  }
+}

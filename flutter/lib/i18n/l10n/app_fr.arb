@@ -1,0 +1,45 @@
+{
+  "@@locale": "fr",
+  "appName": "XiYuan Messagerie",
+  "appDescription": "Sources des marées, connecter l'infini",
+
+  "buttonOk": "OK",
+  "buttonCancel": "Annuler",
+  "buttonSave": "Enregistrer",
+  "buttonDelete": "Supprimer",
+  "buttonEdit": "Modifier",
+  "buttonSend": "Envoyer",
+  "buttonReply": "Répondre",
+  "buttonForward": "Transférer",
+  "buttonCompose": "Rédiger",
+
+  "folderInbox": "Boîte de réception",
+  "folderSent": "Envoyés",
+  "folderDrafts": "Brouillons",
+  "folderTrash": "Corbeille",
+  "folderSpam": "Spam",
+  "folderArchive": "Archive",
+
+  "statusSending": "Envoi en cours...",
+  "statusSent": "Envoyé",
+  "statusFailed": "Échec",
+  "statusLoading": "Chargement...",
+  "statusSaved": "Enregistré",
+  "statusComposing": "Rédaction",
+
+  "errorNetwork": "Erreur réseau",
+  "errorTimeout": "Délai de connexion dépassé",
+  "errorAuth": "Échec de l'authentification",
+  "errorServer": "Erreur serveur",
+  "errorUnknown": "Erreur inconnue",
+
+  "timeJustNow": "À l'instant",
+  "timeMinutesAgo": "il y a {n} minute",
+  "timeHoursAgo": "il y a {n} heure",
+  "timeDaysAgo": "il y a {n} jour",
+  "timeMonthsAgo": "il y a {n} mois",
+  "timeYearsAgo": "il y a {n} an",
+
+  "mailCount": "{n} courriel",
+  "unreadCount": "{n} non lu"
+}

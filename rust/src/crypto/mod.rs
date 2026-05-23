@@ -3,6 +3,7 @@
 
 pub mod keygen;
 pub mod keystore;
+pub mod cryptoutils;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{OnceLock, RwLock};
@@ -69,6 +70,9 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     crypto.set("save", lua.create_function(keystore::save_store)?)?;
     crypto.set("load", lua.create_function(keystore::load_store)?)?;
     crypto.set("is_locked", lua.create_function(keystore::is_locked)?)?;
+
+    // 注册加密工具函数 (替代 Lua XiYuanCryptoUtils)
+    cryptoutils::register_utils(lua, &crypto)?;
 
     let ext: Table = lua.globals().get("ext")?;
     ext.set("crypto", crypto)?;

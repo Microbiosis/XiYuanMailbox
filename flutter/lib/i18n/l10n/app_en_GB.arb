@@ -1,0 +1,45 @@
+{
+  "@@locale": "en_GB",
+  "appName": "XiYuan Mailbox",
+  "appDescription": "Tidal Origins, Connecting Infinity",
+
+  "buttonOk": "OK",
+  "buttonCancel": "Cancel",
+  "buttonSave": "Save",
+  "buttonDelete": "Delete",
+  "buttonEdit": "Edit",
+  "buttonSend": "Send",
+  "buttonReply": "Reply",
+  "buttonForward": "Forward",
+  "buttonCompose": "Compose",
+
+  "folderInbox": "Inbox",
+  "folderSent": "Sent",
+  "folderDrafts": "Drafts",
+  "folderTrash": "Rubbish",
+  "folderSpam": "Spam",
+  "folderArchive": "Archive",
+
+  "statusSending": "Sending...",
+  "statusSent": "Sent",
+  "statusFailed": "Failed",
+  "statusLoading": "Loading...",
+  "statusSaved": "Saved",
+  "statusComposing": "Composing",
+
+  "errorNetwork": "Network error",
+  "errorTimeout": "Connection timeout",
+  "errorAuth": "Authentication failed",
+  "errorServer": "Server error",
+  "errorUnknown": "Unknown error",
+
+  "timeJustNow": "Just now",
+  "timeMinutesAgo": "{n} minute ago",
+  "timeHoursAgo": "{n} hour ago",
+  "timeDaysAgo": "{n} day ago",
+  "timeMonthsAgo": "{n} month ago",
+  "timeYearsAgo": "{n} year ago",
+
+  "mailCount": "{n} mail",
+  "unreadCount": "{n} unread"
+}

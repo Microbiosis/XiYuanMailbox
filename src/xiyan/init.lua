@@ -1,26 +1,15 @@
 --[[
 XiYuanInit.lua - XiYuan Mailbox Main Entry
 
-V3.4.0 "Coral"
-The resilience of coral, connecting infinitely
+V3.5.2 — Lua 逻辑层入口，Rust 宿主机管理内存与平台抽象。
 
-@author XiYuan Team
-@version 3.4.0
+Copyright (c) 2024-2026 XiYuan Mailbox Project (MIT License)
 ]]
-
---
--- XiYuanInit.lua
---
--- The MIT License (MIT)
---
--- Copyright (c) 2024-2026 XiYuan Mailbox Project
---
 
 ------------------------------------------------------------------------------
 -- io.popen 安全包装（部分平台编译时未启用 popen 支持）
 ------------------------------------------------------------------------------
 
--- io.popen 在某些平台编译时未启用，提供一个安全回退
 if io.popen then
     local _original_popen = io.popen
     io.popen = function(cmd, mode)
@@ -32,22 +21,8 @@ if io.popen then
     end
 end
 
--- table.create polyfill（部分 Lua 5.4 构建未包含此函数）
-if not table.create then
-    table.create = function(narr, nrec)
-        local t = {}
-        if narr and narr > 0 then
-            for i = 1, narr do
-                t[i] = nrec or 0
-            end
-        end
-        return t
-    end
-end
-
 --- XiYuan Mailbox Main Entry Module
 -- @module xiyan.init
--- @release 3.4.0 "Coral"
 -- @description XiYuan Mailbox main entry, manages application lifecycle
 
 local setmetatable = setmetatable
@@ -167,9 +142,6 @@ function XiYuanApp.new(options)
     self._debug = false
     self._verbose = false
 
-    -- GC 实例（由主入口注入，Lua 5.5 增量 GC 策略）
-    self._gc = options and options.gc
-
     -- 核心模块
     self._modules = {}
     self._config = nil
@@ -286,12 +258,6 @@ function XiYuanApp:init(options)
         _G._XIYUAN_ACTIVE_ACCOUNT = json_str
     end
 
-    -- 模块加载阶段结束，触发 GC 清理临时对象
-    if self._gc then
-        self._gc:collect()
-        self._log:info(string.format("GC 初始化完成: %.1f MB", self._gc:memory_mb()))
-    end
-
     self._log:info("应用初始化完成")
     return true
 end
@@ -306,9 +272,6 @@ function XiYuanApp:run()
     end
 
     self._log:info("正在启动应用...")
-
-    -- 启动前做一次增量 GC 步进，确保干净的内存起点
-    if self._gc then self._gc:idle_step() end
 
     -- 发送启动事件
     self._event_bus:emit("app:before_start", self)
@@ -340,12 +303,6 @@ function XiYuanApp:stop()
 
     -- 清理资源
     self._running = false
-
-    -- 停止前执行一次完整 GC 收集
-    if self._gc then
-        self._gc:collect()
-        self._log:info(string.format("GC 最终收集完成: %.1f MB", self._gc:memory_mb()))
-    end
 
     -- 发送停止完成事件
     self._event_bus:emit("app:stopped", self)
@@ -386,13 +343,6 @@ end
 -- @treturn table 事件总线
 function XiYuanApp:get_event_bus()
     return self._event_bus
-end
-
---- 获取 GC 实例（Lua 5.5 增量 GC 策略）
--- @function get_gc
--- @treturn XiYuanGC GC 管理实例
-function XiYuanApp:get_gc()
-    return self._gc
 end
 
 --- 获取服务

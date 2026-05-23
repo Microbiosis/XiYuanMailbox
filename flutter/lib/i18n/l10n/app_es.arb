@@ -1,0 +1,45 @@
+{
+  "@@locale": "es",
+  "appName": "XiYuan Correo",
+  "appDescription": "Orígenes de las mareas, conectando el infinito",
+
+  "buttonOk": "Aceptar",
+  "buttonCancel": "Cancelar",
+  "buttonSave": "Guardar",
+  "buttonDelete": "Eliminar",
+  "buttonEdit": "Editar",
+  "buttonSend": "Enviar",
+  "buttonReply": "Responder",
+  "buttonForward": "Reenviar",
+  "buttonCompose": "Redactar",
+
+  "folderInbox": "Bandeja de entrada",
+  "folderSent": "Enviados",
+  "folderDrafts": "Borradores",
+  "folderTrash": "Papelera",
+  "folderSpam": "Spam",
+  "folderArchive": "Archivo",
+
+  "statusSending": "Enviando...",
+  "statusSent": "Enviado",
+  "statusFailed": "Error",
+  "statusLoading": "Cargando...",
+  "statusSaved": "Guardado",
+  "statusComposing": "Redactando",
+
+  "errorNetwork": "Error de red",
+  "errorTimeout": "Tiempo de conexión agotado",
+  "errorAuth": "Error de autenticación",
+  "errorServer": "Error del servidor",
+  "errorUnknown": "Error desconocido",
+
+  "timeJustNow": "Ahora mismo",
+  "timeMinutesAgo": "hace {n} minuto",
+  "timeHoursAgo": "hace {n} hora",
+  "timeDaysAgo": "hace {n} día",
+  "timeMonthsAgo": "hace {n} mes",
+  "timeYearsAgo": "hace {n} año",
+
+  "mailCount": "{n} correo",
+  "unreadCount": "{n} sin leer"
+}

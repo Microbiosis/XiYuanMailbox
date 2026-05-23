@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app.dart';
 import 'services/mail_service.dart';
 import 'services/theme_notifier.dart';
+import 'services/locale_notifier.dart';
 import 'services/notification_service.dart';
 import 'bridge/api.dart';
 import 'bridge/frb_generated.dart';
@@ -54,6 +55,10 @@ void main() async {
   // 主题状态
   final themeNotifier = ThemeNotifier();
 
+  // 语言状态
+  final savedLocale = await LocaleNotifier.loadSaved();
+  final localeNotifier = LocaleNotifier(savedLocale);
+
   // ── 生命周期管理：App 前后台切换时控制 Rust 休眠/唤醒 ──
   final lifecycleObserver = _AppLifecycleObserver(mailService);
   WidgetsBinding.instance.addObserver(lifecycleObserver);
@@ -63,6 +68,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider.value(value: mailService),
         ChangeNotifierProvider.value(value: themeNotifier),
+        ChangeNotifierProvider.value(value: localeNotifier),
       ],
       child: const XiYuanApp(),
     ),

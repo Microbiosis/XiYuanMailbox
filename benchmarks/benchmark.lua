@@ -446,6 +446,168 @@ Test:suite("性能基准测试", function()
         end
     end)
 
+    ------------------------------------------------------------------------------
+    -- 配置模块基准测试 (Lua → Rust 薄封装)
+    ------------------------------------------------------------------------------
+
+    Test:test("配置模块 (ext.config 委托)", function(env)
+        print("\n>>> 配置模块基准测试 (Rust 委托)")
+
+        local Config = require("xiyan.core.XiYuanConfig")
+        local config = Config.new()
+
+        local results = {}
+
+        table.insert(results, Benchmark.run("config:set (简单键值)", function()
+            config:set("test.key", "value")
+        end, 10000))
+
+        table.insert(results, Benchmark.run("config:get (命中)", function()
+            config:get("test.key")
+        end, 50000))
+
+        table.insert(results, Benchmark.run("config:get (未命中)", function()
+            config:get("nonexistent.key")
+        end, 50000))
+
+        table.insert(results, Benchmark.run("config:has", function()
+            config:has("test.key")
+        end, 50000))
+
+        print("\n结果:")
+        for _, r in ipairs(results) do
+            Benchmark.report(r)
+        end
+    end)
+
+    ------------------------------------------------------------------------------
+    -- 模板引擎基准测试 (已迁移到 Flutter, Lua 侧保留兼容)
+    ------------------------------------------------------------------------------
+
+    Test:test("模板引擎渲染", function(env)
+        print("\n>>> 模板引擎基准测试")
+
+        local TemplateEngine = require("xiyan.template.XiYuanTemplateEngine")
+        local engine = TemplateEngine.new()
+
+        local results = {}
+
+        -- 简单变量替换
+        table.insert(results, Benchmark.run("render (简单变量)", function()
+            engine:render("Hello {{name}}, welcome to {{app}}!", {
+                name = "User", app = "XiYuan"
+            })
+        end, 10000))
+
+        -- 条件渲染
+        table.insert(results, Benchmark.run("render (if 条件)", function()
+            engine:render("{{#if show}}visible{{/if}}", { show = true })
+        end, 10000))
+
+        -- 循环渲染
+        local items = {}
+        for i = 1, 10 do items[i] = { name = "item" .. i } end
+        table.insert(results, Benchmark.run("render (each 10 项)", function()
+            engine:render("{{#each items as item}}{{item.name}},{{/each}}", { items = items })
+        end, 1000))
+
+        -- 嵌套路径
+        table.insert(results, Benchmark.run("render (嵌套路径)", function()
+            engine:render("{{user.profile.name}} ({{user.profile.email}})", {
+                user = { profile = { name = "Test", email = "test@example.com" } }
+            })
+        end, 10000))
+
+        -- HTML 转义
+        table.insert(results, Benchmark.run("render (HTML 转义)", function()
+            engine:render("{{content}}", {
+                content = '<script>alert("xss")</script>'
+            })
+        end, 10000))
+
+        print("\n结果:")
+        for _, r in ipairs(results) do
+            Benchmark.report(r)
+        end
+    end)
+
+    ------------------------------------------------------------------------------
+    -- 日志模块基准测试 (Lua → Rust 薄封装)
+    ------------------------------------------------------------------------------
+
+    Test:test("日志模块 (ext.log 委托)", function(env)
+        print("\n>>> 日志模块基准测试 (Rust 委托)")
+
+        local Log = require("xiyan.core.XiYuanLog")
+        local log = Log.new({ level = Log.LEVEL.WARN })
+
+        local results = {}
+
+        -- 被过滤的低级别日志（不应产生 I/O）
+        table.insert(results, Benchmark.run("log:debug (被过滤)", function()
+            log:debug("debug message")
+        end, 50000))
+
+        table.insert(results, Benchmark.run("log:info (被过滤)", function()
+            log:info("info message")
+        end, 50000))
+
+        -- 格式化日志
+        table.insert(results, Benchmark.run("log:warn (格式化)", function()
+            log:warn("user %s logged in from %s", "admin", "192.168.1.1")
+        end, 10000))
+
+        print("\n结果:")
+        for _, r in ipairs(results) do
+            Benchmark.report(r)
+        end
+    end)
+
+    ------------------------------------------------------------------------------
+    -- 加密工具基准测试 (Lua → Rust 薄封装)
+    ------------------------------------------------------------------------------
+
+    Test:test("加密工具 (ext.crypto 委托)", function(env)
+        print("\n>>> 加密工具基准测试 (Rust 委托)")
+
+        local CryptoUtils = require("xiyan.tools.XiYuanCryptoUtils")
+
+        local results = {}
+
+        table.insert(results, Benchmark.run("sha256 (短字符串)", function()
+            CryptoUtils.sha256("hello world")
+        end, 10000))
+
+        table.insert(results, Benchmark.run("sha256 (1KB)", function()
+            CryptoUtils.sha256(string.rep("a", 1024))
+        end, 2000))
+
+        table.insert(results, Benchmark.run("hmac_sha256", function()
+            CryptoUtils.hmac_sha256("secret_key", "message")
+        end, 5000))
+
+        table.insert(results, Benchmark.run("base64_encode", function()
+            CryptoUtils.base64_encode("hello world test data")
+        end, 20000))
+
+        table.insert(results, Benchmark.run("base64_decode", function()
+            CryptoUtils.base64_decode("aGVsbG8gd29ybGQ=")
+        end, 20000))
+
+        table.insert(results, Benchmark.run("bytes_to_hex (32B)", function()
+            CryptoUtils.bytes_to_hex(string.rep("\x41", 32))
+        end, 20000))
+
+        table.insert(results, Benchmark.run("hex_to_bytes (64 字符)", function()
+            CryptoUtils.hex_to_bytes(string.rep("41", 32))
+        end, 20000))
+
+        print("\n结果:")
+        for _, r in ipairs(results) do
+            Benchmark.report(r)
+        end
+    end)
+
 end)
 
 ------------------------------------------------------------------------------

@@ -15,6 +15,7 @@ pub mod buffer;
 pub mod canvas;
 pub mod canvas_lua;
 pub mod cleanup;
+pub mod config;
 pub mod crypto;
 pub mod e2ee;
 pub mod encoding;
@@ -25,6 +26,7 @@ pub mod event_lua;
 pub mod feed;
 pub mod hash;
 pub mod json;
+pub mod log;
 pub mod lru_cache;
 pub mod lua_host;
 pub mod maildir;
@@ -95,6 +97,8 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "maildir"
                     | "export"
                     | "template"
+                    | "config"
+                    | "log"
             ))
         })?,
     )?;
@@ -115,6 +119,8 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("maildir", maildir::create_module(lua)?)?;
     ext.set("export", export::create_module(lua)?)?;
     ext.set("template", template::create_module(lua)?)?;
+    ext.set("config", config::create_module(lua)?)?;
+    ext.set("log", log::create_module(lua)?)?;
     ext.set("wasm", wasm::create_module(lua)?)?;
 
     // 字符串工具 (使用 register 模式)
@@ -181,6 +187,8 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("maildir",  ext.maildir)
         reg("export",   ext.export)
         reg("template", ext.template)
+        reg("config",   ext.config)
+        reg("log",      ext.log)
         reg("string",   ext.string)
         reg("platform", ext.platform)
         reg("mime",     ext.mime)

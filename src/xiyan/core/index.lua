@@ -21,7 +21,6 @@ local M = {
     Utils = nil,         -- XiYuanUtils (延迟加载)
     Strings = nil,       -- XiYuanStrings (延迟加载)
     Paths = nil,         -- XiYuanPaths (延迟加载)
-    GC = nil,            -- XiYuanGC (延迟加载, Lua 5.5 增量 GC)
 }
 
 --- 加载模块
@@ -135,9 +134,6 @@ setmetatable(M, {
         elseif key == "Paths" then
             self.Paths = load_module("XiYuanPaths")
             return self.Paths
-        elseif key == "GC" then
-            self.GC = load_module("XiYuanGC")
-            return self.GC
         end
     end,
 })

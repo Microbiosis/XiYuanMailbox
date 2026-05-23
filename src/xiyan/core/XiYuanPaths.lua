@@ -52,7 +52,15 @@ function XiYuanPaths.log_dir()      return dirs.log() end
 function XiYuanPaths.app_dir(n)     return dirs.data() end
 function XiYuanPaths.app_config_dir(n) return dirs.config() end
 function XiYuanPaths.app_cache_dir(n)  return dirs.cache() end
-function XiYuanPaths.chdir(p)       return os.execute("cd " .. p) end
+function XiYuanPaths.chdir(p)       -- chdir 需要 Rust 侧支持，暂用 Lua 5.5 lfs 或回退
+    -- 注意: os.execute("cd ..") 在大多数平台无效（子进程 cd 不影响父进程）
+    -- 正确做法是通过 Rust ext.platform.fs.chdir 实现
+    if ext.platform.fs.chdir then
+        return ext.platform.fs.chdir(p)
+    end
+    -- 回退: 仅在 Unix shell 中有效
+    return os.execute("cd " .. p)
+end
 
 -- 简单辅助 (纯 Lua 无 IO)
 XiYuanPaths.PATH_LIST_SEP = XiYuanPaths.is_windows() and ";" or ":"

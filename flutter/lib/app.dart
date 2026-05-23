@@ -1,11 +1,11 @@
 /// XiYuanApp — Flutter MaterialApp 根组件
-/// Ant Design 规范 + 汐源邮箱色板
+/// 三层令牌架构: AppColors → SemanticTokens → ComponentTokens
 library;
 
 // ignore_for_file: prefer_const_constructors
-// ColorScheme/ThemeData 引用 design_tokens 抽象类, 无法 const
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'pages/inbox.dart';
 import 'pages/compose.dart';
@@ -15,176 +15,168 @@ import 'pages/plugin_manager.dart';
 import 'pages/contacts.dart';
 import 'pages/account_config.dart';
 import 'services/theme_notifier.dart';
+import 'services/locale_notifier.dart';
 import 'tokens/design_tokens.dart';
+import 'i18n/app_localizations.dart';
+import 'i18n/app_localizations_delegate.dart';
 
 class XiYuanApp extends StatelessWidget {
   const XiYuanApp({super.key});
 
-  // ── Ant Design 浅色主题 ──
-  static ThemeData _lightTheme() {
-    final scheme = ColorScheme(
-      brightness: Brightness.light,
-      primary: AppColors.primary,
-      onPrimary: AppColors.white,
-      primaryContainer: AppColors.primaryLight,
-      onPrimaryContainer: AppColors.white,
+  /// 构建 ColorScheme — 从语义令牌派生
+  static ColorScheme _buildColorScheme(Brightness brightness) {
+    final sem = SemanticTokens.of(brightness);
+    final isLight = brightness == Brightness.light;
+
+    return ColorScheme(
+      brightness: brightness,
+      primary: sem.actionPrimary,
+      onPrimary: sem.textOnPrimary,
+      primaryContainer: isLight ? AppColors.primaryLight : AppColors.primary,
+      onPrimaryContainer: sem.textOnPrimary,
       secondary: AppColors.secondary,
-      onSecondary: AppColors.white,
-      secondaryContainer: AppColors.secondaryContainer,
-      onSecondaryContainer: AppColors.onSecondaryContainer,
+      onSecondary: sem.textOnPrimary,
+      secondaryContainer: isLight
+          ? AppColors.secondaryContainer
+          : AppColors.darkSecondaryContainer,
+      onSecondaryContainer: isLight
+          ? AppColors.primary
+          : AppColors.secondaryContainer,
       tertiary: AppColors.tertiary,
-      onTertiary: AppColors.gray900,
-      tertiaryContainer: AppColors.tertiaryContainer,
-      onTertiaryContainer: AppColors.onTertiaryContainer,
-      error: AppColors.error,
-      onError: AppColors.white,
-      surface: AppColors.surface,
-      onSurface: AppColors.gray900,
-      surfaceContainerHighest: AppColors.surfaceContainer,
-      onSurfaceVariant: AppColors.gray500,
-      outline: AppColors.gray400,
-      shadow: AppColors.gray200,
+      onTertiary: sem.textPrimary,
+      tertiaryContainer: isLight
+          ? AppColors.tertiaryContainer
+          : AppColors.darkTertiaryContainer,
+      onTertiaryContainer: isLight
+          ? AppColors.gray500
+          : AppColors.tertiaryContainer,
+      error: sem.statusError,
+      onError: isLight ? AppColors.white : AppColors.black,
+      surface: sem.surfaceDefault,
+      onSurface: sem.textPrimary,
+      surfaceContainerHighest: sem.surfaceContainer,
+      onSurfaceVariant: sem.textSecondary,
+      outline: sem.borderDefault,
+      shadow: isLight ? AppColors.gray200 : AppColors.darkSurfaceElevated,
     );
+  }
+
+  /// 构建 ThemeData — 组件令牌驱动所有组件主题
+  static ThemeData _buildTheme(Brightness brightness) {
+    final comp = ComponentTokens.of(brightness);
+    final sem = SemanticTokens.of(brightness);
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.surface,
+      colorScheme: _buildColorScheme(brightness),
+      brightness: brightness,
+
+      // Scaffold
+      scaffoldBackgroundColor: comp.scaffoldBg,
+
+      // AppBar
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.white,
-        foregroundColor: AppColors.primary,
-        elevation: 0,
-        scrolledUnderElevation: 1,
+        backgroundColor: comp.appbarBg,
+        foregroundColor: comp.appbarFg,
+        elevation: comp.appbarElevation,
+        scrolledUnderElevation: comp.appbarScrolledElevation,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
-          color: AppColors.primary,
+          color: comp.appbarFg,
           fontSize: AppText.xl,
           fontWeight: FontWeight.w600,
         ),
       ),
+
+      // Card
       cardTheme: CardThemeData(
-        color: AppColors.white,
-        elevation: 0,
+        color: comp.cardBg,
+        elevation: comp.cardElevation,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: AppColors.gray200),
+          borderRadius: BorderRadius.circular(comp.cardBorderRadius),
+          side: BorderSide(color: comp.cardBorder),
         ),
       ),
+
+      // NavigationBar
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.white,
-        indicatorColor: AppColors.primaryBg,
+        backgroundColor: comp.navBg,
+        indicatorColor: comp.navIndicator,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return TextStyle(
-              color: AppColors.primary,
+              color: comp.navSelectedFg,
               fontSize: AppText.xs,
               fontWeight: FontWeight.w600,
             );
           }
           return TextStyle(
-            color: AppColors.gray500,
+            color: comp.navUnselectedFg,
             fontSize: AppText.xs,
           );
         }),
       ),
+
+      // FAB
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.white,
-        elevation: 2,
+        backgroundColor: comp.buttonFabBg,
+        foregroundColor: comp.buttonFabFg,
+        elevation: comp.buttonFabElevation,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
+          borderRadius: BorderRadius.circular(comp.buttonBorderRadius),
         ),
       ),
+
+      // Chip
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceContainer,
-        selectedColor: AppColors.primaryBg,
-        labelStyle: TextStyle(color: AppColors.gray900, fontSize: AppText.sm),
-        side: BorderSide.none,
+        backgroundColor: comp.chipBg,
+        selectedColor: comp.chipSelectedBg,
+        labelStyle: TextStyle(
+          color: sem.textPrimary,
+          fontSize: AppText.sm,
+        ),
+        side: BorderSide(color: comp.chipBorder),
       ),
+
+      // Input
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: comp.inputBg,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: AppColors.gray200),
+          borderRadius: BorderRadius.circular(comp.inputBorderRadius),
+          borderSide: BorderSide(color: comp.inputBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: AppColors.gray200),
+          borderRadius: BorderRadius.circular(comp.inputBorderRadius),
+          borderSide: BorderSide(color: comp.inputBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: AppColors.primary, width: 2),
+          borderRadius: BorderRadius.circular(comp.inputBorderRadius),
+          borderSide: BorderSide(color: comp.inputFocusBorder, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(comp.inputBorderRadius),
+          borderSide: BorderSide(color: comp.inputErrorBorder),
         ),
       ),
+
+      // Divider
+      dividerColor: comp.dividerColor,
     );
   }
 
-  // ── Ant Design 深色主题 ──
-  static ThemeData _darkTheme() {
-    final scheme = ColorScheme(
-      brightness: Brightness.dark,
-      primary: AppColors.primaryLight,
-      onPrimary: AppColors.white,
-      primaryContainer: AppColors.primary,
-      onPrimaryContainer: AppColors.white,
-      secondary: AppColors.secondary,
-      onSecondary: AppColors.white,
-      secondaryContainer: Color(0xFF3D3D7F),
-      onSecondaryContainer: Color(0xFFBFBFF7),
-      tertiary: AppColors.tertiary,
-      onTertiary: AppColors.gray900,
-      tertiaryContainer: Color(0xFF5C3A52),
-      onTertiaryContainer: Color(0xFFF4CBF2),
-      error: Color(0xFFF87171),
-      onError: AppColors.black,
-      surface: Color(0xFF1A1A2E),
-      onSurface: Color(0xFFE5E5E5),
-      surfaceContainerHighest: Color(0xFF2A2A3E),
-      onSurfaceVariant: Color(0xFFA1A1A1),
-      outline: Color(0xFF71717A),
-      shadow: Color(0xFF3A3A4E),
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: const Color(0xFF1A1A2E),
-      appBarTheme: AppBarTheme(
-        backgroundColor: const Color(0xFF1A1A2E),
-        foregroundColor: AppColors.primaryLight,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-      ),
-      cardTheme: CardThemeData(
-        color: const Color(0xFF2A2A3E),
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: const Color(0xFF2A2A3E),
-        indicatorColor: AppColors.primary.withAlpha(40),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primaryLight,
-        foregroundColor: AppColors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-      ),
-    );
-  }
+  static ThemeData _lightTheme() => _buildTheme(Brightness.light);
+  static ThemeData _darkTheme() => _buildTheme(Brightness.dark);
 
   @override
   Widget build(BuildContext context) {
     final themeNotifier = context.watch<ThemeNotifier>();
+
+    final localeNotifier = context.watch<LocaleNotifier>();
 
     return MaterialApp(
       title: '汐源邮箱',
@@ -192,6 +184,14 @@ class XiYuanApp extends StatelessWidget {
       themeMode: themeNotifier.mode,
       theme: _lightTheme(),
       darkTheme: _darkTheme(),
+      locale: localeNotifier.locale,
+      localizationsDelegates: const [
+        AppLocalizationsDelegate(),
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: supportedLocales,
       home: const InboxPage(),
       routes: {
         '/compose': (_) => const ComposePage(),

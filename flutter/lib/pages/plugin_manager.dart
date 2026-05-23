@@ -1,337 +1,830 @@
-/// 插件管理页面 — 安全管道 UI 拦截
+/// 插件商店页面 — 替代 Lua XiYuanPluginStore.lua (670行)
 ///
-/// 工作流：
-///   1. 用户粘贴源码 / 填入 URL
-///   2. 点击「审查」→ Rust apiPluginInspect() 解析 Manifest
-///   3. 展示权限弹窗，用户确认
-///   4. 点击「安装」→ Rust apiPluginInstall() 加载到沙箱
+/// 功能:
+///   - 浏览/已安装/更新 三个标签页
+///   - 插件搜索 + 分类过滤
+///   - 插件详情视图 (权限、风险等级)
+///   - 安装/卸载/启用/禁用操作
+///   - 源码审查 + 安全管道
 library;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../services/plugin_store_service.dart';
 import '../bridge/api.dart';
+import '../i18n/app_localizations.dart';
 
-class PluginManagerPage extends StatefulWidget {
+class PluginManagerPage extends StatelessWidget {
   const PluginManagerPage({super.key});
 
   @override
-  State<PluginManagerPage> createState() => _PluginManagerPageState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => PluginStoreService(),
+      child: const _PluginStoreShell(),
+    );
+  }
 }
 
-class _PluginManagerPageState extends State<PluginManagerPage> {
-  final _sourceCtrl = TextEditingController();
-  PluginInspectResult? _inspectResult;
-  bool _inspecting = false;
-  bool _installing = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _sourceCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _inspect() async {
-    setState(() {
-      _inspecting = true;
-      _error = null;
-      _inspectResult = null;
-    });
-
-    try {
-      final result = await apiPluginInspect(sourceCode: _sourceCtrl.text);
-      setState(() => _inspectResult = result);
-      if (!result.passed) {
-        setState(() => _error = result.error ?? '审查未通过');
-      }
-    } catch (e) {
-      setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _inspecting = false);
-    }
-  }
-
-  Future<void> _install() async {
-    setState(() => _installing = true);
-    try {
-      await apiPluginInstall(sourceCode: _sourceCtrl.text);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('插件「${_inspectResult?.name}」已安装'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        setState(() {
-          _inspectResult = null;
-          _sourceCtrl.clear();
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('安装失败: $e'), backgroundColor: Colors.red),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _installing = false);
-    }
-  }
+class _PluginStoreShell extends StatelessWidget {
+  const _PluginStoreShell();
 
   @override
   Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('插件管理')),
-      body: LayoutBuilder(
-        builder: (ctx, constraints) {
-          final compact = constraints.maxWidth < 600;
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(compact ? 12 : 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 源码输入区
-                  TextField(
-                    controller: _sourceCtrl,
-                    maxLines: 8,
-                    decoration: const InputDecoration(
-                      labelText: '插件源码（Lua）',
-                      hintText:
-                          '--@name: 邮件翻译\n--@id: com.github.user.translator\n--@permission: network\n\nreturn { run = function() end }',
-                      border: OutlineInputBorder(),
-                      alignLabelWithHint: true,
-                    ),
-                    style:
-                        const TextStyle(fontFamily: 'monospace', fontSize: 13),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 审查按钮
-                  FilledButton.icon(
-                    onPressed: _inspecting ? null : _inspect,
-                    icon: _inspecting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.security),
-                    label: const Text('审查插件'),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 错误提示
-                  if (_error != null)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.red.shade200),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.warning_amber, color: Colors.red.shade700),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: Text(_error!,
-                                  style:
-                                      TextStyle(color: Colors.red.shade700))),
-                        ],
-                      ),
-                    ),
-
-                  // 审查结果
-                  if (_inspectResult != null && _inspectResult!.passed) ...[
-                    const SizedBox(height: 16),
-                    _buildResultCard(_inspectResult!),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _installing
-                          ? null
-                          : () => _showConfirmDialog(context),
-                      icon: _installing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.download),
-                      label: const Text('安装插件'),
-                      style:
-                          FilledButton.styleFrom(backgroundColor: Colors.green),
-                    ),
-                  ],
+      appBar: AppBar(
+        title: Text(store.viewTitle),
+        actions: [
+          if (store.currentView != PluginView.detail)
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: '搜索插件',
+              onPressed: () => _showSearch(context),
+            ),
+          if (store.currentView == PluginView.detail)
+            IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: '返回',
+              onPressed: store.deselectPlugin,
+            ),
+        ],
+        bottom: store.currentView == PluginView.detail
+            ? null
+            : TabBar(
+                controller: TabController(
+                  length: 3,
+                  vsync: Scaffold.of(context),
+                  initialIndex: _tabIndex(store.currentView),
+                ),
+                onTap: (i) => _onTabTap(context, i),
+                tabs: const [
+                  Tab(text: '浏览', icon: Icon(Icons.store)),
+                  Tab(text: '已安装', icon: Icon(Icons.extension)),
+                  Tab(text: '更新', icon: Icon(Icons.system_update)),
                 ],
               ),
-            ),
-          );
-        },
+      ),
+      body: _buildBody(context, store),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showInstallDialog(context),
+        tooltip: '从源码安装',
+        child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _buildResultCard(PluginInspectResult r) {
-    final riskColor = r.riskLevel <= 3
+  int _tabIndex(PluginView view) {
+    switch (view) {
+      case PluginView.browse:
+      case PluginView.search:
+        return 0;
+      case PluginView.installed:
+        return 1;
+      case PluginView.updates:
+        return 2;
+      case PluginView.detail:
+        return 0;
+    }
+  }
+
+  void _onTabTap(BuildContext context, int index) {
+    final store = context.read<PluginStoreService>();
+    switch (index) {
+      case 0:
+        store.setView(PluginView.browse);
+        break;
+      case 1:
+        store.setView(PluginView.installed);
+        break;
+      case 2:
+        store.setView(PluginView.updates);
+        break;
+    }
+  }
+
+  Widget _buildBody(BuildContext context, PluginStoreService store) {
+    if (store.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    switch (store.currentView) {
+      case PluginView.detail:
+        return _PluginDetailView();
+      case PluginView.search:
+        return _SearchView();
+      case PluginView.installed:
+        return _InstalledView();
+      case PluginView.updates:
+        return _UpdatesView();
+      case PluginView.browse:
+        return _BrowseView();
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 浏览视图
+// ════════════════════════════════════════════════════════════
+
+class _BrowseView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+    final plugins = store.installedPlugins;
+
+    if (plugins.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.store, size: 64, color: Colors.grey.shade300),
+            const SizedBox(height: 16),
+            Text('暂无可用插件', style: TextStyle(color: Colors.grey.shade500)),
+            const SizedBox(height: 8),
+            Text('点击右下角 + 从源码安装插件',
+                style: TextStyle(color: Colors.grey.shade400, fontSize: 12)),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        _SortFilterBar(),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: plugins.length,
+            itemBuilder: (ctx, i) => _PluginCard(plugin: plugins[i]),
+          ),
+        ),
+        _PaginationBar(),
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 已安装视图
+// ════════════════════════════════════════════════════════════
+
+class _InstalledView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+    final plugins = store.installedPlugins;
+
+    if (plugins.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.extension_off, size: 64, color: Colors.grey.shade300),
+            const SizedBox(height: 16),
+            Text('暂无已安装插件', style: TextStyle(color: Colors.grey.shade500)),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Text('共 ${plugins.length} 个插件',
+                  style: TextStyle(color: Colors.grey.shade600)),
+              const Spacer(),
+              Text('${plugins.where((p) => p.enabled).length} 个已启用',
+                  style: TextStyle(color: Colors.green.shade600, fontSize: 12)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: plugins.length,
+            itemBuilder: (ctx, i) => _PluginCard(
+              plugin: plugins[i],
+              showToggle: true,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 更新视图
+// ════════════════════════════════════════════════════════════
+
+class _UpdatesView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    // TODO: 当 Rust 桥接提供 apiPluginCheckUpdates 时实现
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle, size: 64, color: Colors.green.shade300),
+          const SizedBox(height: 16),
+          Text('所有插件已是最新版本', style: TextStyle(color: Colors.grey.shade500)),
+        ],
+      ),
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 搜索视图
+// ════════════════════════════════════════════════════════════
+
+class _SearchView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+    final results = store.searchResults;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '搜索: "${store.searchQuery}"',
+                  style: const TextStyle(fontWeight: FontWeight.w500),
+                ),
+              ),
+              Text('${results.length} 个结果',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: results.isEmpty
+              ? Center(
+                  child: Text('未找到匹配的插件',
+                      style: TextStyle(color: Colors.grey.shade500)))
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: results.length,
+                  itemBuilder: (ctx, i) => _PluginCard(plugin: results[i]),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 详情视图
+// ════════════════════════════════════════════════════════════
+
+class _PluginDetailView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+    final plugin = store.selectedPlugin;
+
+    if (plugin == null) {
+      return Center(
+        child: Text('未选择插件', style: TextStyle(color: Colors.grey.shade500)),
+      );
+    }
+
+    final riskColor = plugin.riskLevel <= 3
         ? Colors.green
-        : r.riskLevel <= 6
+        : plugin.riskLevel <= 6
             ? Colors.orange
             : Colors.red;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 头部
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                child: Icon(Icons.extension,
+                    color: Theme.of(context).colorScheme.primary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(plugin.name,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold)),
+                    if (plugin.version != null)
+                      Text('v${plugin.version}',
+                          style: TextStyle(color: Colors.grey.shade600)),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: riskColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text('风险 ${plugin.riskLevel}/10',
+                    style: TextStyle(
+                        color: riskColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13)),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // ID
+          _DetailRow('ID', plugin.id),
+
+          if (plugin.author != null) _DetailRow('作者', plugin.author!),
+          if (plugin.description != null) ...[
+            const SizedBox(height: 12),
+            Text('描述',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey.shade700)),
+            const SizedBox(height: 4),
+            Text(plugin.description!),
+          ],
+
+          const SizedBox(height: 16),
+
+          // 权限
+          Text('申请权限',
+              style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey.shade700)),
+          const SizedBox(height: 8),
+          if (plugin.permissions.isEmpty)
+            _PermissionChip(
+                label: '无特殊权限', icon: Icons.check, color: Colors.green)
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: plugin.permissions
+                  .map((p) => _PermissionChip(
+                        label: p,
+                        icon: _permIcon(p),
+                        color: _permColor(p),
+                      ))
+                  .toList(),
+            ),
+
+          const SizedBox(height: 24),
+
+          // 操作按钮
+          if (plugin.installed) ...[
             Row(
               children: [
-                const Icon(Icons.verified, color: Colors.green),
-                const SizedBox(width: 8),
                 Expanded(
-                    child: Text(r.name,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16))),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: riskColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        store.togglePlugin(plugin.id, !plugin.enabled),
+                    icon: Icon(
+                        plugin.enabled ? Icons.pause : Icons.play_arrow),
+                    label: Text(plugin.enabled ? '禁用' : '启用'),
                   ),
-                  child: Text('风险 ${r.riskLevel}/10',
-                      style: TextStyle(
-                          color: riskColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _confirmUninstall(context, plugin),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('卸载'),
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            _infoLine('ID', r.id),
-            if (r.version != null) _infoLine('版本', r.version!),
-            const SizedBox(height: 8),
-            const Text('申请权限：',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-            const SizedBox(height: 4),
-            if (r.permissions.isEmpty)
-              const Text('  · 无特殊权限',
-                  style: TextStyle(color: Colors.green, fontSize: 13))
-            else
-              ...r.permissions.map((p) => Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Row(
-                      children: [
-                        Icon(_permIcon(p), size: 14, color: _permColor(p)),
-                        const SizedBox(width: 4),
-                        Text(p,
-                            style:
-                                TextStyle(color: _permColor(p), fontSize: 13)),
-                      ],
-                    ),
-                  )),
-          ],
-        ),
+          ] else
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _installFromDetail(context),
+                icon: const Icon(Icons.download),
+                label: const Text('安装'),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  Widget _infoLine(String label, String value) {
+  void _confirmUninstall(BuildContext context, PluginInfo plugin) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('卸载「${plugin.name}」？'),
+        content: const Text('此操作不可撤销。'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.read<PluginStoreService>().uninstallPlugin(plugin.id);
+            },
+            child: const Text('确认卸载'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _installFromDetail(BuildContext context) {
+    // TODO: 当有远程市场时实现一键安装
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('请使用源码安装方式')),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _DetailRow(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
           SizedBox(
-              width: 48,
+              width: 60,
               child: Text(label,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12))),
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13))),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
         ],
       ),
     );
   }
+}
 
-  void _showConfirmDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('安装「${_inspectResult!.name}」？'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+class _PermissionChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const _PermissionChip(
+      {required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Chip(
+      avatar: Icon(icon, size: 16, color: color),
+      label: Text(label, style: TextStyle(fontSize: 12, color: color)),
+      backgroundColor: color.withValues(alpha: 0.1),
+      side: BorderSide.none,
+      visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 通用组件
+// ════════════════════════════════════════════════════════════
+
+/// 插件卡片
+class _PluginCard extends StatelessWidget {
+  final PluginInfo plugin;
+  final bool showToggle;
+  const _PluginCard({required this.plugin, this.showToggle = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.read<PluginStoreService>();
+    final riskColor = plugin.riskLevel <= 3
+        ? Colors.green
+        : plugin.riskLevel <= 6
+            ? Colors.orange
+            : Colors.red;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: plugin.enabled
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Colors.grey.shade200,
+          child: Icon(Icons.extension,
+              color: plugin.enabled
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.grey),
+        ),
+        title: Row(
           children: [
-            if (_inspectResult!.riskLevel >= 7)
-              Container(
-                padding: const EdgeInsets.all(8),
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.warning, color: Colors.red.shade700, size: 18),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text('⚠️ 高风险插件，请确认来源可信',
-                          style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                ),
-              ),
-            Text('将授予以下权限：',
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
-            const SizedBox(height: 8),
-            ..._inspectResult!.permissions.map((p) => Padding(
-                  padding: const EdgeInsets.only(left: 8, bottom: 4),
-                  child: Row(children: [
-                    Icon(_permIcon(p), size: 16, color: _permColor(p)),
-                    const SizedBox(width: 6),
-                    Text(p,
-                        style: TextStyle(fontSize: 13, color: _permColor(p))),
-                  ]),
-                )),
+            Expanded(
+              child: Text(plugin.name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: plugin.enabled ? null : Colors.grey,
+                  )),
+            ),
+            if (plugin.version != null)
+              Text('v${plugin.version}',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
           ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _install();
+        subtitle: Row(
+          children: [
+            Text(plugin.id, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: riskColor.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text('${plugin.riskLevel}/10',
+                  style: TextStyle(fontSize: 10, color: riskColor)),
+            ),
+          ],
+        ),
+        trailing: showToggle
+            ? Switch(
+                value: plugin.enabled,
+                onChanged: (v) => store.togglePlugin(plugin.id, v),
+              )
+            : const Icon(Icons.chevron_right),
+        onTap: () => store.selectPlugin(plugin.id),
+      ),
+    );
+  }
+}
+
+/// 排序/过滤栏
+class _SortFilterBar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        children: [
+          // 分类下拉
+          DropdownButton<String?>(
+            value: store.category,
+            hint: const Text('全部分类'),
+            underline: const SizedBox(),
+            isDense: true,
+            items: const [
+              DropdownMenuItem(value: null, child: Text('全部分类')),
+            ],
+            onChanged: store.setCategory,
+          ),
+          const Spacer(),
+          // 排序下拉
+          DropdownButton<PluginSort>(
+            value: store.sortBy,
+            underline: const SizedBox(),
+            isDense: true,
+            items: const [
+              DropdownMenuItem(value: PluginSort.popular, child: Text('最热门')),
+              DropdownMenuItem(value: PluginSort.rating, child: Text('评分最高')),
+              DropdownMenuItem(value: PluginSort.newest, child: Text('最新')),
+              DropdownMenuItem(value: PluginSort.name, child: Text('名称')),
+            ],
+            onChanged: (v) {
+              if (v != null) store.setSort(v);
             },
-            child: const Text('确认安装'),
           ),
         ],
       ),
     );
   }
+}
 
-  IconData _permIcon(String perm) {
-    if (perm.contains('network')) {
-      return Icons.wifi;
-    }
-    if (perm.contains('vault')) {
-      return Icons.vpn_key;
-    }
-    if (perm.contains('mail.read') || perm.contains('mail.write')) {
-      return Icons.email;
-    }
-    if (perm.contains('mail.send')) {
-      return Icons.send;
-    }
-    if (perm.contains('file')) {
-      return Icons.folder;
-    }
-    return Icons.check_circle_outline;
-  }
+/// 分页栏
+class _PaginationBar extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
 
-  Color _permColor(String perm) {
-    if (perm.contains('network') ||
-        perm.contains('vault.write') ||
-        perm.contains('mail.send')) {
-      return Colors.orange;
-    }
-    return Colors.blueGrey;
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.chevron_left),
+            onPressed: store.hasPrevPage ? store.prevPage : null,
+          ),
+          Text('第 ${store.page} 页',
+              style: const TextStyle(fontSize: 13)),
+          IconButton(
+            icon: const Icon(Icons.chevron_right),
+            onPressed: store.hasNextPage ? store.nextPage : null,
+          ),
+        ],
+      ),
+    );
   }
+}
+
+// ════════════════════════════════════════════════════════════
+// 对话框
+// ════════════════════════════════════════════════════════════
+
+/// 搜索对话框
+void _showSearch(BuildContext context) {
+  final store = context.read<PluginStoreService>();
+  final ctrl = TextEditingController(text: store.searchQuery);
+
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('搜索插件'),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: '输入插件名称或 ID',
+          prefixIcon: Icon(Icons.search),
+        ),
+        onSubmitted: (q) {
+          store.search(q);
+          Navigator.pop(ctx);
+        },
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+        FilledButton(
+          onPressed: () {
+            store.search(ctrl.text);
+            Navigator.pop(ctx);
+          },
+          child: const Text('搜索'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 源码安装对话框
+void _showInstallDialog(BuildContext context) {
+  final sourceCtrl = TextEditingController();
+
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('从源码安装插件'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('粘贴 Lua 插件源码，系统将自动审查并安装。',
+                style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: sourceCtrl,
+              maxLines: 10,
+              decoration: const InputDecoration(
+                hintText:
+                    '--@name: 邮件翻译\n--@id: com.github.user.translator\n--@permission: network\n\nreturn { run = function() end }',
+                border: OutlineInputBorder(),
+                alignLabelWithHint: true,
+              ),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+        FilledButton.icon(
+          icon: const Icon(Icons.security),
+          label: const Text('审查并安装'),
+          onPressed: () async {
+            Navigator.pop(ctx);
+            final store = context.read<PluginStoreService>();
+            final ok = await store.inspectPlugin(sourceCtrl.text);
+            if (ok && context.mounted) {
+              _showConfirmInstall(context, sourceCtrl.text);
+            } else if (context.mounted && store.error != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                    content: Text(store.error!),
+                    backgroundColor: Colors.red),
+              );
+            }
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+/// 确认安装对话框
+void _showConfirmInstall(BuildContext context, String sourceCode) {
+  final store = context.read<PluginStoreService>();
+  final result = store.inspectResult;
+  if (result == null) return;
+
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('安装「${result.name}」？'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (result.riskLevel >= 7)
+            Container(
+              padding: const EdgeInsets.all(8),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning, color: Colors.red.shade700, size: 18),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text('高风险插件，请确认来源可信',
+                        style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+          Text('ID: ${result.id}', style: const TextStyle(fontSize: 12)),
+          if (result.version != null)
+            Text('版本: ${result.version}',
+                style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 8),
+          Text('将授予以下权限:',
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
+          ...result.permissions.map((p) => Padding(
+                padding: const EdgeInsets.only(left: 8, top: 2),
+                child: Text('· $p',
+                    style: TextStyle(
+                        fontSize: 12, color: _permColor(p))),
+              )),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+        FilledButton(
+          onPressed: () async {
+            Navigator.pop(ctx);
+            final ok = await store.installPlugin(sourceCode);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
+                  backgroundColor: ok ? Colors.green : Colors.red,
+                ),
+              );
+            }
+          },
+          child: const Text('确认安装'),
+        ),
+      ],
+    ),
+  );
+}
+
+// ════════════════════════════════════════════════════════════
+// 工具函数
+// ════════════════════════════════════════════════════════════
+
+IconData _permIcon(String perm) {
+  if (perm.contains('network')) return Icons.wifi;
+  if (perm.contains('vault')) return Icons.vpn_key;
+  if (perm.contains('mail.read') || perm.contains('mail.write')) return Icons.email;
+  if (perm.contains('mail.send')) return Icons.send;
+  if (perm.contains('file')) return Icons.folder;
+  return Icons.check_circle_outline;
+}
+
+Color _permColor(String perm) {
+  if (perm.contains('network') ||
+      perm.contains('vault.write') ||
+      perm.contains('mail.send')) return Colors.orange;
+  return Colors.blueGrey;
 }

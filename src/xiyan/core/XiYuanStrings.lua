@@ -1016,6 +1016,11 @@ end
 --- 生成 UUID v4 @en Generate UUID v4
 -- @treturn string UUID 字符串
 function XiYuanStrings.uuid()
+    -- 委托给 Rust ext.string.uuid（加密安全，使用 uuid crate）
+    if ext and ext.string and ext.string.uuid then
+        return ext.string.uuid()
+    end
+    -- 回退: 非加密安全的纯 Lua 实现
     math.randomseed((os.time() * 1000 + (os.clock() * 1000000) % 1000000))
     local template = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx"
     return template:gsub("[xy]", function(c)

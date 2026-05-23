@@ -2852,6 +2852,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
+name = "pbkdf2"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "112d82ceb8c5bf524d9af484d4e4970c9fd5a0cc15ba14ad93dccd28873b0629"
+dependencies = [
+ "digest 0.11.3",
+]
+
+[[package]]
 name = "pem-rfc7468"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5195,11 +5204,13 @@ version = "3.5.0"
 dependencies = [
  "aes-gcm",
  "anyhow",
+ "base64 0.22.1",
  "bincode",
  "byteorder",
  "clap",
  "crossbeam",
  "flutter_rust_bridge",
+ "hex",
  "hmac 0.13.0",
  "imap",
  "include_dir",
@@ -5208,11 +5219,13 @@ dependencies = [
  "md-5 0.11.0",
  "mlua",
  "native-tls",
+ "pbkdf2",
  "pgp",
  "pkg-config",
  "rand 0.10.1",
  "rand 0.8.6",
  "redb",
+ "regex",
  "rustls",
  "rustls-native-certs",
  "rustls-pki-types",

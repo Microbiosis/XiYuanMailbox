@@ -1,4 +1,4 @@
-# XiYuan Mailbox V3.5.0 "Pearl"
+# XiYuan Mailbox V3.5.2 "Pearl"
 
 > 汐源邮箱 - 珍珠之光，连接无限
 > **平台**: Linux | macOS | Windows 10/11 | Android | **语言**: Rust + Lua 5.5
@@ -15,7 +15,7 @@
 
 ## 状态
 
-**开发中 - V3.5.0 "Pearl" 珍珠**
+**开发中 - V3.5.2 "Pearl" 珍珠**
 
 ### 测试状态
 
@@ -60,8 +60,8 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 ```
 XiYuanMailbox/
-├── rust/                  # Rust 宿主机运行时 (66 个 .rs 文件, ~14,000 行)
-│   ├── Cargo.toml         # Rust 项目配置 (xiyuan-core 3.5.0)
+├── rust/                  # Rust 宿主机运行时 (69 个 .rs 文件, ~16,000 行)
+│   ├── Cargo.toml         # Rust 项目配置 (xiyuan-core 3.5.2)
 │   ├── rust-toolchain.toml # 工具链锁定 1.89
 │   └── src/
 │       ├── main.rs        # 主入口 (二进制)
@@ -93,6 +93,10 @@ XiYuanMailbox/
 │       ├── crypto/        # E2EE 密钥管理 (keygen + keystore)
 │       ├── e2ee/          # E2EE 协议层
 │       ├── mime/          # MIME 编解码 (Base64/QP/Parse/Build)
+│       ├── config/        # TOML 配置管理
+│       ├── log/           # 日志系统 (tracing + 文件轮转)
+│       ├── mbox/          # MBOX 解析器
+│       ├── maildir/       # Maildir 存储
 │       ├── spell/         # 拼写检查 (字典/纠错/建议)
 │       ├── rule/          # 规则引擎 (匹配器 + 引擎)
 │       ├── offline/       # 离线队列
@@ -427,6 +431,6 @@ cargo build --release
 
 ---
 
-**汐源邮箱 V3.5.0 "Pearl"**
+**汐源邮箱 V3.5.2 "Pearl"**
 
 *珍珠之光，连接无限*

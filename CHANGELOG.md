@@ -2,6 +2,61 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
+## [V3.5.2] "Pearl" 珍珠 - 2026-05-23
+
+### Lua → Rust 薄封装迁移 (Phase 1-2)
+- **XiYuanConfig** (511→116行) 委托给 `ext.config`（TOML 解析 + 全局单例）
+- **XiYuanLog** (386→96行) 委托给 `ext.log`（tracing + 文件轮转）
+- **XiYuanMboxParser** (605→153行) 委托给 `ext.mbox`
+- **XiYuanMaildir** (875→199行) 委托给 `ext.maildir`
+- **XiYuanSearchEngine** (610→109行) 委托给 `ext.db` (tantivy)
+- **XiYuanSearchParser** (573→118行) 简化为查询转换器
+- **XiYuanSearchIndex** (600→88行) 委托给 tantivy
+- **XiYuanCryptoUtils** — SHA-256/PBKDF2/Base64 改用真实加密实现 (sha2/pbkdf2/base64 crates)
+- **XiYuanGC** 删除 (Lua GC 调优在 Rust/Dart 环境下无意义)
+- **protocol/index.lua** 删除 (纯占位 stub)
+- 消除 ~7,000 行重复 Lua 代码
+
+### Lua → Flutter 迁移 (Phase 3)
+- **XiYuanI18n** (1,146→426行) → `AppLocalizations` + 11 ARB + `LocaleNotifier`
+- **XiYuanLocale** (894→372行) → 格式化方法内置于 Flutter
+- **XiYuanPluginStore** (670→347行) → `PluginStoreService` + `PluginManagerPage`
+- **XiYuanTemplateEngine/Renderer** → `TemplateEngine` + `TemplateEditorWidget`
+
+### 新建 Rust 模块
+- `rust/src/config/` — TOML 配置管理 (toml crate)
+- `rust/src/log/` — 日志系统 (tracing + 文件轮转 + ANSI 色彩)
+- `rust/src/crypto/cryptoutils.rs` — 加密工具函数 (SHA-256/PBKDF2/HMAC/Base64/Hex)
+
+### 设计系统 — 三层令牌架构
+- Layer 1: `AppColors` (原始令牌, hex only)
+- Layer 2: `SemanticTokens` (语义令牌, light/dark 双实例)
+- Layer 3: `ComponentTokens` (组件令牌, 36 属性)
+- `_buildTheme(brightness)` 统一浅/深主题工厂
+- 新增 `docs/COMPONENT_SPECS.md` (15 组件 + 4 状态模式)
+
+### 修复
+- `XiYuanPaths.chdir` 优先使用 `ext.platform.fs.chdir`
+- `XiYuanStrings.uuid` 优先使用 `ext.string.uuid` (加密安全)
+- XiYuanConfig.save 恢复默认路径回退
+
+## [V3.5.1] "Obsidian" 黑曜石 - 2026-05-20
+
+### 架构重构
+- 协议模块 (IMAP/SMTP/POP3) 完整迁移至 Rust `protocol/`
+- 重写 POP3 流管理，提升稳定性
+- Rust 宿主模块组织优化，代码格式化与 lint 清理
+
+## [V3.5.0] "Pearl" 珍珠 - 2026-05-17
+
+### MIME / 搜索引擎 / E2EE 迁移
+- MIME 编解码迁移至 `rust/src/mime/`
+- 搜索引擎迁移至 tantivy (`rust/src/storage/`)
+- E2EE 协议迁移至 `rust/src/e2ee/`
+- 规则引擎迁移至 `rust/src/rule/`
+- 离线队列迁移至 `rust/src/offline/`
+- 清理向导迁移至 `rust/src/cleanup/`
+
 ## [V3.4.0] "Coral" 珊瑚 - 2026-05-07
 
 ### 架构变革

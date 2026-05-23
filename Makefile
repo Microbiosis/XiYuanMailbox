@@ -1,5 +1,6 @@
 # XiYuan Mailbox Makefile
 # 汐源邮箱 - 潮汐之源，连接无限
+# V3.5.2 "Pearl"
 
 .PHONY: help test test-unit test-integration test-all lint format clean install benchmark coverage docs
 
@@ -14,7 +15,7 @@ NC := \033[0m # No Color
 
 # Help
 help:
-	@echo "$(GREEN)XiYuan Mailbox V3.3.0$(NC)"
+	@echo "$(GREEN)XiYuan Mailbox V3.5.2$(NC)"
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
@@ -114,11 +115,7 @@ install:
 # Benchmark
 benchmark:
 	@echo "$(GREEN)Running benchmarks...$(NC)"
-	@if [ -f "benchmarks/run.lua" ]; then \
-		$(LUA) benchmarks/run.lua; \
-	else \
-		echo "$(YELLOW)No benchmarks defined$(NC)"; \
-	fi
+	@$(LUA) benchmarks/benchmark.lua
 
 # Coverage
 coverage:
@@ -259,6 +256,6 @@ flutter-run:
 
 # Version info
 version:
-	@echo "XiYuan Mailbox V3.4.0"
+	@echo "XiYuan Mailbox V3.5.2"
 	@rustc -V 2>/dev/null || echo "Rust 未安装"
 	@$(LUA) -v 2>/dev/null || echo "Lua 未安装"

@@ -1,7 +1,7 @@
 # XiYuan Mailbox 详细架构文档
 
-**版本**: V3.4.0 "Coral"
-**更新日期**: 2026-05-10
+**版本**: V3.5.2 "Pearl"
+**更新日期**: 2026-05-23
 **编程语言**: Rust (宿主机) + Lua 5.5 (逻辑层)
 
 ---
@@ -32,10 +32,10 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 
 | 属性 | 值 |
 |------|-----|
-| 版本 | V3.4.0 "Coral" (珊瑚) |
+| 版本 | V3.5.2 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
-| 宿主机 | Rust (28 个 .rs 模块) |
-| 逻辑层 | Lua 5.5 (140 个 .lua 模块) |
+| 宿主机 | Rust (69 个 .rs 模块) |
+| 逻辑层 | Lua 5.5 (113 个 .lua 模块) |
 | GUI 框架 | Flutter (flutter_rust_bridge V2) |
 | Lua 嵌入 | mlua 0.11.6 (vendored, 静态链接) |
 | 异步运行时 | Tokio (full features) |
@@ -47,7 +47,7 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 
 ## 2. 架构原则 (v4)
 
-V3.4.0 "Coral" 确立的五条核心架构原则（无向后兼容包袱）：
+V3.5.2 "Pearl" 确立的核心架构原则：
 
 1. **瞬态 Lua VM** — 每次会话创建全新 VM，用完即弃，零状态泄漏。创建开销 < 3ms（模块全部编译期嵌入二进制，无文件 I/O）。
 
@@ -1232,4 +1232,4 @@ components = ["rustfmt", "clippy"]
 
 ---
 
-*XiYuan Mailbox V3.4.0 "Coral" — 珊瑚之韧，连接无限*
+*XiYuan Mailbox V3.5.2 "Pearl" — 珍珠之光，连接无限*

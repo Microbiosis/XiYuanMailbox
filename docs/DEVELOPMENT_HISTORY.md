@@ -2,16 +2,16 @@
 
 > 汐源邮箱 - 潮汐之源，连接无限
 
-本文档记录 XiYuan Mailbox 从 v1.0 到 v3.4.0 的完整发展历程。
+本文档记录 XiYuan Mailbox 从 v1.0 到 v3.5.2 的完整发展历程。
 
 ---
 
 ## 版本时间线
 
 ```
-v1.0 ──► v2.0 ──► v3.0 ──► v3.1 ──► v3.2 ──► v3.3 ──► v3.4
- │        │       │       │       │       │       │
- └─ 初期   └─ 发展  └─ 基础  └─ 完善  └─ 优化  └─ 重构  └─ 宿主
+v1.0 ──► v2.0 ──► v3.0 ──► v3.1 ──► v3.2 ──► v3.3 ──► v3.4 ──► v3.5
+ │        │       │       │       │       │       │       │
+ └─ 初期   └─ 发展  └─ 基础  └─ 完善  └─ 优化  └─ 重构  └─ 宿主  └─ 归流
 ```
 
 ---
@@ -27,10 +27,62 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 | Stellar | 星辰 | 全面优化 | v3.2 |
 | Tide | 潮汐 | 重构优化 | v3.3 |
 | Coral | 珊瑚 | Rust 宿主 | v3.4 |
+| Pearl | 珍珠 | 归流统一 | v3.5 |
 
 ---
 
 ## 完整版本记录
+
+### V3.5.2 "Pearl" 珍珠 (2026-05-23)
+
+**主题**: 归流统一 — Lua→Rust/Flutter 大规模迁移 + 三层设计令牌
+
+**核心变更**:
+- Phase 1: 9 个 Lua 模块转为 Rust 薄封装（config/log/mbox/maildir/search*），消除 ~5,000 行
+- Phase 2: 新建 Rust 模块 config/log/cryptoutils，修复不安全的纯 Lua 密码学实现
+- Phase 3: 4 个 UI 模块迁移到 Flutter（i18n/plugin_store/template），消除 ~1,800 行
+- 三层设计令牌架构: AppColors → SemanticTokens → ComponentTokens
+- 新增 docs/COMPONENT_SPECS.md（15 组件 + 4 状态模式）
+- XiYuanGC 删除，protocol/index.lua stub 删除
+
+**项目指标**:
+- Lua 侧: 113 个模块（17 个子模块，核心已全部转为薄封装）
+- Rust 侧: 69 个 .rs 模块
+- 消除纯 Lua 代码: ~7,000 行
+
+详见: [MIGRATION_PLAN.md](../MIGRATION_PLAN.md), [CHANGELOG.md](../CHANGELOG.md)
+
+---
+
+### V3.5.1 "Obsidian" 黑曜石 (2026-05-20)
+
+**主题**: 协议迁移 — IMAP/SMTP/POP3 完整 Rust 实现
+
+**核心变更**:
+- IMAP/SMTP/POP3 协议模块完整迁移至 Rust protocol/
+- POP3 流管理重写，提升稳定性
+- Rust 宿主模块组织优化
+
+---
+
+### V3.5.0 "Pearl" 珍珠 (2026-05-17)
+
+**主题**: 批量迁移 — MIME/E2EE/规则引擎/离线队列全线 Rust 化
+
+**核心变更**:
+- MIME 编解码迁移至 rust/src/mime/（Base64/QP/Parse/Build）
+- 拼写检查迁移至 rust/src/spell/（字典/纠错/建议）
+- E2EE 密钥管理 + 协议迁移至 rust/src/crypto/ + e2ee/
+- 规则引擎迁移至 rust/src/rule/
+- 离线队列迁移至 rust/src/offline/
+- 清理向导迁移至 rust/src/cleanup/
+- WebDAV 迁移至 rust/src/webdav/
+- 平台抽象迁移至 rust/src/platform/
+- 搜索引擎迁移至 tantivy (rust/src/storage/)
+
+详见: [CHANGELOG.md](../CHANGELOG.md)
+
+---
 
 ### V3.4.0 "Coral" 珊瑚 (2026-05-07)
 

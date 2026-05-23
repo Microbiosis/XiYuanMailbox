@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app.dart';
 import 'services/mail_service.dart';
 import 'services/theme_notifier.dart';
+import 'services/notification_service.dart';
 import 'bridge/api.dart';
 import 'bridge/frb_generated.dart';
 
@@ -42,6 +43,9 @@ void main() async {
   // 初始化 Rust/Lua 后端（传入数据根路径）
   final version = await apiInitWithRoot(rootPath: rootPath);
   debugPrint('[XiYuan] Rust 后端已初始化: $version | 数据路径: $rootPath');
+
+  // 通知服务初始化
+  await NotificationService.init();
 
   // 邮件服务 + 事件流
   final mailService = MailService();

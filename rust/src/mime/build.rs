@@ -273,9 +273,48 @@ fn is_leap(y: i64) -> bool {
     (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
 }
 
+/// ext.mime.build_simple_mail(mail) — 便捷邮件构造
+/// 输入: {from, to, subject, body, cc?, text?, html?, attachments?}
+/// 输出: RFC 2822 MIME 字符串
+fn build_simple_mail(lua: &Lua, mail: Table) -> LuaResult<Value> {
+    let mut message = lua.create_table()?;
+    let headers = lua.create_table()?;
+
+    for key in &["from", "to", "subject", "cc", "date", "message_id"] {
+        let val: Option<String> = mail.get(*key).ok().flatten();
+        if let Some(v) = val {
+            let hk = match *key {
+                "message_id" => "Message-ID",
+                _ => *key,
+            };
+            headers.set(hk, v)?;
+        }
+    }
+    message.set("headers", headers)?;
+
+    let body: Option<String> = mail.get("body").ok().flatten();
+    let text: Option<String> = mail.get("text").ok().flatten();
+    let html: Option<String> = mail.get("html").ok().flatten();
+    if let Some(t) = text.or(body) {
+        message.set("text", t)?;
+    }
+    if let Some(h) = html {
+        message.set("html", h)?;
+    }
+    message.set("charset", "UTF-8")?;
+
+    let attachments: Option<Table> = mail.get("attachments").ok().flatten();
+    if let Some(atts) = attachments {
+        message.set("attachments", atts)?;
+    }
+
+    build(lua, message)
+}
+
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table()?;
     m.set("build", lua.create_function(build)?)?;
+    m.set("build_simple_mail", lua.create_function(build_simple_mail)?)?;
     m.set(
         "format_content_type",
         lua.create_function(format_content_type)?,

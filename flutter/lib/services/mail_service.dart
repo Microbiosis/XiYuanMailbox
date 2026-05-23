@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../bridge/api.dart';
 import 'event_stream.dart';
+import 'notification_service.dart';
 
 class MailService extends ChangeNotifier {
   List<MailInfo> _inbox = [];
@@ -22,20 +23,20 @@ class MailService extends ChangeNotifier {
   bool get loading => _loading;
   String? get error => _error;
 
-  /// 启动事件流监听（替代旧版 Timer 轮询）
-  ///
-  /// EventStream 内部通过 api_event_poll() 定期拉取 Rust EventBus 事件，
-  /// 包装为 Dart Stream 后在此消费。当检测到邮件相关事件时自动刷新收件箱。
+  /// 启动事件流监听
+  /// 当检测到邮件相关事件时自动刷新收件箱，并在收到新邮件时弹出系统通知。
   void startEventListening() {
     _eventStream.events.listen((event) {
       switch (event.type) {
         case 'FullResync':
-        case 'MailReceived':
         case 'MailDeleted':
         case 'MailUpdated':
         case 'MailSent':
         case 'FolderSyncComplete':
           loadInbox();
+        case 'MailReceived':
+          loadInbox();
+          _showNewMailNotification(event.data);
         case 'AccountStateChanged':
         case 'FolderSyncStarted':
         case 'SystemShutdown':
@@ -44,6 +45,18 @@ class MailService extends ChangeNotifier {
       }
     });
     _eventStream.start();
+  }
+
+  /// 收到新邮件时弹出系统通知
+  void _showNewMailNotification(Map<String, dynamic> data) {
+    final from = (data['from'] as String?) ?? '';
+    final subject = (data['subject'] as String?) ?? '';
+    final count = (data['count'] as int?) ?? 1;
+    if (from.isEmpty && subject.isEmpty) return;
+
+    final title = count > 1 ? '收到 $count 封新邮件' : '新邮件';
+    final body = from.isNotEmpty ? '$from: $subject' : subject;
+    NotificationService.show(title, body);
   }
 
   /// 停止事件流

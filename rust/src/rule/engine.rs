@@ -312,6 +312,41 @@ pub fn set_enabled(_lua: &Lua, (id, enabled): (String, bool)) -> LuaResult<Value
     }
 }
 
+/// ext.rule.evaluate_smart_folder(mail, conditions_table) → bool
+/// 直接评估内联条件，无需预先注册规则。
+/// 替代 Lua XiYuanSmartFolder.lua (678行)
+pub fn evaluate_smart_folder(
+    _lua: &Lua,
+    (mail, conditions): (Table, Table),
+) -> LuaResult<Value> {
+    let logic: String = conditions.get("logic").unwrap_or_else(|_| "all".to_string());
+    let cond_list: Vec<super::Condition> = if let Ok(ct) = conditions.get::<Table>("conditions")
+    {
+        (1i64..)
+            .map_while(|i| {
+                ct.get::<Table>(i).ok().map(|c| super::Condition {
+                    field: c.get("field").unwrap_or_default(),
+                    operator: c.get("operator").unwrap_or_else(|_| "contains".to_string()),
+                    value: c.get("value").unwrap_or_default(),
+                    header: c.get("header").ok(),
+                })
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if cond_list.is_empty() {
+        return Ok(Value::Boolean(true));
+    }
+    let matched = match logic.as_str() {
+        "all" => cond_list.iter().all(|c| super::matcher::evaluate_condition(c, &mail)),
+        "any" => cond_list.iter().any(|c| super::matcher::evaluate_condition(c, &mail)),
+        "none" => !cond_list.iter().any(|c| super::matcher::evaluate_condition(c, &mail)),
+        _ => cond_list.iter().all(|c| super::matcher::evaluate_condition(c, &mail)),
+    };
+    Ok(Value::Boolean(matched))
+}
+
 /// ext.rule.clear_rules()
 pub fn clear_rules(_lua: &Lua, _: ()) -> LuaResult<Value> {
     let store = super::get_store();

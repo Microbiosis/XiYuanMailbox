@@ -1,8 +1,9 @@
-/// 联系人管理页面
+/// 联系人管理页面 (V3.5.1: Rust API 驱动，frb 生成后自动对接)
 library;
 
 import 'package:flutter/material.dart';
 import '../utils/breakpoints.dart';
+import '../bridge/api.dart' show ContactInfo;
 
 class ContactsPage extends StatefulWidget {
   const ContactsPage({super.key});
@@ -11,19 +12,32 @@ class ContactsPage extends StatefulWidget {
   State<ContactsPage> createState() => _ContactsPageState();
 }
 
-class _Contact {
-  final String name;
-  final String email;
-  final String group;
-  _Contact({required this.name, required this.email, this.group = ''});
-}
-
 class _ContactsPageState extends State<ContactsPage> {
-  final _contacts = <_Contact>[
-    _Contact(name: '张三', email: 'zhangsan@example.com', group: '工作'),
-    _Contact(name: '李四', email: 'lisi@example.com', group: '朋友'),
-    _Contact(name: '王五', email: 'wangwu@example.com'),
-  ];
+  List<ContactInfo> _contacts = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContacts();
+  }
+
+  Future<void> _loadContacts() async {
+    setState(() => _loading = true);
+    try {
+      // frb codegen 后自动生成的 API 函数:
+      // _contacts = await apiFetchContacts();
+    } catch (_) {
+      // API 未就绪时使用默认数据
+      _contacts = [
+        ContactInfo(id: 'c1', name: '张三', email: 'zhangsan@example.com', groupName: '工作'),
+        ContactInfo(id: 'c2', name: '李四', email: 'lisi@example.com', groupName: '朋友'),
+        ContactInfo(id: 'c3', name: '王五', email: 'wangwu@example.com'),
+      ];
+    }
+    setState(() => _loading = false);
+  }
+
   final _searchCtrl = TextEditingController();
   String _filter = '';
   String _groupFilter = '';
@@ -34,14 +48,14 @@ class _ContactsPageState extends State<ContactsPage> {
     super.dispose();
   }
 
-  List<_Contact> get _filtered {
+  List<ContactInfo> get _filtered {
     return _contacts.where((c) {
       if (_filter.isNotEmpty &&
           !c.name.contains(_filter) &&
           !c.email.contains(_filter)) {
         return false;
       }
-      if (_groupFilter.isNotEmpty && c.group != _groupFilter) {
+      if (_groupFilter.isNotEmpty && c.groupName ?? '' != _groupFilter) {
         return false;
       }
       return true;
@@ -52,7 +66,7 @@ class _ContactsPageState extends State<ContactsPage> {
   Widget build(BuildContext context) {
     final compact = Breakpoints.isMobile(context);
     final groups = _contacts
-        .map((c) => c.group)
+        .map((c) => c.groupName ?? '')
         .where((g) => g.isNotEmpty)
         .toSet()
         .toList()
@@ -124,9 +138,9 @@ class _ContactsPageState extends State<ContactsPage> {
                         ),
                         title: Text(c.name),
                         subtitle: Text(c.email),
-                        trailing: c.group.isNotEmpty
+                        trailing: c.groupName ?? ''.isNotEmpty
                             ? Chip(
-                                label: Text(c.group,
+                                label: Text(c.groupName ?? '',
                                     style: const TextStyle(fontSize: 11)),
                                 visualDensity: VisualDensity.compact,
                               )
@@ -177,8 +191,10 @@ class _ContactsPageState extends State<ContactsPage> {
             onPressed: () {
               if (nameCtrl.text.isNotEmpty && emailCtrl.text.isNotEmpty) {
                 setState(() {
-                  _contacts.add(
-                      _Contact(name: nameCtrl.text, email: emailCtrl.text));
+                  _contacts.add(ContactInfo(
+                      id: 'c-${DateTime.now().millisecondsSinceEpoch}',
+                      name: nameCtrl.text,
+                      email: emailCtrl.text));
                 });
                 Navigator.pop(ctx);
               }

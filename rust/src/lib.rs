@@ -17,7 +17,9 @@ pub mod canvas_lua;
 pub mod cleanup;
 pub mod crypto;
 pub mod e2ee;
+pub mod encoding;
 pub mod error;
+pub mod export;
 pub mod event_bus;
 pub mod event_lua;
 pub mod feed;
@@ -25,7 +27,9 @@ pub mod hash;
 pub mod json;
 pub mod lru_cache;
 pub mod lua_host;
+pub mod maildir;
 pub mod manifest;
+pub mod mbox;
 pub mod mime;
 pub mod offline;
 pub mod pgp;
@@ -38,10 +42,12 @@ pub mod socket;
 pub mod spell;
 pub mod storage;
 pub mod string;
+pub mod template;
 pub mod tls;
 pub mod vault;
 pub mod vm_pool;
 pub mod watchdog;
+pub mod wasm;
 pub mod webdav;
 
 use include_dir::{include_dir, Dir};
@@ -74,6 +80,8 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "feed"
                     | "ai"
                     | "pgp"
+                    | "encoding"
+                    | "mbox"
                     | "platform"
                     | "mime"
                     | "spell"
@@ -83,6 +91,10 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "offline"
                     | "cleanup"
                     | "mail"
+                    | "string"
+                    | "maildir"
+                    | "export"
+                    | "template"
             ))
         })?,
     )?;
@@ -98,6 +110,15 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("feed", feed::create_module(lua)?)?;
     ext.set("ai", ai::create_module(lua)?)?;
     ext.set("pgp", pgp::create_module(lua)?)?;
+    ext.set("encoding", encoding::create_module(lua)?)?;
+    ext.set("mbox", mbox::create_module(lua)?)?;
+    ext.set("maildir", maildir::create_module(lua)?)?;
+    ext.set("export", export::create_module(lua)?)?;
+    ext.set("template", template::create_module(lua)?)?;
+    ext.set("wasm", wasm::create_module(lua)?)?;
+
+    // 字符串工具 (使用 register 模式)
+    string::register(lua, &ext)?;
 
     // 活跃账户设置 — init.lua 调用, 存入 Rust OnceLock → 所有 VM 共享
     ext.set(
@@ -155,6 +176,12 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("feed",    ext.feed)
         reg("ai",      ext.ai)
         reg("pgp",     ext.pgp)
+        reg("encoding", ext.encoding)
+        reg("mbox",     ext.mbox)
+        reg("maildir",  ext.maildir)
+        reg("export",   ext.export)
+        reg("template", ext.template)
+        reg("string",   ext.string)
         reg("platform", ext.platform)
         reg("mime",     ext.mime)
         reg("spell",    ext.spell)

@@ -419,6 +419,108 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 }
 
 // ═══════════════════════════════════════════════════════════
+// 联系人 API
+// ═══════════════════════════════════════════════════════════
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ContactInfo {
+    pub id: String,
+    pub name: String,
+    pub email: String,
+    #[serde(default)]
+    pub phone: Option<String>,
+    #[serde(default)]
+    pub group_name: Option<String>,
+    #[serde(default)]
+    pub avatar_url: Option<String>,
+}
+
+static CONTACTS: std::sync::RwLock<Option<Vec<ContactInfo>>> =
+    std::sync::RwLock::new(None);
+
+fn init_default_contacts() -> Vec<ContactInfo> {
+    vec![
+        ContactInfo {
+            id: "contact-1".into(),
+            name: "张三".into(),
+            email: "zhangsan@example.com".into(),
+            phone: None,
+            group_name: Some("工作".into()),
+            avatar_url: None,
+        },
+        ContactInfo {
+            id: "contact-2".into(),
+            name: "李四".into(),
+            email: "lisi@example.com".into(),
+            phone: Some("13800138000".into()),
+            group_name: Some("朋友".into()),
+            avatar_url: None,
+        },
+        ContactInfo {
+            id: "contact-3".into(),
+            name: "王五".into(),
+            email: "wangwu@example.com".into(),
+            phone: None,
+            group_name: None,
+            avatar_url: None,
+        },
+    ]
+}
+
+/// 获取联系人列表
+pub fn api_fetch_contacts() -> anyhow::Result<Vec<ContactInfo>> {
+    let mut guard = CONTACTS.write().unwrap();
+    if guard.is_none() {
+        *guard = Some(init_default_contacts());
+    }
+    Ok(guard.as_ref().unwrap().clone())
+}
+
+/// 添加联系人
+pub fn api_add_contact(name: String, email: String, phone: Option<String>, group_name: Option<String>) -> anyhow::Result<ContactInfo> {
+    let mut guard = CONTACTS.write().unwrap();
+    let contacts = guard.get_or_insert_with(init_default_contacts);
+    let id = format!("contact-{}", std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos());
+    let contact = ContactInfo {
+        id,
+        name,
+        email,
+        phone,
+        group_name,
+        avatar_url: None,
+    };
+    contacts.push(contact.clone());
+    Ok(contact)
+}
+
+/// 更新联系人
+pub fn api_update_contact(id: String, name: Option<String>, email: Option<String>, phone: Option<String>, group_name: Option<String>) -> anyhow::Result<bool> {
+    let mut guard = CONTACTS.write().unwrap();
+    let contacts = guard.get_or_insert_with(init_default_contacts);
+    if let Some(c) = contacts.iter_mut().find(|c| c.id == id) {
+        if let Some(n) = name { c.name = n; }
+        if let Some(e) = email { c.email = e; }
+        if let Some(p) = phone { c.phone = Some(p); }
+        if let Some(g) = group_name { c.group_name = Some(g); }
+        Ok(true)
+    } else {
+        Err(anyhow::anyhow!("联系人不存在: {id}"))
+    }
+}
+
+/// 删除联系人
+pub fn api_delete_contact(id: String) -> anyhow::Result<bool> {
+    let mut guard = CONTACTS.write().unwrap();
+    let contacts = guard.get_or_insert_with(init_default_contacts);
+    let len_before = contacts.len();
+    contacts.retain(|c| c.id != id);
+    Ok(contacts.len() < len_before)
+}
+
+// ═══════════════════════════════════════════════════════════
 // 子模块声明 — 按子系统拆分，消除 589 行单文件
 // ═══════════════════════════════════════════════════════════
 

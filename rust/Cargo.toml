@@ -51,6 +51,10 @@ crossbeam = "0.8"
 # 随机数
 rand = "0.10"
 
+# WASM 插件运行时 (V3.5.1)
+wasmtime = "25"
+toml = "0.8"
+
 # 字节序
 byteorder = "1"
 

@@ -119,6 +119,9 @@ pub fn register(lua: &Lua, store: Arc<Store>, searcher: Arc<Searcher>) -> mlua::
         )?;
     }
 
+    // 搜索历史函数
+    crate::storage::search::register_search_functions(lua, &db)?;
+
     let ext: Table = lua.globals().get("ext")?;
     ext.set("db", db)?;
     Ok(())

@@ -257,16 +257,8 @@ function XiYuanApp:init(options)
     -- 协议模块已迁移至 Rust (ext.mail)，不再从 Lua 侧加载
     self._log:info("协议模块由 Rust ext.mail 提供")
 
-    -- 加载服务模块
+    -- 加载服务模块 (XiYuanAccount 已删除 — 账户操作委托 ext.mail.*)
     self._log:info("正在加载服务模块...")
-
-    local account_service = load_service_module("XiYuanAccount")
-    if account_service then
-        self._services.account = account_service
-        self._log:info("账户服务已加载")
-    else
-        self._log:warn("账户服务加载失败")
-    end
 
     local mail_service = load_service_module("XiYuanMail")
     if mail_service then
@@ -276,44 +268,22 @@ function XiYuanApp:init(options)
         self._log:warn("邮件服务加载失败")
     end
 
-    -- 初始化活跃账户（从配置读取，序列化为 JSON 存入 Rust 全局 → 所有 VM 可见）
-    if account_service then
-        local account_config = self._config:get("account")
-        local acct = nil
-        local ok = false
+    -- 初始化活跃账户（直接序列化配置为 JSON 存入 Rust 全局 → 所有 VM 可见）
+    local account_config = self._config:get("account")
+    local acct_info = account_config and account_config.email
+        and { email = account_config.email, provider = account_config.provider or "",
+              name = account_config.name or "" }
+        or { email = "", provider = "none", name = "未配置" }
 
-        if account_config and account_config.email then
-            ok, acct = pcall(account_service.new, account_config)
-            if ok and acct then
-                self._services.active_account = acct
-                self._log:info(string.format("活跃账户: %s (%s)",
-                    account_config.email, account_config.provider or "unknown"))
-            end
-        else
-            ok, acct = pcall(account_service.new, {
-                name = "未配置",
-                email = "",
-                provider = "none",
-            })
-            if ok and acct then
-                self._log:info("活跃账户: 待配置（ext_mail.lua 已就绪）")
-            end
-        end
+    self._services.active_account = acct_info
+    self._log:info(string.format("活跃账户: %s (%s)", acct_info.email, acct_info.provider))
 
-        -- 将账户状态同步到 Rust 全局 (V3.5.0: 解决 VM 状态分裂)
-        if ok and acct then
-            local json_ok, json_str = pcall(function()
-                return require("ext.bindings.json"):stringify({
-                    email = acct.email or "",
-                    provider = acct.provider or "",
-                    name = acct.name or "",
-                })
-            end)
-            if json_ok and json_str and ext and ext.set_active_account then
-                ext.set_active_account(json_str)
-                _G._XIYUAN_ACTIVE_ACCOUNT = json_str  -- 当前 VM 也设置
-            end
-        end
+    local json_ok, json_str = pcall(function()
+        return require("ext.bindings.json"):stringify(acct_info)
+    end)
+    if json_ok and json_str and ext and ext.set_active_account then
+        ext.set_active_account(json_str)
+        _G._XIYUAN_ACTIVE_ACCOUNT = json_str
     end
 
     -- 模块加载阶段结束，触发 GC 清理临时对象
@@ -343,30 +313,10 @@ function XiYuanApp:run()
     -- 发送启动事件
     self._event_bus:emit("app:before_start", self)
 
-    -- 根据模式启动界面（TUI/CLI 已迁移至 Flutter）
-    local mode_name = {
-        [MODE.GUI] = "GUI 界面",
-    }
-
-    self._log:info("启动模式: " .. (mode_name[self._mode] or "未知"))
+    -- V3.5.1: 所有 UI (GUI/TUI/CLI) 已迁移至 Flutter
+    -- Lua 侧 UI 模块 (ui/ 目录) 已完全删除
+    self._log:info("UI 由 Flutter 渲染 (Rust → frb → Dart)")
     self._running = true
-
-    -- 启动对应 UI
-    if self._mode == MODE.GUI then
-        local ok, gui = pcall(require, "xiyan.ui.XiYuanGUIApp")
-        if not ok then
-            self._log:fatal("GUI 模块加载失败: " .. tostring(gui))
-            self._running = false
-            return false, "GUI 模块加载失败: " .. tostring(gui)
-        end
-        self._ui = gui.new()
-        self._ui:init({ app = self })
-        self._ui:run()
-    elseif self._mode == "tui" or self._mode == "cli" then
-        self._log:warn("TUI/CLI 模式已迁移至 Flutter，请使用 GUI 模式")
-        self._running = false
-        return false, "TUI/CLI mode has been migrated to Flutter terminal view"
-    end
 
     -- 发送启动完成事件
     self._event_bus:emit("app:started", self)

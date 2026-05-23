@@ -227,6 +227,140 @@ impl Searcher {
     }
 }
 
+// ═══════════════════════════════════════
+// 搜索历史与已保存搜索
+// ═══════════════════════════════════════
+
+use mlua::{Lua, Result as LuaResult, Table, Value};
+
+/// 搜索历史管理器（内存存储，后续可持久化到 redb）
+struct SearchHistory {
+    /// 按时间排序的搜索条目: {query, timestamp, count}
+    entries: Vec<SearchEntry>,
+    /// 已保存的搜索: {name, query}
+    saved: Vec<SavedSearch>,
+    max_history: usize,
+}
+
+#[derive(Clone)]
+struct SearchEntry {
+    query: String,
+    timestamp: i64,
+    count: u32,
+}
+
+#[derive(Clone)]
+struct SavedSearch {
+    name: String,
+    query: String,
+}
+
+use std::sync::OnceLock;
+use std::sync::RwLock;
+
+static SEARCH_HISTORY: OnceLock<RwLock<SearchHistory>> = OnceLock::new();
+
+fn get_history() -> &'static RwLock<SearchHistory> {
+    SEARCH_HISTORY.get_or_init(|| {
+        RwLock::new(SearchHistory {
+            entries: Vec::new(),
+            saved: Vec::new(),
+            max_history: 100,
+        })
+    })
+}
+
+/// ext.storage.add_search(query) — 记录搜索历史（自动去重）
+fn add_search(_lua: &Lua, query: String) -> LuaResult<Value> {
+    let hist = get_history();
+    let mut h = hist.write().unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+    // 去重：已存在的条目移到最前并更新计数
+    if let Some(pos) = h.entries.iter().position(|e| e.query == query) {
+        let mut entry = h.entries.remove(pos);
+        entry.timestamp = now;
+        entry.count += 1;
+        h.entries.insert(0, entry);
+    } else {
+        h.entries.insert(0, SearchEntry { query, timestamp: now, count: 1 });
+        let max = h.max_history;
+        if h.entries.len() > max {
+            h.entries.truncate(max);
+        }
+    }
+    Ok(Value::Boolean(true))
+}
+
+/// ext.storage.get_search_history(limit?) → [{query, timestamp, count}, ...]
+fn get_search_history(lua: &Lua, limit: Option<u32>) -> LuaResult<Value> {
+    let hist = get_history();
+    let h = hist.read().unwrap();
+    let limit = limit.unwrap_or(20) as usize;
+    let tbl = lua.create_table()?;
+    for (i, entry) in h.entries.iter().take(limit).enumerate() {
+        let e = lua.create_table()?;
+        e.set("query", entry.query.as_str())?;
+        e.set("timestamp", entry.timestamp)?;
+        e.set("count", entry.count)?;
+        tbl.set(i + 1, e)?;
+    }
+    Ok(Value::Table(tbl))
+}
+
+/// ext.storage.save_search(name, query) — 保存搜索
+fn save_search(_lua: &Lua, (name, query): (String, String)) -> LuaResult<Value> {
+    let hist = get_history();
+    let mut h = hist.write().unwrap();
+    h.saved.push(SavedSearch { name, query });
+    Ok(Value::Boolean(true))
+}
+
+/// ext.storage.get_saved_searches() → [{name, query}, ...]
+fn get_saved_searches(lua: &Lua, _: ()) -> LuaResult<Value> {
+    let hist = get_history();
+    let h = hist.read().unwrap();
+    let tbl = lua.create_table()?;
+    for (i, ss) in h.saved.iter().enumerate() {
+        let e = lua.create_table()?;
+        e.set("name", ss.name.as_str())?;
+        e.set("query", ss.query.as_str())?;
+        tbl.set(i + 1, e)?;
+    }
+    Ok(Value::Table(tbl))
+}
+
+/// ext.storage.get_search_suggestions(prefix, limit?) → ["suggestion1", ...]
+fn get_search_suggestions(lua: &Lua, (prefix, limit): (String, Option<u32>)) -> LuaResult<Value> {
+    let hist = get_history();
+    let h = hist.read().unwrap();
+    let limit = limit.unwrap_or(5) as usize;
+    let prefix_lower = prefix.to_lowercase();
+    let tbl = lua.create_table()?;
+    let mut count = 0usize;
+    for entry in &h.entries {
+        if entry.query.to_lowercase().starts_with(&prefix_lower) {
+            count += 1;
+            tbl.set(count, entry.query.as_str())?;
+            if count >= limit {
+                break;
+            }
+        }
+    }
+    Ok(Value::Table(tbl))
+}
+
+pub(crate) fn register_search_functions(lua: &Lua, storage: &Table) -> LuaResult<()> {
+    storage.set("add_search", lua.create_function(add_search)?)?;
+    storage.set("get_search_history", lua.create_function(get_search_history)?)?;
+    storage.set("save_search", lua.create_function(save_search)?)?;
+    storage.set("get_saved_searches", lua.create_function(get_saved_searches)?)?;
+    storage.set("get_search_suggestions", lua.create_function(get_search_suggestions)?)?;
+    Ok(())
+}
+
 pub fn folder_to_facet(folder: &str) -> String {
     if folder.is_empty() {
         String::new()

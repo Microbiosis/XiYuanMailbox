@@ -11,7 +11,6 @@ XiYuan Service Layer - 服务层模块索引
 ------------------------------------------------------------------------------
 
 local _service_modules = {
-    Account = "xiyan.service.XiYuanAccount",
     Mail = "xiyan.service.XiYuanMail",
     Sync = "xiyan.service.XiYuanSync",
     Search = "xiyan.service.XiYuanSearch",
@@ -81,12 +80,7 @@ return {
     require_all = require_all,
     list = list,
 
-    -- 服务模块
-    Account = setmetatable({}, {
-        __call = function()
-            return load("Account")
-        end,
-    }),
+    -- 服务模块 (Account 已删除 → 委托 ext.mail)
     Mail = setmetatable({}, {
         __call = function()
             return load("Mail")

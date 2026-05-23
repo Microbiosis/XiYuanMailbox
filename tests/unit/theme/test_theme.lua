@@ -11,7 +11,6 @@ package.path = "./src/?.lua;./src/?/init.lua;" .. package.path
 
 -- 全局模块声明（测试环境需要）
 _G.Paths = require("xiyan.core.XiYuanPaths")
-_G.Utils = require("xiyan.core.XiYuanUtils")
 _G.Config = require("xiyan.core.XiYuanConfig")
 _G.Strings = require("xiyan.core.XiYuanStrings")
 

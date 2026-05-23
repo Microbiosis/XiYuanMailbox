@@ -18,7 +18,6 @@ local M = {
     Log = nil,           -- XiYuanLog (延迟加载)
     Event = nil,         -- XiYuanEventBus (延迟加载)
     Error = nil,         -- XiYuanError (延迟加载)
-    Utils = nil,         -- XiYuanUtils (延迟加载)
     Strings = nil,       -- XiYuanStrings (延迟加载)
     Paths = nil,         -- XiYuanPaths (延迟加载)
 }
@@ -76,16 +75,6 @@ function M.get_error()
     return M.Error
 end
 
---- 获取工具模块
--- @function get_utils
--- @treturn XiYuanUtils 工具模块
-function M.get_utils()
-    if not M.Utils then
-        M.Utils = load_module("XiYuanUtils")
-    end
-    return M.Utils
-end
-
 --- 获取字符串模块
 -- @function get_strings
 -- @treturn XiYuanStrings 字符串模块
@@ -125,9 +114,6 @@ setmetatable(M, {
         elseif key == "Error" then
             self.Error = load_module("XiYuanError")
             return self.Error
-        elseif key == "Utils" then
-            self.Utils = load_module("XiYuanUtils")
-            return self.Utils
         elseif key == "Strings" then
             self.Strings = load_module("XiYuanStrings")
             return self.Strings

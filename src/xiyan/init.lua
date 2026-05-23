@@ -192,15 +192,6 @@ function XiYuanApp:init(options)
     self._event_bus = event_module.new()
     self._log:info("事件总线已初始化")
 
-    -- 初始化工具模块
-    local utils_module, err = load_core_module("XiYuanUtils")
-    if not utils_module then
-        self._log:fatal("加载工具模块失败: " .. tostring(err))
-        return false, "加载工具模块失败: " .. tostring(err)
-    end
-    self._modules.utils = utils_module
-    self._log:info("工具模块已加载")
-
     -- 初始化错误处理模块
     local error_module, err = load_core_module("XiYuanError")
     if not error_module then

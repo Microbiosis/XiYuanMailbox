@@ -8,7 +8,18 @@ XiYuanTemplate.lua - XiYuan Mailbox 邮件模板
 
 local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
-local XiYuanUtils = require("xiyan.core.XiYuanUtils")
+
+local function in_array(arr, value, case_insensitive)
+    if not arr then return false end
+    for _, v in ipairs(arr) do
+        if case_insensitive and type(v) == "string" and type(value) == "string" then
+            if v:lower() == value:lower() then return true end
+        elseif v == value then
+            return true
+        end
+    end
+    return false
+end
 
 local XiYuanTemplate = {}
 XiYuanTemplate.__index = XiYuanTemplate
@@ -252,7 +263,7 @@ end
 --- 添加标签
 -- @tparam string tag 标签
 function XiYuanTemplate:add_tag(tag)
-    if not XiYuanUtils.in_array(tag, self._tags) then
+    if not in_array(tag, self._tags) then
         table.insert(self._tags, tag)
         self._updated_at = os.time()
     end
@@ -374,7 +385,7 @@ end
 -- @tparam string tag 标签
 -- @treturn boolean 是否包含标签
 function XiYuanTemplate:has_tag(tag)
-    return XiYuanUtils.in_array(self._tags, tag)
+    return in_array(self._tags, tag)
 end
 
 --- 转换为 TOML 格式

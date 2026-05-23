@@ -14,6 +14,8 @@ local table = table
 local string = string
 local os = os
 
+local Filter = require("xiyan.service.XiYuanFilter")
+
 ------------------------------------------------------------------------------
 -- 模块定义
 ------------------------------------------------------------------------------
@@ -103,40 +105,7 @@ XiYuanSmartFolder.BUILT_IN_FOLDERS = {
 -- 条件操作符
 ------------------------------------------------------------------------------
 
-XiYuanSmartFolder.OPERATOR = {
-    -- 字符串操作符
-    CONTAINS = "contains",
-    NOT_CONTAINS = "not_contains",
-    EQUALS = "equals",
-    NOT_EQUALS = "not_equals",
-    STARTS_WITH = "starts_with",
-    ENDS_WITH = "ends_with",
-    MATCHES_REGEX = "matches_regex",
-
-    -- 数字操作符
-    GREATER_THAN = "greater_than",
-    LESS_THAN = "less_than",
-    GREATER_EQUAL = "greater_equal",
-    LESS_EQUAL = "less_equal",
-    BETWEEN = "between",
-
-    -- 日期操作符
-    WITHIN_DAYS = "within_days",
-    BEFORE_DATE = "before_date",
-    AFTER_DATE = "after_date",
-
-    -- 集合操作符
-    IN_LIST = "in_list",
-    NOT_IN_LIST = "not_in_list",
-    HAS_ATTACHMENT = "has_attachment",
-    NO_ATTACHMENT = "no_attachment",
-
-    -- 标志操作符
-    IS_READ = "is_read",
-    IS_UNREAD = "is_unread",
-    IS_STARRED = "is_starred",
-    IS_FLAGGED = "is_flagged",
-}
+XiYuanSmartFolder.OPERATOR = Filter.OPERATOR
 
 ------------------------------------------------------------------------------
 -- 条件字段
@@ -317,65 +286,47 @@ function XiYuanSmartFolder:evaluate_condition(condition, mail)
     local field = condition.field
     local operator = condition.operator
     local value = condition.value
-    local values = condition.values -- 用于 IN_LIST 等操作符
-
-    -- 获取字段值
+    local values = condition.values
     local field_value = self:_get_field_value(mail, field)
+    local OP = XiYuanSmartFolder.OPERATOR
 
-    -- 根据操作符评估
-    if operator == XiYuanSmartFolder.OPERATOR.CONTAINS then
-        return type(field_value) == "string" and field_value:lower():find(value:lower(), 1, true) ~= nil
-    elseif operator == XiYuanSmartFolder.OPERATOR.NOT_CONTAINS then
-        return type(field_value) == "string" and field_value:lower():find(value:lower(), 1, true) == nil
-    elseif operator == XiYuanSmartFolder.OPERATOR.EQUALS then
-        return self:_compare_equal(field_value, value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.NOT_EQUALS then
-        return not self:_compare_equal(field_value, value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.STARTS_WITH then
-        return type(field_value) == "string" and field_value:lower():sub(1, #value) == value:lower()
-    elseif operator == XiYuanSmartFolder.OPERATOR.ENDS_WITH then
-        return type(field_value) == "string" and field_value:lower():sub(-#value) == value:lower()
-    elseif operator == XiYuanSmartFolder.OPERATOR.MATCHES_REGEX then
-        local ok, result = pcall(string.match, field_value, value)
-        return ok and result ~= nil
-    elseif operator == XiYuanSmartFolder.OPERATOR.GREATER_THAN then
-        return tonumber(field_value) ~= nil and tonumber(field_value) > tonumber(value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.LESS_THAN then
-        return tonumber(field_value) ~= nil and tonumber(field_value) < tonumber(value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.GREATER_EQUAL then
-        return tonumber(field_value) ~= nil and tonumber(field_value) >= tonumber(value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.LESS_EQUAL then
-        return tonumber(field_value) ~= nil and tonumber(field_value) <= tonumber(value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.BETWEEN then
-        if tonumber(field_value) and values and #values >= 2 then
-            return tonumber(field_value) >= tonumber(values[1]) and tonumber(field_value) <= tonumber(values[2])
-        end
-        return false
-    elseif operator == XiYuanSmartFolder.OPERATOR.WITHIN_DAYS then
+    -- 通用操作符委托到 Filter.compare_values
+    if operator == OP.CONTAINS or operator == OP.NOT_CONTAINS
+        or operator == OP.EQUALS or operator == OP.NOT_EQUALS
+        or operator == OP.STARTS_WITH or operator == OP.ENDS_WITH
+        or operator == OP.MATCHES_REGEX
+        or operator == OP.GREATER_THAN or operator == OP.LESS_THAN
+        or operator == OP.GREATER_EQUAL or operator == OP.LESS_EQUAL
+        or operator == OP.BETWEEN
+        or operator == OP.IN_LIST or operator == OP.NOT_IN_LIST
+    then
+        local compare_target = (operator == OP.BETWEEN or operator == OP.IN_LIST or operator == OP.NOT_IN_LIST)
+            and values or value
+        return Filter.compare_values(field_value, operator, compare_target)
+    end
+
+    -- SmartFolder 独有操作符
+    if operator == OP.WITHIN_DAYS then
         if field == XiYuanSmartFolder.FIELD.DATE and tonumber(field_value) then
             local days_ago = (os.time() - tonumber(field_value)) / (24 * 60 * 60)
             return days_ago <= tonumber(value)
         end
         return false
-    elseif operator == XiYuanSmartFolder.OPERATOR.BEFORE_DATE then
+    elseif operator == OP.BEFORE_DATE then
         return tonumber(field_value) ~= nil and tonumber(field_value) < tonumber(value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.AFTER_DATE then
+    elseif operator == OP.AFTER_DATE then
         return tonumber(field_value) ~= nil and tonumber(field_value) > tonumber(value)
-    elseif operator == XiYuanSmartFolder.OPERATOR.IN_LIST then
-        return self:_in_list(field_value, values)
-    elseif operator == XiYuanSmartFolder.OPERATOR.NOT_IN_LIST then
-        return not self:_in_list(field_value, values)
-    elseif operator == XiYuanSmartFolder.OPERATOR.HAS_ATTACHMENT then
+    elseif operator == OP.HAS_ATTACHMENT then
         return field_value == true or (mail.attachments and #mail.attachments > 0)
-    elseif operator == XiYuanSmartFolder.OPERATOR.NO_ATTACHMENT then
+    elseif operator == OP.NO_ATTACHMENT then
         return field_value == false or not mail.attachments or #mail.attachments == 0
-    elseif operator == XiYuanSmartFolder.OPERATOR.IS_READ then
+    elseif operator == OP.IS_READ then
         return field_value == true or field_value == 1
-    elseif operator == XiYuanSmartFolder.OPERATOR.IS_UNREAD then
+    elseif operator == OP.IS_UNREAD then
         return field_value == false or field_value == 0
-    elseif operator == XiYuanSmartFolder.OPERATOR.IS_STARRED then
+    elseif operator == OP.IS_STARRED then
         return field_value == true or field_value == 1
-    elseif operator == XiYuanSmartFolder.OPERATOR.IS_FLAGGED then
+    elseif operator == OP.IS_FLAGGED then
         return field_value == true or field_value == 1
     end
 
@@ -426,59 +377,6 @@ function XiYuanSmartFolder:_get_field_value(mail, field)
         return mail.to or mail.cc or mail.bcc
     end
     return nil
-end
-
---- 比较是否相等（支持模糊匹配）
-function XiYuanSmartFolder:_compare_equal(field_value, value)
-    if field_value == nil then
-        return false
-    end
-
-    -- 邮箱地址模糊匹配
-    if type(field_value) == "string" and type(value) == "string" then
-        local fv_lower = field_value:lower()
-        local v_lower = value:lower()
-        -- 完整匹配或域名匹配
-        return fv_lower == v_lower or
-               fv_lower:match("<" .. v_lower .. ">") or
-               fv_lower:match(v_lower .. "@") or
-               fv_lower:match("@" .. v_lower)
-    end
-
-    return field_value == value
-end
-
---- 检查值是否在列表中
-function XiYuanSmartFolder:_in_list(field_value, values)
-    if not values or type(values) ~= "table" then
-        return false
-    end
-
-    if type(field_value) == "string" then
-        local fv_lower = field_value:lower()
-        for _, v in ipairs(values) do
-            local v_lower = (type(v) == "string" and v:lower() or tostring(v):lower())
-            if fv_lower == v_lower or fv_lower:match("<" .. v_lower .. ">") then
-                return true
-            end
-        end
-    elseif type(field_value) == "table" then
-        for _, fv in ipairs(field_value) do
-            for _, v in ipairs(values) do
-                if tostring(fv):lower() == tostring(v):lower() then
-                    return true
-                end
-            end
-        end
-    else
-        for _, v in ipairs(values) do
-            if field_value == v then
-                return true
-            end
-        end
-    end
-
-    return false
 end
 
 --- 评估所有条件

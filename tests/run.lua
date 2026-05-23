@@ -48,6 +48,7 @@ local function load_tests()
         -- 服务
         "tests/unit/service/test_account.lua",
         "tests/unit/service/test_batch.lua",
+        "tests/unit/service/test_compare_values.lua",
         -- 组织
         "tests/unit/org/test_smartfolder.lua",
         "tests/unit/org/test_tag.lua",

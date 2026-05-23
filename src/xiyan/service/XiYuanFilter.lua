@@ -19,18 +19,34 @@ XiYuanFilter.__index = XiYuanFilter
 
 --- 条件操作符
 local OPERATOR = {
+    -- 字符串
     EQUALS = "equals",
     NOT_EQUALS = "not_equals",
     CONTAINS = "contains",
     NOT_CONTAINS = "not_contains",
     STARTS_WITH = "starts_with",
     ENDS_WITH = "ends_with",
-    MATCHES = "matches",
-    GREATER_THAN = "gt",
-    LESS_THAN = "lt",
+    MATCHES_REGEX = "matches_regex",
+    -- 数字
+    GREATER_THAN = "greater_than",
+    LESS_THAN = "less_than",
+    GREATER_EQUAL = "greater_equal",
+    LESS_EQUAL = "less_equal",
     BETWEEN = "between",
+    -- 日期
+    WITHIN_DAYS = "within_days",
+    BEFORE_DATE = "before_date",
+    AFTER_DATE = "after_date",
+    -- 集合
     IN_LIST = "in_list",
     NOT_IN_LIST = "not_in_list",
+    HAS_ATTACHMENT = "has_attachment",
+    NO_ATTACHMENT = "no_attachment",
+    -- 标志
+    IS_READ = "is_read",
+    IS_UNREAD = "is_unread",
+    IS_STARRED = "is_starred",
+    IS_FLAGGED = "is_flagged",
 }
 
 --- 条件字段
@@ -609,59 +625,84 @@ end
 -- @tparam string operator 操作符
 -- @tparam any compare 比较值
 -- @treturn boolean 是否匹配
---- 比较值 @en Compare values
---- 比较值 @en Compare values
--- @tparam string value 值 @en Value
--- @tparam string operator 操作符 @en Operator
--- @tparam string compare 比较值 @en Compare value
--- @treturn boolean 结果 @en Result
-function XiYuanFilter:_compare(value, operator, compare)
-    if type(value) == "string" then
-        value = value:lower()
-    end
-    if type(compare) == "string" then
-        compare = compare:lower()
-    end
+--- 邮箱模糊匹配：支持 "Name <addr>" 和域名包含
+local function _email_match(a, b)
+    if a == b then return true end
+    if a:find("<" .. b .. ">", 1, true) then return true end
+    if a:find(b .. "@", 1, true) or a:find("@" .. b, 1, true) then return true end
+    return false
+end
 
-    if operator == OPERATOR.EQUALS then
+--- 邮箱 in_list 匹配
+local function _email_in_list(value, list)
+    for _, item in ipairs(list) do
+        local item_v = type(item) == "string" and item:lower() or item
+        if type(value) == "string" and type(item_v) == "string" then
+            if _email_match(value, item_v) then return true end
+        elseif value == item_v then
+            return true
+        end
+    end
+    return false
+end
+
+--- 操作符分发表
+local COMPARE_DISPATCH = {
+    [OPERATOR.CONTAINS]      = function(v, c) return type(v) == "string" and v:find(c, 1, true) ~= nil end,
+    [OPERATOR.NOT_CONTAINS]  = function(v, c) return type(v) ~= "string" or v:find(c, 1, true) == nil end,
+    [OPERATOR.STARTS_WITH]   = function(v, c) return type(v) == "string" and v:sub(1, #c) == c end,
+    [OPERATOR.ENDS_WITH]     = function(v, c) return type(v) == "string" and v:sub(-#c) == c end,
+    [OPERATOR.MATCHES_REGEX] = function(v, c) local ok, r = pcall(string.match, v, c); return ok and r ~= nil end,
+    [OPERATOR.GREATER_THAN]  = function(v, c) return tonumber(v) ~= nil and tonumber(c) ~= nil and tonumber(v) > tonumber(c) end,
+    [OPERATOR.LESS_THAN]     = function(v, c) return tonumber(v) ~= nil and tonumber(c) ~= nil and tonumber(v) < tonumber(c) end,
+    [OPERATOR.GREATER_EQUAL] = function(v, c) return tonumber(v) ~= nil and tonumber(c) ~= nil and tonumber(v) >= tonumber(c) end,
+    [OPERATOR.LESS_EQUAL]    = function(v, c) return tonumber(v) ~= nil and tonumber(c) ~= nil and tonumber(v) <= tonumber(c) end,
+    [OPERATOR.BETWEEN]       = function(v, c)
+        if type(c) == "table" and #c >= 2 then
+            local n = tonumber(v)
+            if not n then return false end
+            return n >= tonumber(c[1]) and n <= tonumber(c[2])
+        end
+        return false
+    end,
+}
+
+--- 通用值比较（静态，可被 SmartFolder 等外部模块复用）
+-- @tparam any value 被比较值
+-- @tparam string operator_str 操作符字符串（OPERATOR 表中的值）
+-- @tparam any compare 比较目标值
+-- @treturn boolean
+function XiYuanFilter.compare_values(value, operator_str, compare)
+    if type(value) == "string" then value = value:lower() end
+    if type(compare) == "string" then compare = compare:lower() end
+
+    -- 分发表命中
+    local fn = COMPARE_DISPATCH[operator_str]
+    if fn then return fn(value, compare) end
+
+    -- equals / not_equals（含邮箱模糊匹配）
+    if operator_str == OPERATOR.EQUALS then
+        if type(value) == "string" and type(compare) == "string" then
+            return _email_match(value, compare)
+        end
         return value == compare
-    elseif operator == OPERATOR.NOT_EQUALS then
+    elseif operator_str == OPERATOR.NOT_EQUALS then
+        if type(value) == "string" and type(compare) == "string" then
+            return not _email_match(value, compare)
+        end
         return value ~= compare
-    elseif operator == OPERATOR.CONTAINS then
-        return type(value) == "string" and value:find(compare, 1, true) ~= nil
-    elseif operator == OPERATOR.NOT_CONTAINS then
-        return type(value) ~= "string" or value:find(compare, 1, true) == nil
-    elseif operator == OPERATOR.STARTS_WITH then
-        return type(value) == "string" and value:sub(1, #compare) == compare
-    elseif operator == OPERATOR.ENDS_WITH then
-        return type(value) == "string" and value:sub(-#compare) == compare
-    elseif operator == OPERATOR.MATCHES then
-        -- Lua pattern 匹配
-        return type(value) == "string" and value:match(compare) ~= nil
-    elseif operator == OPERATOR.GREATER_THAN then
-        return tonumber(value) and tonumber(compare) and tonumber(value) > tonumber(compare)
-    elseif operator == OPERATOR.LESS_THAN then
-        return tonumber(value) and tonumber(compare) and tonumber(value) < tonumber(compare)
-    elseif operator == OPERATOR.BETWEEN then
-        if type(compare) == "table" and #compare >= 2 then
-            local v = tonumber(value)
-            return v and v > tonumber(compare[1]) and v < tonumber(compare[2])
-        end
-        return false
-    elseif operator == OPERATOR.IN_LIST then
-        if type(compare) == "table" then
-            for _, item in ipairs(compare) do
-                if value == item then
-                    return true
-                end
-            end
-        end
-        return false
-    elseif operator == OPERATOR.NOT_IN_LIST then
-        return not self:_compare(value, OPERATOR.IN_LIST, compare)
+    elseif operator_str == OPERATOR.IN_LIST then
+        return type(compare) == "table" and _email_in_list(value, compare) or false
+    elseif operator_str == OPERATOR.NOT_IN_LIST then
+        return not XiYuanFilter.compare_values(value, OPERATOR.IN_LIST, compare)
     end
 
     return false
+end
+
+--- 比较值（内部委托到 compare_values）@en Compare values
+function XiYuanFilter:_compare(value, operator, compare)
+    return XiYuanFilter.compare_values(value, operator, compare)
 end
 
 --- 执行动作

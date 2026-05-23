@@ -12,15 +12,13 @@ XiYuan Service Layer - 服务层模块索引
 
 local _service_modules = {
     Mail = "xiyan.service.XiYuanMail",
-    Sync = "xiyan.service.XiYuanSync",
-    Search = "xiyan.service.XiYuanSearch",
     Filter = "xiyan.service.XiYuanFilter",
     Thread = "xiyan.service.XiYuanThread",
     Contact = "xiyan.service.XiYuanContact",
     BatchOp = "xiyan.service.XiYuanBatchOp",
     Scheduler = "xiyan.service.XiYuanScheduler",
     Queue = "xiyan.service.XiYuanQueue",
-    -- NetClient 已删除，协议通信委托 Rust ext.mail
+    -- Sync/Search/NetClient 已删除，同步/搜索/协议通信委托 Rust ext.mail / ext.db
 }
 
 local _cache = {}
@@ -80,20 +78,10 @@ return {
     require_all = require_all,
     list = list,
 
-    -- 服务模块 (Account 已删除 → 委托 ext.mail)
+    -- 服务模块 (Account/Sync/Search 已删除 → 委托 ext.mail / ext.db)
     Mail = setmetatable({}, {
         __call = function()
             return load("Mail")
-        end,
-    }),
-    Sync = setmetatable({}, {
-        __call = function()
-            return load("Sync")
-        end,
-    }),
-    Search = setmetatable({}, {
-        __call = function()
-            return load("Search")
         end,
     }),
     Filter = setmetatable({}, {

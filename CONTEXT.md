@@ -79,3 +79,14 @@
 | **前端** | Flutter App | Dart/Flutter 桌面 UI，通过 flutter_rust_bridge 调用核心 |
 | **核心** | xiyuan-core | Rust 库 crate：Lua VM、SQLite、插件引擎、网络、加密——所有业务逻辑 |
 | **二进制** | xiyuan | 独立可执行文件：嵌入核心 + Lua 源码 + Flutter UI，单文件分发 |
+
+## 设计系统
+
+| 术语 | 英文 | 定义 |
+|---|---|---|
+| **主题** | Theme | 预定义的配色方案和排版设置：moonlight（暗色）、ocean（暗色）、stellar、tide 等。定义于 `themes/*/theme.toml` |
+| **设计令牌** | Design Tokens | 三层令牌架构：原始值 → 语义映射 → 组件绑定 |
+| **原始令牌** | Primitive / AppColors | 基础色板、间距、字体尺寸的纯值定义，无语义含义 |
+| **语义令牌** | Semantic Tokens | 将原始令牌映射为功能含义：`primary`、`background`、`surface`、`text`、`error`、`success` |
+| **组件令牌** | Component Tokens | 将语义令牌绑定到具体 UI 组件：按钮颜色、输入框边框、卡片阴影等 |
+| **主题编辑器** | Theme Editor | 运行时调整主题色值并实时预览的工具，输出 TOML 主题文件 |

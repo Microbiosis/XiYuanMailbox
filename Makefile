@@ -86,9 +86,16 @@ check:
 	@echo "$(GREEN)Compliance checks complete!$(NC)"
 
 # Code formatting
-format:
-	@echo "$(GREEN)Formatting code...$(NC)"
-	@echo "$(YELLOW)Code formatting not configured$(NC)"
+format: format-rust format-lua
+	@echo "$(GREEN)Formatting complete!$(NC)"
+
+format-rust:
+	@echo "$(GREEN)Formatting Rust...$(NC)"
+	@cd rust && cargo fmt --check || (cargo fmt && echo "$(YELLOW)Rust code formatted$(NC)")
+
+format-lua:
+	@echo "$(GREEN)Formatting Lua...$(NC)"
+	@which stylua > /dev/null 2>&1 && stylua src/ tests/ || echo "$(YELLOW)stylua not installed, skipping Lua format$(NC)"
 
 # Clean
 clean:

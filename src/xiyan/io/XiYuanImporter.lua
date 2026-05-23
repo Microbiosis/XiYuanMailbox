@@ -15,10 +15,6 @@ local function json_decode(str)
     if not str or str == "" then return nil end
     return ext.bindings.json.parse(str)
 end
-local function json_decode(str)
-    if not str or str == "" then return nil end
-    return ext.bindings.json.parse(str)
-end
 
 local XiYuanImporter = {}
 XiYuanImporter.__index = XiYuanImporter

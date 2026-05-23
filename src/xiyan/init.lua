@@ -44,8 +44,8 @@ local ipairs = ipairs
 
 --- App metadata
 local APP_NAME = "XiYuan Mailbox"
-local APP_VERSION = "3.5.0"
-local APP_CODE = "Coral"
+local APP_VERSION = "3.5.2"
+local APP_CODE = "Pearl"
 
 -- 运行时标识：Rust 宿主机 + Lua 5.5 逻辑层
 local APP_RUNTIME = "Rust"

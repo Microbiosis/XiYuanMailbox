@@ -4,13 +4,13 @@ XiYuan Mailbox 开发规范与项目状态文档。
 
 **领域术语表**: [CONTEXT.md](./CONTEXT.md)
 **架构决策记录**: [docs/adr/](./docs/adr/)
-**架构设计**: [docs/ARCHITECTURE_DESIGN_V3.4.md](./docs/ARCHITECTURE_DESIGN_V3.4.md)
-**项目环境快照**: [docs/ENVIRONMENT_SNAPSHOT.md](./docs/ENVIRONMENT_SNAPSHOT.md)
+**架构设计**: [docs/archive/ARCHITECTURE_DESIGN_V3.4.md](./docs/archive/ARCHITECTURE_DESIGN_V3.4.md)
+**项目环境快照**: [docs/archive/ENVIRONMENT_SNAPSHOT.md](./docs/archive/ENVIRONMENT_SNAPSHOT.md)
 **项目进度报告**: [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md)
-**修复完善方案**: [docs/FIX_PLAN.md](./docs/FIX_PLAN.md)
+**修复完善方案**: [docs/archive/FIX_PLAN.md](./docs/archive/FIX_PLAN.md)
 **V3.5.0 开发规划**: [PLAN.md](./PLAN.md)
-**架构优化方案**: [docs/OPTIMIZATION_PLAN.md](./docs/OPTIMIZATION_PLAN.md)
-**跨平台兼容性方案**: [docs/CROSS_PLATFORM_PLAN.md](./docs/CROSS_PLATFORM_PLAN.md)
+**架构优化方案**: [docs/archive/OPTIMIZATION_PLAN.md](./docs/archive/OPTIMIZATION_PLAN.md)
+**跨平台兼容性方案**: [docs/archive/CROSS_PLATFORM_PLAN.md](./docs/archive/CROSS_PLATFORM_PLAN.md)
 
 ---
 
@@ -21,13 +21,13 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | V3.5.0 "Pearl" |
-| 编程语言 | Rust (宿主机) + Lua 5.5 (逻辑层) |
-| Lua 代码行数 | ~55,000 |
-| Rust 代码行数 | ~14,000 |
-| Lua 源文件数 | 125 |
-| Rust 源文件数 | 66（含 webdav/mime/spell/crypto/e2ee/rule/offline/cleanup/storage/platform/api 子模块） |
-| 测试文件数 | 36 (Lua) |
+| 版本 | V3.5.2 "Pearl" |
+| 编程语言 | Rust (宿主机) + Lua 5.5 (逻辑层) + Flutter (UI) |
+| Lua 代码行数 | ~35,000 |
+| Rust 代码行数 | ~18,000 |
+| Lua 源文件数 | 113 |
+| Rust 源文件数 | 69（含 webdav/mime/spell/crypto/e2ee/rule/offline/cleanup/storage/platform/api 子模块） |
+| 测试文件数 | 27 (Lua) + ~184 (Rust) |
 | 测试用例数 | 95 (Rust) + 26 (Flutter) + 36 文件 (Lua) |
 | CI 门禁 | 9 个 Job (fmt/clippy/test/audit/cross-compile/coverage) |
 | ADR 数量 | 2 (docs/adr/) |
@@ -153,7 +153,7 @@ XiYuanMailbox/
 | 禁止 Unix 重定向在 Windows 命令上 | `2>/dev/null` 在 Windows cmd.exe 中无效 | `os.execute(cmd .. " 2>/dev/null")` | 根据 `package.config` 选择 `2>/dev/null` 或 `2>NUL` |
 | 禁止 `MACOS = "\r"` | macOS (OS X+) 换行符是 `\n` | `EOL.MACOS = "\r"` | `EOL.MACOS = "\n"` |
 
-> **参考**: [跨平台兼容性方案](docs/CROSS_PLATFORM_PLAN.md) | [平台支持矩阵](docs/PLATFORM_MATRIX.md)
+> **参考**: [跨平台兼容性方案](docs/archive/CROSS_PLATFORM_PLAN.md) | [平台支持矩阵](docs/PLATFORM_MATRIX.md)
 
 ---
 
@@ -355,10 +355,9 @@ docs/
 ├── CHANGELOG.md       # 变更日志（根目录）
 ├── DEVELOPMENT_HISTORY.md  # 开发历史
 ├── PROTOCOL_DESIGN.md # 协议设计
-├── ENVIRONMENT_SNAPSHOT.md # 环境快照
+├── archive/           # 历史文档归档
 ├── BUILD_ENVIRONMENT.md    # 编译环境
 ├── PROJECT_PROGRESS.md     # 项目进度
-├── FIX_PLAN.md        # 修复方案
 ├── XiYuanNotify_REFACTORING.md  # 重构记录
 └── V*.md              # 版本规划文档
 ```
@@ -370,8 +369,8 @@ docs/
 | 版本规划 | V*.md | V3.0.md, V3.1.md |
 | 版本进度 | *Progress*.md | XiYuanProgress_v3.0.md |
 | 重构记录 | *Refactoring*.md | XiYuanNotify_REFACTORING.md |
-| 环境快照 | *Snapshot*.md | ENVIRONMENT_SNAPSHOT.md |
-| 修复方案 | FIX*.md | FIX_PLAN.md |
+| 环境快照 | docs/archive/*Snapshot*.md | 历史归档文档 |
+| 修复方案 | docs/archive/FIX*.md | 历史归档文档 |
 
 ### 5.3 文档更新规范
 
@@ -551,7 +550,7 @@ find src/xiyan -type d -empty
 | CHANGELOG.md | 完整变更日志 |
 | docs/DEVELOPMENT_HISTORY.md | 开发历史记录 |
 | docs/PROJECT_PROGRESS.md | 项目真实进度 |
-| docs/FIX_PLAN.md | 修复完善方案 |
+| docs/archive/FIX_PLAN.md | 修复完善方案（已归档） |
 | docs/API.md | API 接口文档 |
 | docs/XiYuanNotify_REFACTORING.md | 通知系统重构记录 |
 | docs/COMPLIANCE_CHECK_REPORT.md | 合规性检查报告 |

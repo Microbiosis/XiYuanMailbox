@@ -1,5 +1,5 @@
 [toolchain]
-channel = "1.89"
+channel = "stable"
 targets = [
     # 宿主编译
     "x86_64-pc-windows-msvc",

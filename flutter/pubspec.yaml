@@ -24,10 +24,10 @@ dependencies:
   path_provider: ^2.1.0
 
   # 通知
-  flutter_local_notifications: ^18.0.0
+  flutter_local_notifications: ^21.0.0
 
   # UI 组件
-  google_fonts: ^6.3.2
+  google_fonts: ^8.1.0
   flutter_svg: ^2.0.0
   lucide_icons: ^0.257.0
   intl: ^0.20.2
@@ -35,7 +35,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true

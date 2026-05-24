@@ -11,7 +11,8 @@ fn get(lua: &Lua, name: String) -> LuaResult<Value> {
 }
 
 fn set(_lua: &Lua, (name, value): (String, String)) -> LuaResult<Value> {
-    std::env::set_var(&name, &value);
+    // SAFETY: 单线程 Lua 调用，无并发竞争
+    unsafe { std::env::set_var(&name, &value) };
     Ok(Value::Boolean(true))
 }
 

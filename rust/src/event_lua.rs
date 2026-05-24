@@ -277,8 +277,8 @@ fn event_to_lua_table(lua: &Lua, event: &Event) -> LuaResult<Value> {
             table.set("connected", *connected)?;
         }
         Event::FullResync {
-            ref lost_count,
-            ref reason,
+            lost_count,
+            reason,
         } => {
             table.set("lost_count", *lost_count)?;
             table.set("reason", reason.as_str())?;

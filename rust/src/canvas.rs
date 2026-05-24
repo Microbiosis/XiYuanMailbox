@@ -323,7 +323,7 @@ unsafe fn cstr_to_string(ptr: *const c_char) -> Option<String> {
 /// `name_ptr` 必须指向有效的 null-terminated C 字符串。
 /// `out_width/out_height/out_len` 必须指向有效的可写内存。
 /// 返回的指针在 xiyuan_canvas_unlock 调用前持续有效。
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn xiyuan_canvas_lock(
     name_ptr: *const c_char,
     out_width: *mut u32,
@@ -357,7 +357,7 @@ pub unsafe extern "C" fn xiyuan_canvas_lock(
 /// # Safety
 ///
 /// `name_ptr` 必须指向有效的 null-terminated C 字符串。
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
     let name = match unsafe { cstr_to_string(name_ptr) } {
         Some(s) => s,
@@ -372,7 +372,7 @@ pub unsafe extern "C" fn xiyuan_canvas_unlock(name_ptr: *const c_char) -> bool {
 ///
 /// `name_ptr` 必须指向有效的 null-terminated C 字符串。
 /// `out_width/out_height` 必须指向有效的可写内存。
-#[no_mangle]
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn xiyuan_canvas_size(
     name_ptr: *const c_char,
     out_width: *mut u32,

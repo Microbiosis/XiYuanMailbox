@@ -1,7 +1,7 @@
 [package]
 name = "xiyuan-core"
 version = "3.5.2"
-edition = "2021"
+edition = "2024"
 description = "XiYuan Mailbox — Rust 宿主机运行时 (内嵌 Lua 5.5)"
 
 # 库模式（可选：仍可编译为 Lua 可加载的 .so/.dll）

@@ -52,10 +52,7 @@ fn test_mail(id: &str, subject: &str, from: &str) -> Mail {
 // 测试 1: 写入 → 读取 回环
 // ═══════════════════════════════════════════════════════════
 
-// FIXME: Tantivy 0.26 IndexWriter 锁在 Linux CI 上释放慢于测试创建速度
-// 本地通过 (Windows), CI 上因 lock conflict panic。待 Store 生命周期管理优化后启用。
 #[test]
-#[ignore]
 fn test_write_and_read_mail() {
     let dir = temp_dir("write_read");
     let store = Store::open(&dir).expect("打开 Store");
@@ -79,10 +76,7 @@ fn test_write_and_read_mail() {
 // 测试 2: 批量写入
 // ═══════════════════════════════════════════════════════════
 
-// FIXME: Tantivy 0.26 IndexWriter 锁在 Linux CI 上释放慢于测试创建速度
-// 本地通过 (Windows), CI 上因 lock conflict panic。待 Store 生命周期管理优化后启用。
 #[test]
-#[ignore]
 fn test_batch_write() {
     let dir = temp_dir("batch_write");
     let store = Store::open(&dir).expect("打开 Store");
@@ -111,10 +105,7 @@ fn test_batch_write() {
 // 测试 3: 元数据补丁 — 已读/星标/标签
 // ═══════════════════════════════════════════════════════════
 
-// FIXME: Tantivy 0.26 IndexWriter 锁在 Linux CI 上释放慢于测试创建速度
-// 本地通过 (Windows), CI 上因 lock conflict panic。待 Store 生命周期管理优化后启用。
 #[test]
-#[ignore]
 fn test_patch_mail_meta() {
     let dir = temp_dir("patch_meta");
     let store = Store::open(&dir).expect("打开 Store");
@@ -162,10 +153,7 @@ fn test_patch_mail_meta() {
 // 测试 4: 删除
 // ═══════════════════════════════════════════════════════════
 
-// FIXME: Tantivy 0.26 IndexWriter 锁在 Linux CI 上释放慢于测试创建速度
-// 本地通过 (Windows), CI 上因 lock conflict panic。待 Store 生命周期管理优化后启用。
 #[test]
-#[ignore]
 fn test_delete_mail() {
     let dir = temp_dir("delete");
     let store = Store::open(&dir).expect("打开 Store");
@@ -185,10 +173,7 @@ fn test_delete_mail() {
 // 测试 5: 删除不存在的邮件不崩溃
 // ═══════════════════════════════════════════════════════════
 
-// FIXME: Tantivy 0.26 IndexWriter 锁在 Linux CI 上释放慢于测试创建速度
-// 本地通过 (Windows), CI 上因 lock conflict panic。待 Store 生命周期管理优化后启用。
 #[test]
-#[ignore]
 fn test_delete_nonexistent() {
     let dir = temp_dir("delete_nonexistent");
     let store = Store::open(&dir).expect("打开 Store");
@@ -203,10 +188,7 @@ fn test_delete_nonexistent() {
 // 测试 6: 字段映射 — from_field/subject_field (非 from/subject)
 // ═══════════════════════════════════════════════════════════
 
-// FIXME: Tantivy 0.26 IndexWriter 锁在 Linux CI 上释放慢于测试创建速度
-// 本地通过 (Windows), CI 上因 lock conflict panic。待 Store 生命周期管理优化后启用。
 #[test]
-#[ignore]
 fn test_field_name_contract() {
     let dir = temp_dir("field_names");
     let store = Store::open(&dir).expect("打开 Store");

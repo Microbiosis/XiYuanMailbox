@@ -357,7 +357,7 @@ fn panic_msg(payload: &Box<dyn std::any::Any + Send>) -> String {
 
 fn print_banner(mode: &str, verbose: bool) {
     info!("====== XiYuan Mailbox v{} 'Pearl' ======", env!("CARGO_PKG_VERSION"));
-    info!("  mode={mode}  runtime=Rust+Lua5.5  watchdog=5s  max_restarts={MAX_RESTARTS}");
+    info!("  mode={mode}  runtime=Rust+Lua5.5  watchdog=60s  max_restarts={MAX_RESTARTS}");
     if verbose {
         info!("  build=standalone, plugins=dual-track");
     }

@@ -1,4 +1,4 @@
-// api/storage.rs — 存储引擎直通轨 (V3.4.0+ Flutter → Rust 免 Lua 中转)
+// api/storage.rs — 存储引擎直通轨 (Flutter → Rust 免 Lua 中转)
 
 use super::{AttachmentInfo, MailInfo, SEARCHER, STORAGE_INIT, STORE};
 use crate::storage::{Mail as StorageMail, MailPatch, SearchQuery, Searcher, Store};

@@ -1,12 +1,12 @@
-// api.rs — Flutter ↔ Rust 类型安全桥接 (flutter_rust_bridge)
+// api/mod.rs — Flutter ↔ Rust 类型安全桥接 (flutter_rust_bridge)
 //
 // 编译期 frb_codegen 从此文件生成 Dart 类。
 //
 // 双轨 API:
-//   1. Lua 轨 (现有): 通过 VmPool → ext_mail.lua 走 Lua 业务层
-//   2. 直通轨 (V3.4.0+): 直接调用 Rust storage 引擎，免 Lua 中转
+//   1. Lua 轨: 通过 VmPool → ext_mail.lua 走 Lua 业务层
+//   2. 直通轨: 直接调用 Rust storage 引擎，免 Lua 中转
 //
-// 安全模型 (V3.4.0+):
+// 安全模型:
 //   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
 //   - 无注入: 参数通过 mlua 类型系统传递，不拼接 Lua 脚本。
 //   - 线程安全: 每线程独立 VM，无共享可变状态。
@@ -527,7 +527,7 @@ pub fn api_delete_contact(id: String) -> anyhow::Result<bool> {
 pub mod canvas;
 pub mod storage;
 
-// 存储引擎直通轨 (V3.4.0+ Flutter → Rust 免 Lua 中转)
+// 存储引擎直通轨 (Flutter → Rust 免 Lua 中转)
 pub use storage::*;
 
 // Canvas 像素画布 API

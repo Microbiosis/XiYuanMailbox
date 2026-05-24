@@ -10,7 +10,7 @@
 //   accept  → 60s
 //   bind    → 10s
 //
-// V3.4.0: inner 使用 Arc<Mutex<...>> 以支持 mlua 0.11 的 'static 闭包要求
+// inner 使用 Arc<Mutex<...>> 以支持 mlua 0.11 的 'static 闭包要求
 
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods, Value};
 use std::sync::Arc;

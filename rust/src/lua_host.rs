@@ -1,7 +1,7 @@
 // lua_host.rs — Lua 宿主单例（纯配置，操作借 VmPool 瞬态 VM）
 //
 // 仅 api_init_with_root 使用此单例——设置全局 DATA_ROOT 并触发 VmPool 预热。
-// 所有业务 API 调用走 VmPool 瞬态 VM（api.rs → with_vm()）。
+// 所有业务 API 调用走 VmPool 瞬态 VM（api/mod.rs → with_vm()）。
 //
 // V3.4.1: 不再持有独立 VM。init、exec 等操作从 VmPool 借 VM，用完归还。
 // 这消除了之前 LuaHost VM + VmPool VM ×5 的冗余。

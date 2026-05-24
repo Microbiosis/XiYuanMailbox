@@ -1,6 +1,5 @@
 // tls.rs — 异步 TLS 模块
 // tokio-rustls，create_module 模式。
-// mlua 0.11: add_async_method → add_method + block_on
 
 use anyhow;
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods, Value};

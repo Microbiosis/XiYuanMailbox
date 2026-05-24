@@ -72,11 +72,11 @@ impl Default for Mail {
 }
 
 // ── Lua 桥接 — Mail 字段映射的唯一权威源 ──
-// 新增字段时只需修改此处，lua_api.rs 和 api.rs 通过
+// 新增字段时只需修改此处，lua_api 和 api 模块通过
 // Mail::to_lua_table() / Mail::from_lua_table() 自动同步。
 
 impl Mail {
-    /// Rust Mail → Lua Table（字段名与旧 XiYuanDB 完全一致）
+    /// Rust Mail → Lua Table（字段名与 Lua 业务层契约一致）
     pub fn to_lua_table(&self, lua: &Lua) -> mlua::Result<Table> {
         let t = lua.create_table()?;
 

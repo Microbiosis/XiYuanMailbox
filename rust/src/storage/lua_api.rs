@@ -1,7 +1,7 @@
 // lua_api.rs — mlua 绑定 ext.db
 //
 // 三个垫片契约:
-//   1. Mail::to_lua_table() 字段名与旧 XiYuanDB 查询一致 (定义在 types.rs)
+//   1. Mail::to_lua_table() 字段名与 Lua 业务层契约一致 (定义在 types.rs)
 //   2. transaction_batch() 打包为原子写入
 //   3. Facet 路径由 search.rs 处理
 

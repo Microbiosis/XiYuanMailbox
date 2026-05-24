@@ -81,7 +81,7 @@ fn main() -> anyhow::Result<()> {
         xiyuan_core::storage::Store::open(data_dir)
             .map_err(|e| anyhow::anyhow!("存储引擎初始化失败: {e}"))?,
     );
-    // 注入全局句柄，使 api.rs 直通轨 API 共享同一引擎
+    // 注入全局句柄，使 api 直通轨 API 共享同一引擎
     let searcher_global = Arc::new(
         xiyuan_core::storage::Searcher::open(
             &data_dir.join("xiyuan_index"),

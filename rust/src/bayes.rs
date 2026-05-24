@@ -390,7 +390,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
         })?,
     )?;
 
-    // bayes.export() → JSON 字符串，用于 SQLite 持久化
+    // bayes.export() → JSON 字符串，用于 redb 持久化
     m.set(
         "export",
         lua.create_function(move |_, (): ()| Ok(c.serialize_model()))?,

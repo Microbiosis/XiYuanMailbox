@@ -156,11 +156,11 @@ fn random_salt() -> [u8; SALT_LEN] {
 pub struct Vault {
     /// 派生主密钥（可选，未初始化为 None）
     key: RwLock<Option<[u8; KEY_LEN]>>,
-    /// 内存中的解密密钥缓存（启动时从 SQLite 加载后解密）
+    /// 内存中的解密密钥缓存（启动时从 redb 加载后解密）
     cache: RwLock<HashMap<String, String>>,
     /// 盐值（用于持久化密钥派生参数）
     salt: RwLock<Option<[u8; SALT_LEN]>>,
-    /// 加密后的密钥库（用于写入 SQLite）
+    /// 加密后的密钥库（用于写入 redb）
     encrypted_store: RwLock<HashMap<String, Vec<u8>>>,
 }
 
@@ -185,7 +185,7 @@ impl Vault {
         info!("密钥金库已初始化（{} 轮密钥派生）", ITERATIONS);
     }
 
-    /// 用已有的盐值恢复主密钥（用于从 SQLite 加载后恢复）
+    /// 用已有的盐值恢复主密钥（用于从 redb 加载后恢复）
     pub fn init_with_salt(&self, master_password: &str, salt: &[u8]) -> Result<(), String> {
         if salt.len() != SALT_LEN {
             return Err(format!(
@@ -266,14 +266,14 @@ impl Vault {
             .collect()
     }
 
-    /// 序列化加密密钥库（用于 SQLite 持久化）
+    /// 序列化加密密钥库（用于 redb 持久化）
     pub fn export_encrypted(&self) -> String {
         let store = self.encrypted_store.read().unwrap();
         let map: HashMap<&String, &Vec<u8>> = store.iter().collect();
         crate::encoding::base64_encode(&serde_json::to_vec(&map).unwrap_or_default())
     }
 
-    /// 从 SQLite 加载加密密钥库
+    /// 从 redb 加载加密密钥库
     pub fn import_encrypted(&self, data: &str) -> Result<(), String> {
         let bytes =
             crate::encoding::base64_decode(data).map_err(|e| format!("base64: {e}"))?;
@@ -367,7 +367,7 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
         })?,
     )?;
 
-    // vault.export() → JSON base64 字符串（用于 SQLite 持久化）
+    // vault.export() → JSON base64 字符串（用于 redb 持久化）
     m.set(
         "export",
         lua.create_function(move |_, (): ()| Ok(v.export_encrypted()))?,

@@ -2,7 +2,7 @@
 //
 // v4 架构（无向后兼容包袱）：
 //   1. 瞬态 Lua VM：每次会话创建全新 VM，用完即弃，零状态泄漏
-//   2. Write Actor SQLite：单写线程 + 读连接池，WAL 并发
+//   2. Write Actor redb：单写线程 + 读连接池，WAL 并发
 //   3. 所有 I/O 带超时：connect 30s, send/recv 60s
 //   4. Panic 后自动清理 + 指数退避热重启
 //   5. 双轨制插件：核心嵌入二进制 + 第三方文件系统动态加载
@@ -61,7 +61,7 @@ fn main() -> anyhow::Result<()> {
     // ── 环境预检 ──
     preflight().map_err(|e| anyhow::anyhow!("{e}"))?;
 
-    // ── 破坏性变更: 旧 SQLite 数据库重命名为 .bak ──
+    // ── 破坏性变更: 旧 v3.4.0 SQLite 数据库重命名为 .bak ──
     let data_dir = std::path::Path::new("data");
     for (old_name, bak_suffix) in &[
         ("xiyuan.db", "xiyuan.db.v340.bak"),

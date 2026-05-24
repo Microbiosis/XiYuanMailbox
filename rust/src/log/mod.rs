@@ -1,6 +1,6 @@
 // log/mod.rs — 日志系统 (Lua ext.log.*)
 // V3.5.2: 替换 Lua XiYuanLog.lua (386行)
-// 使用 tracing crate + 手动文件轮转
+// 自定义日志 + 手动文件轮转
 
 use mlua::{Lua, Result as LuaResult, Value};
 use std::fs::{self, OpenOptions};

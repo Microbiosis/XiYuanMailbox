@@ -181,7 +181,7 @@ fn session(
     // 注入构建信息
     let g = lua.globals();
     g.set("_XIYUAN_BUILD_TYPE", "standalone")?;
-    g.set("_XIYUAN_VERSION", "3.4.0")?;
+    g.set("_XIYUAN_VERSION", env!("CARGO_PKG_VERSION"))?;
     g.set("_XIYUAN_RUNTIME", "Rust")?;
 
     // 开发模式：允许文件系统加载
@@ -356,7 +356,7 @@ fn panic_msg(payload: &Box<dyn std::any::Any + Send>) -> String {
 }
 
 fn print_banner(mode: &str, verbose: bool) {
-    info!("====== XiYuan Mailbox v3.5.0 'Pearl' ======");
+    info!("====== XiYuan Mailbox v{} 'Pearl' ======", env!("CARGO_PKG_VERSION"));
     info!("  mode={mode}  runtime=Rust+Lua5.5  watchdog=5s  max_restarts={MAX_RESTARTS}");
     if verbose {
         info!("  build=standalone, plugins=dual-track");

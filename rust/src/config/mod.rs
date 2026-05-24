@@ -13,7 +13,7 @@ fn default_config() -> HashMap<String, toml::Value> {
 
     let mut app = toml::map::Map::new();
     app.insert("name".into(), toml::Value::String("XiYuan Mailbox".into()));
-    app.insert("version".into(), toml::Value::String("3.5.2".into()));
+    app.insert("version".into(), toml::Value::String(env!("CARGO_PKG_VERSION").into()));
     app.insert("debug".into(), toml::Value::Boolean(false));
     defaults.insert("app".into(), toml::Value::Table(app));
 

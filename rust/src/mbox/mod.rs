@@ -2,7 +2,6 @@
 // V3.5.2: 替代 Lua XiYuanMboxParser.lua (605行)
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
-use std::io::{BufRead, BufReader, Read};
 
 /// 解析 MBOX 文件内容，返回邮件数组
 fn parse(lua: &Lua, source: String) -> LuaResult<Value> {
@@ -99,7 +98,7 @@ fn extract_header(
     header_key: &str,
     field_name: &str,
     mail: &Table,
-    lua: &Lua,
+    _lua: &Lua,
 ) -> LuaResult<()> {
     if let Ok(val) = headers.get::<String>(header_key) {
         mail.set(field_name, val.as_str())?;

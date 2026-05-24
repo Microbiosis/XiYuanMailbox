@@ -11,7 +11,7 @@ const SUBDIRS: [&str; 3] = ["new", "cur", "tmp"];
 /// 获取 mail 文件名中的标志位（从 cur/ 目录文件名）
 fn parse_flags_from_name(name: &str) -> (Vec<String>, bool) {
     let flags = Vec::new();
-    let mut unread = true;
+    let _unread = true;
     if let Some(info_part) = name.rsplit(":2,").next() {
         let flag_chars: Vec<String> = info_part
             .chars()
@@ -32,7 +32,7 @@ struct MailKey {
     unique: String,
     delivery_time: i64,
     hostname: String,
-    info: String, // 标志 + 其他后缀信息
+    _info: String, // 标志 + 其他后缀信息
 }
 
 fn parse_key(name: &str) -> Option<MailKey> {
@@ -62,7 +62,7 @@ fn parse_key(name: &str) -> Option<MailKey> {
         unique,
         delivery_time,
         hostname,
-        info,
+        _info: info,
     })
 }
 
@@ -130,7 +130,7 @@ fn list_mails(lua: &Lua, (root, folder, limit, offset): (String, Option<String>,
 }
 
 /// 读取单个邮件内容
-fn read_mail(lua: &Lua, (root, mail_path): (String, String)) -> LuaResult<Value> {
+fn read_mail(lua: &Lua, (_root, mail_path): (String, String)) -> LuaResult<Value> {
     let content = fs::read_to_string(&mail_path)
         .map_err(|e| mlua::Error::external(format!("cannot read {mail_path}: {e}")))?;
     Ok(Value::String(lua.create_string(&content)?))

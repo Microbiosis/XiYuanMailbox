@@ -275,7 +275,7 @@ fn is_leap(y: i64) -> bool {
 /// 输入: {from, to, subject, body, cc?, text?, html?, attachments?}
 /// 输出: RFC 2822 MIME 字符串
 fn build_simple_mail(lua: &Lua, mail: Table) -> LuaResult<Value> {
-    let mut message = lua.create_table()?;
+    let message = lua.create_table()?;
     let headers = lua.create_table()?;
 
     for key in &["from", "to", "subject", "cc", "date", "message_id"] {

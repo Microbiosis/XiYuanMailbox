@@ -13,7 +13,6 @@ use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::path::Path;
 use std::sync::RwLock;
 
-use self::manifest::PluginManifest;
 use self::runtime::WasmRuntime;
 
 /// 全局 WASM 运行时单例

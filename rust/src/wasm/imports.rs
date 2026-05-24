@@ -39,7 +39,7 @@ fn register_config(linker: &mut Linker<PluginState>) -> Result<(), String> {
         .func_wrap(
             "env",
             "config_get",
-            |mut caller: Caller<'_, PluginState>, key_ptr: i32, key_len: i32, out_ptr: i32| -> i32 {
+            |caller: Caller<'_, PluginState>, key_ptr: i32, key_len: i32, out_ptr: i32| -> i32 {
                 let _ = (key_ptr, key_len, out_ptr);
                 let _state = caller.data();
                 // 实际: 从 state.config 读取键值写入 WASM 内存

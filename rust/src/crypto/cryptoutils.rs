@@ -1,7 +1,7 @@
 // crypto/cryptoutils.rs — 加密工具函数 (替代 Lua XiYuanCryptoUtils.lua)
 // V3.5.2: 修复 SHA-256/PBKDF2 的不安全纯 Lua 实现
 
-use mlua::{Lua, Result as LuaResult, Value};
+use mlua::{Lua, Result as LuaResult};
 use sha2::{Digest, Sha256};
 
 fn sha256(_lua: &Lua, data: String) -> LuaResult<String> {

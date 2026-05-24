@@ -135,7 +135,7 @@ fn extract_block(
 ) -> Result<String, String> {
     let mut content = String::new();
     let close_tag = format!("{{{{/{}}}}}", key);
-    let mut depth = 1u32;
+    let mut _depth = 1u32;
     while *pos < chars.len() {
         if *pos + close_tag.len() <= chars.len() {
             let slice: String = chars[*pos..].iter().take(close_tag.len()).collect();
@@ -146,7 +146,7 @@ fn extract_block(
             // 检测嵌套块（同名）
             let open_tag = format!("{{{{#{}}}}}", key);
             if slice == open_tag {
-                depth += 1;
+                _depth += 1;
             }
         }
         content.push(chars[*pos]);

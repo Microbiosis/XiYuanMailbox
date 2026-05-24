@@ -1,5 +1,5 @@
 // wasm/mod.rs — WASM 插件运行时入口
-// V3.5.1: WASM 沙箱替代 Lua 插件系统
+// WASM 沙箱替代 Lua 插件系统
 //
 // 架构:
 //   Flutter → Rust frb → WasmRuntime → WASM 插件 (wasmtime)

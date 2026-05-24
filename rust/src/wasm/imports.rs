@@ -1,5 +1,5 @@
 // wasm/imports.rs — WASM 主机函数导入 (Plugin API → host)
-// V3.5.1: 将 ext.mail / ext.db / ext.encoding 等包装为 WASM 导入
+// 将 ext.mail / ext.db / ext.encoding 等包装为 WASM 导入
 
 use wasmtime::*;
 

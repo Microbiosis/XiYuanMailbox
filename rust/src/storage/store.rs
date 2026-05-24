@@ -418,4 +418,4 @@ impl IndexActor {
     }
 }
 
-// build_tantivy_doc 已迁移至 schema.rs → MailSchema::build_doc()
+

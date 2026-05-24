@@ -1,4 +1,4 @@
-// string.rs — 字符串工具 (V3.5.1: 扩展 HTML/邮件/URL/UUID)
+// string.rs — 字符串工具 (V3.5.2: 扩展 HTML/邮件/URL/UUID)
 // Rust stdlib + 手写替代 Lua XiYuanStrings.lua 复杂实现
 
 use mlua::{Lua, Result as LuaResult, Table, Value};

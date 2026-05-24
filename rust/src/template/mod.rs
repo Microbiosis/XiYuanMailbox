@@ -1,5 +1,5 @@
 // template/mod.rs — 轻量级模板引擎 (Lua ext.template.*)
-// V3.5.1: 替代 Lua XiYuanTemplateEngine + 4子模块 (~1600行)
+// V3.5.2: 替代 Lua XiYuanTemplateEngine + 4子模块 (~1600行)
 // 支持 {{var}} {{#block}} {{/block}} {{>partial}} 语法
 
 use mlua::{Lua, Result as LuaResult, Table, Value};

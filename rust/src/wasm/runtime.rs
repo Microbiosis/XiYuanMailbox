@@ -1,5 +1,5 @@
 // wasm/runtime.rs — WASM 运行时引擎池
-// V3.5.1: wasmtime 引擎复用 + 燃料计量防止 CPU DoS
+// wasmtime 引擎复用 + 燃料计量防止 CPU DoS
 
 use std::collections::HashMap;
 use std::path::Path;

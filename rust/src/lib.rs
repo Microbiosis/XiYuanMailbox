@@ -1,7 +1,7 @@
 mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 // xiyuan-core — Rust 宿主机运行时
 //
-// 架构原则（v5，V3.4.1 安全加固）：
+// 架构原则（v5，V3.4.0 安全加固）：
 //   - API 调用: VmPool 瞬态 VM — 每次请求借独立 VM，用完归还（零状态泄漏）。
 //   - API 初始化: LuaHost 单例 — 仅用于全局配置（DATA_ROOT），不用于业务调用。
 //   - 主会话: main.rs 创建独立 VM — 与 API 路径完全隔离。

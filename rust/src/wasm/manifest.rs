@@ -1,5 +1,5 @@
 // wasm/manifest.rs — WASM 插件 TOML 清单解析
-// V3.5.1: 替代 Lua --@ 注释清单格式
+// 替代 Lua --@ 注释清单格式
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;

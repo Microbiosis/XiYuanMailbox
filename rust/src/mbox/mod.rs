@@ -1,5 +1,5 @@
 // mbox/mod.rs — Unix MBOX 格式解析器 (Lua ext.mbox.*)
-// V3.5.1: 替代 Lua XiYuanMboxParser.lua (518行)
+// V3.5.2: 替代 Lua XiYuanMboxParser.lua (605行)
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::io::{BufRead, BufReader, Read};

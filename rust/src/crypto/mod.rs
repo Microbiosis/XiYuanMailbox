@@ -1,5 +1,5 @@
 // crypto/mod.rs — 密钥管理模块组入口
-// 密钥管理：rand/sha2/hmac 密钥派生 + aes-gcm 加密持久化
+// 密钥管理：rand/sha2/hmac 密钥派生 + aes-gcm 密钥库加密
 
 pub mod keygen;
 pub mod keystore;

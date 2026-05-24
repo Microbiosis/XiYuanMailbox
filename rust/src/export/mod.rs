@@ -1,5 +1,5 @@
 // export/mod.rs — 多格式邮件导出 (Lua ext.export.*)
-// V3.5.1: 替代 Lua XiYuanExporter.lua (611行)
+// V3.5.2: 替代 Lua XiYuanExporter.lua (611行)
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 

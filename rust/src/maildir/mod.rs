@@ -1,5 +1,5 @@
 // maildir/mod.rs — Maildir/Maildir++ 邮件存储 (Lua ext.maildir.*)
-// V3.5.1: 替代 Lua XiYuanMaildir.lua (740行)
+// V3.5.2: 替代 Lua XiYuanMaildir.lua (875行)
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::fs;

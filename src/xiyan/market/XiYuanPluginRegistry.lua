@@ -107,7 +107,7 @@ end
 --- 获取版本 @en Get registry version
 -- @treturn string 版本号 @en Version
 function XiYuanPluginRegistry:get_version()
-    return "3.3.0"
+    return "3.5.2"
 end
 
 --- 获取插件数量

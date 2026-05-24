@@ -1,10 +1,10 @@
 #!/usr/bin/env lua
 --- XiYuan Mailbox - Main Entry Point (Lua 脚本入口，Rust 宿主机也可直接调用)
--- V3.4.0 "Coral" (珊瑚)
+-- V3.5.2 "Pearl" (珍珠)
 -- Runtime: Rust (宿主机) + Lua 5.5 (逻辑层)
 
 local APP_NAME = "XiYuan Mailbox"
-local APP_VERSION = "3.5.0"
+local APP_VERSION = "3.5.2"
 local APP_CODE_NAME = "Pearl"
 local APP_DESCRIPTION = "Rust host + Lua 5.5 logic layer"
 
@@ -99,9 +99,9 @@ local function main(args)
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~
       ~       汐 源 邮 箱        ~
       ~   ]] .. APP_NAME .. [[   ~
-      ~  V]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 珊瑚  ~
+      ~  V]] .. APP_VERSION .. [["]] .. APP_CODE_NAME .. [[" 珍珠  ~
       ~  潮汐之源 · 连接无限    ~
-      ~  Rust · Lua 5.5 · Coral ~
+      ~  Rust · Lua 5.5 · Pearl ~
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~]])
     print()
     

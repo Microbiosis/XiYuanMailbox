@@ -428,7 +428,7 @@ end
 function XiYuanPluginManager:_create_plugin_api(plugin_id, manifest)
     return {
         -- 版本
-        version = self._api.version or "3.3.0",
+        version = self._api.version or "3.5.2",
 
         -- 邮件操作
         mail = {

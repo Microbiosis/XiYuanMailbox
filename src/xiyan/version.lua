@@ -10,10 +10,10 @@ return {
     VERSION = {
         major = 3,
         minor = 5,
-        patch = 0,
-        string = "3.5.0",
+        patch = 2,
+        string = "3.5.2",
         codename = "Pearl",
-        build = "20260521",
+        build = "20260524",
     },
 
     RUNTIME = {
@@ -24,7 +24,7 @@ return {
     DEPENDENCIES = {
         lua = "5.5",
         openssl = "1.1.0",
-        sqlite = "3.30",
+        redb = "2.x",
     },
 
     BUILD_INFO = {

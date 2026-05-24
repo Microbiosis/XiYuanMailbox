@@ -693,7 +693,7 @@ end
 function XiYuanTestRunner:_print_header()
     if self._config.verbosity >= XiYuanTestRunner.VERBOSITY.NORMAL then
         self:_print("\n======================================", XiYuanTestRunner.VERBOSITY.NORMAL)
-        self:_print("XiYuan Mailbox Test Suite V3.3.0", XiYuanTestRunner.VERBOSITY.NORMAL)
+        self:_print("XiYuan Mailbox Test Suite V3.5.2", XiYuanTestRunner.VERBOSITY.NORMAL)
         self:_print("======================================\n", XiYuanTestRunner.VERBOSITY.NORMAL)
     end
 end

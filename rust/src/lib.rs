@@ -6,7 +6,7 @@ mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 //   - API 初始化: LuaHost 单例 — 仅用于全局配置（DATA_ROOT），不用于业务调用。
 //   - 主会话: main.rs 创建独立 VM — 与 API 路径完全隔离。
 //   - 模块嵌入: include_dir! 编译期焊死 Lua 源码至 package.preloaded。
-//   - 数据库写入单线程化，读取走连接池。
+//   - 数据库: Write Actor 模式 — 写操作经 mpsc channel 串行化，读操作通过 Arc<Database> MVCC 事务。
 
 pub mod ai;
 pub mod api;
@@ -285,7 +285,7 @@ fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
                 "date": "2026-05-09T10:00:00Z",
                 "is_read": false,
                 "is_starred": true,
-                "tags": ["v3.4.0"],
+                "tags": ["v3.5.0"],
                 "attachments": [],
                 "message_id": serde_json::Value::Null,
                 "cc": serde_json::Value::Null,

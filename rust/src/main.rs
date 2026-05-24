@@ -1,8 +1,8 @@
 // main.rs — XiYuan Mailbox 独立二进制入口
 //
-// v4 架构（无向后兼容包袱）：
+// v5 架构（无向后兼容包袱）：
 //   1. 瞬态 Lua VM：每次会话创建全新 VM，用完即弃，零状态泄漏
-//   2. Write Actor redb：单写线程 + 读连接池，WAL 并发
+//   2. Write Actor redb：单写线程 + Arc<Database> MVCC 读事务
 //   3. 所有 I/O 带超时：connect 30s, send/recv 60s
 //   4. Panic 后自动清理 + 指数退避热重启
 //   5. 双轨制插件：核心嵌入二进制 + 第三方文件系统动态加载
@@ -356,7 +356,7 @@ fn panic_msg(payload: &Box<dyn std::any::Any + Send>) -> String {
 }
 
 fn print_banner(mode: &str, verbose: bool) {
-    info!("====== XiYuan Mailbox v3.4.0 'Coral' ======");
+    info!("====== XiYuan Mailbox v3.5.0 'Pearl' ======");
     info!("  mode={mode}  runtime=Rust+Lua5.5  watchdog=5s  max_restarts={MAX_RESTARTS}");
     if verbose {
         info!("  build=standalone, plugins=dual-track");

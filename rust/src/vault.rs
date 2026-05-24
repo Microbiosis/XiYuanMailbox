@@ -3,13 +3,13 @@
 // 混合流水线第三道防线的物理基础：存储用户自带的 API Key。
 //
 // 加密方案：HMAC-SHA256 流密码 + HMAC-SHA256 认证标签
-//   1. 派生主密钥: K = HKDF(master_password, salt, iterations=100_000)
+//   1. 派生主密钥: K = PBKDF2-HMAC-SHA256(master_password, salt, iterations=100_000)
 //   2. 加密: cipher = plain XOR HMAC(K, nonce || counter)
 //   3. 认证: tag = HMAC(K, "xiyuan-vault" || nonce || cipher)
 //   4. 存储格式: salt(16) || nonce(16) || cipher(N) || tag(32)
 //
-// 注：生产环境建议替换为 AES-256-GCM（需添加 aes-gcm crate）。
-//     当前 HMAC 方案在纯本地存储场景下安全等价位足够。
+// 注：当前 HMAC 方案在纯本地存储场景下安全等价位足够。
+//     如需升级，aes-gcm crate 已作为依赖就绪。
 
 use hmac::{Hmac, KeyInit, Mac};
 use mlua::{Lua, Result as LuaResult, Table};
@@ -31,7 +31,7 @@ const KEY_LEN: usize = 32;
 const ITERATIONS: u32 = 100_000;
 const KEYSTREAM_CHUNK: usize = 32; // SHA-256 输出 32 字节
 
-/// HKDF 派生主密钥
+/// PBKDF2 派生主密钥
 fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
     let mut key = [0u8; KEY_LEN];
 

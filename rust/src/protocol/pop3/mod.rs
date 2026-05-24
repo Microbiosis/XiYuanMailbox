@@ -202,7 +202,7 @@ mod tests {
     fn test_read_line_bytes_simple() {
         // 验证 read_line_bytes 在简单字节流上的行为
         let data = b"+OK POP3 ready\r\n";
-        let mut cursor = std::io::Cursor::new(&data[..]);
+        let _cursor = std::io::Cursor::new(&data[..]);
 
         // 模拟：包装 cursor 为 TlsStream 不可行，改为单元测试 read_line_bytes 逻辑
         // 此处仅验证函数签名和基本流程可编译通过

@@ -188,7 +188,7 @@ mod tests {
     use super::*;
     use mlua::Lua;
 
-    fn sample_mbox() -> String {
+    fn _sample_mbox() -> String {
         concat!(
             "From alice@example.com Mon Jan 01 10:00:00 2024\n",
             "From: alice@example.com\n",

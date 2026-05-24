@@ -35,7 +35,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
                     }
                 }
             };
-            if headers.as_ref().map_or(true, |h: &Table| {
+            if headers.as_ref().is_none_or(|h: &Table| {
                 !h.contains_key(header_key.to_lowercase().as_str())
                     .unwrap_or(false)
             }) {
@@ -47,11 +47,11 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
     let parts: Option<Table> = message.get("parts")?;
     let has_parts = parts
         .as_ref()
-        .map_or(false, |p: &Table| p.len().unwrap_or(0) > 0);
+        .is_some_and(|p: &Table| p.len().unwrap_or(0) > 0);
     let attachments: Option<Table> = message.get("attachments")?;
     let has_attachments = attachments
         .as_ref()
-        .map_or(false, |a: &Table| a.len().unwrap_or(0) > 0);
+        .is_some_and(|a: &Table| a.len().unwrap_or(0) > 0);
     let is_multipart = has_parts || has_attachments;
 
     if is_multipart {
@@ -62,7 +62,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
         let boundary = format!(
             "----=_Part_{:08x}{:08x}",
             (now_ns as u64 >> 16) as u32,
-            now_ns as u32
+            { now_ns }
         );
         lines.push(format!(
             "Content-Type: multipart/mixed; boundary=\"{}\"",
@@ -145,7 +145,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
         } else {
             "text/plain"
         };
-        let encoding = if content.as_bytes().iter().any(|&b| b > 127 || b < 32) {
+        let encoding = if content.as_bytes().iter().any(|&b| !(32..=127).contains(&b)) {
             "base64"
         } else {
             "7bit"
@@ -160,7 +160,7 @@ fn build(lua: &Lua, message: Table) -> LuaResult<Value> {
         }
     }
 
-    Ok(Value::String(lua.create_string(&lines.join("\r\n"))?))
+    Ok(Value::String(lua.create_string(lines.join("\r\n"))?))
 }
 
 fn write_part(
@@ -182,7 +182,7 @@ fn write_part(
             fn_
         ));
     }
-    let encoding = if content.as_bytes().iter().any(|&b| b > 127 || b < 32) {
+    let encoding = if content.as_bytes().iter().any(|&b| !(32..=127).contains(&b)) {
         "base64"
     } else {
         "7bit"

@@ -152,10 +152,7 @@ impl Logger {
         let _ = fs::rename(&path, PathBuf::from(format!("{}.1", path.display())));
 
         // 重新打开
-        match OpenOptions::new().create(true).append(true).open(&path) {
-            Ok(f) => self.file = Some(f),
-            Err(_) => {}
-        }
+        if let Ok(f) = OpenOptions::new().create(true).append(true).open(&path) { self.file = Some(f) }
     }
 
     fn log(&mut self, level: Level, message: &str) {

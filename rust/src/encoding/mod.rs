@@ -65,7 +65,7 @@ fn base64url_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
 
 fn base32_encode(lua: &Lua, data: String) -> LuaResult<Value> {
     let bytes = data.as_bytes();
-    let mut out = String::with_capacity(((bytes.len() + 4) / 5) * 8);
+    let mut out = String::with_capacity(bytes.len().div_ceil(5) * 8);
     let mut bits: u16 = 0;
     let mut bit_count: u16 = 0;
     for &b in bytes {
@@ -90,7 +90,7 @@ fn base32_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
     let mut decode_table = [0u8; 128];
     for (i, &c) in BASE32_ALPHABET.iter().enumerate() {
         decode_table[c as usize] = i as u8;
-        decode_table[(c as u8).to_ascii_lowercase() as usize] = i as u8;
+        decode_table[c.to_ascii_lowercase() as usize] = i as u8;
     }
     let clean: String = s
         .chars()
@@ -119,12 +119,12 @@ fn base32_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
 
 fn base16_encode(lua: &Lua, data: String) -> LuaResult<Value> {
     Ok(Value::String(
-        lua.create_string(&hex_encode_upper(data.as_bytes()))?,
+        lua.create_string(hex_encode_upper(data.as_bytes()))?,
     ))
 }
 
 fn base16_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
-    let bytes = hex_decode(&s).map_err(|e| mlua::Error::external(e))?;
+    let bytes = hex_decode(&s).map_err(mlua::Error::external)?;
     Ok(Value::String(
         _lua.create_string(String::from_utf8_lossy(&bytes).into_owned())?,
     ))
@@ -136,7 +136,7 @@ fn base16_decode(_lua: &Lua, s: String) -> LuaResult<Value> {
 
 fn is_valid_base64(_lua: &Lua, s: String) -> LuaResult<Value> {
     let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
-    if clean.len() % 4 != 0 {
+    if !clean.len().is_multiple_of(4) {
         return Ok(Value::Boolean(false));
     }
     Ok(Value::Boolean(
@@ -153,9 +153,9 @@ fn detect_encoding(_lua: &Lua, s: String) -> LuaResult<Value> {
     let is_hex_clean = clean.trim_end_matches('=').chars().all(|c| c.is_ascii_hexdigit());
     if has_padding {
         Ok(Value::String(_lua.create_string("base64")?))
-    } else if is_hex_clean && clean.len() % 2 == 0 && (clean.len() <= 64 || clean.len() % 4 != 0) {
+    } else if is_hex_clean && clean.len().is_multiple_of(2) && (clean.len() <= 64 || !clean.len().is_multiple_of(4)) {
         Ok(Value::String(_lua.create_string("base16")?))
-    } else if clean.len() % 8 == 0 && clean.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '=') {
+    } else if clean.len().is_multiple_of(8) && clean.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '=') {
         Ok(Value::String(_lua.create_string("base32")?))
     } else {
         Ok(Value::String(_lua.create_string("base64")?))
@@ -163,7 +163,7 @@ fn detect_encoding(_lua: &Lua, s: String) -> LuaResult<Value> {
 }
 
 fn encoded_size(_lua: &Lua, len: u64) -> LuaResult<Value> {
-    let out = 4 * ((len as usize + 2) / 3);
+    let out = 4 * (len as usize).div_ceil(3);
     Ok(Value::Integer(out as i64))
 }
 

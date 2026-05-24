@@ -73,10 +73,8 @@ fn parse_key_info(tbl: &Table) -> LuaResult<super::KeyInfo> {
             let m: Option<Table> = tbl.get("metadata").ok();
             m.map(|mt| {
                 let mut hm = HashMap::new();
-                for pair in mt.pairs::<String, String>() {
-                    if let Ok((k, v)) = pair {
-                        hm.insert(k, v);
-                    }
+                for (k, v) in mt.pairs::<String, String>().flatten() {
+                    hm.insert(k, v);
                 }
                 hm
             })
@@ -151,17 +149,15 @@ pub(crate) fn list_keys(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
     for (id, info) in &s.keys {
         if let Some(ref f) = filter {
             let ftype: Option<String> = f.get("type").ok();
-            if let Some(ref ft) = ftype {
-                if info.key_type != *ft {
+            if let Some(ref ft) = ftype
+                && info.key_type != *ft {
                     continue;
                 }
-            }
             let fstatus: Option<String> = f.get("status").ok();
-            if let Some(ref fs) = fstatus {
-                if info.status != *fs {
+            if let Some(ref fs) = fstatus
+                && info.status != *fs {
                     continue;
                 }
-            }
         }
         tbl.set(i, id.as_str())?;
         i += 1;
@@ -212,8 +208,8 @@ pub(crate) fn import_key(
     let fmt = format.unwrap_or_else(|| "json".to_string());
     match fmt.as_str() {
         "json" => {
-            if let Ok(json_val) = lua.load(&format!("return {}", data)).eval::<Value>() {
-                if let Value::Table(ref t) = json_val {
+            if let Ok(json_val) = lua.load(format!("return {}", data)).eval::<Value>()
+                && let Value::Table(ref t) = json_val {
                     let info = parse_key_info(t)?;
                     let result = encode_key_info(lua, &info)?;
                     let store = super::get_store();
@@ -224,7 +220,6 @@ pub(crate) fn import_key(
                         .insert(info.key_id.clone(), info);
                     return Ok(Value::Table(result));
                 }
-            }
             Ok(Value::Nil)
         }
         "raw" => {
@@ -421,7 +416,7 @@ pub(crate) fn load_store(lua: &Lua, path: String) -> LuaResult<Value> {
                     key: entry
                         .get("key_hex")
                         .and_then(|v| v.as_str())
-                        .and_then(|h| hex_to_bytes(h)),
+                        .and_then(hex_to_bytes),
                     usage: vec!["encrypt".to_string(), "decrypt".to_string()],
                     created: entry.get("created").and_then(|v| v.as_i64()).unwrap_or(0),
                     expires: entry.get("expires").and_then(|v| v.as_i64()).unwrap_or(0),

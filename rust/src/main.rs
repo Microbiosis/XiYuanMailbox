@@ -202,24 +202,22 @@ fn session(
     // ═══════════════════════════════════════════════════════
 
     // 恢复贝叶斯模型（如果有历史训练数据）
-    if let Some(json) = store.get_setting("bayes_model").ok().flatten() {
-        if !json.is_empty() {
+    if let Some(json) = store.get_setting("bayes_model").ok().flatten()
+        && !json.is_empty() {
             match xiyuan_core::bayes::global_classifier().deserialize_model(&json) {
                 Ok(()) => info!("贝叶斯模型已从数据库恢复"),
                 Err(e) => warn!("贝叶斯模型恢复失败: {e}"),
             }
         }
-    }
 
     // 恢复加密密钥库（需用户提供主密码才能解密，仅加载密文）
-    if let Some(encrypted) = store.get_setting("vault_encrypted").ok().flatten() {
-        if !encrypted.is_empty() {
+    if let Some(encrypted) = store.get_setting("vault_encrypted").ok().flatten()
+        && !encrypted.is_empty() {
             match xiyuan_core::vault::global_vault().import_encrypted(&encrypted) {
                 Ok(()) => info!("密钥库密文已加载（待用户输入主密码解密）"),
                 Err(e) => warn!("密钥库加载失败: {e}"),
             }
         }
-    }
 
     // 动态加载文件系统插件（双轨制第二轨）
     for dir in xiyuan_core::plugin_loader::default_plugin_dirs() {

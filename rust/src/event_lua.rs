@@ -79,8 +79,8 @@ fn start_bridge() {
             loop {
                 match rx.blocking_recv() {
                     Ok(event) => {
-                        if let Some(queue) = PENDING.get() {
-                            if let Ok(mut q) = queue.lock() {
+                        if let Some(queue) = PENDING.get()
+                            && let Ok(mut q) = queue.lock() {
                                 // 容量保护：满时丢弃最旧事件（防 OOM）
                                 while q.len() >= MAX_PENDING {
                                     q.pop_front();
@@ -89,7 +89,6 @@ fn start_bridge() {
                                 }
                                 q.push_back(event);
                             }
-                        }
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Closed) => {
                         tracing::info!("EventBus 已关闭，桥接线程退出");
@@ -97,8 +96,8 @@ fn start_bridge() {
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
                         tracing::warn!("事件桥接落后 {} 个事件，注入 FullResync", n);
-                        if let Some(queue) = PENDING.get() {
-                            if let Ok(mut q) = queue.lock() {
+                        if let Some(queue) = PENDING.get()
+                            && let Ok(mut q) = queue.lock() {
                                 // 清空队列，只保留 FullResync（避免旧事件排队）
                                 q.clear();
                                 q.push_back(Event::FullResync {
@@ -109,7 +108,6 @@ fn start_bridge() {
                                     ),
                                 });
                             }
-                        }
                     }
                 }
             }
@@ -205,13 +203,12 @@ fn event_drain(lua: &Lua, _: ()) -> LuaResult<u32> {
             .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?;
 
         // 从后往前删除，避免索引偏移
-        dead_keys.sort_by(|a, b| b.1.cmp(&a.1));
+        dead_keys.sort_by_key(|a| std::cmp::Reverse(a.1));
         for (event_type, idx) in dead_keys {
-            if let Some(keys) = callbacks.get_mut(&event_type) {
-                if idx < keys.len() {
+            if let Some(keys) = callbacks.get_mut(&event_type)
+                && idx < keys.len() {
                     keys.remove(idx);
                 }
-            }
         }
     }
 

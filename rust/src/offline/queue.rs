@@ -18,10 +18,8 @@ fn encode_op(lua: &Lua, op: &super::OfflineOp) -> LuaResult<Table> {
 
 fn parse_params(tbl: &Table) -> HashMap<String, String> {
     let mut m = HashMap::new();
-    for pair in tbl.pairs::<String, String>() {
-        if let Ok((k, v)) = pair {
-            m.insert(k, v);
-        }
+    for (k, v) in tbl.pairs::<String, String>().flatten() {
+        m.insert(k, v);
     }
     m
 }
@@ -92,13 +90,12 @@ pub fn sync_ops(lua: &Lua, _: ()) -> LuaResult<Value> {
 pub fn retry(_lua: &Lua, op_id: String) -> LuaResult<Value> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
-    if let Some(op) = s.ops.iter_mut().find(|o| o.id == op_id) {
-        if op.retries < op.max_retries {
+    if let Some(op) = s.ops.iter_mut().find(|o| o.id == op_id)
+        && op.retries < op.max_retries {
             op.retries += 1;
             op.status = "retry".into();
             return Ok(Value::Boolean(true));
         }
-    }
     Ok(Value::Boolean(false))
 }
 

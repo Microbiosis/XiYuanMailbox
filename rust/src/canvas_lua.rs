@@ -14,11 +14,10 @@ use mlua::{Lua, Result as LuaResult, Table};
 
 /// 获取画板并加锁，执行操作；画板不存在或锁获取失败时静默忽略
 fn with_canvas(name: &str, f: impl FnOnce(&mut PixelBuffer)) {
-    if let Some(buf) = global_canvas().get(name) {
-        if let Ok(mut board) = buf.lock() {
+    if let Some(buf) = global_canvas().get(name)
+        && let Ok(mut board) = buf.lock() {
             f(&mut board);
         }
-    }
 }
 
 /// 注册绘图 API 到 Lua 全局表

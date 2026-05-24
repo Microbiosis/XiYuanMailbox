@@ -40,11 +40,9 @@ fn list_dir(lua: &Lua, path: String) -> LuaResult<Value> {
     let dir = std::fs::read_dir(&path)
         .map_err(|e| mlua::Error::external(format!("read_dir failed: {e}")))?;
     let tbl = lua.create_table()?;
-    let mut i = 1i64;
-    for entry in dir.flatten() {
+    for (i, entry) in dir.flatten().enumerate() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        tbl.set(i, name)?;
-        i += 1;
+        tbl.set(i as i64 + 1, name)?;
     }
     Ok(Value::Table(tbl))
 }

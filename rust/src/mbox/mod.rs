@@ -165,7 +165,7 @@ fn count_mails(_lua: &Lua, source: String) -> LuaResult<Value> {
     let count = source.lines().filter(|line| {
         line.starts_with("From ") && is_mbox_separator(line)
     }).count();
-    Ok(Value::Integer(count.max(0) as i64))
+    Ok(Value::Integer(count as i64))
 }
 
 // ═══════════════════════════════════════

@@ -203,7 +203,7 @@ fn split_headers_body(raw: &str) -> (String, String) {
 
 fn is_multipart(ct_table: &Table) -> LuaResult<bool> {
     let mime_type: Option<String> = ct_table.get("type")?;
-    Ok(mime_type.map_or(false, |t| t == "multipart"))
+    Ok(mime_type.is_some_and(|t| t == "multipart"))
 }
 
 /// 解析 multipart body → Lua parts 数组
@@ -239,11 +239,10 @@ fn parse_multipart(lua: &Lua, body: &str, boundary: &str) -> LuaResult<Vec<Table
             current.push_str(line);
         }
     }
-    if in_part && !current.is_empty() {
-        if let Ok(part) = parse_part(lua, &current) {
+    if in_part && !current.is_empty()
+        && let Ok(part) = parse_part(lua, &current) {
             parts.push(part);
         }
-    }
     Ok(parts)
 }
 
@@ -317,13 +316,12 @@ fn decode_q_bytes(s: &str) -> String {
     let mut out = Vec::new();
     let mut i = 0;
     while i < sb.len() {
-        if sb[i] == b'=' && i + 2 < sb.len() {
-            if let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if sb[i] == b'=' && i + 2 < sb.len()
+            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
                 out.push(hex);
                 i += 3;
                 continue;
             }
-        }
         out.push(sb[i]);
         i += 1;
     }
@@ -469,8 +467,8 @@ fn parse(lua: &Lua, raw: Option<String>) -> LuaResult<Value> {
         msg.set("body", body_decoded.clone())?;
 
         let mime_type: Option<String> = ct_table.get("type")?;
-        if let Some(ref t) = mime_type {
-            if t == "text" {
+        if let Some(ref t) = mime_type
+            && t == "text" {
                 let subtype: Option<String> = ct_table.get("subtype")?;
                 match subtype.as_deref() {
                     Some("plain") => {
@@ -482,7 +480,6 @@ fn parse(lua: &Lua, raw: Option<String>) -> LuaResult<Value> {
                     _ => {}
                 }
             }
-        }
     }
 
     Ok(Value::Table(msg))

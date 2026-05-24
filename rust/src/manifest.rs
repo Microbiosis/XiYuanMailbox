@@ -210,8 +210,8 @@ pub fn verify_domain_id(id: &str, download_url: Option<&str>) -> DomainVerify {
     if let Some(url) = download_url {
         // 取 ID 的前两段组成域名：com.github → github.com
         let declared_domain = format!("{}.{}", parts[1], parts[0]); // github.com
-        if let Some(actual_domain) = extract_domain(url) {
-            if actual_domain != declared_domain
+        if let Some(actual_domain) = extract_domain(url)
+            && actual_domain != declared_domain
                 && !actual_domain.ends_with(&format!(".{declared_domain}"))
                 && declared_domain != "localhost.localhost"
             {
@@ -220,7 +220,6 @@ pub fn verify_domain_id(id: &str, download_url: Option<&str>) -> DomainVerify {
                     actual: actual_domain,
                 };
             }
-        }
     }
 
     DomainVerify::Valid

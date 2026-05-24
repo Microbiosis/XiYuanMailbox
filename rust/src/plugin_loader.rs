@@ -73,14 +73,13 @@ pub fn load_plugin_from_file(lua: &Lua, path: &Path) -> Result<PluginLoadResult,
     let risk = manifest::risk_assessment(&manifest);
 
     // 2. 域名校验
-    if let Some(ref id) = manifest.id {
-        if manifest::verify_domain_id(id, None) == manifest::DomainVerify::InvalidFormat {
+    if let Some(ref id) = manifest.id
+        && manifest::verify_domain_id(id, None) == manifest::DomainVerify::InvalidFormat {
             warn!(
                 "插件 '{}' ID 格式无效: {}（非反转域名格式）",
                 plugin_name, id
             );
         }
-    }
 
     // 3. 静态语法检查（一次性临时 VM）
     {

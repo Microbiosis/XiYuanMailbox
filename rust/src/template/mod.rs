@@ -14,18 +14,17 @@ fn render(lua: &Lua, (template, data, options): (String, Table, Option<Table>)) 
         .and_then(|o| o.get::<Table>("partials").ok())
         .map(|p| {
             let mut map = HashMap::new();
-            for pair in p.pairs::<String, String>() {
-                if let Ok((k, v)) = pair { map.insert(k, v); }
-            }
+            for (k, v) in p.pairs::<String, String>().flatten() { map.insert(k, v); }
             map
         })
         .unwrap_or_default();
 
     let result = render_template(&template, &data, auto_escape, &partials, lua)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
     Ok(Value::String(lua.create_string(&result)?))
 }
 
+#[allow(clippy::only_used_in_recursion)]
 fn render_template(
     template: &str,
     data: &Table,

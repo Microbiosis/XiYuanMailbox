@@ -117,8 +117,8 @@ fn mask_email(lua: &Lua, (email, visible_chars): (String, Option<usize>) ) -> Lu
     match email.split_once('@') {
         Some((user, domain)) => {
             let prefix: String = user.chars().take(visible).collect();
-            let masked: String = std::iter::repeat('*').take(user.len().saturating_sub(visible)).collect();
-            Ok(Value::String(lua.create_string(&format!("{}{}@{}", prefix, masked, domain))?))
+            let masked: String = std::iter::repeat_n('*', user.len().saturating_sub(visible)).collect();
+            Ok(Value::String(lua.create_string(format!("{}{}@{}", prefix, masked, domain))?))
         }
         None => Ok(Value::String(lua.create_string(&email)?)),
     }
@@ -175,18 +175,17 @@ fn url_decode(lua: &Lua, s: String) -> LuaResult<Value> {
     let bytes = s.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if bytes[i] == b'%' && i + 2 < bytes.len()
+            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
                 result.push(hex);
                 i += 3;
                 continue;
             }
-        }
         result.push(bytes[i]);
         i += 1;
     }
     Ok(Value::String(
-        lua.create_string(&String::from_utf8_lossy(&result).into_owned())?,
+        lua.create_string(String::from_utf8_lossy(&result).into_owned())?,
     ))
 }
 

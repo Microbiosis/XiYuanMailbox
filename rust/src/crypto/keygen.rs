@@ -19,7 +19,7 @@ fn hmac_sha256(key: &[u8], data: &[u8]) -> Vec<u8> {
 
 fn pbkdf2_sha256(password: &[u8], salt: &[u8], iterations: u32, key_len: usize) -> Vec<u8> {
     let mut result = vec![0u8; key_len];
-    let mut block = vec![0u8; 32];
+    let mut block = [0u8; 32];
     let mut written = 0usize;
 
     for block_idx in 1u32.. {
@@ -50,8 +50,6 @@ fn key_size_for_algo(algo: &str) -> usize {
         16
     } else if algo.contains("192") {
         24
-    } else if algo.contains("256") {
-        32
     } else {
         32
     }

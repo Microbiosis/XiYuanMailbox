@@ -45,6 +45,12 @@ pub struct WasmRuntime {
     instances: Mutex<HashMap<String, WasmPluginInstance>>,
 }
 
+impl Default for WasmRuntime {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl WasmRuntime {
     pub fn new() -> Self {
         let engine = get_engine();

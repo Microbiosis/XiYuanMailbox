@@ -54,7 +54,7 @@ fn basename(_lua: &Lua, path: String) -> LuaResult<Value> {
     let normalized = normalized.trim_end_matches('/');
     match normalized.rfind('/') {
         Some(pos) => Ok(Value::String(_lua.create_string(&normalized[pos + 1..])?)),
-        None => Ok(Value::String(_lua.create_string(&normalized)?)),
+        None => Ok(Value::String(_lua.create_string(normalized)?)),
     }
 }
 

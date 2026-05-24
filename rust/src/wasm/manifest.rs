@@ -73,7 +73,7 @@ pub enum PluginPermission {
 }
 
 impl PluginPermission {
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "network" => Some(Self::Network),
             "mail.read" => Some(Self::MailRead),
@@ -143,7 +143,7 @@ pub fn risk_assessment(manifest: &PluginManifest) -> u8 {
     let perms: HashSet<PluginPermission> = manifest
         .permissions
         .iter()
-        .filter_map(|p| PluginPermission::from_str(&p.name))
+        .filter_map(|p| PluginPermission::parse(&p.name))
         .collect();
     for p in &perms {
         score = score.saturating_add(p.danger_level());

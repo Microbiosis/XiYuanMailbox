@@ -12,6 +12,12 @@ pub struct OAuth2Token {
     pub expires_at: i64,
 }
 
+impl Default for OAuth2Store {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl OAuth2Store {
     pub fn new() -> Self {
         Self {

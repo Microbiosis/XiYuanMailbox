@@ -122,15 +122,14 @@ impl Searcher {
     fn build_query(&self, q: &SearchQuery) -> Result<Box<dyn tantivy::query::Query>, StoreError> {
         let mut clauses: Vec<(Occur, Box<dyn tantivy::query::Query>)> = Vec::new();
 
-        if let Some(ref text) = q.text {
-            if !text.is_empty() {
+        if let Some(ref text) = q.text
+            && !text.is_empty() {
                 let parsed = self
                     .query_parser
                     .parse_query(text)
                     .map_err(|e| StoreError::Tantivy(e.to_string()))?;
                 clauses.push((Occur::Must, parsed));
             }
-        }
 
         macro_rules! filter {
             ($field:expr, $val:expr, $t:ident) => {
@@ -169,8 +168,8 @@ impl Searcher {
         filter!(self.schema.f_is_starred, q.is_starred, bool);
         filter!(self.schema.f_has_attachments, q.has_attachments, bool);
 
-        if let Some(ref tags) = q.tags {
-            if !tags.is_empty() {
+        if let Some(ref tags) = q.tags
+            && !tags.is_empty() {
                 let tag_clauses: Vec<_> = tags
                     .iter()
                     .map(|tag| {
@@ -186,7 +185,6 @@ impl Searcher {
                     .collect();
                 clauses.push((Occur::Must, Box::new(BooleanQuery::new(tag_clauses))));
             }
-        }
 
         if q.date_from.is_some() || q.date_to.is_some() {
             let from = q.date_from.unwrap_or(0);
@@ -215,13 +213,12 @@ impl Searcher {
         let table = txn.open_table(TABLE_MAILS)?;
 
         for id in ids {
-            if let Ok(Some(blob)) = table.get(id.as_str()) {
-                if let Ok((mail, _)) =
+            if let Ok(Some(blob)) = table.get(id.as_str())
+                && let Ok((mail, _)) =
                     bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
                 {
                     mails.push(mail);
                 }
-            }
         }
         Ok(mails)
     }

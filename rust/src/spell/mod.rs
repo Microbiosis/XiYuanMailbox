@@ -23,16 +23,14 @@ pub(crate) fn get_state() -> &'static RwLock<SpellState> {
         RwLock::new(SpellState {
             dictionary: HashSet::new(),
             user_words: HashSet::new(),
-            ignore_patterns: {
-                let mut v = Vec::new();
-                v.push("%d+".to_string());
-                v.push("https?://[%w%-%.%_]+".to_string());
-                v.push("[%w%+%-%.]+@[%w%+%-%.%_]+".to_string());
-                v.push("0x[%da-fA-F]+".to_string());
-                v.push("<[^>]+>".to_string());
-                v.push("&[%w#]+;".to_string());
-                v
-            },
+            ignore_patterns: vec![
+                "%d+".to_string(),
+                "https?://[%w%-%.%_]+".to_string(),
+                "[%w%+%-%.]+@[%w%+%-%.%_]+".to_string(),
+                "0x[%da-fA-F]+".to_string(),
+                "<[^>]+>".to_string(),
+                "&[%w#]+;".to_string(),
+            ],
             language: "en_US".to_string(),
             dict_dir: String::new(),
         })

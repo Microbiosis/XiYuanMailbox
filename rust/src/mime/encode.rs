@@ -26,7 +26,7 @@ fn base64_encode(_lua: &Lua, (str, line_length): (String, Option<usize>)) -> Lua
 /// ext.mime.base64_decode(str) → 原始字节
 fn base64_decode(lua: &Lua, str: String) -> LuaResult<Value> {
     let bytes = encoding::base64_decode(&str)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
     Ok(Value::String(lua.create_string(&bytes)?))
 }
 
@@ -40,7 +40,7 @@ fn qp_encode(_lua: &Lua, (str, line_length): (String, Option<usize>)) -> LuaResu
     let mut out = String::with_capacity(bytes.len() * 2);
     let mut line_pos = 0usize;
     for (i, &byte) in bytes.iter().enumerate() {
-        let needs_encode = byte < 33 || byte > 126 || byte == b'=';
+        let needs_encode = !(33..=126).contains(&byte) || byte == b'=';
         if needs_encode {
             out.push_str(&format!("={:02X}", byte));
             line_pos += 3;
@@ -66,13 +66,12 @@ fn qp_decode(lua: &Lua, str: String) -> LuaResult<Value> {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'=' && i + 2 < bytes.len() {
-            if let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if bytes[i] == b'=' && i + 2 < bytes.len()
+            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
                 out.push(hex);
                 i += 3;
                 continue;
             }
-        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -90,22 +89,19 @@ fn encode_filename(lua: &Lua, (filename, charset): (String, Option<String>)) -> 
     }
     let enc = encoding::base64_encode(filename.as_bytes());
     Ok(Value::String(
-        lua.create_string(&format!("{}''{}", cs, enc))?,
+        lua.create_string(format!("{}''{}", cs, enc))?,
     ))
 }
 
 /// ext.mime.decode_filename(filename) → RFC 2231/RFC 2047 解码
 fn decode_filename(lua: &Lua, filename: String) -> LuaResult<Value> {
     // RFC 2231: charset'lang'encoded
-    if let Some((_charset, rest)) = filename.split_once('\'') {
-        if let Some((_lang, encoded)) = rest.split_once('\'') {
-            if !encoded.is_empty() {
-                if let Ok(bytes) = encoding::base64_decode(encoded) {
+    if let Some((_charset, rest)) = filename.split_once('\'')
+        && let Some((_lang, encoded)) = rest.split_once('\'')
+            && !encoded.is_empty()
+                && let Ok(bytes) = encoding::base64_decode(encoded) {
                     return Ok(Value::String(lua.create_string(&bytes)?));
                 }
-            }
-        }
-    }
     Ok(Value::String(lua.create_string(&filename)?))
 }
 

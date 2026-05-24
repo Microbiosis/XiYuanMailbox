@@ -13,6 +13,12 @@ pub struct SessionPool {
     pub configs: Mutex<HashMap<String, AccountConfig>>,
 }
 
+impl Default for SessionPool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SessionPool {
     pub fn new() -> Self {
         Self {

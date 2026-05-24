@@ -87,7 +87,7 @@ fn toml_to_lua(lua: &Lua, value: &toml::Value) -> LuaResult<Value> {
             }
             Ok(Value::Table(table))
         }
-        toml::Value::Datetime(dt) => Ok(Value::String(lua.create_string(&dt.to_string())?)),
+        toml::Value::Datetime(dt) => Ok(Value::String(lua.create_string(dt.to_string())?)),
     }
 }
 
@@ -343,7 +343,7 @@ fn config_get_path(lua: &Lua, _: ()) -> LuaResult<Value> {
     let mgr = get_manager();
     let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
     match &m.path {
-        Some(path) => Ok(Value::String(lua.create_string(&path.to_string_lossy().into_owned())?)),
+        Some(path) => Ok(Value::String(lua.create_string(path.to_string_lossy().into_owned())?)),
         None => Ok(Value::Nil),
     }
 }

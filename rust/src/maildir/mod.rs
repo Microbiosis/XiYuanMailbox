@@ -170,7 +170,7 @@ fn write_mail(lua: &Lua, (root, folder, content): (String, Option<String>, Strin
         .map_err(|e| mlua::Error::external(format!("move failed: {e}")))?;
 
     Ok(Value::String(
-        lua.create_string(&final_path.to_string_lossy().into_owned())?,
+        lua.create_string(final_path.to_string_lossy().into_owned())?,
     ))
 }
 
@@ -193,7 +193,7 @@ fn move_mail(_lua: &Lua, (src_path, dst_folder, root): (String, String, String))
 fn set_flags(lua: &Lua, (path, flags): (String, Vec<String>)) -> LuaResult<Value> {
     let p = Path::new(&path);
     let parent = p.parent().and_then(|p| {
-        if p.file_name().map_or(false, |n| n == "new") {
+        if p.file_name().is_some_and(|n| n == "new") {
             Some(p.parent()?.join("cur"))
         } else {
             Some(p.to_path_buf())
@@ -209,7 +209,7 @@ fn set_flags(lua: &Lua, (path, flags): (String, Vec<String>)) -> LuaResult<Value
     fs::rename(p, &new_path)
         .map_err(|e| mlua::Error::external(format!("rename failed: {e}")))?;
     Ok(Value::String(
-        lua.create_string(&new_path.to_string_lossy().into_owned())?,
+        lua.create_string(new_path.to_string_lossy().into_owned())?,
     ))
 }
 
@@ -229,7 +229,7 @@ fn unread_count(_lua: &Lua, (root, folder): (String, Option<String>)) -> LuaResu
 
     let count = if new_path.exists() {
         fs::read_dir(&new_path)
-            .map(|d| d.filter(|e| e.as_ref().map_or(false, |e| e.path().is_file())).count())
+            .map(|d| d.filter(|e| e.as_ref().is_ok_and(|e| e.path().is_file())).count())
             .unwrap_or(0)
     } else {
         0
@@ -293,11 +293,10 @@ fn mail_count(_lua: &Lua, (root, folder): (String, Option<String>)) -> LuaResult
     let mut count = 0usize;
     for sub in &["cur", "new"] {
         let sub_path = folder_path.join(sub);
-        if sub_path.exists() {
-            if let Ok(dir) = fs::read_dir(&sub_path) {
-                count += dir.filter(|e| e.as_ref().map_or(false, |e| e.path().is_file())).count();
+        if sub_path.exists()
+            && let Ok(dir) = fs::read_dir(&sub_path) {
+                count += dir.filter(|e| e.as_ref().is_ok_and(|e| e.path().is_file())).count();
             }
-        }
     }
     Ok(Value::Integer(count as i64))
 }

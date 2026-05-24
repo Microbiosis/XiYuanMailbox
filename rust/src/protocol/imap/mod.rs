@@ -183,7 +183,7 @@ impl ImapSession {
         let flag_str = flags.join(" ");
         for id in ids {
             session
-                .uid_store(id, &format!("FLAGS ({flag_str})"))
+                .uid_store(id, format!("FLAGS ({flag_str})"))
                 .map_err(|e| format!("store flags: {e}"))?;
         }
         Ok(())

@@ -40,7 +40,7 @@ fn open_file_manager(_lua: &Lua, path: String) -> LuaResult<Value> {
         #[cfg(target_os = "windows")]
         {
             Command::new("explorer")
-                .arg(&path.replace('/', "\\"))
+                .arg(path.replace('/', "\\"))
                 .spawn()
         }
         #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]

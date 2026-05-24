@@ -94,11 +94,10 @@ fn total_memory(_lua: &Lua, _: ()) -> LuaResult<Value> {
         {
             let stdout = String::from_utf8_lossy(&output.stdout);
             for line in stdout.lines() {
-                if let Some(val) = line.strip_prefix("TotalVisibleMemorySize=") {
-                    if let Ok(kb) = val.trim().parse::<i64>() {
+                if let Some(val) = line.strip_prefix("TotalVisibleMemorySize=")
+                    && let Ok(kb) = val.trim().parse::<i64>() {
                         return Ok(Value::Integer(kb * 1024));
                     }
-                }
             }
         }
     }
@@ -157,7 +156,7 @@ fn os_version(lua: &Lua, _: ()) -> LuaResult<Value> {
     #[cfg(target_os = "windows")]
     {
         let ver = std::env::var("OS").unwrap_or_else(|_| "Windows".to_string());
-        return Ok(Value::String(lua.create_string(&ver)?));
+        Ok(Value::String(lua.create_string(&ver)?))
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
     {

@@ -26,10 +26,8 @@ fn parse_rule(tbl: &Table) -> LuaResult<super::Rule> {
                     action_type: a.get("type").unwrap_or_default(),
                     params: if let Ok(pt) = a.get::<Table>("params") {
                         let mut m = HashMap::new();
-                        for pair in pt.pairs::<String, String>() {
-                            if let Ok((k, v)) = pair {
-                                m.insert(k, v);
-                            }
+                        for (k, v) in pt.pairs::<String, String>().flatten() {
+                            m.insert(k, v);
                         }
                         m
                     } else {
@@ -154,26 +152,22 @@ pub fn get_rules(lua: &Lua, filter: Option<Table>) -> LuaResult<Value> {
             None => continue,
         };
         if let Some(ref f) = filter {
-            if let Ok(st) = f.get::<String>("status") {
-                if r.status != st {
+            if let Ok(st) = f.get::<String>("status")
+                && r.status != st {
                     continue;
                 }
-            }
-            if let Ok(tp) = f.get::<String>("type") {
-                if r.rule_type != tp {
+            if let Ok(tp) = f.get::<String>("type")
+                && r.rule_type != tp {
                     continue;
                 }
-            }
-            if let Ok(en) = f.get::<bool>("enabled") {
-                if r.enabled != en {
+            if let Ok(en) = f.get::<bool>("enabled")
+                && r.enabled != en {
                     continue;
                 }
-            }
-            if let Ok(fld) = f.get::<String>("folder") {
-                if !r.folders.is_empty() && !r.folders.contains(&fld) {
+            if let Ok(fld) = f.get::<String>("folder")
+                && !r.folders.is_empty() && !r.folders.contains(&fld) {
                     continue;
                 }
-            }
         }
         idx += 1;
         tbl.set(idx, id.as_str())?;
@@ -195,11 +189,10 @@ pub fn evaluate(
     if !rule.enabled || rule.status != "enabled" {
         return Ok(Value::Boolean(false));
     }
-    if let Some(ref f) = folder {
-        if !rule.folders.is_empty() && !rule.folders.contains(f) {
+    if let Some(ref f) = folder
+        && !rule.folders.is_empty() && !rule.folders.contains(f) {
             return Ok(Value::Boolean(false));
         }
-    }
     let matched = match rule.logic.as_str() {
         "all" => rule
             .conditions
@@ -241,11 +234,10 @@ pub fn execute(
         if !rule.enabled || rule.status != "enabled" {
             continue;
         }
-        if let Some(ref f) = folder {
-            if !rule.folders.is_empty() && !rule.folders.contains(f) {
+        if let Some(ref f) = folder
+            && !rule.folders.is_empty() && !rule.folders.contains(f) {
                 continue;
             }
-        }
         let matched = match rule.logic.as_str() {
             "all" => rule
                 .conditions

@@ -57,7 +57,7 @@ pub fn encrypt(lua: &Lua, (session_id, plaintext): (String, String)) -> LuaResul
                 .enumerate()
                 .map(|(i, b)| b ^ key[i % key.len()])
                 .collect();
-            Ok(Value::String(lua.create_string(&hex_encode(&ct))?))
+            Ok(Value::String(lua.create_string(hex_encode(&ct))?))
         }
         None => Ok(Value::Nil),
     }

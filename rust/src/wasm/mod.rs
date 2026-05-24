@@ -72,9 +72,9 @@ fn scan_plugins(lua: &Lua, plugin_dir: String) -> LuaResult<Value> {
 /// 检查 WASM 插件清单（安全审查 + 权限展示）
 fn inspect_plugin(lua: &Lua, toml_content: String) -> LuaResult<Value> {
     let manifest = manifest::parse_manifest(&toml_content)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
     manifest::validate_plugin_id(&manifest.plugin.id)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
     let risk = manifest::risk_assessment(&manifest);
 
     let result = lua.create_table()?;
@@ -99,7 +99,7 @@ fn load_wasm_plugin(
     let dir = Path::new(&plugin_dir).join(&plugin_id);
     let toml_path = dir.join("plugin.toml");
     let manifest = manifest::parse_manifest_file(&toml_path)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
 
     let wasm_file = manifest
         .entry
@@ -111,7 +111,7 @@ fn load_wasm_plugin(
     let rt = get_wasm_runtime();
     let r = rt.read().unwrap();
     r.load_plugin(&plugin_id, &wasm_path, &manifest, &data_dir)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
     Ok(Value::Boolean(true))
 }
 
@@ -142,7 +142,7 @@ fn call_wasm_plugin(
     let r = rt.read().unwrap();
     let result = r
         .call_plugin_func(&plugin_id, &func_name, arg_ptr, arg_len)
-        .map_err(|e| mlua::Error::external(e))?;
+        .map_err(mlua::Error::external)?;
     Ok(Value::Integer(result as i64))
 }
 

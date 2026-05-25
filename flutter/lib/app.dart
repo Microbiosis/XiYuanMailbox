@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'pages/inbox.dart';
 import 'pages/compose.dart';
 import 'pages/settings.dart';
@@ -17,6 +18,7 @@ import 'pages/account_config.dart';
 import 'services/theme_notifier.dart';
 import 'services/locale_notifier.dart';
 import 'tokens/design_tokens.dart';
+import 'utils/breakpoints.dart';
 import 'i18n/app_localizations.dart';
 import 'i18n/app_localizations_delegate.dart';
 
@@ -192,15 +194,107 @@ class XiYuanApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: supportedLocales,
-      home: const InboxPage(),
+      home: const _AppShell(),
       routes: {
         '/compose': (_) => const ComposePage(),
-        '/settings': (_) => const SettingsPage(),
         '/detail': (_) => const MailDetailPage(),
-        '/plugins': (_) => const PluginManagerPage(),
-        '/contacts': (_) => const ContactsPage(),
         '/account': (_) => const AccountConfigPage(),
       },
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// _AppShell — 响应式导航壳
+// 桌面端: NavigationRail 侧边栏
+// 移动端: BottomNavigationBar 底部导航
+// ═══════════════════════════════════════════════════════════════
+
+class _AppShell extends StatefulWidget {
+  const _AppShell();
+
+  @override
+  State<_AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<_AppShell> {
+  int _selectedIndex = 0;
+
+  static const _destinations = [
+    NavigationDestination(icon: Icon(LucideIcons.inbox), label: '收件箱'),
+    NavigationDestination(icon: Icon(LucideIcons.users), label: '联系人'),
+    NavigationDestination(icon: Icon(LucideIcons.puzzle), label: '插件'),
+    NavigationDestination(icon: Icon(LucideIcons.settings), label: '设置'),
+  ];
+
+  static const _railDestinations = [
+    NavigationRailDestination(icon: Icon(LucideIcons.inbox), label: Text('收件箱')),
+    NavigationRailDestination(icon: Icon(LucideIcons.users), label: Text('联系人')),
+    NavigationRailDestination(icon: Icon(LucideIcons.puzzle), label: Text('插件')),
+    NavigationRailDestination(icon: Icon(LucideIcons.settings), label: Text('设置')),
+  ];
+
+  Widget _buildPage(int index) {
+    switch (index) {
+      case 0:
+        return const InboxPage();
+      case 1:
+        return const ContactsPage();
+      case 2:
+        return const PluginManagerPage();
+      case 3:
+        return const SettingsPage();
+      default:
+        return const InboxPage();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isMobile = Breakpoints.isMobile(context);
+
+    if (isMobile) {
+      // 移动端: 底部导航栏
+      return Scaffold(
+        body: _buildPage(_selectedIndex),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+          destinations: _destinations,
+        ),
+        floatingActionButton: _selectedIndex == 0
+            ? FloatingActionButton(
+                onPressed: () => Navigator.pushNamed(context, '/compose'),
+                tooltip: '写邮件',
+                child: const Icon(LucideIcons.pencil),
+              )
+            : null,
+      );
+    }
+
+    // 桌面端/平板端: NavigationRail 侧边栏
+    return Scaffold(
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+            labelType: NavigationRailLabelType.all,
+            leading: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FloatingActionButton(
+                onPressed: () => Navigator.pushNamed(context, '/compose'),
+                tooltip: '写邮件',
+                mini: true,
+                child: const Icon(LucideIcons.pencil),
+              ),
+            ),
+            destinations: _railDestinations,
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(child: _buildPage(_selectedIndex)),
+        ],
+      ),
     );
   }
 }

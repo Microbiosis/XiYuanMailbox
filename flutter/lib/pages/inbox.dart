@@ -27,7 +27,6 @@ class _InboxPageState extends State<InboxPage> {
   @override
   Widget build(BuildContext context) {
     final service = context.watch<MailService>();
-    final isMobile = Breakpoints.isMobile(context);
     final hPadding = Breakpoints.horizontalPadding(context);
 
     return Scaffold(
@@ -35,20 +34,10 @@ class _InboxPageState extends State<InboxPage> {
         title: const Text('收件箱'),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.contact),
-            tooltip: '联系人',
-            onPressed: () => Navigator.pushNamed(context, '/contacts'),
-          ),
-          IconButton(
             icon: const Icon(LucideIcons.search),
             tooltip: '搜索邮件',
             onPressed: () => _showSearch(context),
           ),
-          if (isMobile)
-            IconButton(
-              icon: const Icon(LucideIcons.settings),
-              onPressed: () => Navigator.pushNamed(context, '/settings'),
-            ),
         ],
       ),
       body: Padding(
@@ -83,16 +72,6 @@ class _InboxPageState extends State<InboxPage> {
                 : MailList(
                     mails: service.inbox, onRefresh: () => service.loadInbox()),
       ),
-      floatingActionButton: isMobile
-          ? FloatingActionButton(
-              onPressed: () => Navigator.pushNamed(context, '/compose'),
-              tooltip: '写邮件',
-              child: Semantics(
-                label: '写新邮件',
-                child: const Icon(LucideIcons.pencil),
-              ),
-            )
-          : null,
     );
   }
 

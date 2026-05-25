@@ -109,7 +109,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: Icon(LucideIcons.database),
                   title: Text('数据存储'),
-                  subtitle: Text('SQLite (WAL 模式) · Maildir · 本地优先'),
+                  subtitle: Text('redb (MVCC) · Tantivy · Maildir · 本地优先'),
                 ),
                 ListTile(
                   leading: const Icon(LucideIcons.hardDrive),

@@ -13,7 +13,6 @@
 //   - 无注入: 参数通过 mlua 类型系统传递，不拼接 Lua 脚本。
 //   - 线程安全: 每线程独立 VM，无共享可变状态。
 
-use mlua::Table;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::sync::{Arc, OnceLock};
@@ -123,50 +122,6 @@ pub struct SendResult {
 }
 
 // ═══════════════════════════════════════════════════════════
-// Lua ext 函数调用辅助（无脚本拼接，防注入）
-// ═══════════════════════════════════════════════════════════
-
-/// 获取 ext 表中的函数并调用，参数通过 mlua 安全传递
-fn call_ext(
-    lua: &mlua::Lua,
-    fn_name: &str,
-    args: impl mlua::IntoLuaMulti,
-) -> anyhow::Result<String> {
-    let ext: Table = lua.globals().get("ext")?;
-    let func: mlua::Function = ext.get(fn_name)?;
-    let result: mlua::Value = func.call(args)?;
-    Ok(crate::vm_pool::value_to_string_pub(&result))
-}
-
-/// 检测 ext 函数返回的 JSON 是否包含错误对象 `{"error": {...}}`
-fn is_error_response(json_str: &str) -> bool {
-    if let Ok(v) = serde_json::from_str::<serde_json::Value>(json_str) {
-        v.get("error").is_some()
-    } else {
-        false
-    }
-}
-
-/// 从 JSON 反序列化，自动处理错误响应（错误时返回 Err）
-fn parse_or_error<T: serde::de::DeserializeOwned>(
-    json_str: &str,
-    err_msg: &str,
-) -> anyhow::Result<T> {
-    if is_error_response(json_str) {
-        return Err(anyhow::anyhow!("{err_msg}"));
-    }
-    Ok(serde_json::from_str(json_str)?)
-}
-
-/// 从 JSON 反序列化，错误时返回默认值
-fn parse_or_default<T: serde::de::DeserializeOwned + Default>(json_str: &str) -> T {
-    if is_error_response(json_str) {
-        return T::default();
-    }
-    serde_json::from_str(json_str).unwrap_or_default()
-}
-
-// ═══════════════════════════════════════════════════════════
 // API 函数
 // ═══════════════════════════════════════════════════════════
 
@@ -201,22 +156,6 @@ pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
 /// 获取数据根路径
 pub fn api_data_root() -> anyhow::Result<String> {
     Ok(DATA_ROOT.get().cloned().unwrap_or_else(|| ".".to_string()))
-}
-
-/// 获取收件箱
-pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Result<Vec<MailInfo>> {
-    with_vm(|lua| {
-        let json_str = call_ext(lua, "mail_list", (folder, limit, offset))?;
-        Ok(parse_or_default(&json_str))
-    })
-}
-
-/// 获取单封邮件
-pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
-    with_vm(|lua| {
-        let json_str = call_ext(lua, "mail_get", (mail_id,))?;
-        parse_or_error(&json_str, "邮件不存在或账户未配置")
-    })
 }
 
 /// 发送邮件（直通轨，通过 Rust SmtpSession 直连 SMTP 服务器）
@@ -280,25 +219,6 @@ pub fn api_send_mail(
     }
 }
 
-/// 调用 Lua mail 函数，返回布尔结果
-fn call_mail_bool(lua: &mlua::Lua, fn_name: &str, mail_id: &str) -> anyhow::Result<bool> {
-    let s = call_ext(lua, fn_name, (mail_id,))?;
-    Ok(s == "true")
-}
-
-/// 删除邮件
-pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
-    with_vm(|lua| call_mail_bool(lua, "mail_delete", &mail_id))
-}
-
-/// 搜索邮件
-pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
-    with_vm(|lua| {
-        let json_str = call_ext(lua, "mail_search", (query,))?;
-        Ok(parse_or_default(&json_str))
-    })
-}
-
 /// 获取账户信息（直通轨，从 Rust 全局 ACTIVE_ACCOUNT 解析，免 Lua 中转）
 pub fn api_account_info() -> anyhow::Result<AccountInfo> {
     match ACTIVE_ACCOUNT.get() {
@@ -318,16 +238,6 @@ pub fn api_account_info() -> anyhow::Result<AccountInfo> {
             connected: false,
         }),
     }
-}
-
-/// 切换星标
-pub fn api_toggle_star(mail_id: String) -> anyhow::Result<bool> {
-    with_vm(|lua| call_mail_bool(lua, "mail_toggle_star", &mail_id))
-}
-
-/// 切换已读
-pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
-    with_vm(|lua| call_mail_bool(lua, "mail_toggle_read", &mail_id))
 }
 
 /// 下载附件（直通轨，从 storage 读取附件内容，返回 JSON 含 base64）
@@ -363,7 +273,7 @@ pub fn api_download_attachment(mail_id: String, filename: String) -> anyhow::Res
 
 /// 健康检查
 pub fn api_health_check() -> anyhow::Result<String> {
-    with_vm(|_lua| Ok("ok".to_string()))
+    Ok("ok".to_string())
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -660,4 +570,39 @@ pub fn api_storage_fetch_inbox(
 /// IMAP 风格查询字符串搜索（直通轨）
 pub fn api_storage_search_query(query: String) -> anyhow::Result<SearchResult> {
     storage::api_storage_search_query(query)
+}
+
+// ═══════════════════════════════════════════════════════════
+// 兼容层 — FRB 生成代码仍引用旧函数名，委托到直通轨
+// ═══════════════════════════════════════════════════════════
+
+/// 获取收件箱（兼容旧名，委托 storage 直通轨）
+pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Result<Vec<MailInfo>> {
+    storage::api_storage_fetch_inbox(folder, limit, offset)
+}
+
+/// 获取单封邮件（兼容旧名，委托 storage 直通轨）
+pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
+    storage::api_storage_fetch_mail(mail_id)?
+        .ok_or_else(|| anyhow::anyhow!("邮件不存在"))
+}
+
+/// 删除邮件（兼容旧名，委托 storage 直通轨）
+pub fn api_delete_mail(mail_id: String) -> anyhow::Result<bool> {
+    storage::api_storage_delete(mail_id)
+}
+
+/// 搜索邮件（兼容旧名，委托 storage 直通轨）
+pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
+    storage::api_storage_search_query(query)
+}
+
+/// 切换星标（兼容旧名，委托 storage 直通轨）
+pub fn api_toggle_star(mail_id: String) -> anyhow::Result<bool> {
+    storage::api_storage_toggle_star(mail_id)
+}
+
+/// 切换已读（兼容旧名，委托 storage 直通轨）
+pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
+    storage::api_storage_toggle_read(mail_id)
 }

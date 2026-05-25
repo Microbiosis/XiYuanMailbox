@@ -1,10 +1,8 @@
 // lua_host.rs — Lua 宿主单例（纯配置，操作借 VmPool 瞬态 VM）
 //
-// 仅 api_init_with_root 使用此单例——设置全局 DATA_ROOT 并触发 VmPool 预热。
+// V3.5.2: init_app 已重写为纯 Rust 初始化，跳过 init.lua。
+// 从 Rust config 模块读取账户配置，直接注入 ACTIVE_ACCOUNT 全局。
 // 所有业务 API 调用走 VmPool 瞬态 VM（api/mod.rs → with_vm()）。
-//
-// 不再持有独立 VM。init、exec 等操作从 VmPool 借 VM，用完归还。
-// 这消除了之前 LuaHost VM + VmPool VM ×5 的冗余。
 
 use tracing::{debug, error, info};
 
@@ -30,60 +28,51 @@ impl LuaHost {
 
     /// 初始化应用实例（由 api_init_with_root 调用）
     ///
-    /// 从 VmPool 借 VM 执行初始化，用完归还。
+    /// V3.5.2: 纯 Rust 初始化，跳过 init.lua（已删除的 XiYuanLog/Config/EventBus 不再阻塞）。
+    /// 从 Rust config 模块读取账户配置，直接注入 ACTIVE_ACCOUNT 全局。
     pub fn init_app(&self, root_path: &str) -> anyhow::Result<()> {
+        // 注入 DATA_ROOT 到 VmPool 所有 VM
         let pool = crate::vm_pool::global();
         let guard = pool.acquire();
         let lua = guard.lua();
-
         lua.globals().set("_XIYUAN_DATA_ROOT", root_path)?;
+        drop(guard); // 归还 VM
 
-        // 加载核心模块入口
-        lua.load(
-            r#"
-            local ok, init = pcall(require, "xiyan.init")
-            if ok then
-                _XIYUAN_INIT = init
-            else
-                print("[LuaHost] 核心加载失败: " .. tostring(init))
-            end
-        "#,
-        )
-        .exec()
-        .ok();
+        // 从 Rust config 加载配置文件
+        let config_path = format!("{}/config/default.toml", root_path);
+        if let Err(e) = crate::config::config_load_file(&config_path) {
+            tracing::warn!("配置加载失败 (使用默认值): {e}");
+        }
 
-        lua.load(
-            r#"
-            if _XIYUAN_INIT then
-                local app = _XIYUAN_INIT.new()
-                local ok, err = app:init({
-                    mode = "cli",
-                    debug = true,
-                    config_file = _XIYUAN_DATA_ROOT .. "/config/default.toml"
-                })
-                if ok then
-                    print("[LuaHost] 应用已初始化: " .. _XIYUAN_DATA_ROOT)
-                else
-                    print("[LuaHost] 应用初始化失败: " .. tostring(err))
-                end
-            end
-        "#,
-        )
-        .exec()?;
+        // 从配置读取账户信息，注入 ACTIVE_ACCOUNT
+        let email = crate::config::config_get_string("accounts.email")
+            .or_else(|| crate::config::config_get_string("account.email"))
+            .unwrap_or_default();
+        let provider = crate::config::config_get_string("accounts.provider")
+            .or_else(|| crate::config::config_get_string("account.provider"))
+            .unwrap_or_else(|| "unknown".to_string());
+        let name = crate::config::config_get_string("accounts.display_name")
+            .or_else(|| crate::config::config_get_string("account.name"))
+            .unwrap_or_default();
 
+        if !email.is_empty() {
+            let acct_json = serde_json::json!({
+                "email": email,
+                "provider": provider,
+                "name": name,
+            });
+            let json_str = acct_json.to_string();
+            let _ = crate::api::ACTIVE_ACCOUNT.set(json_str.clone());
+            // 同时注入到 VmPool 所有 VM 的 Lua 全局表
+            let guard = pool.acquire();
+            let lua = guard.lua();
+            let _ = lua.globals().set("_XIYUAN_ACTIVE_ACCOUNT", json_str.as_str());
+            info!("活跃账户已注入: {email} ({provider})");
+        } else {
+            info!("未配置账户（使用默认值）");
+        }
+
+        info!("应用初始化完成 (纯 Rust, 跳过 init.lua)");
         Ok(())
-    }
-
-    /// 在瞬态 VM 中执行脚本并返回字符串结果
-    pub fn exec(&self, script: &str) -> anyhow::Result<String> {
-        let pool = crate::vm_pool::global();
-        let guard = pool.acquire();
-        guard.exec(script)
-    }
-
-    /// 执行脚本并获取 JSON 反序列化的结果
-    pub fn exec_json<T: serde::de::DeserializeOwned>(&self, script: &str) -> anyhow::Result<T> {
-        let json_str = self.exec(script)?;
-        Ok(serde_json::from_str(&json_str)?)
     }
 }

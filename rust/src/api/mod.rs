@@ -2,13 +2,13 @@
 //
 // 编译期 frb_codegen 从此文件生成 Dart 类。
 //
-// 当前调用路径 (Lua 轨):
-//   Dart → api/mod.rs → with_vm() → VmPool → call_ext() → Lua ext_mail.lua → 业务逻辑
-//
-// 直通轨 (api/storage.rs) 已实现但尚未接入 Dart 侧:
-//   Dart → api/storage.rs → storage/store.rs (redb) — 无 Lua 中转
-//
-// TODO: 将 mail_service.dart 迁移到 api/storage.rs 直通轨，消除 Lua VM 中转
+// 调用路径:
+//   直通轨 (已迁移): Dart → FRB → api/storage.rs → storage/store.rs (redb)
+//     - fetch_inbox, fetch_mail, toggle_read, toggle_star, delete, search, search_query
+//     - account_info (从 ACTIVE_ACCOUNT 全局解析)
+//   Lua 轨 (剩余 2 个): Dart → api/mod.rs → with_vm() → VmPool → ext_mail.lua
+//     - send_mail (需要 SMTP 凭据，暂未迁移)
+//     - download_attachment (需要 IMAP 获取原始 MIME，暂未迁移)
 //
 // 安全模型:
 //   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
@@ -24,8 +24,8 @@ use std::sync::{Arc, OnceLock};
 use crate::storage::{Searcher, Store};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
-/// 活跃账户配置 JSON — init.lua 设置, with_vm 注入到每个瞬态 VM
-/// V3.5.0: 解决 VM 状态分裂 — 账户状态上浮到 Rust 层, 所有 VM 共享
+/// 活跃账户配置 JSON — init_app 从 config 注入, with_vm 注入到每个瞬态 VM
+/// V3.5.2: 纯 Rust 初始化，不再依赖 init.lua
 pub(crate) static ACTIVE_ACCOUNT: OnceLock<String> = OnceLock::new();
 
 /// 双核存储引擎全局句柄（首次访问时惰性初始化，Flutter/CLI 共享）
@@ -177,7 +177,9 @@ pub fn api_init() -> anyhow::Result<String> {
     api_init_with_root(".".to_string())
 }
 
-/// 设置活跃账户（init.lua 初始化账户后调用, 存入 Rust 全局 → 所有 VM 可见）
+/// 设置活跃账户（存入 Rust 全局 → 所有 VM 可见）
+///
+/// V3.5.2: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
 pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
     let _ = ACTIVE_ACCOUNT.set(account_json);
     Ok(true)
@@ -185,16 +187,17 @@ pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
 
 /// 初始化后端并设置数据根路径
 ///
-/// 设置全局数据根路径，初始化 LuaHost 单例和 VmPool。
-/// 当前走 Lua 轨 (with_vm → call_ext)，直通轨 (api/storage.rs) 待接入。
+/// V3.5.2: 纯 Rust 初始化（跳过 init.lua）。
+/// 设置全局数据根路径，从 config 加载账户配置注入 ACTIVE_ACCOUNT。
 pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
     // 存储数据根路径（供 VmPool VM 自动注入）
     let _ = DATA_ROOT.set(root_path.clone());
 
-    // 触发 LuaHost 初始化 → 同时初始化 VmPool
+    // 触发 LuaHost 初始化 → 同时初始化 VmPool + 注入账户
     let host = crate::lua_host::LuaHost::global();
     host.init_app(&root_path)?;
-    host.exec("return 'Pearl 3.5.0'")
+
+    Ok(format!("Pearl {}", env!("CARGO_PKG_VERSION")))
 }
 
 /// 获取数据根路径
@@ -218,7 +221,7 @@ pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
     })
 }
 
-/// 发送邮件 — 当前走 Lua 轨 (with_vm → call_ext → ext.mail_send)
+/// 发送邮件 — Lua 轨 (需要 SMTP 凭据，暂未迁移到 Rust 直通轨)
 pub fn api_send_mail(
     to: String,
     subject: String,
@@ -263,12 +266,25 @@ pub fn api_search_mails(query: String) -> anyhow::Result<SearchResult> {
     })
 }
 
-/// 获取账户信息
+/// 获取账户信息（直通轨，从 Rust 全局 ACTIVE_ACCOUNT 解析，免 Lua 中转）
 pub fn api_account_info() -> anyhow::Result<AccountInfo> {
-    with_vm(|lua| {
-        let json_str = call_ext(lua, "account_info", ())?;
-        Ok(serde_json::from_str(&json_str)?)
-    })
+    match ACTIVE_ACCOUNT.get() {
+        Some(json_str) => {
+            let v: serde_json::Value = serde_json::from_str(json_str)?;
+            Ok(AccountInfo {
+                name: v["name"].as_str().unwrap_or("未命名").to_string(),
+                email: v["email"].as_str().unwrap_or("").to_string(),
+                provider: v["provider"].as_str().unwrap_or("unknown").to_string(),
+                connected: true,
+            })
+        }
+        None => Ok(AccountInfo {
+            name: "未配置".to_string(),
+            email: String::new(),
+            provider: "none".to_string(),
+            connected: false,
+        }),
+    }
 }
 
 /// 切换星标

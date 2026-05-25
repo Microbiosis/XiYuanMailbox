@@ -58,7 +58,7 @@ use rand08::RngCore;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tracing::debug;
 
-/// 编译期嵌入 Lua 源码目录（130+ 模块焊进二进制数据段）
+/// 编译期嵌入 Lua 源码目录（38 个 .lua 文件焊进二进制数据段）
 static LUA_SOURCES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../src");
 
 // ═══════════════════════════════════════════════════════════
@@ -252,10 +252,10 @@ pub fn new_vm() -> LuaResult<Lua> {
 
     register_modules(&lua)?;
 
-    // 嵌入 Lua 业务层源码（130+ 模块 → package.preloaded）
+    // 嵌入 Lua 业务层源码（38 个 .lua → package.preloaded）
     embed_core(&lua).map_err(|e| mlua::Error::external(format!("{e}")))?;
 
-    // 加载 ext_mail.lua 适配层（覆盖 Rust 占位函数）
+    // 加载 ext_mail.lua 适配层（第 39 个，覆盖 Rust 占位函数）
     match lua.load(include_str!("ext_mail.lua")).exec() {
         Ok(_) => debug!("ext_mail.lua 已加载"),
         Err(e) => debug!("ext_mail.lua 加载失败（使用占位）: {e}"),

@@ -10,16 +10,16 @@
 
 | 层 | 位置 | 入口 |
 |-----|------|------|
-| Rust 宿主 | `rust/src/` (69 .rs 文件) | `main.rs` → `lib.rs` → `lua_host.rs` |
-| Lua 逻辑 | `src/xiyan/` (113 .lua 文件) | `init.lua` → 17 个子模块 |
-| Flutter UI | `flutter/lib/` | `main.dart` → `app.dart` |
+| Rust 宿主 | `rust/src/` (85 .rs 文件) | `main.rs` → `lib.rs` → `lua_host.rs` |
+| Lua 逻辑 | `src/` (38 .lua 文件) | `init.lua` → 13 个子模块 |
+| Flutter UI | `flutter/lib/` (26 .dart 文件) | `main.dart` → `app.dart` |
 
 ## 硬约束（不可违反）
 
 1. **Flutter 永远不直连 Lua** — 必经 Rust 和 flutter_rust_bridge
 2. **Lua VM 不跨线程共享** — 通过 VmPool 管理
 3. **入口是 Rust main.rs** — 不是 Lua，不是 Flutter
-4. **Rust 工具链 1.89** — 锁定在 `rust/rust-toolchain.toml`
+4. **Rust 工具链 1.95** — 锁定在 `rust/rust-toolchain.toml`
 5. **禁止裸 os.execute / io.popen("uname")** — 平台检测必须通过 `XiYuanPlatform`
 6. **禁止硬编码平台路径** — 系统路径必须通过 `XiYuanPaths` 或 Rust `platform/`
 7. **模块名唯一性** — Lua basename 不能重复，Rust 模块同理

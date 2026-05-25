@@ -80,6 +80,11 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     rule.set("set_enabled", lua.create_function(engine::set_enabled)?)?;
     rule.set("clear_rules", lua.create_function(engine::clear_rules)?)?;
     rule.set("evaluate_smart_folder", lua.create_function(engine::evaluate_smart_folder)?)?;
+    rule.set("update_rule", lua.create_function(engine::update_rule)?)?;
+    rule.set("duplicate_rule", lua.create_function(engine::duplicate_rule)?)?;
+    rule.set("export_rules", lua.create_function(engine::export_rules)?)?;
+    rule.set("import_rules", lua.create_function(engine::import_rules)?)?;
+    rule.set("get_stats", lua.create_function(engine::get_stats)?)?;
 
     let ext: Table = lua.globals().get("ext")?;
     ext.set("rule", rule)?;

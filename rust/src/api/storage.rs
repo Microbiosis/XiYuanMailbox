@@ -1,6 +1,6 @@
 // api/storage.rs — 存储引擎直通轨 (Flutter → Rust 免 Lua 中转)
 
-use super::{AttachmentInfo, MailInfo, SEARCHER, STORAGE_INIT, STORE};
+use super::{AttachmentInfo, MailInfo, SearchResult, SEARCHER, STORAGE_INIT, STORE};
 use crate::storage::{Mail as StorageMail, MailPatch, SearchQuery, Searcher, Store};
 use std::sync::Arc;
 
@@ -104,6 +104,7 @@ pub fn api_storage_init() -> anyhow::Result<bool> {
     Ok(true)
 }
 
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_set_engine(store: Arc<Store>, searcher: Arc<Searcher>) {
     let _ = STORE.set(store);
     let _ = SEARCHER.set(searcher);
@@ -182,4 +183,36 @@ pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo
         .get_mail(&mail_id)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     Ok(mail.as_ref().map(storage_mail_to_info))
+}
+
+/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+#[cfg_attr(feature = "flutter", frb(sync))]
+pub fn api_storage_fetch_inbox(
+    folder: String,
+    limit: u32,
+    offset: u32,
+) -> anyhow::Result<Vec<MailInfo>> {
+    let searcher = ensure_searcher()?;
+    let q = SearchQuery {
+        folder: Some(folder),
+        limit: limit as usize,
+        offset: offset as usize,
+        ..Default::default()
+    };
+    let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(result.mails.iter().map(storage_mail_to_info).collect())
+}
+
+/// IMAP 风格查询字符串搜索（直通轨）
+///
+/// 支持语法: from:xxx to:xxx is:read has:attachment after:YYYY-MM-DD folder:xxx tag:xxx
+#[cfg_attr(feature = "flutter", frb(sync))]
+pub fn api_storage_search_query(query: String) -> anyhow::Result<SearchResult> {
+    let searcher = ensure_searcher()?;
+    let q = crate::storage::search::parse_query_string(&query);
+    let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(SearchResult {
+        mails: result.mails.iter().map(storage_mail_to_info).collect(),
+        total: result.total as u64,
+    })
 }

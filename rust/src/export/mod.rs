@@ -188,6 +188,117 @@ fn csv_escape(s: &str) -> String {
     }
 }
 
+/// 导出为 VCF（vCard 4.0 联系人格式）
+fn export_vcf(lua: &Lua, (contacts, _options): (Table, Option<Table>)) -> LuaResult<Value> {
+    let mut output = String::new();
+    for i in 1i64.. {
+        let contact: Option<Table> = contacts.get(i)?;
+        match contact {
+            Some(c) => {
+                output.push_str("BEGIN:VCARD\r\n");
+                output.push_str("VERSION:4.0\r\n");
+                let name: String = c.get("name").unwrap_or_default();
+                let email: String = c.get("email").unwrap_or_default();
+                let phone: String = c.get("phone").unwrap_or_default();
+                let org: String = c.get("organization").unwrap_or_default();
+                if !name.is_empty() {
+                    output.push_str(&format!("FN:{name}\r\n"));
+                }
+                if !email.is_empty() {
+                    output.push_str(&format!("EMAIL:{email}\r\n"));
+                }
+                if !phone.is_empty() {
+                    output.push_str(&format!("TEL:{phone}\r\n"));
+                }
+                if !org.is_empty() {
+                    output.push_str(&format!("ORG:{org}\r\n"));
+                }
+                output.push_str("END:VCARD\r\n");
+            }
+            None => break,
+        }
+    }
+    Ok(Value::String(lua.create_string(&output)?))
+}
+
+/// 导出为 ICS（iCalendar 2.0 事件格式）
+fn export_ics(lua: &Lua, (events, _options): (Table, Option<Table>)) -> LuaResult<Value> {
+    let mut output = String::new();
+    output.push_str("BEGIN:VCALENDAR\r\n");
+    output.push_str("VERSION:2.0\r\n");
+    output.push_str("PRODID:-//XiYuanMailbox//v3.5//CN\r\n");
+    for i in 1i64.. {
+        let event: Option<Table> = events.get(i)?;
+        match event {
+            Some(e) => {
+                output.push_str("BEGIN:VEVENT\r\n");
+                let summary: String = e.get("summary").unwrap_or_default();
+                let dtstart: String = e.get("dtstart").unwrap_or_default();
+                let dtend: String = e.get("dtend").unwrap_or_default();
+                let location: String = e.get("location").unwrap_or_default();
+                let description: String = e.get("description").unwrap_or_default();
+                if !summary.is_empty() {
+                    output.push_str(&format!("SUMMARY:{summary}\r\n"));
+                }
+                if !dtstart.is_empty() {
+                    output.push_str(&format!("DTSTART:{dtstart}\r\n"));
+                }
+                if !dtend.is_empty() {
+                    output.push_str(&format!("DTEND:{dtend}\r\n"));
+                }
+                if !location.is_empty() {
+                    output.push_str(&format!("LOCATION:{location}\r\n"));
+                }
+                if !description.is_empty() {
+                    output.push_str(&format!("DESCRIPTION:{description}\r\n"));
+                }
+                output.push_str("END:VEVENT\r\n");
+            }
+            None => break,
+        }
+    }
+    output.push_str("END:VCALENDAR\r\n");
+    Ok(Value::String(lua.create_string(&output)?))
+}
+
+/// 导出为 HTML（邮件可视化格式）
+fn export_html(lua: &Lua, (mails, _options): (Table, Option<Table>)) -> LuaResult<Value> {
+    let mut output = String::new();
+    output.push_str("<!DOCTYPE html><html><head><meta charset=\"utf-8\">");
+    output.push_str("<style>body{font-family:sans-serif;max-width:800px;margin:0 auto;padding:20px}");
+    output.push_str(".mail{border:1px solid #ddd;border-radius:8px;padding:16px;margin:12px 0}");
+    output.push_str(".meta{color:#666;font-size:0.9em;margin-bottom:8px}");
+    output.push_str(".body{white-space:pre-wrap}</style></head><body>");
+    for i in 1i64.. {
+        let mail: Option<Table> = mails.get(i)?;
+        match mail {
+            Some(m) => {
+                let from: String = m.get("from").unwrap_or_default();
+                let to: String = m.get("to").unwrap_or_default();
+                let subject: String = m.get("subject").unwrap_or_default();
+                let date: String = m.get("date").unwrap_or_default();
+                let body: String = m.get("body").unwrap_or_default();
+                output.push_str("<div class=\"mail\">");
+                output.push_str(&format!("<h3>{}</h3>", html_escape(&subject)));
+                output.push_str(&format!("<div class=\"meta\">From: {} | To: {} | {}</div>",
+                    html_escape(&from), html_escape(&to), html_escape(&date)));
+                output.push_str(&format!("<div class=\"body\">{}</div>", html_escape(&body)));
+                output.push_str("</div>");
+            }
+            None => break,
+        }
+    }
+    output.push_str("</body></html>");
+    Ok(Value::String(lua.create_string(&output)?))
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
 /// 便捷导出函数（自动检测格式）
 fn export(lua: &Lua, (mails, format, options): (Table, String, Option<Table>)) -> LuaResult<Value> {
     match format.as_str() {
@@ -195,6 +306,9 @@ fn export(lua: &Lua, (mails, format, options): (Table, String, Option<Table>)) -
         "mbox" => export_mbox(lua, (mails, options)),
         "json" => export_json(lua, (mails, options)),
         "csv" => export_csv(lua, (mails, options)),
+        "vcf" => export_vcf(lua, (mails, options)),
+        "ics" => export_ics(lua, (mails, options)),
+        "html" => export_html(lua, (mails, options)),
         other => Err(mlua::Error::external(format!("不支持的导出格式: {other}"))),
     }
 }
@@ -220,6 +334,9 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     m.set("export_mbox", lua.create_function(export_mbox)?)?;
     m.set("export_json", lua.create_function(export_json)?)?;
     m.set("export_csv", lua.create_function(export_csv)?)?;
+    m.set("export_vcf", lua.create_function(export_vcf)?)?;
+    m.set("export_ics", lua.create_function(export_ics)?)?;
+    m.set("export_html", lua.create_function(export_html)?)?;
     m.set("export", lua.create_function(export)?)?;
     m.set("export_to_file", lua.create_function(export_to_file)?)?;
     Ok(m)
@@ -267,6 +384,64 @@ mod tests {
             local result = exp.export_csv(mails)
             assert(string.find(result, "from,to,subject,date,body") ~= nil)
             assert(string.find(result, 'Hello, World') ~= nil)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn export_vcf_basic() {
+        let lua = Lua::new();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("exp", m).unwrap();
+        lua.load(r#"
+            local contacts = {{name="Alice", email="alice@example.com", phone="+8613800000000"}}
+            local result = exp.export_vcf(contacts)
+            assert(string.find(result, "BEGIN:VCARD") ~= nil)
+            assert(string.find(result, "FN:Alice") ~= nil)
+            assert(string.find(result, "EMAIL:alice@example.com") ~= nil)
+            assert(string.find(result, "END:VCARD") ~= nil)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn export_ics_basic() {
+        let lua = Lua::new();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("exp", m).unwrap();
+        lua.load(r#"
+            local events = {{summary="Meeting", dtstart="20240115T100000Z", dtend="20240115T110000Z", location="Office"}}
+            local result = exp.export_ics(events)
+            assert(string.find(result, "BEGIN:VCALENDAR") ~= nil)
+            assert(string.find(result, "SUMMARY:Meeting") ~= nil)
+            assert(string.find(result, "END:VCALENDAR") ~= nil)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn export_html_basic() {
+        let lua = Lua::new();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("exp", m).unwrap();
+        lua.load(r#"
+            local mails = {{from="a@b.com", to="c@d.com", subject="Test", body="Hello <world>"}}
+            local result = exp.export_html(mails)
+            assert(string.find(result, "<!DOCTYPE html") ~= nil)
+            assert(string.find(result, "Test") ~= nil)
+            assert(string.find(result, "&lt;world&gt;") ~= nil)
+        "#).exec().unwrap();
+    }
+
+    #[test]
+    fn export_format_dispatch() {
+        let lua = Lua::new();
+        let m = create_module(&lua).unwrap();
+        lua.globals().set("exp", m).unwrap();
+        lua.load(r#"
+            local mails = {{from="a@b.com", subject="T", body="B"}}
+            assert(exp.export(mails, "html") ~= nil)
+            assert(exp.export(mails, "vcf") ~= nil)
+            assert(exp.export(mails, "ics") ~= nil)
+            local ok, err = pcall(function() exp.export(mails, "bad") end)
+            assert(not ok)
         "#).exec().unwrap();
     }
 }

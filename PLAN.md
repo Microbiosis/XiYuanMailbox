@@ -48,7 +48,7 @@
 1. **Flutter 永远不直连 Lua** — 必经 Rust 和 flutter_rust_bridge
 2. **Lua VM 不跨线程共享** — 通过 VmPool 管理
 3. **入口是 Rust main.rs** — 不是 Lua，不是 Flutter
-4. **Rust 工具链 1.89** — 锁定在 `rust/rust-toolchain.toml`
+4. **Rust 工具链 1.95** — 锁定在 `rust/rust-toolchain.toml`
 
 ## 依赖版本
 
@@ -64,4 +64,4 @@ hex = "0.4"
 flutter_rust_bridge = { version = "2", optional = true }
 ```
 
-Rust 工具链：`1.89`（`rust-toolchain.toml`）
+Rust 工具链：`1.95`（`rust-toolchain.toml`）

@@ -37,7 +37,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
     if (mail.body != null && mail.body!.isNotEmpty) return;
     setState(() => _loadingBody = true);
     try {
-      _fullMail = await apiFetchMail(mailId: mail.id);
+      _fullMail = await apiStorageFetchMail(mailId: mail.id);
     } catch (_) {
       _fullMail = mail;
     } finally {

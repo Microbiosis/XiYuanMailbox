@@ -46,7 +46,7 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 | 层级 | 技术 |
 |------|------|
-| 宿主机 | Rust 1.89 (异步运行时 Tokio) |
+| 宿主机 | Rust 1.95 (异步运行时 Tokio) |
 | 逻辑层 | Lua 5.5 (内嵌 mlua 0.11) |
 | GUI | Flutter (flutter_rust_bridge 2.12) |
 | TUI | Lua 终端界面 |
@@ -60,9 +60,9 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 
 ```
 XiYuanMailbox/
-├── rust/                  # Rust 宿主机运行时 (69 个 .rs 文件, ~16,000 行)
+├── rust/                  # Rust 宿主机运行时 (85 个 .rs 文件)
 │   ├── Cargo.toml         # Rust 项目配置 (xiyuan-core 3.5.2)
-│   ├── rust-toolchain.toml # 工具链锁定 1.89
+│   ├── rust-toolchain.toml # 工具链锁定 1.95
 │   └── src/
 │       ├── main.rs        # 主入口 (二进制)
 │       ├── lib.rs         # 库入口 (cdylib + lib)
@@ -104,7 +104,7 @@ XiYuanMailbox/
 │       ├── webdav/        # WebDAV 同步客户端
 │       ├── storage/       # 存储层 (redb + tantivy FTS)
 │       └── platform/      # 跨平台抽象 (FS/路径/桌面/环境)
-├── src/xiyan/             # Lua 逻辑层 (125 个文件)
+├── src/xiyan/             # Lua 逻辑层 (36 个 .lua 文件)
 │   ├── cache/             # 缓存管理 (LRU/LFU/FIFO/TTL)
 │   ├── core/              # 基础模块
 │   ├── crypto/            # 加密层 (PGP, TLS, OAuth)
@@ -140,8 +140,8 @@ XiYuanMailbox/
 
 ### 依赖
 
-- **Rust** 1.89+ (安装: [rustup.rs](https://rustup.rs))
-- **Flutter** 3.x+ (GUI 模式, 可选)
+- **Rust** 1.95 (安装: [rustup.rs](https://rustup.rs))
+- **Flutter** 3.41+ (GUI 模式, 可选)
 - Lua 5.5 由 mlua 静态内嵌，无需单独安装
 
 ### 构建
@@ -180,7 +180,7 @@ cargo run -- --help
 详见 [Windows 指南](docs/WINDOWS.md)
 
 ```powershell
-# 需要 Rust 1.89+ (MSVC 工具链) 和 Flutter SDK
+# 需要 Rust 1.95 (MSVC 工具链) 和 Flutter SDK
 cd rust && cargo build --release
 ```
 

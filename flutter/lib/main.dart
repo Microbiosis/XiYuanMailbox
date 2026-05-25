@@ -2,7 +2,8 @@
 /// 汐源邮箱 — Flutter 桌面 + 移动端客户端
 ///
 /// 架构: Flutter (渲染) ↔ flutter_rust_bridge (类型安全) ↔ Rust (宿主)
-///                                                              ├─ mlua ↔ Lua 5.5 (逻辑, 沙箱隔离)
+///                                                              ├─ 直通轨: api/storage.rs → redb/tantivy (邮件 CRUD, 搜索)
+///                                                              ├─ Lua 轨: VmPool → ext_mail.lua (SMTP 发送, 账户配置)
 ///                                                              └─ tokio  (异步 I/O)
 library;
 
@@ -41,7 +42,7 @@ void main() async {
     // path_provider 不可用时的降级路径
   }
 
-  // 初始化 Rust/Lua 后端（传入数据根路径）
+  // 初始化 Rust 后端（传入数据根路径，内部初始化 VmPool + LuaHost）
   final version = await apiInitWithRoot(rootPath: rootPath);
   debugPrint('[XiYuan] Rust 后端已初始化: $version | 数据路径: $rootPath');
 

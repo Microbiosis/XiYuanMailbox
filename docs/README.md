@@ -10,8 +10,8 @@
 
 | 版本 | 文档 | 说明 |
 |------|------|------|
-| **V3.4.0 "Coral"** | [PLAN.md](../PLAN.md) | 实施规划 |
-| | [ARCHITECTURE_DESIGN_V3.4.md](./ARCHITECTURE_DESIGN_V3.4.md) | 架构设计方案 |
+| **V3.5.2 "Pearl"** | [PLAN.md](../PLAN.md) | 实施规划 |
+| | [ARCHITECTURE.md](./ARCHITECTURE.md) | 7 层架构文档 |
 | | [PLATFORM_MATRIX.md](./PLATFORM_MATRIX.md) | 平台×架构兼容矩阵 |
 | | [ARCHITECTURE.md](./ARCHITECTURE.md) | 7层架构文档 |
 | | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | 发布说明 |

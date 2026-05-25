@@ -6,16 +6,20 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `call_ext`, `is_error_response`, `parse_or_default`, `parse_or_error`, `with_vm`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `call_ext`, `call_mail_bool`, `init_default_contacts`, `is_error_response`, `parse_or_default`, `parse_or_error`, `with_vm`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// 初始化后端
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
 
+/// 设置活跃账户（init.lua 初始化账户后调用, 存入 Rust 全局 → 所有 VM 可见）
+Future<bool> apiSetActiveAccount({required String accountJson}) =>
+    RustLib.instance.api.crateApiApiSetActiveAccount(accountJson: accountJson);
+
 /// 初始化后端并设置数据根路径
 ///
-/// 此函数设置全局数据根路径（所有后续 VmPool VM 自动继承）。
-/// 同时确保 LuaHost 单例和 VmPool 已初始化。
+/// 设置全局数据根路径，初始化 LuaHost 单例和 VmPool。
+/// 当前走 Lua 轨 (with_vm → call_ext)，直通轨 (api/storage.rs) 待接入。
 Future<String> apiInitWithRoot({required String rootPath}) =>
     RustLib.instance.api.crateApiApiInitWithRoot(rootPath: rootPath);
 
@@ -23,23 +27,32 @@ Future<String> apiInitWithRoot({required String rootPath}) =>
 Future<String> apiDataRoot() => RustLib.instance.api.crateApiApiDataRoot();
 
 /// 获取收件箱
-Future<List<MailInfo>> apiFetchInbox(
-        {required String folder, required int limit, required int offset}) =>
-    RustLib.instance.api
-        .crateApiApiFetchInbox(folder: folder, limit: limit, offset: offset);
+Future<List<MailInfo>> apiFetchInbox({
+  required String folder,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiApiFetchInbox(
+  folder: folder,
+  limit: limit,
+  offset: offset,
+);
 
 /// 获取单封邮件
 Future<MailInfo> apiFetchMail({required String mailId}) =>
     RustLib.instance.api.crateApiApiFetchMail(mailId: mailId);
 
-/// 发送邮件 — 用户输入通过 mlua Table 安全传递
-Future<SendResult> apiSendMail(
-        {required String to,
-        required String subject,
-        required String body,
-        String? cc}) =>
-    RustLib.instance.api
-        .crateApiApiSendMail(to: to, subject: subject, body: body, cc: cc);
+/// 发送邮件 — 当前走 Lua 轨 (with_vm → call_ext → ext.mail_send)
+Future<SendResult> apiSendMail({
+  required String to,
+  required String subject,
+  required String body,
+  String? cc,
+}) => RustLib.instance.api.crateApiApiSendMail(
+  to: to,
+  subject: subject,
+  body: body,
+  cc: cc,
+);
 
 /// 删除邮件
 Future<bool> apiDeleteMail({required String mailId}) =>
@@ -62,10 +75,13 @@ Future<bool> apiToggleRead({required String mailId}) =>
     RustLib.instance.api.crateApiApiToggleRead(mailId: mailId);
 
 /// 下载附件 — 返回 MIME 解码后的原始字节
-Future<Uint8List> apiDownloadAttachment(
-        {required String mailId, required String filename}) =>
-    RustLib.instance.api
-        .crateApiApiDownloadAttachment(mailId: mailId, filename: filename);
+Future<Uint8List> apiDownloadAttachment({
+  required String mailId,
+  required String filename,
+}) => RustLib.instance.api.crateApiApiDownloadAttachment(
+  mailId: mailId,
+  filename: filename,
+);
 
 /// 健康检查
 Future<String> apiHealthCheck() =>
@@ -91,21 +107,102 @@ Future<List<Value>> apiEventPoll() =>
     RustLib.instance.api.crateApiApiEventPoll();
 
 /// 发布事件 — event_type 白名单校验 + payload 合法性校验
-Future<bool> apiEventPublish(
-        {required String eventType, required String payloadJson}) =>
-    RustLib.instance.api.crateApiApiEventPublish(
-        eventType: eventType, payloadJson: payloadJson);
+Future<bool> apiEventPublish({
+  required String eventType,
+  required String payloadJson,
+}) => RustLib.instance.api.crateApiApiEventPublish(
+  eventType: eventType,
+  payloadJson: payloadJson,
+);
 
-Future<BigInt> apiCanvasCreate(
-        {required String name, required int width, required int height}) =>
-    RustLib.instance.api
-        .crateApiApiCanvasCreate(name: name, width: width, height: height);
+/// 获取联系人列表
+Future<List<ContactInfo>> apiFetchContacts() =>
+    RustLib.instance.api.crateApiApiFetchContacts();
 
-Future<void> apiCanvasDestroy({required String name}) =>
-    RustLib.instance.api.crateApiApiCanvasDestroy(name: name);
+/// 添加联系人
+Future<ContactInfo> apiAddContact({
+  required String name,
+  required String email,
+  String? phone,
+  String? groupName,
+}) => RustLib.instance.api.crateApiApiAddContact(
+  name: name,
+  email: email,
+  phone: phone,
+  groupName: groupName,
+);
 
-Future<void> apiCanvasFlush({required String name}) =>
-    RustLib.instance.api.crateApiApiCanvasFlush(name: name);
+/// 更新联系人
+Future<bool> apiUpdateContact({
+  required String id,
+  String? name,
+  String? email,
+  String? phone,
+  String? groupName,
+}) => RustLib.instance.api.crateApiApiUpdateContact(
+  id: id,
+  name: name,
+  email: email,
+  phone: phone,
+  groupName: groupName,
+);
+
+/// 删除联系人
+Future<bool> apiDeleteContact({required String id}) =>
+    RustLib.instance.api.crateApiApiDeleteContact(id: id);
+
+/// 初始化存储引擎（直通轨惰性初始化）
+Future<bool> apiStorageInit() => RustLib.instance.api.crateApiApiStorageInit();
+
+/// 搜索邮件（直通轨，支持多条件过滤）
+Future<List<MailInfo>> apiStorageSearch({
+  String? text,
+  String? folder,
+  bool? isRead,
+  bool? isStarred,
+  bool? hasAttachments,
+  BigInt? limit,
+  BigInt? offset,
+}) => RustLib.instance.api.crateApiApiStorageSearch(
+  text: text,
+  folder: folder,
+  isRead: isRead,
+  isStarred: isStarred,
+  hasAttachments: hasAttachments,
+  limit: limit,
+  offset: offset,
+);
+
+/// 切换已读状态（直通轨）
+Future<bool> apiStorageToggleRead({required String mailId}) =>
+    RustLib.instance.api.crateApiApiStorageToggleRead(mailId: mailId);
+
+/// 切换星标状态（直通轨）
+Future<bool> apiStorageToggleStar({required String mailId}) =>
+    RustLib.instance.api.crateApiApiStorageToggleStar(mailId: mailId);
+
+/// 删除邮件（直通轨）
+Future<bool> apiStorageDelete({required String mailId}) =>
+    RustLib.instance.api.crateApiApiStorageDelete(mailId: mailId);
+
+/// 获取单封邮件（直通轨）
+Future<MailInfo?> apiStorageFetchMail({required String mailId}) =>
+    RustLib.instance.api.crateApiApiStorageFetchMail(mailId: mailId);
+
+/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+Future<List<MailInfo>> apiStorageFetchInbox({
+  required String folder,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiApiStorageFetchInbox(
+  folder: folder,
+  limit: limit,
+  offset: offset,
+);
+
+/// IMAP 风格查询字符串搜索（直通轨）
+Future<SearchResult> apiStorageSearchQuery({required String query}) =>
+    RustLib.instance.api.crateApiApiStorageSearchQuery(query: query);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner< Value>>
 abstract class Value implements RustOpaqueInterface {}
@@ -167,6 +264,45 @@ class AttachmentInfo {
           mimeType == other.mimeType &&
           size == other.size &&
           contentId == other.contentId;
+}
+
+class ContactInfo {
+  final String id;
+  final String name;
+  final String email;
+  final String? phone;
+  final String? groupName;
+  final String? avatarUrl;
+
+  const ContactInfo({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.phone,
+    this.groupName,
+    this.avatarUrl,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      email.hashCode ^
+      phone.hashCode ^
+      groupName.hashCode ^
+      avatarUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ContactInfo &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          email == other.email &&
+          phone == other.phone &&
+          groupName == other.groupName &&
+          avatarUrl == other.avatarUrl;
 }
 
 class MailInfo {
@@ -279,10 +415,7 @@ class SearchResult {
   final List<MailInfo> mails;
   final BigInt total;
 
-  const SearchResult({
-    required this.mails,
-    required this.total,
-  });
+  const SearchResult({required this.mails, required this.total});
 
   static Future<SearchResult> default_() =>
       RustLib.instance.api.crateApiSearchResultDefault();
@@ -303,10 +436,7 @@ class SendResult {
   final bool success;
   final String? message;
 
-  const SendResult({
-    required this.success,
-    this.message,
-  });
+  const SendResult({required this.success, this.message});
 
   @override
   int get hashCode => success.hashCode ^ message.hashCode;

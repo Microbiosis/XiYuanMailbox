@@ -90,7 +90,7 @@ fn main() -> anyhow::Result<()> {
         )
         .map_err(|e| anyhow::anyhow!("搜索引擎初始化失败: {e}"))?,
     );
-    xiyuan_core::api::api_storage_set_engine(store.clone(), searcher_global);
+    xiyuan_core::api::storage::api_storage_set_engine(store.clone(), searcher_global);
 
     // ── 事件总线 ──
     xiyuan_core::event_bus::init();

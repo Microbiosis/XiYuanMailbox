@@ -4,6 +4,8 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/canvas.dart';
+import 'api/storage.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
@@ -35,12 +37,8 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
   /// Initialize flutter_rust_bridge in mock mode.
   /// No libraries for FFI are loaded.
-  static void initMock({
-    required RustLibApi api,
-  }) {
-    instance.initMockImpl(
-      api: api,
-    );
+  static void initMock({required RustLibApi api}) {
+    instance.initMockImpl(api: api);
   }
 
   /// Dispose flutter_rust_bridge
@@ -68,43 +66,64 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 1091543202;
+  int get rustContentHash => -1163599850;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
-    stem: 'xiyuan_core',
-    ioDirectory: '../rust/target/release/',
-    webPrefix: 'pkg/',
-    wasmBindgenName: 'wasm_bindgen',
-  );
+        stem: 'xiyuan_core',
+        ioDirectory: '../rust/target/release/',
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
 }
 
 abstract class RustLibApi extends BaseApi {
   Future<AccountInfo> crateApiApiAccountInfo();
 
-  Future<BigInt> crateApiApiCanvasCreate(
-      {required String name, required int width, required int height});
+  Future<ContactInfo> crateApiApiAddContact({
+    required String name,
+    required String email,
+    String? phone,
+    String? groupName,
+  });
 
-  Future<void> crateApiApiCanvasDestroy({required String name});
+  Future<BigInt> crateApiCanvasApiCanvasCreate({
+    required String name,
+    required int width,
+    required int height,
+  });
 
-  Future<void> crateApiApiCanvasFlush({required String name});
+  Future<void> crateApiCanvasApiCanvasDestroy({required String name});
+
+  Future<void> crateApiCanvasApiCanvasFlush({required String name});
 
   Future<String> crateApiApiDataRoot();
 
+  Future<bool> crateApiApiDeleteContact({required String id});
+
   Future<bool> crateApiApiDeleteMail({required String mailId});
 
-  Future<Uint8List> crateApiApiDownloadAttachment(
-      {required String mailId, required String filename});
+  Future<Uint8List> crateApiApiDownloadAttachment({
+    required String mailId,
+    required String filename,
+  });
 
   Future<List<Value>> crateApiApiEventPoll();
 
-  Future<bool> crateApiApiEventPublish(
-      {required String eventType, required String payloadJson});
+  Future<bool> crateApiApiEventPublish({
+    required String eventType,
+    required String payloadJson,
+  });
 
   Stream<Uint8List> crateApiApiEventStream();
 
-  Future<List<MailInfo>> crateApiApiFetchInbox(
-      {required String folder, required int limit, required int offset});
+  Future<List<ContactInfo>> crateApiApiFetchContacts();
+
+  Future<List<MailInfo>> crateApiApiFetchInbox({
+    required String folder,
+    required int limit,
+    required int offset,
+  });
 
   Future<MailInfo> crateApiApiFetchMail({required String mailId});
 
@@ -114,22 +133,94 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiApiInitWithRoot({required String rootPath});
 
-  Future<PluginInspectResult> crateApiApiPluginInspect(
-      {required String sourceCode});
+  Future<PluginInspectResult> crateApiApiPluginInspect({
+    required String sourceCode,
+  });
 
   Future<bool> crateApiApiPluginInstall({required String sourceCode});
 
   Future<SearchResult> crateApiApiSearchMails({required String query});
 
-  Future<SendResult> crateApiApiSendMail(
-      {required String to,
-      required String subject,
-      required String body,
-      String? cc});
+  Future<SendResult> crateApiApiSendMail({
+    required String to,
+    required String subject,
+    required String body,
+    String? cc,
+  });
+
+  Future<bool> crateApiApiSetActiveAccount({required String accountJson});
+
+  Future<bool> crateApiApiStorageDelete({required String mailId});
+
+  Future<bool> crateApiStorageApiStorageDelete({required String mailId});
+
+  Future<List<MailInfo>> crateApiApiStorageFetchInbox({
+    required String folder,
+    required int limit,
+    required int offset,
+  });
+
+  Future<List<MailInfo>> crateApiStorageApiStorageFetchInbox({
+    required String folder,
+    required int limit,
+    required int offset,
+  });
+
+  Future<MailInfo?> crateApiApiStorageFetchMail({required String mailId});
+
+  Future<MailInfo?> crateApiStorageApiStorageFetchMail({
+    required String mailId,
+  });
+
+  Future<bool> crateApiApiStorageInit();
+
+  Future<bool> crateApiStorageApiStorageInit();
+
+  Future<List<MailInfo>> crateApiApiStorageSearch({
+    String? text,
+    String? folder,
+    bool? isRead,
+    bool? isStarred,
+    bool? hasAttachments,
+    BigInt? limit,
+    BigInt? offset,
+  });
+
+  Future<List<MailInfo>> crateApiStorageApiStorageSearch({
+    String? text,
+    String? folder,
+    bool? isRead,
+    bool? isStarred,
+    bool? hasAttachments,
+    BigInt? limit,
+    BigInt? offset,
+  });
+
+  Future<SearchResult> crateApiApiStorageSearchQuery({required String query});
+
+  Future<SearchResult> crateApiStorageApiStorageSearchQuery({
+    required String query,
+  });
+
+  Future<bool> crateApiApiStorageToggleRead({required String mailId});
+
+  Future<bool> crateApiStorageApiStorageToggleRead({required String mailId});
+
+  Future<bool> crateApiApiStorageToggleStar({required String mailId});
+
+  Future<bool> crateApiStorageApiStorageToggleStar({required String mailId});
 
   Future<bool> crateApiApiToggleRead({required String mailId});
 
   Future<bool> crateApiApiToggleStar({required String mailId});
+
+  Future<bool> crateApiApiUpdateContact({
+    required String id,
+    String? name,
+    String? email,
+    String? phone,
+    String? groupName,
+  });
 
   Future<SearchResult> crateApiSearchResultDefault();
 
@@ -150,168 +241,272 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AccountInfo> crateApiApiAccountInfo() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 1, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_account_info,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_account_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiAccountInfoConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiAccountInfoConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiAccountInfoConstMeta => const TaskConstMeta(
-        debugName: "api_account_info",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiApiAccountInfoConstMeta =>
+      const TaskConstMeta(debugName: "api_account_info", argNames: []);
 
   @override
-  Future<BigInt> crateApiApiCanvasCreate(
-      {required String name, required int width, required int height}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(name, serializer);
-        sse_encode_u_32(width, serializer);
-        sse_encode_u_32(height, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 2, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_u_64,
-        decodeErrorData: null,
+  Future<ContactInfo> crateApiApiAddContact({
+    required String name,
+    required String email,
+    String? phone,
+    String? groupName,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(name, serializer);
+          sse_encode_String(email, serializer);
+          sse_encode_opt_String(phone, serializer);
+          sse_encode_opt_String(groupName, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_contact_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiAddContactConstMeta,
+        argValues: [name, email, phone, groupName],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiCanvasCreateConstMeta,
-      argValues: [name, width, height],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiCanvasCreateConstMeta => const TaskConstMeta(
+  TaskConstMeta get kCrateApiApiAddContactConstMeta => const TaskConstMeta(
+    debugName: "api_add_contact",
+    argNames: ["name", "email", "phone", "groupName"],
+  );
+
+  @override
+  Future<BigInt> crateApiCanvasApiCanvasCreate({
+    required String name,
+    required int width,
+    required int height,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(name, serializer);
+          sse_encode_u_32(width, serializer);
+          sse_encode_u_32(height, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCanvasApiCanvasCreateConstMeta,
+        argValues: [name, width, height],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCanvasApiCanvasCreateConstMeta =>
+      const TaskConstMeta(
         debugName: "api_canvas_create",
         argNames: ["name", "width", "height"],
       );
 
   @override
-  Future<void> crateApiApiCanvasDestroy({required String name}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(name, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 3, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: null,
+  Future<void> crateApiCanvasApiCanvasDestroy({required String name}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCanvasApiCanvasDestroyConstMeta,
+        argValues: [name],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiCanvasDestroyConstMeta,
-      argValues: [name],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiCanvasDestroyConstMeta => const TaskConstMeta(
-        debugName: "api_canvas_destroy",
-        argNames: ["name"],
-      );
+  TaskConstMeta get kCrateApiCanvasApiCanvasDestroyConstMeta =>
+      const TaskConstMeta(debugName: "api_canvas_destroy", argNames: ["name"]);
 
   @override
-  Future<void> crateApiApiCanvasFlush({required String name}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(name, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 4, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: null,
+  Future<void> crateApiCanvasApiCanvasFlush({required String name}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiCanvasApiCanvasFlushConstMeta,
+        argValues: [name],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiCanvasFlushConstMeta,
-      argValues: [name],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiCanvasFlushConstMeta => const TaskConstMeta(
-        debugName: "api_canvas_flush",
-        argNames: ["name"],
-      );
+  TaskConstMeta get kCrateApiCanvasApiCanvasFlushConstMeta =>
+      const TaskConstMeta(debugName: "api_canvas_flush", argNames: ["name"]);
 
   @override
   Future<String> crateApiApiDataRoot() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 5, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiDataRootConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiDataRootConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiDataRootConstMeta => const TaskConstMeta(
-        debugName: "api_data_root",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiApiDataRootConstMeta =>
+      const TaskConstMeta(debugName: "api_data_root", argNames: []);
+
+  @override
+  Future<bool> crateApiApiDeleteContact({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiDeleteContactConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiDeleteContactConstMeta =>
+      const TaskConstMeta(debugName: "api_delete_contact", argNames: ["id"]);
 
   @override
   Future<bool> crateApiApiDeleteMail({required String mailId}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(mailId, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 6, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiDeleteMailConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiDeleteMailConstMeta,
-      argValues: [mailId],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiDeleteMailConstMeta => const TaskConstMeta(
-        debugName: "api_delete_mail",
-        argNames: ["mailId"],
-      );
+  TaskConstMeta get kCrateApiApiDeleteMailConstMeta =>
+      const TaskConstMeta(debugName: "api_delete_mail", argNames: ["mailId"]);
 
   @override
-  Future<Uint8List> crateApiApiDownloadAttachment(
-      {required String mailId, required String filename}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(mailId, serializer);
-        sse_encode_String(filename, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 7, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_prim_u_8_strict,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<Uint8List> crateApiApiDownloadAttachment({
+    required String mailId,
+    required String filename,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          sse_encode_String(filename, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiDownloadAttachmentConstMeta,
+        argValues: [mailId, filename],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiDownloadAttachmentConstMeta,
-      argValues: [mailId, filename],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiApiDownloadAttachmentConstMeta =>
@@ -322,382 +517,1124 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<List<Value>> crateApiApiEventPoll() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 8, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData:
-            sse_decode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiEventPollConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiEventPollConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiEventPollConstMeta => const TaskConstMeta(
-        debugName: "api_event_poll",
-        argNames: [],
-      );
+  TaskConstMeta get kCrateApiApiEventPollConstMeta =>
+      const TaskConstMeta(debugName: "api_event_poll", argNames: []);
 
   @override
-  Future<bool> crateApiApiEventPublish(
-      {required String eventType, required String payloadJson}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(eventType, serializer);
-        sse_encode_String(payloadJson, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 9, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<bool> crateApiApiEventPublish({
+    required String eventType,
+    required String payloadJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(eventType, serializer);
+          sse_encode_String(payloadJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiEventPublishConstMeta,
+        argValues: [eventType, payloadJson],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiEventPublishConstMeta,
-      argValues: [eventType, payloadJson],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiApiEventPublishConstMeta => const TaskConstMeta(
-        debugName: "api_event_publish",
-        argNames: ["eventType", "payloadJson"],
-      );
+    debugName: "api_event_publish",
+    argNames: ["eventType", "payloadJson"],
+  );
 
   @override
   Stream<Uint8List> crateApiApiEventStream() {
     final s = RustStreamSink<Uint8List>();
-    unawaited(handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_StreamSink_list_prim_u_8_strict_Sse(s, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 10, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_unit,
-        decodeErrorData: null,
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_list_prim_u_8_strict_Sse(s, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 12,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiApiEventStreamConstMeta,
+          argValues: [s],
+          apiImpl: this,
+        ),
       ),
-      constMeta: kCrateApiApiEventStreamConstMeta,
-      argValues: [s],
-      apiImpl: this,
-    )));
+    );
     return s.stream;
   }
 
-  TaskConstMeta get kCrateApiApiEventStreamConstMeta => const TaskConstMeta(
-        debugName: "api_event_stream",
-        argNames: ["s"],
-      );
+  TaskConstMeta get kCrateApiApiEventStreamConstMeta =>
+      const TaskConstMeta(debugName: "api_event_stream", argNames: ["s"]);
 
   @override
-  Future<List<MailInfo>> crateApiApiFetchInbox(
-      {required String folder, required int limit, required int offset}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(folder, serializer);
-        sse_encode_u_32(limit, serializer);
-        sse_encode_u_32(offset, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 11, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_list_mail_info,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<List<ContactInfo>> crateApiApiFetchContacts() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_contact_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiFetchContactsConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiFetchInboxConstMeta,
-      argValues: [folder, limit, offset],
-      apiImpl: this,
-    ));
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiFetchContactsConstMeta =>
+      const TaskConstMeta(debugName: "api_fetch_contacts", argNames: []);
+
+  @override
+  Future<List<MailInfo>> crateApiApiFetchInbox({
+    required String folder,
+    required int limit,
+    required int offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(folder, serializer);
+          sse_encode_u_32(limit, serializer);
+          sse_encode_u_32(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiFetchInboxConstMeta,
+        argValues: [folder, limit, offset],
+        apiImpl: this,
+      ),
+    );
   }
 
   TaskConstMeta get kCrateApiApiFetchInboxConstMeta => const TaskConstMeta(
-        debugName: "api_fetch_inbox",
+    debugName: "api_fetch_inbox",
+    argNames: ["folder", "limit", "offset"],
+  );
+
+  @override
+  Future<MailInfo> crateApiApiFetchMail({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiFetchMailConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiFetchMailConstMeta =>
+      const TaskConstMeta(debugName: "api_fetch_mail", argNames: ["mailId"]);
+
+  @override
+  Future<String> crateApiApiHealthCheck() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiHealthCheckConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiHealthCheckConstMeta =>
+      const TaskConstMeta(debugName: "api_health_check", argNames: []);
+
+  @override
+  Future<String> crateApiApiInit() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiInitConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiInitConstMeta =>
+      const TaskConstMeta(debugName: "api_init", argNames: []);
+
+  @override
+  Future<String> crateApiApiInitWithRoot({required String rootPath}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(rootPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiInitWithRootConstMeta,
+        argValues: [rootPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiInitWithRootConstMeta => const TaskConstMeta(
+    debugName: "api_init_with_root",
+    argNames: ["rootPath"],
+  );
+
+  @override
+  Future<PluginInspectResult> crateApiApiPluginInspect({
+    required String sourceCode,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(sourceCode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_plugin_inspect_result,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiPluginInspectConstMeta,
+        argValues: [sourceCode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiPluginInspectConstMeta => const TaskConstMeta(
+    debugName: "api_plugin_inspect",
+    argNames: ["sourceCode"],
+  );
+
+  @override
+  Future<bool> crateApiApiPluginInstall({required String sourceCode}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(sourceCode, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiPluginInstallConstMeta,
+        argValues: [sourceCode],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiPluginInstallConstMeta => const TaskConstMeta(
+    debugName: "api_plugin_install",
+    argNames: ["sourceCode"],
+  );
+
+  @override
+  Future<SearchResult> crateApiApiSearchMails({required String query}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(query, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_search_result,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiSearchMailsConstMeta,
+        argValues: [query],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiSearchMailsConstMeta =>
+      const TaskConstMeta(debugName: "api_search_mails", argNames: ["query"]);
+
+  @override
+  Future<SendResult> crateApiApiSendMail({
+    required String to,
+    required String subject,
+    required String body,
+    String? cc,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(to, serializer);
+          sse_encode_String(subject, serializer);
+          sse_encode_String(body, serializer);
+          sse_encode_opt_String(cc, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_send_result,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiSendMailConstMeta,
+        argValues: [to, subject, body, cc],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiSendMailConstMeta => const TaskConstMeta(
+    debugName: "api_send_mail",
+    argNames: ["to", "subject", "body", "cc"],
+  );
+
+  @override
+  Future<bool> crateApiApiSetActiveAccount({required String accountJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(accountJson, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiSetActiveAccountConstMeta,
+        argValues: [accountJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiSetActiveAccountConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_set_active_account",
+        argNames: ["accountJson"],
+      );
+
+  @override
+  Future<bool> crateApiApiStorageDelete({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageDeleteConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiStorageDeleteConstMeta => const TaskConstMeta(
+    debugName: "api_storage_delete",
+    argNames: ["mailId"],
+  );
+
+  @override
+  Future<bool> crateApiStorageApiStorageDelete({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageDeleteConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiStorageDeleteConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_delete",
+        argNames: ["mailId"],
+      );
+
+  @override
+  Future<List<MailInfo>> crateApiApiStorageFetchInbox({
+    required String folder,
+    required int limit,
+    required int offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(folder, serializer);
+          sse_encode_u_32(limit, serializer);
+          sse_encode_u_32(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageFetchInboxConstMeta,
+        argValues: [folder, limit, offset],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiStorageFetchInboxConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_fetch_inbox",
         argNames: ["folder", "limit", "offset"],
       );
 
   @override
-  Future<MailInfo> crateApiApiFetchMail({required String mailId}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(mailId, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 12, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_mail_info,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<List<MailInfo>> crateApiStorageApiStorageFetchInbox({
+    required String folder,
+    required int limit,
+    required int offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(folder, serializer);
+          sse_encode_u_32(limit, serializer);
+          sse_encode_u_32(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageFetchInboxConstMeta,
+        argValues: [folder, limit, offset],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiFetchMailConstMeta,
-      argValues: [mailId],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiFetchMailConstMeta => const TaskConstMeta(
-        debugName: "api_fetch_mail",
+  TaskConstMeta get kCrateApiStorageApiStorageFetchInboxConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_fetch_inbox",
+        argNames: ["folder", "limit", "offset"],
+      );
+
+  @override
+  Future<MailInfo?> crateApiApiStorageFetchMail({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageFetchMailConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiStorageFetchMailConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_fetch_mail",
         argNames: ["mailId"],
       );
 
   @override
-  Future<String> crateApiApiHealthCheck() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 13, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<MailInfo?> crateApiStorageApiStorageFetchMail({
+    required String mailId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageFetchMailConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiHealthCheckConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiHealthCheckConstMeta => const TaskConstMeta(
-        debugName: "api_health_check",
-        argNames: [],
+  TaskConstMeta get kCrateApiStorageApiStorageFetchMailConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_fetch_mail",
+        argNames: ["mailId"],
       );
 
   @override
-  Future<String> crateApiApiInit() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 14, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<bool> crateApiApiStorageInit() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageInitConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiInitConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiInitConstMeta => const TaskConstMeta(
-        debugName: "api_init",
-        argNames: [],
+  TaskConstMeta get kCrateApiApiStorageInitConstMeta =>
+      const TaskConstMeta(debugName: "api_storage_init", argNames: []);
+
+  @override
+  Future<bool> crateApiStorageApiStorageInit() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageInitConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiStorageInitConstMeta =>
+      const TaskConstMeta(debugName: "api_storage_init", argNames: []);
+
+  @override
+  Future<List<MailInfo>> crateApiApiStorageSearch({
+    String? text,
+    String? folder,
+    bool? isRead,
+    bool? isStarred,
+    bool? hasAttachments,
+    BigInt? limit,
+    BigInt? offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(text, serializer);
+          sse_encode_opt_String(folder, serializer);
+          sse_encode_opt_box_autoadd_bool(isRead, serializer);
+          sse_encode_opt_box_autoadd_bool(isStarred, serializer);
+          sse_encode_opt_box_autoadd_bool(hasAttachments, serializer);
+          sse_encode_opt_box_autoadd_usize(limit, serializer);
+          sse_encode_opt_box_autoadd_usize(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageSearchConstMeta,
+        argValues: [
+          text,
+          folder,
+          isRead,
+          isStarred,
+          hasAttachments,
+          limit,
+          offset,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiStorageSearchConstMeta => const TaskConstMeta(
+    debugName: "api_storage_search",
+    argNames: [
+      "text",
+      "folder",
+      "isRead",
+      "isStarred",
+      "hasAttachments",
+      "limit",
+      "offset",
+    ],
+  );
+
+  @override
+  Future<List<MailInfo>> crateApiStorageApiStorageSearch({
+    String? text,
+    String? folder,
+    bool? isRead,
+    bool? isStarred,
+    bool? hasAttachments,
+    BigInt? limit,
+    BigInt? offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(text, serializer);
+          sse_encode_opt_String(folder, serializer);
+          sse_encode_opt_box_autoadd_bool(isRead, serializer);
+          sse_encode_opt_box_autoadd_bool(isStarred, serializer);
+          sse_encode_opt_box_autoadd_bool(hasAttachments, serializer);
+          sse_encode_opt_box_autoadd_usize(limit, serializer);
+          sse_encode_opt_box_autoadd_usize(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mail_info,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageSearchConstMeta,
+        argValues: [
+          text,
+          folder,
+          isRead,
+          isStarred,
+          hasAttachments,
+          limit,
+          offset,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiStorageSearchConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_search",
+        argNames: [
+          "text",
+          "folder",
+          "isRead",
+          "isStarred",
+          "hasAttachments",
+          "limit",
+          "offset",
+        ],
       );
 
   @override
-  Future<String> crateApiApiInitWithRoot({required String rootPath}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(rootPath, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 15, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_String,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<SearchResult> crateApiApiStorageSearchQuery({required String query}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(query, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_search_result,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageSearchQueryConstMeta,
+        argValues: [query],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiInitWithRootConstMeta,
-      argValues: [rootPath],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiInitWithRootConstMeta => const TaskConstMeta(
-        debugName: "api_init_with_root",
-        argNames: ["rootPath"],
-      );
-
-  @override
-  Future<PluginInspectResult> crateApiApiPluginInspect(
-      {required String sourceCode}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(sourceCode, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 16, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_plugin_inspect_result,
-        decodeErrorData: null,
-      ),
-      constMeta: kCrateApiApiPluginInspectConstMeta,
-      argValues: [sourceCode],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiApiPluginInspectConstMeta => const TaskConstMeta(
-        debugName: "api_plugin_inspect",
-        argNames: ["sourceCode"],
-      );
-
-  @override
-  Future<bool> crateApiApiPluginInstall({required String sourceCode}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(sourceCode, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 17, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
-      ),
-      constMeta: kCrateApiApiPluginInstallConstMeta,
-      argValues: [sourceCode],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiApiPluginInstallConstMeta => const TaskConstMeta(
-        debugName: "api_plugin_install",
-        argNames: ["sourceCode"],
-      );
-
-  @override
-  Future<SearchResult> crateApiApiSearchMails({required String query}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(query, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 18, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_search_result,
-        decodeErrorData: sse_decode_AnyhowException,
-      ),
-      constMeta: kCrateApiApiSearchMailsConstMeta,
-      argValues: [query],
-      apiImpl: this,
-    ));
-  }
-
-  TaskConstMeta get kCrateApiApiSearchMailsConstMeta => const TaskConstMeta(
-        debugName: "api_search_mails",
+  TaskConstMeta get kCrateApiApiStorageSearchQueryConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_search_query",
         argNames: ["query"],
       );
 
   @override
-  Future<SendResult> crateApiApiSendMail(
-      {required String to,
-      required String subject,
-      required String body,
-      String? cc}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(to, serializer);
-        sse_encode_String(subject, serializer);
-        sse_encode_String(body, serializer);
-        sse_encode_opt_String(cc, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 19, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_send_result,
-        decodeErrorData: sse_decode_AnyhowException,
+  Future<SearchResult> crateApiStorageApiStorageSearchQuery({
+    required String query,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(query, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_search_result,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageSearchQueryConstMeta,
+        argValues: [query],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiSendMailConstMeta,
-      argValues: [to, subject, body, cc],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiSendMailConstMeta => const TaskConstMeta(
-        debugName: "api_send_mail",
-        argNames: ["to", "subject", "body", "cc"],
+  TaskConstMeta get kCrateApiStorageApiStorageSearchQueryConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_search_query",
+        argNames: ["query"],
+      );
+
+  @override
+  Future<bool> crateApiApiStorageToggleRead({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageToggleReadConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiStorageToggleReadConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_toggle_read",
+        argNames: ["mailId"],
+      );
+
+  @override
+  Future<bool> crateApiStorageApiStorageToggleRead({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageToggleReadConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiStorageToggleReadConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_toggle_read",
+        argNames: ["mailId"],
+      );
+
+  @override
+  Future<bool> crateApiApiStorageToggleStar({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiStorageToggleStarConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiStorageToggleStarConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_toggle_star",
+        argNames: ["mailId"],
+      );
+
+  @override
+  Future<bool> crateApiStorageApiStorageToggleStar({required String mailId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStorageApiStorageToggleStarConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStorageApiStorageToggleStarConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_storage_toggle_star",
+        argNames: ["mailId"],
       );
 
   @override
   Future<bool> crateApiApiToggleRead({required String mailId}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(mailId, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 20, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiToggleReadConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiToggleReadConstMeta,
-      argValues: [mailId],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiToggleReadConstMeta => const TaskConstMeta(
-        debugName: "api_toggle_read",
-        argNames: ["mailId"],
-      );
+  TaskConstMeta get kCrateApiApiToggleReadConstMeta =>
+      const TaskConstMeta(debugName: "api_toggle_read", argNames: ["mailId"]);
 
   @override
   Future<bool> crateApiApiToggleStar({required String mailId}) {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        sse_encode_String(mailId, serializer);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 21, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_bool,
-        decodeErrorData: sse_decode_AnyhowException,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(mailId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiToggleStarConstMeta,
+        argValues: [mailId],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiApiToggleStarConstMeta,
-      argValues: [mailId],
-      apiImpl: this,
-    ));
+    );
   }
 
-  TaskConstMeta get kCrateApiApiToggleStarConstMeta => const TaskConstMeta(
-        debugName: "api_toggle_star",
-        argNames: ["mailId"],
-      );
+  TaskConstMeta get kCrateApiApiToggleStarConstMeta =>
+      const TaskConstMeta(debugName: "api_toggle_star", argNames: ["mailId"]);
+
+  @override
+  Future<bool> crateApiApiUpdateContact({
+    required String id,
+    String? name,
+    String? email,
+    String? phone,
+    String? groupName,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_opt_String(name, serializer);
+          sse_encode_opt_String(email, serializer);
+          sse_encode_opt_String(phone, serializer);
+          sse_encode_opt_String(groupName, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiApiUpdateContactConstMeta,
+        argValues: [id, name, email, phone, groupName],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApiUpdateContactConstMeta => const TaskConstMeta(
+    debugName: "api_update_contact",
+    argNames: ["id", "name", "email", "phone", "groupName"],
+  );
 
   @override
   Future<SearchResult> crateApiSearchResultDefault() {
-    return handler.executeNormal(NormalTask(
-      callFfi: (port_) {
-        final serializer = SseSerializer(generalizedFrbRustBinding);
-        pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 22, port: port_);
-      },
-      codec: SseCodec(
-        decodeSuccessData: sse_decode_search_result,
-        decodeErrorData: null,
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 43,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_search_result,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSearchResultDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
       ),
-      constMeta: kCrateApiSearchResultDefaultConstMeta,
-      argValues: [],
-      apiImpl: this,
-    ));
+    );
   }
 
   TaskConstMeta get kCrateApiSearchResultDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "search_result_default",
-        argNames: [],
-      );
+      const TaskConstMeta(debugName: "search_result_default", argNames: []);
 
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Value =>
-      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue;
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_Value => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue;
 
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_Value =>
-      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue;
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_Value => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
@@ -707,23 +1644,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   Value
-      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          dynamic raw) {
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return ValueImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
   Value
-      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          dynamic raw) {
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return ValueImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
   RustStreamSink<Uint8List> dco_decode_StreamSink_list_prim_u_8_strict_Sse(
-      dynamic raw) {
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -769,13 +1709,49 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  MailInfo dco_decode_box_autoadd_mail_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mail_info(raw);
+  }
+
+  @protected
+  BigInt dco_decode_box_autoadd_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_usize(raw);
+  }
+
+  @protected
+  ContactInfo dco_decode_contact_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ContactInfo(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      email: dco_decode_String(arr[2]),
+      phone: dco_decode_opt_String(arr[3]),
+      groupName: dco_decode_opt_String(arr[4]),
+      avatarUrl: dco_decode_opt_String(arr[5]),
+    );
+  }
+
+  @protected
   List<Value>
-      dco_decode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          dynamic raw) {
+  dco_decode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>)
         .map(
-            dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue)
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue,
+        )
         .toList();
   }
 
@@ -789,6 +1765,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<AttachmentInfo> dco_decode_list_attachment_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_attachment_info).toList();
+  }
+
+  @protected
+  List<ContactInfo> dco_decode_list_contact_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_contact_info).toList();
   }
 
   @protected
@@ -829,6 +1811,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_bool(raw);
+  }
+
+  @protected
+  MailInfo? dco_decode_opt_box_autoadd_mail_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_mail_info(raw);
+  }
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_usize(raw);
   }
 
   @protected
@@ -911,25 +1911,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   Value
-      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          SseDeserializer deserializer) {
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return ValueImpl.frbInternalSseDecode(
-        sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
   }
 
   @protected
   Value
-      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          SseDeserializer deserializer) {
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return ValueImpl.frbInternalSseDecode(
-        sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
   }
 
   @protected
   RustStreamSink<Uint8List> sse_decode_StreamSink_list_prim_u_8_strict_Sse(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -949,10 +1956,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_provider = sse_decode_String(deserializer);
     var var_connected = sse_decode_bool(deserializer);
     return AccountInfo(
-        name: var_name,
-        email: var_email,
-        provider: var_provider,
-        connected: var_connected);
+      name: var_name,
+      email: var_email,
+      provider: var_provider,
+      connected: var_connected,
+    );
   }
 
   @protected
@@ -963,10 +1971,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_size = sse_decode_u_64(deserializer);
     var var_contentId = sse_decode_opt_String(deserializer);
     return AttachmentInfo(
-        filename: var_filename,
-        mimeType: var_mimeType,
-        size: var_size,
-        contentId: var_contentId);
+      filename: var_filename,
+      mimeType: var_mimeType,
+      size: var_size,
+      contentId: var_contentId,
+    );
   }
 
   @protected
@@ -976,17 +1985,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bool(deserializer));
+  }
+
+  @protected
+  MailInfo sse_decode_box_autoadd_mail_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mail_info(deserializer));
+  }
+
+  @protected
+  BigInt sse_decode_box_autoadd_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_usize(deserializer));
+  }
+
+  @protected
+  ContactInfo sse_decode_contact_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_email = sse_decode_String(deserializer);
+    var var_phone = sse_decode_opt_String(deserializer);
+    var var_groupName = sse_decode_opt_String(deserializer);
+    var var_avatarUrl = sse_decode_opt_String(deserializer);
+    return ContactInfo(
+      id: var_id,
+      name: var_name,
+      email: var_email,
+      phone: var_phone,
+      groupName: var_groupName,
+      avatarUrl: var_avatarUrl,
+    );
+  }
+
+  @protected
   List<Value>
-      sse_decode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          SseDeserializer deserializer) {
+  sse_decode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
     var ans_ = <Value>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(
-          sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-              deserializer));
+        sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+          deserializer,
+        ),
+      );
     }
     return ans_;
   }
@@ -1005,13 +2054,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   List<AttachmentInfo> sse_decode_list_attachment_info(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
     var ans_ = <AttachmentInfo>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_attachment_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ContactInfo> sse_decode_list_contact_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ContactInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_contact_info(deserializer));
     }
     return ans_;
   }
@@ -1051,18 +2113,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_tags = sse_decode_list_String(deserializer);
     var var_attachments = sse_decode_list_attachment_info(deserializer);
     return MailInfo(
-        id: var_id,
-        messageId: var_messageId,
-        from: var_from,
-        to: var_to,
-        cc: var_cc,
-        subject: var_subject,
-        body: var_body,
-        date: var_date,
-        isRead: var_isRead,
-        isStarred: var_isStarred,
-        tags: var_tags,
-        attachments: var_attachments);
+      id: var_id,
+      messageId: var_messageId,
+      from: var_from,
+      to: var_to,
+      cc: var_cc,
+      subject: var_subject,
+      body: var_body,
+      date: var_date,
+      isRead: var_isRead,
+      isStarred: var_isStarred,
+      tags: var_tags,
+      attachments: var_attachments,
+    );
   }
 
   @protected
@@ -1077,8 +2140,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_bool(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  MailInfo? sse_decode_opt_box_autoadd_mail_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_mail_info(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_usize(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PluginInspectResult sse_decode_plugin_inspect_result(
-      SseDeserializer deserializer) {
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
     var var_id = sse_decode_String(deserializer);
@@ -1088,13 +2185,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_passed = sse_decode_bool(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
     return PluginInspectResult(
-        name: var_name,
-        id: var_id,
-        version: var_version,
-        permissions: var_permissions,
-        riskLevel: var_riskLevel,
-        passed: var_passed,
-        error: var_error);
+      name: var_name,
+      id: var_id,
+      version: var_version,
+      permissions: var_permissions,
+      riskLevel: var_riskLevel,
+      passed: var_passed,
+      error: var_error,
+    );
   }
 
   @protected
@@ -1150,40 +2248,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_AnyhowException(
-      AnyhowException self, SseSerializer serializer) {
+    AnyhowException self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
   }
 
   @protected
   void
-      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          Value self, SseSerializer serializer) {
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    Value self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-        (self as ValueImpl).frbInternalSseEncode(move: true), serializer);
+      (self as ValueImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
   }
 
   @protected
   void
-      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          Value self, SseSerializer serializer) {
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    Value self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-        (self as ValueImpl).frbInternalSseEncode(move: null), serializer);
+      (self as ValueImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
   }
 
   @protected
   void sse_encode_StreamSink_list_prim_u_8_strict_Sse(
-      RustStreamSink<Uint8List> self, SseSerializer serializer) {
+    RustStreamSink<Uint8List> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
-        self.setupAndSerialize(
-            codec: SseCodec(
+      self.setupAndSerialize(
+        codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
           decodeErrorData: sse_decode_AnyhowException,
-        )),
-        serializer);
+        ),
+      ),
+      serializer,
+    );
   }
 
   @protected
@@ -1203,7 +2315,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_attachment_info(
-      AttachmentInfo self, SseSerializer serializer) {
+    AttachmentInfo self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.filename, serializer);
     sse_encode_String(self.mimeType, serializer);
@@ -1218,14 +2332,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_mail_info(
+    MailInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mail_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_usize(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(self, serializer);
+  }
+
+  @protected
+  void sse_encode_contact_info(ContactInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.email, serializer);
+    sse_encode_opt_String(self.phone, serializer);
+    sse_encode_opt_String(self.groupName, serializer);
+    sse_encode_opt_String(self.avatarUrl, serializer);
+  }
+
+  @protected
   void
-      sse_encode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          List<Value> self, SseSerializer serializer) {
+  sse_encode_list_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
+    List<Value> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
-          item, serializer);
+        item,
+        serializer,
+      );
     }
   }
 
@@ -1240,7 +2390,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_attachment_info(
-      List<AttachmentInfo> self, SseSerializer serializer) {
+    List<AttachmentInfo> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -1249,8 +2401,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_contact_info(
+    List<ContactInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_contact_info(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_mail_info(
-      List<MailInfo> self, SseSerializer serializer) {
+    List<MailInfo> self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
@@ -1260,7 +2426,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_list_prim_u_8_strict(
-      Uint8List self, SseSerializer serializer) {
+    Uint8List self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
@@ -1294,8 +2462,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_bool(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_mail_info(
+    MailInfo? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_mail_info(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_usize(
+    BigInt? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_usize(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_plugin_inspect_result(
-      PluginInspectResult self, SseSerializer serializer) {
+    PluginInspectResult self,
+    SseSerializer serializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.name, serializer);
     sse_encode_String(self.id, serializer);
@@ -1360,11 +2566,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 class ValueImpl extends RustOpaque implements Value {
   // Not to be used by end users
   ValueImpl.frbInternalDcoDecode(List<dynamic> wire)
-      : super.frbInternalDcoDecode(wire, _kStaticData);
+    : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   ValueImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:

@@ -34,14 +34,14 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 |------|-----|
 | 版本 | V3.5.2 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
-| 宿主机 | Rust (69 个 .rs 模块) |
-| 逻辑层 | Lua 5.5 (113 个 .lua 模块) |
+| 宿主机 | Rust (85 个 .rs 模块) |
+| 逻辑层 | Lua 5.5 (38 个 .lua 模块) |
 | GUI 框架 | Flutter (flutter_rust_bridge V2) |
 | Lua 嵌入 | mlua 0.11.6 (vendored, 静态链接) |
 | 异步运行时 | Tokio (full features) |
-| 数据库 | SQLite 3 (rusqlite bundled + WAL) |
+| 数据库 | redb (MVCC) + Tantivy (全文检索) |
 | TLS | rustls 0.23 (ring 加密后端) |
-| 工具链 | Rust 1.85 (rust-toolchain.toml 锁定) |
+| 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 
 ---
 
@@ -66,8 +66,8 @@ V3.5.2 "Pearl" 确立的核心架构原则：
 ```
 XiYuanMailbox/
 ├── rust/                       # Rust 宿主机运行时
-│   ├── Cargo.toml              # Rust 项目配置 (xiyuan-core 3.4.0)
-│   ├── rust-toolchain.toml     # 工具链锁定 1.85
+│   ├── Cargo.toml              # Rust 项目配置 (xiyuan-core 3.5.2)
+│   ├── rust-toolchain.toml     # 工具链锁定 1.95
 │   ├── build.rs                # 构建脚本
 │   ├── .cargo/config.toml      # 交叉编译链接器配置
 │   └── src/
@@ -758,8 +758,8 @@ strip = true       # 去除调试符号
 ```toml
 [project]
 name = "XiYuan Mailbox"
-version = "3.4.0"
-codename = "Coral"
+version = "3.5.2"
+codename = "Pearl"
 runtime = "Rust"
 
 [features]      # 功能开关
@@ -795,7 +795,7 @@ macos_config_dir = "~/Library/Application Support/XiYuan"
 ```toml
 [app]
 name = "XiYuan"
-version = "3.4.0"
+version = "3.5.2"
 
 [server.imap]      # 默认 IMAP 服务器配置
 host = "imap.example.com"
@@ -870,7 +870,7 @@ themes/
 [theme]
 id = "moonlight"
 name = "Moonlight"
-version = "3.4.0"
+version = "3.5.2"
 type = "dark"
 
 [colors]         # 30+ 颜色令牌
@@ -1175,7 +1175,7 @@ cargo zigbuild --release --target riscv64gc-unknown-linux-gnu
 ```toml
 # rust/rust-toolchain.toml
 [toolchain]
-channel = "1.85"
+channel = "1.95"
 components = ["rustfmt", "clippy"]
 ```
 

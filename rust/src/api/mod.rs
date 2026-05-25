@@ -1,10 +1,14 @@
-// api/mod.rs — Flutter ↔ Rust 类型安全桥接 (flutter_rust_bridge)
+// api/mod.rs — Flutter ↔ Rust 桥接层 (flutter_rust_bridge 生成入口)
 //
 // 编译期 frb_codegen 从此文件生成 Dart 类。
 //
-// 双轨 API:
-//   1. Lua 轨: 通过 VmPool → ext_mail.lua 走 Lua 业务层
-//   2. 直通轨: 直接调用 Rust storage 引擎，免 Lua 中转
+// 当前调用路径 (Lua 轨):
+//   Dart → api/mod.rs → with_vm() → VmPool → call_ext() → Lua ext_mail.lua → 业务逻辑
+//
+// 直通轨 (api/storage.rs) 已实现但尚未接入 Dart 侧:
+//   Dart → api/storage.rs → storage/store.rs (redb) — 无 Lua 中转
+//
+// TODO: 将 mail_service.dart 迁移到 api/storage.rs 直通轨，消除 Lua VM 中转
 //
 // 安全模型:
 //   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
@@ -181,8 +185,8 @@ pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
 
 /// 初始化后端并设置数据根路径
 ///
-/// 此函数设置全局数据根路径（所有后续 VmPool VM 自动继承）。
-/// 同时确保 LuaHost 单例和 VmPool 已初始化。
+/// 设置全局数据根路径，初始化 LuaHost 单例和 VmPool。
+/// 当前走 Lua 轨 (with_vm → call_ext)，直通轨 (api/storage.rs) 待接入。
 pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
     // 存储数据根路径（供 VmPool VM 自动注入）
     let _ = DATA_ROOT.set(root_path.clone());
@@ -214,7 +218,7 @@ pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
     })
 }
 
-/// 发送邮件 — 用户输入通过 mlua Table 安全传递
+/// 发送邮件 — 当前走 Lua 轨 (with_vm → call_ext → ext.mail_send)
 pub fn api_send_mail(
     to: String,
     subject: String,
@@ -527,8 +531,65 @@ pub fn api_delete_contact(id: String) -> anyhow::Result<bool> {
 pub mod canvas;
 pub mod storage;
 
-// 存储引擎直通轨 (Flutter → Rust 免 Lua 中转)
-pub use storage::*;
-
 // Canvas 像素画布 API
 pub use canvas::*;
+
+// ═══════════════════════════════════════════════════════════
+// 存储引擎直通轨 — 薄包装函数 (FRB codegen 扫描入口)
+//
+// FRB 只扫描 rust_input (crate::api) 中直接定义的 pub fn，
+// 子模块函数需在此处显式委托，Dart 侧才能生成绑定。
+// Rust 内部仍可直接调用 storage::* 函数。
+// ═══════════════════════════════════════════════════════════
+
+/// 初始化存储引擎（直通轨惰性初始化）
+pub fn api_storage_init() -> anyhow::Result<bool> {
+    storage::api_storage_init()
+}
+
+/// 搜索邮件（直通轨，支持多条件过滤）
+pub fn api_storage_search(
+    text: Option<String>,
+    folder: Option<String>,
+    is_read: Option<bool>,
+    is_starred: Option<bool>,
+    has_attachments: Option<bool>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+) -> anyhow::Result<Vec<MailInfo>> {
+    storage::api_storage_search(text, folder, is_read, is_starred, has_attachments, limit, offset)
+}
+
+/// 切换已读状态（直通轨）
+pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
+    storage::api_storage_toggle_read(mail_id)
+}
+
+/// 切换星标状态（直通轨）
+pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
+    storage::api_storage_toggle_star(mail_id)
+}
+
+/// 删除邮件（直通轨）
+pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
+    storage::api_storage_delete(mail_id)
+}
+
+/// 获取单封邮件（直通轨）
+pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo>> {
+    storage::api_storage_fetch_mail(mail_id)
+}
+
+/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+pub fn api_storage_fetch_inbox(
+    folder: String,
+    limit: u32,
+    offset: u32,
+) -> anyhow::Result<Vec<MailInfo>> {
+    storage::api_storage_fetch_inbox(folder, limit, offset)
+}
+
+/// IMAP 风格查询字符串搜索（直通轨）
+pub fn api_storage_search_query(query: String) -> anyhow::Result<SearchResult> {
+    storage::api_storage_search_query(query)
+}

@@ -25,8 +25,8 @@ XiYuan Mailbox 开发规范与项目状态文档。
 | 编程语言 | Rust (宿主机) + Lua 5.5 (逻辑层) + Flutter (UI) |
 | Lua 代码行数 | ~35,000 |
 | Rust 代码行数 | ~18,000 |
-| Lua 源文件数 | 113 |
-| Rust 源文件数 | 69（含 webdav/mime/spell/crypto/e2ee/rule/offline/cleanup/storage/platform/api 子模块） |
+| Lua 源文件数 | 38 |
+| Rust 源文件数 | 85（含 webdav/mime/spell/crypto/e2ee/rule/offline/cleanup/storage/platform/api 子模块） |
 | 测试文件数 | 27 (Lua) + ~184 (Rust) |
 | 测试用例数 | 95 (Rust) + 26 (Flutter) + 36 文件 (Lua) |
 | CI 门禁 | 9 个 Job (fmt/clippy/test/audit/cross-compile/coverage) |
@@ -116,7 +116,7 @@ XiYuanMailbox/
 
 | 约束 | 值 | 说明 |
 |------|-----|------|
-| Rust 版本 | 1.89 | rust-toolchain.toml 锁定 |
+| Rust 版本 | 1.95 | rust-toolchain.toml 锁定 |
 | Lua 版本 | 5.5 | Lua 5.5 由 mlua 0.11.6 内嵌 |
 | 宿主机 | Rust (mlua + tokio) | Rust 为唯一宿主机，入口 main.rs |
 | 包管理器 | Cargo | Rust 依赖管理 |

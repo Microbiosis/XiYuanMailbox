@@ -15,7 +15,7 @@ use tantivy::{
 
 use crate::storage::schema::{MailSchema, TABLE_MAILS};
 use crate::storage::store::StoreError;
-use crate::storage::types::{FacetCounts, Mail, SearchQuery, SearchResult};
+use crate::storage::types::{FacetCounts, Mail, SearchQuery, SearchResult, SortBy};
 
 pub struct Searcher {
     reader: IndexReader,
@@ -355,7 +355,206 @@ pub(crate) fn register_search_functions(lua: &Lua, storage: &Table) -> LuaResult
     storage.set("save_search", lua.create_function(save_search)?)?;
     storage.set("get_saved_searches", lua.create_function(get_saved_searches)?)?;
     storage.set("get_search_suggestions", lua.create_function(get_search_suggestions)?)?;
+    storage.set("parse_query", lua.create_function(lua_parse_query)?)?;
     Ok(())
+}
+
+// ═══════════════════════════════════════
+// IMAP 风格查询字符串解析
+// ═══════════════════════════════════════
+
+/// 解析 IMAP 风格查询字符串为 SearchQuery
+///
+/// 支持语法:
+///   from:xxx  to:xxx  subject:xxx  body:xxx
+///   is:read  is:unread  is:starred
+///   has:attachment  has:attachments
+///   after:YYYY-MM-DD  before:YYYY-MM-DD
+///   folder:xxx  tag:xxx
+///   剩余文本作为全文搜索
+pub fn parse_query_string(input: &str) -> SearchQuery {
+    let mut q = SearchQuery {
+        text: None,
+        folder: None,
+        account_id: None,
+        is_read: None,
+        is_starred: None,
+        has_attachments: None,
+        tags: None,
+        date_from: None,
+        date_to: None,
+        limit: 50,
+        offset: 0,
+        sort_by: SortBy::DateDesc,
+    };
+
+    if input.is_empty() {
+        return q;
+    }
+
+    let mut remaining = input.to_string();
+
+    // 布尔操作符
+    type BoolOp = (&'static str, fn(&mut SearchQuery));
+    let bool_ops: &[BoolOp] = &[
+        ("is:read", |q| q.is_read = Some(true)),
+        ("is:unread", |q| q.is_read = Some(false)),
+        ("is:starred", |q| q.is_starred = Some(true)),
+        ("has:attachment", |q| q.has_attachments = Some(true)),
+        ("has:attachments", |q| q.has_attachments = Some(true)),
+    ];
+
+    for &(pattern, setter) in bool_ops {
+        if remaining.contains(pattern) {
+            setter(&mut q);
+            remaining = remaining.replace(pattern, "");
+        }
+    }
+
+    // Extract value operators
+    macro_rules! extract_val {
+        ($prefix:expr, $setter:expr) => {
+            while let Some(pos) = remaining.find($prefix) {
+                let after = &remaining[pos + $prefix.len()..];
+                let val = if let Some(stripped) = after.strip_prefix('"') {
+                    stripped.find('"').map(|end| stripped[..end].to_string())
+                } else {
+                    after.split_whitespace().next().map(|s| s.to_string())
+                };
+                if let Some(v) = val {
+                    let is_quoted = after.starts_with('"');
+                    let full_len = $prefix.len() + if is_quoted { v.len() + 2 } else { v.len() };
+                    remaining.replace_range(pos..pos + full_len, "");
+                    $setter(&mut q, v);
+                } else {
+                    break;
+                }
+            }
+        };
+    }
+
+    extract_val!("from:", |q: &mut SearchQuery, v: String| {
+        q.text = Some(match q.text.take() {
+            Some(existing) => format!("{existing} from:{v}"),
+            None => format!("from:{v}"),
+        });
+    });
+    extract_val!("to:", |q: &mut SearchQuery, v: String| {
+        q.text = Some(match q.text.take() {
+            Some(existing) => format!("{existing} to:{v}"),
+            None => format!("to:{v}"),
+        });
+    });
+    extract_val!("subject:", |q: &mut SearchQuery, v: String| {
+        q.text = Some(match q.text.take() {
+            Some(existing) => format!("{existing} subject:{v}"),
+            None => format!("subject:{v}"),
+        });
+    });
+    extract_val!("body:", |q: &mut SearchQuery, v: String| {
+        q.text = Some(match q.text.take() {
+            Some(existing) => format!("{existing} {v}"),
+            None => v,
+        });
+    });
+    extract_val!("after:", |q: &mut SearchQuery, v: String| {
+        if let Some(ts) = parse_date(&v) {
+            q.date_from = Some(ts);
+        }
+    });
+    extract_val!("before:", |q: &mut SearchQuery, v: String| {
+        if let Some(ts) = parse_date(&v) {
+            q.date_to = Some(ts);
+        }
+    });
+    extract_val!("folder:", |q: &mut SearchQuery, v: String| {
+        q.folder = Some(v);
+    });
+    extract_val!("tag:", |q: &mut SearchQuery, v: String| {
+        q.tags.get_or_insert_with(Vec::new).push(v);
+    });
+
+    // Clean up remaining text
+    let remaining = remaining
+        .replace(" AND ", " ")
+        .replace(" OR ", " ");
+    let remaining = remaining.trim_start_matches("NOT ");
+    let remaining = remaining.trim();
+
+    if !remaining.is_empty() {
+        q.text = Some(match q.text.take() {
+            Some(existing) => format!("{existing} {remaining}"),
+            None => remaining.to_string(),
+        });
+    }
+
+    q
+}
+
+/// 解析 YYYY-MM-DD 日期为 Unix 时间戳
+fn parse_date(s: &str) -> Option<i64> {
+    let parts: Vec<&str> = s.split('-').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let year: i32 = parts[0].parse().ok()?;
+    let month: u32 = parts[1].parse().ok()?;
+    let day: u32 = parts[2].parse().ok()?;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let days = days_since_epoch(year, month, day)?;
+    Some(days * 86400)
+}
+
+fn days_since_epoch(year: i32, month: u32, day: u32) -> Option<i64> {
+    // 直接计算自 1970-01-01 以来的天数
+    let y = year as i64;
+    let m = month as i64;
+    let d = day as i64;
+
+    const MONTH_DAYS: [i64; 13] = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+    // 从 1970 到 year-1 的总天数
+    let mut days = 0i64;
+    for yr in 1970..y {
+        days += if is_leap(yr) { 366 } else { 365 };
+    }
+
+    // 加上当年 month 之前的月份天数
+    for mo in 1..m {
+        days += MONTH_DAYS[mo as usize];
+        if mo == 2 && is_leap(y) {
+            days += 1;
+        }
+    }
+
+    // day-1: 1970-01-01 是第 0 天
+    Some(days + d - 1)
+}
+
+fn is_leap(y: i64) -> bool {
+    (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+}
+
+fn lua_parse_query(lua: &Lua, input: String) -> LuaResult<Table> {
+    let q = parse_query_string(&input);
+    let tbl = lua.create_table()?;
+    if let Some(ref text) = q.text { tbl.set("text", text.as_str())?; }
+    if let Some(ref folder) = q.folder { tbl.set("folder", folder.as_str())?; }
+    if let Some(is_read) = q.is_read { tbl.set("is_read", is_read)?; }
+    if let Some(is_starred) = q.is_starred { tbl.set("is_starred", is_starred)?; }
+    if let Some(has_att) = q.has_attachments { tbl.set("has_attachments", has_att)?; }
+    if let Some(ref tags) = q.tags {
+        let tags_tbl = lua.create_table()?;
+        for (i, tag) in tags.iter().enumerate() {
+            tags_tbl.set(i + 1, tag.as_str())?;
+        }
+        tbl.set("tags", tags_tbl)?;
+    }
+    if let Some(date_from) = q.date_from { tbl.set("date_from", date_from)?; }
+    if let Some(date_to) = q.date_to { tbl.set("date_to", date_to)?; }
+    Ok(tbl)
 }
 
 pub fn folder_to_facet(folder: &str) -> String {
@@ -365,5 +564,124 @@ pub fn folder_to_facet(folder: &str) -> String {
         folder.to_string()
     } else {
         format!("/{}", folder)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_empty_query() {
+        let q = parse_query_string("");
+        assert!(q.text.is_none());
+        assert!(q.folder.is_none());
+        assert!(q.is_read.is_none());
+    }
+
+    #[test]
+    fn parse_fulltext_only() {
+        let q = parse_query_string("hello world");
+        assert_eq!(q.text.as_deref(), Some("hello world"));
+    }
+
+    #[test]
+    fn parse_from_to() {
+        let q = parse_query_string("from:alice to:bob");
+        assert_eq!(q.text.as_deref(), Some("from:alice to:bob"));
+    }
+
+    #[test]
+    fn parse_is_read() {
+        let q = parse_query_string("is:read");
+        assert_eq!(q.is_read, Some(true));
+        assert!(q.text.is_none());
+    }
+
+    #[test]
+    fn parse_is_unread() {
+        let q = parse_query_string("is:unread");
+        assert_eq!(q.is_read, Some(false));
+    }
+
+    #[test]
+    fn parse_is_starred() {
+        let q = parse_query_string("is:starred");
+        assert_eq!(q.is_starred, Some(true));
+    }
+
+    #[test]
+    fn parse_has_attachment() {
+        let q = parse_query_string("has:attachment");
+        assert_eq!(q.has_attachments, Some(true));
+    }
+
+    #[test]
+    fn parse_folder() {
+        let q = parse_query_string("folder:inbox");
+        assert_eq!(q.folder.as_deref(), Some("inbox"));
+    }
+
+    #[test]
+    fn parse_tags() {
+        let q = parse_query_string("tag:important tag:work");
+        assert_eq!(q.tags.as_ref().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn days_since_epoch_basic() {
+        // 1970-01-01 = day 0
+        assert_eq!(days_since_epoch(1970, 1, 1), Some(0));
+        // 1970-01-02 = day 1
+        assert_eq!(days_since_epoch(1970, 1, 2), Some(1));
+        // 2024-01-01 = day 19723
+        assert_eq!(days_since_epoch(2024, 1, 1), Some(19723));
+        // 2024-01-15 = day 19737
+        assert_eq!(days_since_epoch(2024, 1, 15), Some(19737));
+    }
+
+    #[test]
+    fn parse_date_after() {
+        let q = parse_query_string("after:2024-01-15");
+        assert!(q.date_from.is_some());
+        let ts = q.date_from.unwrap();
+        assert_eq!(ts, 19737 * 86400);
+    }
+
+    #[test]
+    fn parse_date_before() {
+        let q = parse_query_string("before:2024-12-31");
+        assert!(q.date_to.is_some());
+    }
+
+    #[test]
+    fn parse_combined() {
+        let q = parse_query_string("from:alice is:starred after:2024-06-01 meeting");
+        assert_eq!(q.is_starred, Some(true));
+        assert!(q.date_from.is_some());
+        // "from:alice" and "meeting" should be in text
+        let text = q.text.as_deref().unwrap();
+        assert!(text.contains("from:alice"));
+        assert!(text.contains("meeting"));
+    }
+
+    #[test]
+    fn parse_quoted_value() {
+        let q = parse_query_string(r#"from:"Alice Smith""#);
+        assert_eq!(q.text.as_deref(), Some("from:Alice Smith"));
+    }
+
+    #[test]
+    fn parse_date_valid() {
+        assert!(parse_date("2024-01-01").is_some());
+        assert!(parse_date("2024-13-01").is_none());
+        assert!(parse_date("not-a-date").is_none());
+    }
+
+    #[test]
+    fn folder_to_facet_slash() {
+        assert_eq!(folder_to_facet("inbox"), "/inbox");
+        assert_eq!(folder_to_facet("/inbox"), "/inbox");
+        assert_eq!(folder_to_facet(""), "");
     }
 }

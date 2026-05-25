@@ -1,11 +1,11 @@
 name: xiyuan_mailbox
 description: XiYuan Mailbox — 汐源邮箱 Flutter 桌面客户端
-version: 3.4.0
+version: 3.5.2
 
 publish_to: none
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.11.0 <4.0.0"
 
 dependencies:
   flutter:

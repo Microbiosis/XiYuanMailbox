@@ -18,7 +18,7 @@ Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI 三层架构全面稳定：
 
 ### Rust 工具链锁定
 
-- 锁定 Rust 1.89 (`rust/rust-toolchain.toml`)
+- 锁定 Rust 1.95 (`rust/rust-toolchain.toml`)
 - `cargo build --release` 一键构建，零外部 Lua 依赖
 
 ### 设计系统

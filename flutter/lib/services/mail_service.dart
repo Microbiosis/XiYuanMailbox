@@ -1,9 +1,10 @@
-/// 邮件服务 — 通过 flutter_rust_bridge 生成的 API 与 Rust/Lua 通信
+/// 邮件服务 — 通过 flutter_rust_bridge 直通轨调用 Rust 存储引擎
 ///
-/// Lua 在 Rust 沙箱线程内运行：
-///   Flutter → frb → Rust → channel → Lua 线程 → exec() → 结果
+/// 调用链路 (直通轨，无 Lua 中转):
+///   Dart → FRB apiStorage* → api/mod.rs (包装) → api/storage.rs → storage/store.rs (redb)
 ///
-/// Lua 不知道 Flutter 存在 — 这是纯粹的沙箱隔离架构。
+/// 仅发送 (send) 走 Lua 轨 (apiSendMail → VmPool → ext.mail_send)，因为 SMTP 是协议层。
+/// Lua 侧通过独立的 ext.storage.* 轨道访问同一存储引擎，两条轨道互不经过。
 library;
 
 import 'dart:async';
@@ -70,7 +71,7 @@ class MailService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _inbox = await apiFetchInbox(folder: 'INBOX', limit: 50, offset: 0);
+      _inbox = await apiStorageFetchInbox(folder: 'INBOX', limit: 50, offset: 0);
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -96,7 +97,7 @@ class MailService extends ChangeNotifier {
 
   Future<void> delete(String mailId) async {
     try {
-      await apiDeleteMail(mailId: mailId);
+      await apiStorageDelete(mailId: mailId);
       _inbox.removeWhere((m) => m.id == mailId);
       notifyListeners();
     } catch (e) {
@@ -107,7 +108,7 @@ class MailService extends ChangeNotifier {
 
   Future<void> toggleStar(String mailId) async {
     try {
-      final newState = await apiToggleStar(mailId: mailId);
+      final newState = await apiStorageToggleStar(mailId: mailId);
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
         _inbox[idx] = _inbox[idx].copyWithStarred(newState);
@@ -121,7 +122,7 @@ class MailService extends ChangeNotifier {
 
   Future<void> toggleRead(String mailId) async {
     try {
-      final newState = await apiToggleRead(mailId: mailId);
+      final newState = await apiStorageToggleRead(mailId: mailId);
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
         _inbox[idx] = _inbox[idx].copyWithRead(newState);
@@ -134,7 +135,7 @@ class MailService extends ChangeNotifier {
   }
 
   Future<SearchResult> search(String query) async {
-    return apiSearchMails(query: query);
+    return apiStorageSearchQuery(query: query);
   }
 
   @override

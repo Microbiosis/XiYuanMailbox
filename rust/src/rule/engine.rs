@@ -340,3 +340,171 @@ pub fn clear_rules(_lua: &Lua, _: ()) -> LuaResult<Value> {
     s.sorted_cache.clear();
     Ok(Value::Boolean(true))
 }
+
+/// ext.rule.update_rule(id, patch_table) → bool
+pub fn update_rule(_lua: &Lua, (id, patch): (String, Table)) -> LuaResult<Value> {
+    let store = super::get_store();
+    let mut s = store.write().unwrap();
+    let rule = match s.rules.get_mut(&id) {
+        Some(r) => r,
+        None => return Ok(Value::Boolean(false)),
+    };
+    if let Ok(name) = patch.get::<String>("name") { rule.name = name; }
+    if let Ok(t) = patch.get::<String>("type") { rule.rule_type = t; }
+    if let Ok(st) = patch.get::<String>("status") { rule.status = st; }
+    if let Ok(p) = patch.get::<u8>("priority") { rule.priority = p; }
+    if let Ok(logic) = patch.get::<String>("logic") { rule.logic = logic; }
+    if let Ok(en) = patch.get::<bool>("enabled") { rule.enabled = en; }
+    if let Ok(som) = patch.get::<bool>("stop_on_match") { rule.stop_on_match = som; }
+    if let Ok(ct) = patch.get::<Table>("conditions") {
+        rule.conditions = (1i64..)
+            .map_while(|i| {
+                ct.get::<Table>(i).ok().map(|c| super::Condition {
+                    field: c.get("field").unwrap_or_default(),
+                    operator: c.get("operator").unwrap_or_else(|_| "contains".to_string()),
+                    value: c.get("value").unwrap_or_default(),
+                    header: c.get("header").ok(),
+                })
+            })
+            .collect();
+    }
+    if let Ok(at) = patch.get::<Table>("actions") {
+        rule.actions = (1i64..)
+            .map_while(|i| {
+                at.get::<Table>(i).ok().map(|a| super::Action {
+                    action_type: a.get("type").unwrap_or_default(),
+                    params: if let Ok(pt) = a.get::<Table>("params") {
+                        let mut m = HashMap::new();
+                        for (k, v) in pt.pairs::<String, String>().flatten() { m.insert(k, v); }
+                        m
+                    } else {
+                        HashMap::new()
+                    },
+                })
+            })
+            .collect();
+    }
+    s.rebuild_cache();
+    Ok(Value::Boolean(true))
+}
+
+/// ext.rule.duplicate_rule(id, new_name?) → new_id | nil
+pub fn duplicate_rule(lua: &Lua, (id, new_name): (String, Option<String>)) -> LuaResult<Value> {
+    let store = super::get_store();
+    let mut s = store.write().unwrap();
+    let source = match s.rules.get(&id) {
+        Some(r) => r.clone(),
+        None => return Ok(Value::Nil),
+    };
+    let new_id = format!("{:x}", now());
+    let mut dup = source;
+    dup.id = new_id.clone();
+    dup.name = new_name.unwrap_or_else(|| format!("{} (副本)", dup.name));
+    dup.created_at = now();
+    s.rules.insert(new_id.clone(), dup);
+    s.rebuild_cache();
+    Ok(Value::String(lua.create_string(&new_id)?))
+}
+
+/// ext.rule.export_rules() → JSON string
+pub fn export_rules(lua: &Lua, _: ()) -> LuaResult<Value> {
+    let store = super::get_store();
+    let s = store.read().unwrap();
+    let arr: Vec<serde_json::Value> = s.rules.values().map(|r| {
+        let mut obj = serde_json::Map::new();
+        obj.insert("id".into(), serde_json::Value::String(r.id.clone()));
+        obj.insert("name".into(), serde_json::Value::String(r.name.clone()));
+        obj.insert("type".into(), serde_json::Value::String(r.rule_type.clone()));
+        obj.insert("status".into(), serde_json::Value::String(r.status.clone()));
+        obj.insert("priority".into(), serde_json::Value::Number(r.priority.into()));
+        obj.insert("logic".into(), serde_json::Value::String(r.logic.clone()));
+        obj.insert("enabled".into(), serde_json::Value::Bool(r.enabled));
+        obj.insert("stop_on_match".into(), serde_json::Value::Bool(r.stop_on_match));
+        obj.insert("created_at".into(), serde_json::Value::Number(r.created_at.into()));
+        let conds: Vec<serde_json::Value> = r.conditions.iter().map(|c| {
+            let mut co = serde_json::Map::new();
+            co.insert("field".into(), serde_json::Value::String(c.field.clone()));
+            co.insert("operator".into(), serde_json::Value::String(c.operator.clone()));
+            co.insert("value".into(), serde_json::Value::String(c.value.clone()));
+            serde_json::Value::Object(co)
+        }).collect();
+        obj.insert("conditions".into(), serde_json::Value::Array(conds));
+        let acts: Vec<serde_json::Value> = r.actions.iter().map(|a| {
+            let mut ao = serde_json::Map::new();
+            ao.insert("type".into(), serde_json::Value::String(a.action_type.clone()));
+            serde_json::Value::Object(ao)
+        }).collect();
+        obj.insert("actions".into(), serde_json::Value::Array(acts));
+        serde_json::Value::Object(obj)
+    }).collect();
+    let json = serde_json::to_string(&arr)
+        .map_err(|e| mlua::Error::external(format!("json: {e}")))?;
+    Ok(Value::String(lua.create_string(&json)?))
+}
+
+/// ext.rule.import_rules(json_string) → count
+pub fn import_rules(_lua: &Lua, json: String) -> LuaResult<Value> {
+    let arr: Vec<serde_json::Value> = serde_json::from_str(&json)
+        .map_err(|e| mlua::Error::external(format!("json parse: {e}")))?;
+    let store = super::get_store();
+    let mut s = store.write().unwrap();
+    let mut count = 0i64;
+    for item in &arr {
+        let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        if id.is_empty() { continue; }
+        let rule = super::Rule {
+            id: id.clone(),
+            name: item.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            rule_type: item.get("type").and_then(|v| v.as_str()).unwrap_or("inbox").to_string(),
+            status: item.get("status").and_then(|v| v.as_str()).unwrap_or("enabled").to_string(),
+            priority: item.get("priority").and_then(|v| v.as_u64()).unwrap_or(5) as u8,
+            logic: item.get("logic").and_then(|v| v.as_str()).unwrap_or("all").to_string(),
+            conditions: item.get("conditions").and_then(|v| v.as_array()).map(|arr| {
+                arr.iter().filter_map(|c| Some(super::Condition {
+                    field: c.get("field")?.as_str()?.to_string(),
+                    operator: c.get("operator").and_then(|v| v.as_str()).unwrap_or("contains").to_string(),
+                    value: c.get("value").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    header: c.get("header").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                })).collect()
+            }).unwrap_or_default(),
+            actions: item.get("actions").and_then(|v| v.as_array()).map(|arr| {
+                arr.iter().filter_map(|a| Some(super::Action {
+                    action_type: a.get("type")?.as_str()?.to_string(),
+                    params: HashMap::new(),
+                })).collect()
+            }).unwrap_or_default(),
+            folders: Vec::new(),
+            stop_on_match: item.get("stop_on_match").and_then(|v| v.as_bool()).unwrap_or(true),
+            created_at: item.get("created_at").and_then(|v| v.as_i64()).unwrap_or_else(now),
+            enabled: item.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true),
+        };
+        s.rules.insert(id, rule);
+        count += 1;
+    }
+    s.rebuild_cache();
+    Ok(Value::Integer(count))
+}
+
+/// ext.rule.get_stats() → {total, enabled, disabled, by_type, by_status}
+pub fn get_stats(lua: &Lua, _: ()) -> LuaResult<Value> {
+    let store = super::get_store();
+    let s = store.read().unwrap();
+    let total = s.rules.len();
+    let enabled = s.rules.values().filter(|r| r.enabled).count();
+    let disabled = total - enabled;
+    let by_type = lua.create_table()?;
+    let by_status = lua.create_table()?;
+    for r in s.rules.values() {
+        let t: i64 = by_type.get(r.rule_type.as_str()).unwrap_or(0);
+        by_type.set(r.rule_type.as_str(), t + 1)?;
+        let st: i64 = by_status.get(r.status.as_str()).unwrap_or(0);
+        by_status.set(r.status.as_str(), st + 1)?;
+    }
+    let result = lua.create_table()?;
+    result.set("total", total as i64)?;
+    result.set("enabled", enabled as i64)?;
+    result.set("disabled", disabled as i64)?;
+    result.set("by_type", by_type)?;
+    result.set("by_status", by_status)?;
+    Ok(Value::Table(result))
+}

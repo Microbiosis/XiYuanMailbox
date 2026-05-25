@@ -28,6 +28,7 @@ pub mod json;
 pub mod log;
 pub mod lru_cache;
 pub mod lua_host;
+pub mod mail;
 pub mod maildir;
 pub mod manifest;
 pub mod mbox;

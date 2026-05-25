@@ -259,6 +259,58 @@ fn get_manager() -> &'static Mutex<ConfigManager> {
 }
 
 // ═══════════════════════════════════════════════════════════
+// 纯 Rust API（无 Lua 依赖，供 api/mod.rs 直调）
+// ═══════════════════════════════════════════════════════════
+
+/// 加载配置文件（纯 Rust，无 Lua 依赖）
+///
+/// 路径不存在时静默忽略（使用默认值），其他错误返回 Err。
+pub fn config_load_file(path: &str) -> Result<(), String> {
+    let mgr = get_manager();
+    let mut m = mgr.lock().map_err(|e| e.to_string())?;
+    m.load(path)
+}
+
+/// 按点分路径读取配置值（纯 Rust，无 Lua 依赖）
+pub fn config_get_string(key: &str) -> Option<String> {
+    let mgr = get_manager();
+    let m = mgr.lock().ok()?;
+    get_by_path(&m.config, key).map(|v| {
+        if let toml::Value::String(s) = v {
+            s.clone()
+        } else {
+            v.to_string()
+        }
+    })
+}
+
+/// 按点分路径读取整数配置值
+pub fn config_get_int(key: &str) -> Option<i64> {
+    let mgr = get_manager();
+    let m = mgr.lock().ok()?;
+    get_by_path(&m.config, key).and_then(|v| {
+        if let toml::Value::Integer(i) = v {
+            Some(*i)
+        } else {
+            None
+        }
+    })
+}
+
+/// 按点分路径读取布尔配置值
+pub fn config_get_bool(key: &str) -> Option<bool> {
+    let mgr = get_manager();
+    let m = mgr.lock().ok()?;
+    get_by_path(&m.config, key).and_then(|v| {
+        if let toml::Value::Boolean(b) = v {
+            Some(*b)
+        } else {
+            None
+        }
+    })
+}
+
+// ═══════════════════════════════════════════════════════════
 // Lua 绑定函数（全局单例模式）
 // ═══════════════════════════════════════════════════════════
 

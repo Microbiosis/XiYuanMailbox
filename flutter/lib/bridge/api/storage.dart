@@ -7,10 +7,10 @@ import '../api.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `api_storage_set_engine`, `ensure_searcher`, `ensure_store`, `init_storage_engine`, `storage_mail_to_info`
+// These functions are ignored because they are not marked as `pub`: `ensure_searcher`, `ensure_store`, `init_storage_engine`, `storage_mail_to_info`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `api_storage_set_engine`
 
-Future<bool> apiStorageInit() =>
-    RustLib.instance.api.crateApiStorageApiStorageInit();
+bool apiStorageInit() => RustLib.instance.api.crateApiStorageApiStorageInit();
 
 Future<List<MailInfo>> apiStorageSearch({
   String? text,
@@ -18,8 +18,8 @@ Future<List<MailInfo>> apiStorageSearch({
   bool? isRead,
   bool? isStarred,
   bool? hasAttachments,
-  BigInt? limit,
-  BigInt? offset,
+  int? limit,
+  int? offset,
 }) => RustLib.instance.api.crateApiStorageApiStorageSearch(
   text: text,
   folder: folder,
@@ -30,20 +30,20 @@ Future<List<MailInfo>> apiStorageSearch({
   offset: offset,
 );
 
-Future<bool> apiStorageToggleRead({required String mailId}) =>
+bool apiStorageToggleRead({required String mailId}) =>
     RustLib.instance.api.crateApiStorageApiStorageToggleRead(mailId: mailId);
 
-Future<bool> apiStorageToggleStar({required String mailId}) =>
+bool apiStorageToggleStar({required String mailId}) =>
     RustLib.instance.api.crateApiStorageApiStorageToggleStar(mailId: mailId);
 
-Future<bool> apiStorageDelete({required String mailId}) =>
+bool apiStorageDelete({required String mailId}) =>
     RustLib.instance.api.crateApiStorageApiStorageDelete(mailId: mailId);
 
-Future<MailInfo?> apiStorageFetchMail({required String mailId}) =>
+MailInfo? apiStorageFetchMail({required String mailId}) =>
     RustLib.instance.api.crateApiStorageApiStorageFetchMail(mailId: mailId);
 
 /// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
-Future<List<MailInfo>> apiStorageFetchInbox({
+List<MailInfo> apiStorageFetchInbox({
   required String folder,
   required int limit,
   required int offset,
@@ -56,5 +56,5 @@ Future<List<MailInfo>> apiStorageFetchInbox({
 /// IMAP 风格查询字符串搜索（直通轨）
 ///
 /// 支持语法: from:xxx to:xxx is:read has:attachment after:YYYY-MM-DD folder:xxx tag:xxx
-Future<SearchResult> apiStorageSearchQuery({required String query}) =>
+SearchResult apiStorageSearchQuery({required String query}) =>
     RustLib.instance.api.crateApiStorageApiStorageSearchQuery(query: query);

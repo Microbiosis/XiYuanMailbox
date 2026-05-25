@@ -139,6 +139,7 @@ impl Mail {
                                 mime_type: row.get("mime_type").unwrap_or_default(),
                                 size: row.get("size").unwrap_or(0),
                                 content_id: row.get("content_id").unwrap_or_default(),
+                                content: Vec::new(),
                             });
                         }
                     }
@@ -190,6 +191,9 @@ pub struct Attachment {
     pub mime_type: String,
     pub size: u64,
     pub content_id: String,
+    /// 附件二进制内容（base64 编码或原始字节）
+    #[serde(default)]
+    pub content: Vec<u8>,
 }
 
 /// 轻量邮件更新（patch_mail_meta 用）

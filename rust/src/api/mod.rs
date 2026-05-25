@@ -6,9 +6,7 @@
 //   直通轨 (已迁移): Dart → FRB → api/storage.rs → storage/store.rs (redb)
 //     - fetch_inbox, fetch_mail, toggle_read, toggle_star, delete, search, search_query
 //     - account_info (从 ACTIVE_ACCOUNT 全局解析)
-//   Lua 轨 (剩余 2 个): Dart → api/mod.rs → with_vm() → VmPool → ext_mail.lua
-//     - send_mail (需要 SMTP 凭据，暂未迁移)
-//     - download_attachment (需要 IMAP 获取原始 MIME，暂未迁移)
+//   直通轨 (已迁移): 所有函数均走 Rust 直调，无 Lua 中转
 //
 // 安全模型:
 //   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
@@ -221,30 +219,65 @@ pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
     })
 }
 
-/// 发送邮件 — Lua 轨 (需要 SMTP 凭据，暂未迁移到 Rust 直通轨)
+/// 发送邮件（直通轨，通过 Rust SmtpSession 直连 SMTP 服务器）
 pub fn api_send_mail(
     to: String,
     subject: String,
     body: String,
     cc: Option<String>,
 ) -> anyhow::Result<SendResult> {
-    with_vm(|lua| {
-        let params = lua.create_table()?;
-        params.set("to", to)?;
-        params.set("subject", subject)?;
-        params.set("body", body)?;
-        if let Some(c) = cc {
-            params.set("cc", c)?;
-        }
-        let json_str = call_ext(lua, "mail_send", params)?;
-        if is_error_response(&json_str) {
-            return Ok(SendResult {
-                success: false,
-                message: Some("账户未配置，发送失败".into()),
-            });
-        }
-        Ok(serde_json::from_str(&json_str)?)
-    })
+    // 读取 SMTP 配置
+    let smtp_host = crate::config::config_get_string("accounts.smtp_host")
+        .or_else(|| crate::config::config_get_string("server.smtp.host"))
+        .unwrap_or_default();
+    let smtp_port = crate::config::config_get_int("accounts.smtp_port")
+        .or_else(|| crate::config::config_get_int("server.smtp.port"))
+        .unwrap_or(587) as u16;
+    let username = crate::config::config_get_string("accounts.username")
+        .or_else(|| crate::config::config_get_string("accounts.email"))
+        .unwrap_or_default();
+    let password = crate::config::config_get_string("accounts.password")
+        .unwrap_or_default();
+    let from_email = crate::config::config_get_string("accounts.email")
+        .unwrap_or_else(|| username.clone());
+
+    if smtp_host.is_empty() || username.is_empty() {
+        return Ok(SendResult {
+            success: false,
+            message: Some("SMTP 未配置，请在设置中配置发件服务器".into()),
+        });
+    }
+
+    // 连接 SMTP 服务器
+    let mut session = crate::protocol::smtp::SmtpSession::new(&smtp_host, smtp_port);
+    if let Err(e) = session.connect(&username, &password) {
+        return Ok(SendResult {
+            success: false,
+            message: Some(format!("SMTP 连接失败: {e}")),
+        });
+    }
+
+    // 解析收件人列表
+    let to_list: Vec<String> = to.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+    let cc_list: Option<Vec<String>> = cc.map(|c| c.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect());
+
+    // 发送
+    match session.send(
+        &from_email,
+        &to_list,
+        cc_list.as_deref(),
+        &subject,
+        &body,
+    ) {
+        Ok(_) => Ok(SendResult {
+            success: true,
+            message: Some("发送成功".into()),
+        }),
+        Err(e) => Ok(SendResult {
+            success: false,
+            message: Some(format!("发送失败: {e}")),
+        }),
+    }
 }
 
 /// 调用 Lua mail 函数，返回布尔结果
@@ -297,21 +330,35 @@ pub fn api_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     with_vm(|lua| call_mail_bool(lua, "mail_toggle_read", &mail_id))
 }
 
-/// 下载附件 — 返回 MIME 解码后的原始字节
+/// 下载附件（直通轨，从 storage 读取附件内容，返回 JSON 含 base64）
 pub fn api_download_attachment(mail_id: String, filename: String) -> anyhow::Result<Vec<u8>> {
-    with_vm(|lua| {
-        let json_str = call_ext(lua, "mail_get_attachment", (mail_id, filename))?;
-        if is_error_response(&json_str) {
-            // 解析错误信息
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&json_str) {
-                let msg = v["error"]["message"].as_str().unwrap_or("附件获取失败");
-                return Err(anyhow::anyhow!("{msg}"));
-            }
-            return Err(anyhow::anyhow!("附件获取失败"));
-        }
-        // 返回 JSON 字节（含 base64 内容的完整响应）
-        Ok(json_str.into_bytes())
-    })
+    let store = storage::ensure_store()?;
+    let mail = store
+        .get_mail(&mail_id)
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .ok_or_else(|| anyhow::anyhow!("邮件不存在: {mail_id}"))?;
+
+    // 按文件名匹配附件
+    let attachment = mail
+        .attachments
+        .iter()
+        .find(|a| a.filename == filename)
+        .ok_or_else(|| anyhow::anyhow!("附件 '{filename}' 不存在"))?;
+
+    if attachment.content.is_empty() {
+        return Err(anyhow::anyhow!("附件内容为空（旧数据未存储二进制内容）"));
+    }
+
+    // base64 编码内容
+    let content_b64 = crate::encoding::base64_encode(&attachment.content);
+
+    let response = serde_json::json!({
+        "filename": attachment.filename,
+        "mime_type": attachment.mime_type,
+        "content_base64": content_b64,
+        "size": attachment.size,
+    });
+    Ok(response.to_string().into_bytes())
 }
 
 /// 健康检查

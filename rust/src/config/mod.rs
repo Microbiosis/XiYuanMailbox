@@ -112,6 +112,8 @@ fn lua_to_toml(value: Value) -> LuaResult<toml::Value> {
 }
 
 /// TOML 值按点分路径获取
+///
+/// 支持 `[[array]]` 语法：遇到 Array 时自动取第一个元素。
 fn get_by_path<'a>(value: &'a toml::Value, key: &str) -> Option<&'a toml::Value> {
     let parts: Vec<&str> = key.split('.').collect();
     let mut current = value;
@@ -119,6 +121,15 @@ fn get_by_path<'a>(value: &'a toml::Value, key: &str) -> Option<&'a toml::Value>
         match current {
             toml::Value::Table(table) => {
                 current = table.get(part)?;
+            }
+            toml::Value::Array(arr) => {
+                // [[array]] 语法：自动取第一个元素
+                current = arr.first()?;
+                if let toml::Value::Table(table) = current {
+                    current = table.get(part)?;
+                } else {
+                    return None;
+                }
             }
             _ => return None,
         }

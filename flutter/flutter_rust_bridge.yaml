@@ -2,3 +2,13 @@
 rust_input: crate::api
 rust_root: ../rust/
 dart_output: lib/bridge
+
+# 类型优化: u64/i64/usize → int (避免 BigInt)
+type_64bit_int: true
+
+# 启用 flutter feature (让 cfg_attr(feature = "flutter", frb(sync)) 生效)
+rust_features:
+  - flutter
+
+# 桌面+移动端不需要 web 模块
+web: false

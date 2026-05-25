@@ -37,7 +37,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
     if (mail.body != null && mail.body!.isNotEmpty) return;
     setState(() => _loadingBody = true);
     try {
-      _fullMail = await apiStorageFetchMail(mailId: mail.id);
+      _fullMail = apiStorageFetchMail(mailId: mail.id);
     } catch (_) {
       _fullMail = mail;
     } finally {
@@ -333,11 +333,10 @@ class _MailDetailPageState extends State<MailDetailPage> {
         '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
   }
 
-  String _formatSize(BigInt bytes) {
-    final b = bytes.toInt();
-    if (b < 1024) return '$b B';
-    if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(1)} KB';
-    return '${(b / (1024 * 1024)).toStringAsFixed(1)} MB';
+  String _formatSize(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }
 

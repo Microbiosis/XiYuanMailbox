@@ -87,7 +87,7 @@ abstract class RustLibApi extends BaseApi {
     String? groupName,
   });
 
-  Future<BigInt> crateApiCanvasApiCanvasCreate({
+  Future<int> crateApiCanvasApiCanvasCreate({
     required String name,
     required int width,
     required int height,
@@ -150,9 +150,9 @@ abstract class RustLibApi extends BaseApi {
 
   Future<bool> crateApiApiSetActiveAccount({required String accountJson});
 
-  Future<bool> crateApiApiStorageDelete({required String mailId});
+  bool crateApiApiStorageDelete({required String mailId});
 
-  Future<bool> crateApiStorageApiStorageDelete({required String mailId});
+  bool crateApiStorageApiStorageDelete({required String mailId});
 
   Future<List<MailInfo>> crateApiApiStorageFetchInbox({
     required String folder,
@@ -160,21 +160,19 @@ abstract class RustLibApi extends BaseApi {
     required int offset,
   });
 
-  Future<List<MailInfo>> crateApiStorageApiStorageFetchInbox({
+  List<MailInfo> crateApiStorageApiStorageFetchInbox({
     required String folder,
     required int limit,
     required int offset,
   });
 
-  Future<MailInfo?> crateApiApiStorageFetchMail({required String mailId});
+  MailInfo? crateApiApiStorageFetchMail({required String mailId});
 
-  Future<MailInfo?> crateApiStorageApiStorageFetchMail({
-    required String mailId,
-  });
+  MailInfo? crateApiStorageApiStorageFetchMail({required String mailId});
 
-  Future<bool> crateApiApiStorageInit();
+  bool crateApiApiStorageInit();
 
-  Future<bool> crateApiStorageApiStorageInit();
+  bool crateApiStorageApiStorageInit();
 
   Future<List<MailInfo>> crateApiApiStorageSearch({
     String? text,
@@ -182,8 +180,8 @@ abstract class RustLibApi extends BaseApi {
     bool? isRead,
     bool? isStarred,
     bool? hasAttachments,
-    BigInt? limit,
-    BigInt? offset,
+    int? limit,
+    int? offset,
   });
 
   Future<List<MailInfo>> crateApiStorageApiStorageSearch({
@@ -192,23 +190,21 @@ abstract class RustLibApi extends BaseApi {
     bool? isRead,
     bool? isStarred,
     bool? hasAttachments,
-    BigInt? limit,
-    BigInt? offset,
+    int? limit,
+    int? offset,
   });
 
   Future<SearchResult> crateApiApiStorageSearchQuery({required String query});
 
-  Future<SearchResult> crateApiStorageApiStorageSearchQuery({
-    required String query,
-  });
+  SearchResult crateApiStorageApiStorageSearchQuery({required String query});
 
-  Future<bool> crateApiApiStorageToggleRead({required String mailId});
+  bool crateApiApiStorageToggleRead({required String mailId});
 
-  Future<bool> crateApiStorageApiStorageToggleRead({required String mailId});
+  bool crateApiStorageApiStorageToggleRead({required String mailId});
 
-  Future<bool> crateApiApiStorageToggleStar({required String mailId});
+  bool crateApiApiStorageToggleStar({required String mailId});
 
-  Future<bool> crateApiStorageApiStorageToggleStar({required String mailId});
+  bool crateApiStorageApiStorageToggleStar({required String mailId});
 
   Future<bool> crateApiApiToggleRead({required String mailId});
 
@@ -305,7 +301,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<BigInt> crateApiCanvasApiCanvasCreate({
+  Future<int> crateApiCanvasApiCanvasCreate({
     required String name,
     required int width,
     required int height,
@@ -325,7 +321,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_u_64,
+          decodeSuccessData: sse_decode_CastedPrimitive_u_64,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiCanvasApiCanvasCreateConstMeta,
@@ -944,18 +940,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiApiStorageDelete({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiApiStorageDelete({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 24,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -974,18 +965,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<bool> crateApiStorageApiStorageDelete({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiStorageApiStorageDelete({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 25,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1042,24 +1028,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<List<MailInfo>> crateApiStorageApiStorageFetchInbox({
+  List<MailInfo> crateApiStorageApiStorageFetchInbox({
     required String folder,
     required int limit,
     required int offset,
   }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(folder, serializer);
           sse_encode_u_32(limit, serializer);
           sse_encode_u_32(offset, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 27,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_mail_info,
@@ -1079,18 +1060,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<MailInfo?> crateApiApiStorageFetchMail({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  MailInfo? crateApiApiStorageFetchMail({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 28,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_mail_info,
@@ -1110,20 +1086,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<MailInfo?> crateApiStorageApiStorageFetchMail({
-    required String mailId,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  MailInfo? crateApiStorageApiStorageFetchMail({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 29,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_mail_info,
@@ -1143,17 +1112,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiApiStorageInit() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiApiStorageInit() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 30,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1170,17 +1134,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "api_storage_init", argNames: []);
 
   @override
-  Future<bool> crateApiStorageApiStorageInit() {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiStorageApiStorageInit() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 31,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1203,8 +1162,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     bool? isRead,
     bool? isStarred,
     bool? hasAttachments,
-    BigInt? limit,
-    BigInt? offset,
+    int? limit,
+    int? offset,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1215,8 +1174,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_box_autoadd_bool(isRead, serializer);
           sse_encode_opt_box_autoadd_bool(isStarred, serializer);
           sse_encode_opt_box_autoadd_bool(hasAttachments, serializer);
-          sse_encode_opt_box_autoadd_usize(limit, serializer);
-          sse_encode_opt_box_autoadd_usize(offset, serializer);
+          sse_encode_opt_CastedPrimitive_usize(limit, serializer);
+          sse_encode_opt_CastedPrimitive_usize(offset, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1263,8 +1222,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     bool? isRead,
     bool? isStarred,
     bool? hasAttachments,
-    BigInt? limit,
-    BigInt? offset,
+    int? limit,
+    int? offset,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1275,8 +1234,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_box_autoadd_bool(isRead, serializer);
           sse_encode_opt_box_autoadd_bool(isStarred, serializer);
           sse_encode_opt_box_autoadd_bool(hasAttachments, serializer);
-          sse_encode_opt_box_autoadd_usize(limit, serializer);
-          sse_encode_opt_box_autoadd_usize(offset, serializer);
+          sse_encode_opt_CastedPrimitive_usize(limit, serializer);
+          sse_encode_opt_CastedPrimitive_usize(offset, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1349,20 +1308,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<SearchResult> crateApiStorageApiStorageSearchQuery({
-    required String query,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  SearchResult crateApiStorageApiStorageSearchQuery({required String query}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(query, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 35,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_search_result,
@@ -1382,18 +1334,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiApiStorageToggleRead({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiApiStorageToggleRead({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 36,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1413,18 +1360,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiStorageApiStorageToggleRead({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiStorageApiStorageToggleRead({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 37,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1444,18 +1386,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiApiStorageToggleStar({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiApiStorageToggleStar({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 38,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1475,18 +1412,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<bool> crateApiStorageApiStorageToggleStar({required String mailId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  bool crateApiStorageApiStorageToggleStar({required String mailId}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(mailId, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 39,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1652,6 +1584,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_CastedPrimitive_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError(
+      'Not implemented in this codec, please use the other one',
+    );
+  }
+
+  @protected
+  int dco_decode_CastedPrimitive_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError(
+      'Not implemented in this codec, please use the other one',
+    );
+  }
+
+  @protected
   Value
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
     dynamic raw,
@@ -1697,7 +1645,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return AttachmentInfo(
       filename: dco_decode_String(arr[0]),
       mimeType: dco_decode_String(arr[1]),
-      size: dco_decode_u_64(arr[2]),
+      size: dco_decode_CastedPrimitive_u_64(arr[2]),
       contentId: dco_decode_opt_String(arr[3]),
     );
   }
@@ -1718,12 +1666,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MailInfo dco_decode_box_autoadd_mail_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mail_info(raw);
-  }
-
-  @protected
-  BigInt dco_decode_box_autoadd_usize(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_usize(raw);
   }
 
   @protected
@@ -1808,6 +1750,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? dco_decode_opt_CastedPrimitive_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_CastedPrimitive_usize(raw);
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
@@ -1823,12 +1771,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MailInfo? dco_decode_opt_box_autoadd_mail_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_mail_info(raw);
-  }
-
-  @protected
-  BigInt? dco_decode_opt_box_autoadd_usize(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_usize(raw);
   }
 
   @protected
@@ -1856,7 +1798,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return SearchResult(
       mails: dco_decode_list_mail_info(arr[0]),
-      total: dco_decode_u_64(arr[1]),
+      total: dco_decode_CastedPrimitive_u_64(arr[1]),
     );
   }
 
@@ -1922,6 +1864,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_CastedPrimitive_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_u_64(deserializer);
+    return inner.toInt();
+  }
+
+  @protected
+  int sse_decode_CastedPrimitive_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_usize(deserializer);
+    return inner.toInt();
+  }
+
+  @protected
   Value
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
     SseDeserializer deserializer,
@@ -1968,7 +1924,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_filename = sse_decode_String(deserializer);
     var var_mimeType = sse_decode_String(deserializer);
-    var var_size = sse_decode_u_64(deserializer);
+    var var_size = sse_decode_CastedPrimitive_u_64(deserializer);
     var var_contentId = sse_decode_opt_String(deserializer);
     return AttachmentInfo(
       filename: var_filename,
@@ -1994,12 +1950,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MailInfo sse_decode_box_autoadd_mail_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mail_info(deserializer));
-  }
-
-  @protected
-  BigInt sse_decode_box_autoadd_usize(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_usize(deserializer));
   }
 
   @protected
@@ -2129,6 +2079,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? sse_decode_opt_CastedPrimitive_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_CastedPrimitive_usize(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2162,17 +2123,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  BigInt? sse_decode_opt_box_autoadd_usize(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_usize(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   PluginInspectResult sse_decode_plugin_inspect_result(
     SseDeserializer deserializer,
   ) {
@@ -2199,7 +2149,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SearchResult sse_decode_search_result(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_mails = sse_decode_list_mail_info(deserializer);
-    var var_total = sse_decode_u_64(deserializer);
+    var var_total = sse_decode_CastedPrimitive_u_64(deserializer);
     return SearchResult(mails: var_mails, total: var_total);
   }
 
@@ -2269,6 +2219,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_CastedPrimitive_u_64(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(sseEncodeCastedPrimitiveU64(self), serializer);
+  }
+
+  @protected
+  void sse_encode_CastedPrimitive_usize(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(sseEncodeCastedPrimitiveU64(self), serializer);
+  }
+
+  @protected
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerValue(
     Value self,
@@ -2321,7 +2283,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.filename, serializer);
     sse_encode_String(self.mimeType, serializer);
-    sse_encode_u_64(self.size, serializer);
+    sse_encode_CastedPrimitive_u_64(self.size, serializer);
     sse_encode_opt_String(self.contentId, serializer);
   }
 
@@ -2344,12 +2306,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_mail_info(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_usize(BigInt self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(self, serializer);
   }
 
   @protected
@@ -2452,6 +2408,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_CastedPrimitive_usize(
+    int? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_CastedPrimitive_usize(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2485,19 +2454,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_usize(
-    BigInt? self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_usize(self, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_plugin_inspect_result(
     PluginInspectResult self,
     SseSerializer serializer,
@@ -2516,7 +2472,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_search_result(SearchResult self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_mail_info(self.mails, serializer);
-    sse_encode_u_64(self.total, serializer);
+    sse_encode_CastedPrimitive_u_64(self.total, serializer);
   }
 
   @protected

@@ -152,7 +152,7 @@ Future<bool> apiDeleteContact({required String id}) =>
     RustLib.instance.api.crateApiApiDeleteContact(id: id);
 
 /// 初始化存储引擎（直通轨惰性初始化）
-Future<bool> apiStorageInit() => RustLib.instance.api.crateApiApiStorageInit();
+bool apiStorageInit() => RustLib.instance.api.crateApiApiStorageInit();
 
 /// 搜索邮件（直通轨，支持多条件过滤）
 Future<List<MailInfo>> apiStorageSearch({
@@ -161,8 +161,8 @@ Future<List<MailInfo>> apiStorageSearch({
   bool? isRead,
   bool? isStarred,
   bool? hasAttachments,
-  BigInt? limit,
-  BigInt? offset,
+  int? limit,
+  int? offset,
 }) => RustLib.instance.api.crateApiApiStorageSearch(
   text: text,
   folder: folder,
@@ -174,19 +174,19 @@ Future<List<MailInfo>> apiStorageSearch({
 );
 
 /// 切换已读状态（直通轨）
-Future<bool> apiStorageToggleRead({required String mailId}) =>
+bool apiStorageToggleRead({required String mailId}) =>
     RustLib.instance.api.crateApiApiStorageToggleRead(mailId: mailId);
 
 /// 切换星标状态（直通轨）
-Future<bool> apiStorageToggleStar({required String mailId}) =>
+bool apiStorageToggleStar({required String mailId}) =>
     RustLib.instance.api.crateApiApiStorageToggleStar(mailId: mailId);
 
 /// 删除邮件（直通轨）
-Future<bool> apiStorageDelete({required String mailId}) =>
+bool apiStorageDelete({required String mailId}) =>
     RustLib.instance.api.crateApiApiStorageDelete(mailId: mailId);
 
 /// 获取单封邮件（直通轨）
-Future<MailInfo?> apiStorageFetchMail({required String mailId}) =>
+MailInfo? apiStorageFetchMail({required String mailId}) =>
     RustLib.instance.api.crateApiApiStorageFetchMail(mailId: mailId);
 
 /// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
@@ -238,7 +238,7 @@ class AccountInfo {
 class AttachmentInfo {
   final String filename;
   final String mimeType;
-  final BigInt size;
+  final int size;
   final String? contentId;
 
   const AttachmentInfo({
@@ -413,7 +413,7 @@ class PluginInspectResult {
 
 class SearchResult {
   final List<MailInfo> mails;
-  final BigInt total;
+  final int total;
 
   const SearchResult({required this.mails, required this.total});
 

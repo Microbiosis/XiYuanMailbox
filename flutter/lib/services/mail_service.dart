@@ -97,7 +97,7 @@ class MailService extends ChangeNotifier {
 
   Future<void> delete(String mailId) async {
     try {
-      await apiStorageDelete(mailId: mailId);
+      apiStorageDelete(mailId: mailId);
       _inbox.removeWhere((m) => m.id == mailId);
       notifyListeners();
     } catch (e) {
@@ -108,7 +108,7 @@ class MailService extends ChangeNotifier {
 
   Future<void> toggleStar(String mailId) async {
     try {
-      final newState = await apiStorageToggleStar(mailId: mailId);
+      final newState = apiStorageToggleStar(mailId: mailId);
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
         _inbox[idx] = _inbox[idx].copyWithStarred(newState);
@@ -122,7 +122,7 @@ class MailService extends ChangeNotifier {
 
   Future<void> toggleRead(String mailId) async {
     try {
-      final newState = await apiStorageToggleRead(mailId: mailId);
+      final newState = apiStorageToggleRead(mailId: mailId);
       final idx = _inbox.indexWhere((m) => m.id == mailId);
       if (idx >= 0) {
         _inbox[idx] = _inbox[idx].copyWithRead(newState);

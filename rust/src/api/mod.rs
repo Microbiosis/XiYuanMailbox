@@ -543,6 +543,7 @@ pub use canvas::*;
 // ═══════════════════════════════════════════════════════════
 
 /// 初始化存储引擎（直通轨惰性初始化）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_init() -> anyhow::Result<bool> {
     storage::api_storage_init()
 }
@@ -561,21 +562,25 @@ pub fn api_storage_search(
 }
 
 /// 切换已读状态（直通轨）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     storage::api_storage_toggle_read(mail_id)
 }
 
 /// 切换星标状态（直通轨）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
     storage::api_storage_toggle_star(mail_id)
 }
 
 /// 删除邮件（直通轨）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
     storage::api_storage_delete(mail_id)
 }
 
 /// 获取单封邮件（直通轨）
+#[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo>> {
     storage::api_storage_fetch_mail(mail_id)
 }

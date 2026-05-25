@@ -13,7 +13,11 @@ XiYuanMail - XiYuan Mailbox 邮件处理
 local XiYuanMail = {}
 XiYuanMail.__index = XiYuanMail
 
-local Base64 = require("xiyan.crypto.XiYuanBase64")
+-- XiYuanBase64 已删除，改用 ext.encoding 直调
+local Base64 = {
+    encode = function(data) return ext.encoding.base64_encode(data) end,
+    decode = function(data) return ext.encoding.base64_decode(data) end,
+}
 
 ------------------------------------------------------------------------------
 -- 常量定义

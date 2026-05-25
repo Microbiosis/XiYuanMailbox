@@ -104,24 +104,8 @@ local function main(args)
       ~  Rust · Lua 5.5 · Pearl ~
          ~  ~  ~  ~  ~  ~  ~  ~  ~  ~]])
     print()
-    
-    -- 跨平台环境检查
-    local XiYuanEnv = require("xiyan.platform.XiYuanEnv")
-    local env = XiYuanEnv.new()
-    local env_result = env:check()
-    if verbose_mode then
-        print("[VERBOSE] Env: " .. env:get_env_summary())
-        if #env_result.issues > 0 then print() end
-    end
-    if not env_result.ok then
-        for _, issue in ipairs(env_result.issues) do
-            if issue.level == "error" then
-                print("[FATAL] " .. issue.message)
-                print("  修复: " .. (issue.fix or "N/A"))
-                return 1
-            end
-        end
-    end
+
+    -- 环境检查已由 Rust preflight() 处理
 
     -- Debug info
     if verbose_mode then

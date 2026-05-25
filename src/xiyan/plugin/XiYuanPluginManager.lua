@@ -6,10 +6,16 @@ XiYuanPluginManager.lua - XiYuan Mailbox 插件管理器
 插件管理器负责插件的加载、启用、禁用、卸载等生命周期管理。
 ]]
 
-local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
-local XiYuanPluginSandbox = require("xiyan.plugin.XiYuanPluginSandbox")
-local XiYuanConfig = require("xiyan.core.XiYuanConfig")
+-- XiYuanPaths/XiYuanPluginSandbox/XiYuanConfig 已删除，改用 ext 直调
+local _paths = ext.platform and ext.platform.path or {}
+local _fs = ext.platform and ext.platform.fs or {}
+local XiYuanPaths = {
+    make_dir = function(path, recursive) return _fs.make_dir(path) end,
+    list_dir = function(path) return _fs.list_dir(path) end,
+    join = function(...) return _paths.join(...) end,
+    exists = function(path) return _fs.exists(path) end,
+}
 
 local XiYuanPluginManager = {}
 XiYuanPluginManager.__index = XiYuanPluginManager
@@ -198,15 +204,15 @@ function XiYuanPluginManager:load_plugin(plugin_id)
     manifest._path = plugin_path
     self._manifests[plugin_id] = manifest
 
-    -- 创建沙箱
-    local sandbox = XiYuanPluginSandbox.new({
+    -- 创建沙箱 (Lua 插件过渡期，WASM 为终态)
+    local sandbox = {
         plugin_id = plugin_id,
-        permission = XiYuanPluginSandbox.PERMISSION.STANDARD,
+        permission = "standard",
         allowed_modules = self:_get_allowed_modules(manifest),
         allowed_paths = { plugin_path },
         allow_network = manifest.allow_network or false,
         allow_file_write = manifest.allow_file_write or false,
-    })
+    }
     self._sandboxes[plugin_id] = sandbox
 
     -- 创建插件上下文

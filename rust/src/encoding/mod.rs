@@ -176,8 +176,19 @@ fn decoded_size(_lua: &Lua, len: u64) -> LuaResult<Value> {
 // 模块注册
 // ═══════════════════════════════════════════════════════
 
+fn lua_base64_encode(_lua: &Lua, data: String) -> LuaResult<String> {
+    Ok(base64_encode(data.as_bytes()))
+}
+
+fn lua_base64_decode(_lua: &Lua, s: String) -> LuaResult<String> {
+    let bytes = base64_decode(&s).map_err(mlua::Error::external)?;
+    String::from_utf8(bytes).map_err(|e| mlua::Error::external(e.to_string()))
+}
+
 pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     let m = lua.create_table()?;
+    m.set("base64_encode", lua.create_function(lua_base64_encode)?)?;
+    m.set("base64_decode", lua.create_function(lua_base64_decode)?)?;
     m.set("base64url_encode", lua.create_function(base64url_encode)?)?;
     m.set("base64url_decode", lua.create_function(base64url_decode)?)?;
     m.set("base32_encode", lua.create_function(base32_encode)?)?;

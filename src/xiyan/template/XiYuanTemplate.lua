@@ -6,7 +6,6 @@ XiYuanTemplate.lua - XiYuan Mailbox 邮件模板
 邮件模板数据模型和基础操作。
 ]]
 
-local XiYuanPaths = require("xiyan.core.XiYuanPaths")
 local XiYuanStrings = require("xiyan.core.XiYuanStrings")
 
 local function in_array(arr, value, case_insensitive)

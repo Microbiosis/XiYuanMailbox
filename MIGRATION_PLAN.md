@@ -96,27 +96,27 @@
 
 | # | 模块 | 操作 | 影响 |
 |---|------|------|------|
-| 1 | XiYuanConfig | 511行 → 薄封装 ext.config | 所有配置操作委托 Rust |
+| 1 | XiYuanConfig | 511行 → 薄封装 ext.bindings.config | 所有配置操作委托 Rust |
 | 2 | XiYuanPaths | 184行 → 确认已是薄封装 | 修复 os.execute("cd") 残留 |
 | 3 | XiYuanEventBus | 323行 → 薄封装 Rust event_bus | 统一事件系统 |
-| 4 | XiYuanStrings | UUID/随机 → 委托 ext.string | 消除 math.random |
+| 4 | XiYuanStrings | UUID/随机 → 委托 ext.bindings.string | 消除 math.random |
 
 ### Sprint 1.2: I/O 与存储切换
 
 | # | 模块 | 操作 | 影响 |
 |---|------|------|------|
-| 5 | XiYuanMboxParser | 605行 → 薄封装 ext.mbox | 消除纯 Lua MBOX 解析 |
-| 6 | XiYuanMaildir | 875行 → 薄封装 ext.maildir | 消除 shell 命令依赖 |
-| 7 | XiYuanExporter | ~400行 → 薄封装 ext.export | 统一导出接口 |
-| 8 | XiYuanBase64 | ~100行 → 确认已委托 ext.encoding | 清理残留 |
+| 5 | XiYuanMboxParser | 605行 → 薄封装 ext.bindings.mbox | 消除纯 Lua MBOX 解析 |
+| 6 | XiYuanMaildir | 875行 → 薄封装 ext.bindings.maildir | 消除 shell 命令依赖 |
+| 7 | XiYuanExporter | ~400行 → 薄封装 ext.bindings.export | 统一导出接口 |
+| 8 | XiYuanBase64 | ~100行 → 确认已委托 ext.bindings.encoding | 清理残留 |
 
 ### Sprint 1.3: 搜索引擎切换
 
 | # | 模块 | 操作 | 影响 |
 |---|------|------|------|
-| 9 | XiYuanSearchEngine | 610行 → 委托 ext.db (tantivy) | 统一搜索引擎 |
+| 9 | XiYuanSearchEngine | 610行 → 委托 ext.bindings.db (tantivy) | 统一搜索引擎 |
 | 10 | XiYuanSearchParser | 573行 → Rust search parser | 查询解析 |
-| 11 | XiYuanSearchIndex | 600行 → 委托 ext.db (tantivy) | 消除纯 Lua 倒排索引 |
+| 11 | XiYuanSearchIndex | 600行 → 委托 ext.bindings.db (tantivy) | 消除纯 Lua 倒排索引 |
 
 ---
 

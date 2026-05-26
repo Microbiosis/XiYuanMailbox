@@ -40,7 +40,7 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 | Lua 嵌入 | mlua 0.11.6 (vendored, 静态链接) |
 | 异步运行时 | Tokio (full features) |
 | 数据库 | redb (MVCC) + Tantivy (全文检索) |
-| TLS | rustls 0.23 (ring 加密后端) |
+| TLS | rustls 0.23 + RustCrypto 加密后端 |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 
 ---
@@ -101,31 +101,16 @@ XiYuanMailbox/
 │       ├── ext_mail.lua        # Lua 邮件适配层
 │       └── frb_generated.rs    # FRB 自动生成代码
 │
-├── src/xiyan/                   # Lua 逻辑层源码 (140 个 .lua 文件)
+├── src/xiyan/                   # Lua 逻辑层源码 (29 个 .lua 文件)
 │   ├── init.lua                # Lua 侧入口 (XiYuanApp)
-│   ├── version.lua             # 版本信息
-│   ├── ext/bindings.lua        # C 扩展绑定
-│   ├── cache/                  # 缓存管理
-│   ├── core/                   # 核心基础设施 (8 模块)
-│   ├── crypto/                 # 加密层 (7 模块)
-│   ├── i18n/                   # 国际化 (2 模块)
-│   ├── io/                     # 导入导出 (5 模块)
-│   ├── market/                 # 插件市场 (4 模块)
-│   ├── offline/                # 离线支持
-│   ├── optimize/               # 性能优化 (4 模块)
-│   ├── org/                    # 组织管理 (7 模块)
-│   ├── platform/               # 跨平台薄封装 (委托 Rust ext.platform)
-│   ├── plugin/                 # 插件系统 (4 模块 + api/)
-│   ├── protocol/               # 邮件协议 (11 模块)
-│   ├── qa/                     # 质量保证 (3 模块)
-│   ├── search/                 # 搜索引擎 (4 模块)
-│   ├── service/                # 业务服务 (12 模块)
-│   ├── spell/                  # 拼写检查 (3 模块)
-│   ├── storage/                # 存储层 (4 模块)
-│   ├── template/               # 模板引擎 (6 模块)
-│   ├── test/                   # 测试框架核心
-│   ├── tools/                  # 工具模块 (5 模块)
-│   └── ui/                     # 界面层 (GUI/TUI/CLI/Theme/Notify)
+│   ├── core/                   # 核心基础设施 (7 模块)
+│   ├── crypto/                 # 加密层 (5 模块)
+│   ├── io/                     # 导入导出 (4 模块)
+│   ├── search/                 # 搜索引擎 (3 模块)
+│   ├── service/                # 业务服务 (7 模块)
+│   ├── storage/                # 存储层 (2 模块)
+│   ├── template/               # 模板引擎 (2 模块)
+│   └── test/                   # 测试框架核心
 │
 ├── flutter/                    # Flutter UI (Dart)
 │   ├── lib/
@@ -200,7 +185,7 @@ main()
 | `ext.socket` | `socket.rs` | `ext.bindings.socket` | 异步 TCP (30s/60s 超时) |
 | `ext.hash` | `hash.rs` | `ext.bindings.hash` | SHA256/SHA1/MD5/HMAC |
 | `ext.json` | `json.rs` | `ext.bindings.json` | JSON parse/stringify |
-| `ext.tls` | `tls.rs` | `ext.bindings.tls` | TLS 1.2/1.3 (rustls/ring) |
+| `ext.tls` | `tls.rs` | `ext.bindings.tls` | TLS 1.2/1.3 (rustls + RustCrypto) |
 | `ext.bayes` | `bayes.rs` | `ext.bindings.bayes` | 贝叶斯垃圾过滤 |
 | `ext.vault` | `vault.rs` | `ext.bindings.vault` | 加密保险库 |
 | `ext.webdav` | `webdav.rs` | `ext.bindings.webdav` | WebDAV 同步 |
@@ -324,7 +309,7 @@ main()
 #### tls.rs — TLS 安全层
 
 - `XiYuanTls` + `TlsConfigHolder`（OnceLock 缓存配置）
-- 基于 tokio-rustls + rustls (ring, 无 aws-lc-rs 编译依赖)
+- 基于 tokio-rustls + rustls + RustCrypto (纯 Rust 加密后端)
 - `create_module()` 暴露：`tls_wrap_socket`, `tls_connect`, `tls_send`, `tls_recv`, `tls_close`
 - 支持 TLS 1.2 / 1.3
 
@@ -502,38 +487,30 @@ ui/
 
 | 目录 | 模块数 | 职责 |
 |------|--------|------|
-| `cache/` | 2 | XiYuanCache (LRU/LFU/FIFO/TTL 淘汰策略) |
-| `i18n/` | 3 | XiYuanI18n (翻译管理、复数、回退) + XiYuanLocale (地区格式化) |
-| `io/` | 5 | XiYuanEMLParser, XiYuanMboxParser, XiYuanImporter, XiYuanExporter |
-| `market/` | 4 | XiYuanPluginMarket, XiYuanPluginRegistry, XiYuanPluginStore |
-| `offline/` | 2 | XiYuanOffline (网络监控、离线队列、自动重试) |
-| `optimize/` | 4 | XiYuanBatchOptimizer, XiYuanCacheOptimizer, XiYuanConnectionPool |
-| `org/` | 7 | XiYuanRule/Engine/Manager, XiYuanSmartFolder, XiYuanTag/Manager |
-| `platform/` | 2 | 薄封装 (index.lua 常量 + XiYuanEnv.lua 诊断)，实现委托 Rust ext.platform |
-| `plugin/` | 4 + api/ | XiYuanPlugin, XiYuanPluginManager, XiYuanPluginSandbox + API 层 |
-| `qa/` | 3 | XiYuanTestRunner (发现/并行/TAP输出), XiYuanCoverage |
-| `search/` | 4 | XiYuanSearchEngine, XiYuanSearchIndex, XiYuanSearchParser (AND/OR/NOT) |
-| `spell/` | 3 | XiYuanDictionary, XiYuanSpellChecker (NORMAL/STRICT/RELAXED) |
-| `template/` | 6 | XiYuanTemplateEngine (+ Renderer/Helpers/Utils) |
-| `tools/` | 5 | XiYuanAnalyzer, XiYuanQuota, XiYuanCleanupWizard, XiYuanCryptoUtils |
-| `test/` | 2 | XiYuanTest (断言框架、Mock 支持) |
+| `core/` | 7 | XiYuanConfig, XiYuanLog, XiYuanJSON, XiYuanPaths, XiYuanStrings, XiYuanUtils |
+| `crypto/` | 5 | XiYuanBase64, XiYuanCryptoUtils, XiYuanTLS, XiYuanOAuth |
+| `io/` | 4 | XiYuanEMLParser, XiYuanMboxParser, XiYuanImporter, XiYuanExporter |
+| `search/` | 3 | XiYuanSearchEngine, XiYuanSearchIndex, XiYuanSearchParser (委托 ext.bindings.db) |
+| `service/` | 7 | XiYuanAccount, XiYuanFilter, XiYuanSync, XiYuanQueue, XiYuanBatchOp, XiYuanScheduler |
+| `storage/` | 2 | XiYuanMaildir (委托 ext.bindings.maildir) |
+| `template/` | 2 | XiYuanTemplate, XiYuanTemplateEngine (委托 ext.bindings.template) |
+| `test/` | 1 | XiYuanTest (断言框架) |
 
-### 5.9 ext_mail.lua 适配层
+> 已删除目录：cache, market, org, platform, plugin, protocol, tools, optimize, qa, offline, i18n, spell。
+> 这些模块的功能已迁移至 Rust (`ext.bindings.*`) 或合并到上述目录中。
 
-**文件**：`rust/src/ext_mail.lua`（内嵌在 Rust 二进制中）
+### 5.9 邮件协议层
 
-Rust 侧 `api.rs` 调用 `ext.mail_*()` 全局函数时，由此适配层桥接到 Lua 服务层：
+协议模块已迁移至 Rust (`rust/src/protocol/`)，Lua 侧通过 `ext.bindings.mail` 访问：
 
 ```
-ext.mail_list()    → require("xiyan.service.XiYuanMail").list()
-ext.mail_get()     → require("xiyan.service.XiYuanMail").get()
-ext.mail_send()    → require("xiyan.service.XiYuanMail").send()
-ext.mail_delete()  → require("xiyan.service.XiYuanMail").delete()
-ext.mail_search()  → require("xiyan.search.XiYuanSearchEngine").search()
-ext.account_info() → require("xiyan.service.XiYuanAccount").info()
+require("ext.bindings.mail").connect(config)        → ImapSession / SmtpSession
+require("ext.bindings.mail").fetch(sid, folder)     → 邮件列表
+require("ext.bindings.mail").send(sid, envelope)    → 发送邮件
+require("ext.bindings.mail").search(sid, query)     → 搜索结果
+require("ext.bindings.mail").set_flags(sid, ids, f) → 修改标志
+require("ext.bindings.mail").sync(sid, folder)      → 同步文件夹
 ```
-
-所有函数返回 JSON 编码字符串（通过 `ext.bindings.json`），供 Rust 侧反序列化为 Rust 结构体。
 
 ---
 
@@ -680,19 +657,12 @@ Flutter AppLifecycleState
 │  │          │  │          │  │ Notify   │  │                  │ │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
 │                                                                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
-│  │ search/  │  │ optimize/│  │ org/     │  │ template/        │ │
-│  │ Engine   │  │ Batch    │  │ Rule     │  │ Engine           │ │
-│  │ Index    │  │ Cache    │  │ SmartFld │  │ Renderer         │ │
-│  │ Parser   │  │ Pool     │  │ Tag      │  │ Helpers          │ │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
-│                                                                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
-│  │ offline/ │  │ i18n/    │  │ io/      │  │ spell/           │ │
-│  │ queue    │  │ translate│  │ EML/Mbox │  │ Dictionary       │ │
-│  │          │  │ locale   │  │ Import   │  │ Checker          │ │
-│  │          │  │          │  │ Export   │  │                  │ │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────────────────┐ │
+│  │ search/  │  │ template/│  │ test/                        │ │
+│  │ Engine   │  │ Engine   │  │ XiYuanTest                   │ │
+│  │ Index    │  │ Template │  │                              │ │
+│  │ Parser   │  │          │  │                              │ │
+│  └──────────┘  └──────────┘  └──────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -965,8 +935,8 @@ focus_ring_width = 2
 
 ### 11.4 TLS 安全
 
-- **rustls 0.23** + **ring** 加密后端（纯 Rust，无 C 编译依赖）
-- 不使用 aws-lc-rs（避免 C++ 编译链问题）
+- **rustls 0.23** + **RustCrypto** 加密后端（纯 Rust，无 C/C++ 编译依赖）
+- 不使用 ring / aws-lc-rs（ring 仅作为 rustls-webpki 的不可控传递依赖保留）
 - TLS 1.2 / 1.3 双协议支持
 - 证书验证默认开启
 
@@ -1029,26 +999,15 @@ tests/
 ├── run.lua                    # 主测试运行器
 ├── compat.lua                 # 兼容性测试
 └── unit/
+    ├── cache/                 # test_offline
     ├── core/                  # test_config, test_paths, test_strings, test_utils
     ├── crypto/                # test_base64, test_oauth, test_tls
-    ├── i18n/                  # test_i18n
     ├── io/                    # test_eml_parser, test_io, test_mbox_parser
-    ├── market/                # test_market
-    ├── optimize/              # test_optimize
-    ├── org/                   # test_rule, test_smartfolder, test_tag
-    ├── platform/              # test_platform
     ├── plugin/                # test_plugin
-    ├── protocol/              # test_protocol
-    ├── qa/                    # test_qa
     ├── search/                # test_search
-    ├── security/              # test_security
     ├── service/               # test_account, test_batch, test_netclient
-    ├── spell/                 # test_spell
     ├── storage/               # test_db, test_index, test_maildir
-    ├── template/              # test_template
-    ├── theme/                 # test_theme
-    ├── tools/                 # test_cleanup
-    └── ui/                    # test_ui, test_xiyuan_notify
+    └── template/              # test_template
 ```
 
 ### 13.2 Lua 侧测试

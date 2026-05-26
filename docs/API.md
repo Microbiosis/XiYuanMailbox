@@ -156,42 +156,34 @@ local XiYuanEvent = require("xiyan.core.XiYuanEvent")
 
 ## 2. 协议层
 
-### XiYuanIMAP
+> 协议模块已迁移至 Rust (`rust/src/protocol/`)，Lua 侧通过 `ext.bindings.mail` 访问。
 
-IMAP4 协议实现。
+### ext.bindings.mail (Rust 协议引擎)
 
-```lua
-local XiYuanIMAP = require("xiyan.protocol.XiYuanIMAP")
-```
+IMAP/SMTP/POP3 协议引擎，Lua 侧通过 `require("ext.bindings.mail")` 或 `require("xiyan.service.XiYuanAccount")` 访问。
 
 #### 方法
 
-##### `XiYuanIMAP.new(config)`
-创建 IMAP 客户端。
+##### `mail.connect(config)`
+连接到邮件服务器。
 
-##### `imap:connect(host, port, ssl?)`
-连接到 IMAP 服务器。
+##### `mail.disconnect(session_id)`
+断开连接。
 
-##### `imap:login(username, password)`
-登录认证。
+##### `mail.fetch(session_id, folder, opts?)`
+获取邮件列表。
 
-##### `imap:select(folder)`
-选择邮箱文件夹。
+##### `mail.send(session_id, envelope)`
+发送邮件。
 
-##### `imap:list(folder_pattern)`
-列出文件夹。
-
-##### `imap:fetch(seq_set, items)`
-获取邮件。
-
-##### `imap:store(seq_set, flags, value)`
-修改邮件标志。
-
-##### `imap:search(criteria)`
+##### `mail.search(session_id, query)`
 搜索邮件。
 
-##### `imap:logout()`
-登出。
+##### `mail.set_flags(session_id, ids, flags)`
+修改邮件标志。
+
+##### `mail.sync(session_id, folder)`
+同步文件夹。
 
 ---
 
@@ -577,13 +569,9 @@ local XiYuanQueue = require("xiyan.queue.XiYuanQueue")
 
 ## 8. 缓存与同步
 
-### XiYuanCache
+### XiYuanCache (ext.bindings.db)
 
-本地缓存管理。
-
-```lua
-local XiYuanCache = require("xiyan.cache.XiYuanCache")
-```
+> 缓存模块已迁移至 Rust，Lua 侧通过 `require("ext.bindings.db")` 访问。
 
 #### 常量
 
@@ -997,13 +985,9 @@ local XiYuanCoverage = require("xiyan.qa.XiYuanCoverage")
 
 ## 12. 插件系统
 
-### XiYuanPlugin
+### XiYuanPlugin (ext.bindings.plugin)
 
-插件管理器。
-
-```lua
-local XiYuanPlugin = require("xiyan.plugin.XiYuanPlugin")
-```
+> 插件模块已迁移，Lua 侧通过 `require("ext.bindings.plugin")` 访问（尚未注册，pcall 降级）。
 
 #### 方法
 

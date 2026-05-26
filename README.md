@@ -52,7 +52,7 @@ XiYuan Mailbox (汐源邮箱) 是一款面向追求品质生活的用户设计�
 | TUI | Lua 终端界面 |
 | CLI | clap 4 命令行框架 |
 | 数据库 | SQLite (rusqlite 0.31, FTS5) + redb + tantivy |
-| 加密 | rustls 0.23/ring (TLS 1.2/1.3), SHA2, HMAC, AES-256-GCM, OpenPGP |
+| 加密 | rustls 0.23 + RustCrypto (TLS 1.2/1.3), SHA2, HMAC, AES-256-GCM, OpenPGP |
 | 协议 | IMAP4rev1, SMTP, POP3, WebDAV |
 | 构建 | Cargo, cargo-zigbuild (跨架构交叉编译)
 

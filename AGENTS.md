@@ -51,26 +51,15 @@ XiYuanMailbox/
 │       ├── webdav/    # WebDAV 同步
 │       ├── storage/   # redb + tantivy
 │       └── platform/  # 跨平台抽象
-├── src/xiyan/         # Lua 逻辑层源码 (125 个文件)
-│   ├── cache/         # 缓存模块
-│   ├── core/          # 核心模块
-│   ├── crypto/        # 加密模块
-│   ├── i18n/          # 国际化
-│   ├── io/            # 输入输出
-│   ├── market/        # 市场模块
-│   ├── optimize/      # 优化模块
-│   ├── org/           # 组织模块
-│   ├── platform/      # 平台模块
-│   ├── plugin/        # 插件系统
-│   ├── protocol/      # 协议模块
-│   ├── qa/            # 质量保证
-│   ├── search/        # 搜索模块
-│   ├── service/       # 服务模块
-│   ├── storage/       # 存储模块
-│   ├── template/      # 模板模块
-│   ├── test/          # 测试框架
-│   ├── tools/         # 工具模块
-│   └── ui/            # 用户界面
+├── src/xiyan/         # Lua 逻辑层源码 (29 个文件)
+│   ├── core/          # 核心模块 (7)
+│   ├── crypto/        # 加密模块 (5)
+│   ├── io/            # 输入输出 (4)
+│   ├── search/        # 搜索模块 (3)
+│   ├── service/       # 服务模块 (7)
+│   ├── storage/       # 存储模块 (2)
+│   ├── template/      # 模板模块 (2)
+│   └── test/          # 测试框架
 ├── flutter/           # Flutter UI (Dart)
 ├── tests/             # 测试目录 (36 个 Lua 测试文件)
 ├── docs/              # 文档目录 (30+ 文档 + 2 ADR)
@@ -178,26 +167,15 @@ return {
 
 | 模块类型 | 存放目录 | 示例 |
 |----------|----------|------|
-| UI 模块 | ui/ | XiYuanNotify, XiYuanTUI |
-| 服务模块 | service/ | XiYuanSync, XiYuanBatch |
-| 协议模块 | protocol/ | XiYuanIMAP, XiYuanSMTP |
-| 加密模块 | crypto/ | XiYuanE2EE, XiYuanPGP |
-| 存储模块 | storage/ | XiYuanDB, XiYuanMaildir |
-| 缓存模块 | cache/ | XiYuanCache |
-| 离线适配层 | offline/ | 桥接到 Rust offline 模块 |
-| 搜索模块 | search/ | XiYuanSearchEngine |
-| 组织模块 | org/ | XiYuanSmartFolder, XiYuanTag, XiYuanTagManager |
-| 国际化 | i18n/ | XiYuanI18n |
-| 输入输出 | io/ | XiYuanImporter, XiYuanExporter |
-| 平台适配 | platform/ | XiYuanPlatform |
-| 插件系统 | plugin/ | XiYuanPluginManager |
-| 插件市场 | market/ | XiYuanPluginMarket |
-| 性能优化 | optimize/ | XiYuanBatchOptimizer |
+| 核心模块 | core/ | XiYuanConfig, XiYuanLog, XiYuanJSON |
+| 加密模块 | crypto/ | XiYuanBase64, XiYuanCryptoUtils, XiYuanTLS |
+| 输入输出 | io/ | XiYuanImporter, XiYuanExporter, XiYuanEMLParser |
+| 搜索模块 | search/ | XiYuanSearchEngine, XiYuanSearchIndex |
+| 服务模块 | service/ | XiYuanAccount, XiYuanSync, XiYuanFilter |
+| 存储模块 | storage/ | XiYuanMaildir |
 | 模板引擎 | template/ | XiYuanTemplateEngine |
-| 质量保证 | qa/ | XiYuanTestRunner |
-| 工具模块 | tools/ | XiYuanAnalyzer, XiYuanCryptoUtils |
 | 测试框架 | test/ | XiYuanTest |
-| Rust 宿主 | rust/src/ | MIME, Spell, Crypto, E2EE, Rule, Offline, Cleanup, WebDAV, Storage, Platform |
+| Rust 宿主 | rust/src/ | MIME, Spell, Crypto, E2EE, Rule, Offline, Cleanup, WebDAV, Storage, Platform, Config, Log |
 
 ### 3.3 模块大小规范
 
@@ -465,13 +443,13 @@ docs/
 
 | 层级 | 名称 | 目录 | 职责 |
 |------|------|------|------|
-| L1 | Presentation Layer | ui/, plugin/, flutter/ | 用户界面和插件系统 |
+| L1 | Presentation Layer | flutter/ | Flutter UI（插件系统已迁移至 Rust） |
 | L2 | Business Layer | service/ | 账户、邮件、联系人、同步等业务逻辑 |
-| L3 | Protocol Layer | protocol/ | IMAP、SMTP、POP3、MIME 等邮件协议 |
-| L4 | Storage Layer | storage/, cache/ | 数据持久化和缓存 |
+| L3 | Protocol Layer | rust/src/protocol/ | IMAP、SMTP、POP3（已迁移至 Rust） |
+| L4 | Storage Layer | storage/ | Maildir 存储（redb/tantivy 在 Rust 侧） |
 | L5 | Crypto Layer | crypto/ | 加密、签名、认证等安全功能 |
-| L6 | Foundation Layer | core/, io/, tools/ | 工具、配置、日志、事件等基础设施 |
-| L7 | Rust Host Layer | rust/src/ | 性能关键模块 (MIME/Spell/Crypto/Rule/WebDAV) |
+| L6 | Foundation Layer | core/, io/ | 配置、日志、JSON、导入导出 |
+| L7 | Rust Host Layer | rust/src/ | 性能关键模块 (MIME/Spell/Crypto/Rule/WebDAV/Config/Log) |
 
 详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 

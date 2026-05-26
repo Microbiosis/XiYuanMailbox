@@ -5,7 +5,7 @@ mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 //   - API 调用: VmPool 瞬态 VM — 每次请求借独立 VM，用完归还（零状态泄漏）。
 //   - API 初始化: LuaHost 单例 — 仅用于全局配置（DATA_ROOT），不用于业务调用。
 //   - 主会话: main.rs 创建独立 VM — 与 API 路径完全隔离。
-//   - 模块嵌入: include_dir! 编译期焊死 Lua 源码至 package.preloaded。
+//   - 模块注册: Rust 原生模块通过 register_modules 注册到 Lua VM。
 //   - 数据库: Write Actor 模式 — 写操作经 mpsc channel 串行化，读操作通过 Arc<Database> MVCC 事务。
 
 pub mod ai;
@@ -52,15 +52,10 @@ pub mod watchdog;
 pub mod wasm;
 pub mod webdav;
 
-use include_dir::{include_dir, Dir};
-use mlua::{Lua, Result as LuaResult, Table};
+use mlua::{Lua, Result as LuaResult};
 use rand08::rngs::OsRng;
 use rand08::RngCore;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tracing::debug;
-
-/// 编译期嵌入 Lua 源码目录（38 个 .lua 文件焊进二进制数据段）
-static LUA_SOURCES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../src");
 
 // ═══════════════════════════════════════════════════════════
 // 共享工具函数
@@ -225,9 +220,6 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     )
     .exec()?;
 
-    // 占位 mail_* 函数（Lua 业务层接入后覆盖）
-    register_mail_stubs(lua)?;
-
     Ok(())
 }
 
@@ -253,186 +245,7 @@ pub fn new_vm() -> LuaResult<Lua> {
 
     register_modules(&lua)?;
 
-    // 嵌入 Lua 业务层源码（38 个 .lua → package.preloaded）
-    embed_core(&lua).map_err(|e| mlua::Error::external(format!("{e}")))?;
-
-    // 加载 ext_mail.lua 适配层（第 39 个，覆盖 Rust 占位函数）
-    match lua.load(include_str!("ext_mail.lua")).exec() {
-        Ok(_) => debug!("ext_mail.lua 已加载"),
-        Err(e) => debug!("ext_mail.lua 加载失败（使用占位）: {e}"),
-    }
-
     Ok(lua)
-}
-
-// ═══════════════════════════════════════════════════════════
-// 占位函数（Lua 业务层接入前使用）
-// ═══════════════════════════════════════════════════════════
-
-fn register_mail_stubs(lua: &Lua) -> LuaResult<()> {
-    let ext: Table = lua.globals().get("ext")?;
-
-    // 占位函数仅在 ext_mail.lua 加载失败时使用（极罕见），
-    // 使用 serde_json 安全序列化避免 JSON 结构注入
-    ext.set(
-        "mail_list",
-        lua.create_function(|_, (folder, limit, offset): (String, u32, u32)| {
-            let stub = serde_json::json!([{
-                "id": format!("stub-1-{folder}"),
-                "from": "stub@xiyan.dev",
-                "to": "you@example.com",
-                "subject": format!("汐源邮箱 ({folder}:{offset}/{limit})"),
-                "body": "EventBus 已就绪，等待 Lua 业务层接入。",
-                "date": "2026-05-09T10:00:00Z",
-                "is_read": false,
-                "is_starred": true,
-                "tags": ["v3.5.0"],
-                "attachments": [],
-                "message_id": serde_json::Value::Null,
-                "cc": serde_json::Value::Null,
-            }]);
-            Ok(stub.to_string())
-        })?,
-    )?;
-
-    ext.set(
-        "mail_get",
-        lua.create_function(|_, _mail_id: String| {
-            let stub = serde_json::json!({
-                "id": "stub-detail",
-                "from": "stub@xiyan.dev",
-                "to": "you@example.com",
-                "subject": "邮件详情",
-                "body": "占位邮件正文。\n\nEventBus 架构已就绪。",
-                "date": "2026-05-09T10:00:00Z",
-                "is_read": true,
-                "is_starred": false,
-                "tags": [],
-                "attachments": [],
-                "message_id": serde_json::Value::Null,
-                "cc": serde_json::Value::Null,
-            });
-            Ok(stub.to_string())
-        })?,
-    )?;
-
-    ext.set(
-        "mail_send",
-        lua.create_function(|_, _params: Table| {
-            Ok(r#"{"success":true,"message":"占位发送成功"}"#.to_string())
-        })?,
-    )?;
-
-    ext.set(
-        "mail_delete",
-        lua.create_function(|_, _mail_id: String| Ok("true".to_string()))?,
-    )?;
-
-    ext.set(
-        "mail_search",
-        lua.create_function(|_, _query: String| {
-            let stub = serde_json::json!({
-                "mails": [{
-                    "id": "search-1",
-                    "from": "stub@xiyan.dev",
-                    "to": "you@example.com",
-                    "subject": "搜索结果",
-                    "body": "搜索占位正文",
-                    "date": "2026-05-09T10:00:00Z",
-                    "is_read": false,
-                    "is_starred": false,
-                    "tags": [],
-                    "attachments": [],
-                    "message_id": serde_json::Value::Null,
-                    "cc": serde_json::Value::Null,
-                }],
-                "total": 1,
-            });
-            Ok(stub.to_string())
-        })?,
-    )?;
-
-    ext.set(
-        "mail_toggle_star",
-        lua.create_function(|_, _mail_id: String| Ok("true".to_string()))?,
-    )?;
-
-    ext.set(
-        "mail_toggle_read",
-        lua.create_function(|_, _mail_id: String| Ok("true".to_string()))?,
-    )?;
-
-    ext.set("account_info", lua.create_function(|_, _: ()| {
-        Ok(r#"{"name":"默认账户","email":"stub@xiyan.dev","provider":"xiyuan","connected":true}"#.to_string())
-    })?)?;
-
-    Ok(())
-}
-
-// ═══════════════════════════════════════════════════════════
-// Lua 源码嵌入（编译期焊进二进制，零文件 I/O）
-// ═══════════════════════════════════════════════════════════
-
-/// 将编译期嵌入的 Lua 模块注册到 package.preloaded
-fn embed_core(lua: &Lua) -> anyhow::Result<()> {
-    let preload: Table = lua.globals().get::<Table>("package")?.get("preloaded")?;
-
-    let mut count = 0usize;
-    embed_dir(lua, &LUA_SOURCES, "", &preload, &mut count)?;
-    debug!("已嵌入 {count} 个 Lua 核心模块到内存");
-    Ok(())
-}
-
-fn embed_dir(
-    lua: &Lua,
-    dir: &Dir<'_>,
-    prefix: &str,
-    preload: &Table,
-    count: &mut usize,
-) -> mlua::Result<()> {
-    for entry in dir.entries() {
-        match entry {
-            include_dir::DirEntry::Dir(sub) => {
-                let p = if prefix.is_empty() {
-                    sub.path().to_string_lossy().into_owned()
-                } else {
-                    format!("{}/{}", prefix, sub.path().to_string_lossy())
-                };
-                embed_dir(lua, sub, &p, preload, count)?;
-            }
-            include_dir::DirEntry::File(f) => {
-                let path = f.path().to_string_lossy();
-                if !path.ends_with(".lua") {
-                    continue;
-                }
-
-                let mod_path = if prefix.is_empty() {
-                    path.replace('/', ".").trim_end_matches(".lua").to_string()
-                } else {
-                    let rel = path.strip_prefix(&format!("{prefix}/")).unwrap_or(&path);
-                    format!(
-                        "{prefix}.{}",
-                        rel.replace('/', ".").trim_end_matches(".lua")
-                    )
-                };
-
-                let src = f.contents().to_vec();
-                let key = mod_path.clone();
-                let err_path = mod_path.clone();
-                preload.set(
-                    key,
-                    lua.create_function(move |lua, _: ()| {
-                        let s = String::from_utf8_lossy(&src).to_string();
-                        lua.load(&s)
-                            .eval::<mlua::Value>()
-                            .map_err(|e| mlua::Error::external(format!("{err_path}: {e}")))
-                    })?,
-                )?;
-                *count += 1;
-            }
-        }
-    }
-    Ok(())
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -442,6 +255,7 @@ fn embed_dir(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mlua::Table;
 
     #[test]
     fn fresh_vm_no_state_leak() {

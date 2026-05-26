@@ -1,11 +1,10 @@
-// protocol/pop3/mod.rs — POP3 协议会话（基于 native-tls 手动实现，RFC 1939）
+// protocol/pop3/mod.rs — POP3 协议会话（基于 rustls-connector 纯 Rust TLS，RFC 1939）
 //
 // 设计要点：
 //   1. 直接操作 TlsStream，不做 BufReader 包装 — 读写完全分离，无缓冲区混用风险
 //   2. 字节级 RETR — 处理二进制 MIME 内容，不做 String 转换
 //   3. 超时控制 — set_read_timeout 防止 hang
 //   4. Drop 时发送 QUIT — 确保服务器端 DELE 生效
-use native_tls::TlsConnector;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
@@ -15,7 +14,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(30);
 pub struct Pop3Session {
     pub host: String,
     pub port: u16,
-    stream: Option<native_tls::TlsStream<TcpStream>>,
+    stream: Option<rustls_connector::TlsStream<TcpStream>>,
     connected: bool,
 }
 
@@ -34,10 +33,10 @@ impl Pop3Session {
             .map_err(|e| format!("POP3 TCP connect: {e}"))?;
         tcp.set_read_timeout(Some(READ_TIMEOUT))
             .map_err(|e| format!("TCP timeout: {e}"))?;
-        let tls = TlsConnector::builder()
-            .build()
-            .map_err(|e| format!("TLS builder: {e}"))?;
-        let mut stream = tls
+
+        let connector = rustls_connector::RustlsConnector::new_with_native_certs()
+            .map_err(|e| format!("TLS connector: {e}"))?;
+        let mut stream = connector
             .connect(&self.host, tcp)
             .map_err(|e| format!("POP3 TLS handshake: {e}"))?;
 
@@ -135,7 +134,8 @@ impl Pop3Session {
     fn quit(&mut self) {
         if let Some(ref mut stream) = self.stream {
             let _ = write_cmd(stream, "QUIT");
-            let _ = stream.shutdown();
+            stream.conn.send_close_notify();
+            let _ = stream.conn.complete_io(&mut stream.sock);
         }
     }
 }
@@ -151,13 +151,13 @@ impl Drop for Pop3Session {
 // ── 内部辅助 ──
 
 fn stream_mut(
-    opt: &mut Option<native_tls::TlsStream<TcpStream>>,
-) -> Result<&mut native_tls::TlsStream<TcpStream>, String> {
+    opt: &mut Option<rustls_connector::TlsStream<TcpStream>>,
+) -> Result<&mut rustls_connector::TlsStream<TcpStream>, String> {
     opt.as_mut().ok_or_else(|| "POP3: not connected".to_string())
 }
 
 /// 写入 POP3 命令（追加 CRLF + flush）
-fn write_cmd(stream: &mut native_tls::TlsStream<TcpStream>, cmd: &str) -> Result<(), String> {
+fn write_cmd(stream: &mut rustls_connector::TlsStream<TcpStream>, cmd: &str) -> Result<(), String> {
     stream.write_all(cmd.as_bytes()).map_err(|e| format!("write: {e}"))?;
     stream.write_all(b"\r\n").map_err(|e| format!("write CRLF: {e}"))?;
     stream.flush().map_err(|e| format!("flush: {e}"))?;
@@ -168,7 +168,7 @@ fn write_cmd(stream: &mut native_tls::TlsStream<TcpStream>, cmd: &str) -> Result
 ///
 /// 逐字节读取直到遇到 `\n`，适用于 POP3 行协议。不依赖 BufReader，
 /// 因此没有隐式缓冲区需要与 write 端同步的问题。
-fn read_line_bytes(stream: &mut native_tls::TlsStream<TcpStream>) -> Result<Vec<u8>, String> {
+fn read_line_bytes(stream: &mut rustls_connector::TlsStream<TcpStream>) -> Result<Vec<u8>, String> {
     let mut buf = Vec::with_capacity(256);
     let mut byte = [0u8; 1];
     loop {

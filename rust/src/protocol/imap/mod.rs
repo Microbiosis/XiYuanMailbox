@@ -1,8 +1,6 @@
-// protocol/imap/mod.rs — IMAP 协议会话（基于 imap v3 同步 crate）
+// protocol/imap/mod.rs — IMAP 协议会话（基于 imap v3 + rustls-connector）
 pub mod types;
 
-use native_tls::TlsConnector;
-use native_tls::TlsStream;
 use std::net::TcpStream;
 
 /// IMAP 会话，持有 TLS 连接和登录状态
@@ -10,7 +8,7 @@ pub struct ImapSession {
     pub host: String,
     pub port: u16,
     pub username: String,
-    session: Option<imap::Session<TlsStream<TcpStream>>>,
+    session: Option<imap::Session<rustls_connector::TlsStream<TcpStream>>>,
 }
 
 impl ImapSession {
@@ -30,10 +28,9 @@ impl ImapSession {
     pub fn connect(&mut self, password: &str) -> Result<(), String> {
         let tcp = TcpStream::connect((self.host.as_str(), self.port))
             .map_err(|e| format!("IMAP TCP connect: {e}"))?;
-        let tls = TlsConnector::builder()
-            .build()
-            .map_err(|e| format!("TLS builder: {e}"))?;
-        let tls_stream = tls
+        let connector = rustls_connector::RustlsConnector::new_with_native_certs()
+            .map_err(|e| format!("TLS connector: {e}"))?;
+        let tls_stream = connector
             .connect(&self.host, tcp)
             .map_err(|e| format!("TLS handshake: {e}"))?;
         let client = imap::Client::new(tls_stream);

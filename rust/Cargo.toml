@@ -46,6 +46,7 @@ regex = "1"
 # TLS (ring = 纯 Rust 加密后端，无 aws-lc-rs C 编译)
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-connector = "0.19"
 rustls-native-certs = "0.8"
 rustls-pki-types = "1"
 
@@ -84,9 +85,8 @@ include_dir = "0.7"
 # LRU 内存缓存（最近阅读邮件解析结果）
 lru = "0.18"
 
-# IMAP / SMTP / POP3 协议（同步阻塞 I/O）
-imap = "3.0.0-alpha.15"
-native-tls = "0.2"
+# IMAP / SMTP / POP3 协议（同步阻塞 I/O，纯 rustls TLS，无 native-tls）
+imap = { version = "3.0.0-alpha.15", default-features = false, features = ["rustls-tls"] }
 lettre = { version = "0.11", default-features = false, features = ["builder", "rustls-tls", "smtp-transport"] }
 
 # 唯一标识符（会话密钥）

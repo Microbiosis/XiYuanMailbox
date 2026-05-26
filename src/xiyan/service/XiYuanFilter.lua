@@ -1,2 +1,2 @@
--- XiYuanFilter.lua — 垫片 → ext.rule
-return ext and ext.rule or {}
+-- XiYuanFilter.lua — 垫片 → ext.bindings.rule
+return require("ext.bindings.rule")

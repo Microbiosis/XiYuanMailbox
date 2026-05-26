@@ -1,2 +1,2 @@
--- XiYuanEMLParser.lua — 垫片 → ext.mime
-return ext and ext.mime or {}
+-- XiYuanEMLParser.lua — 垫片 → ext.bindings.mime
+return require("ext.bindings.mime")

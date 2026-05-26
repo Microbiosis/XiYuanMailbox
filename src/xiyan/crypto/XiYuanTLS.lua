@@ -1,2 +1,2 @@
--- XiYuanTLS.lua — 垫片 → ext.tls
-return ext and ext.tls or {}
+-- XiYuanTLS.lua — 垫片 → ext.bindings.tls
+return require("ext.bindings.tls")

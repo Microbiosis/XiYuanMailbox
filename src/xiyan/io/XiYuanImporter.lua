@@ -1,2 +1,2 @@
--- XiYuanImporter.lua — 垫片 → ext.import
-return ext and ext.import or {}
+-- XiYuanImporter.lua — 垫片 → ext.bindings.import
+return require("ext.bindings.import")

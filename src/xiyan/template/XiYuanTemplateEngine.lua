@@ -1,2 +1,2 @@
--- XiYuanTemplateEngine.lua — 垫片 → ext.template
-return ext and ext.template or {}
+-- XiYuanTemplateEngine.lua — 垫片 → ext.bindings.template
+return require("ext.bindings.template")

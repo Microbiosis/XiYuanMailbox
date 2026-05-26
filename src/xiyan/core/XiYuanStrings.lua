@@ -1,3 +1,2 @@
--- XiYuanStrings.lua — 垫片 → ext.string
-local core = require("xiyan.core")
-return core.Strings
+-- XiYuanStrings.lua — 垫片 → xiyan.core.Strings
+return require("xiyan.core").Strings

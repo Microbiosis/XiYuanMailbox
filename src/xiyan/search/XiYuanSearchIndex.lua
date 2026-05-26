@@ -1,2 +1,2 @@
--- XiYuanSearchIndex.lua — 垫片 → ext.storage (search 部分)
-return ext and ext.storage or {}
+-- XiYuanSearchIndex.lua — 垫片 → ext.bindings.db (search 部分)
+return require("ext.bindings.db")

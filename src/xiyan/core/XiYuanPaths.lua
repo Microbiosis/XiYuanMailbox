@@ -1,3 +1,2 @@
--- XiYuanPaths.lua — 垫片 → ext.platform.*
-local core = require("xiyan.core")
-return core.Paths
+-- XiYuanPaths.lua — 垫片 → xiyan.core.Paths
+return require("xiyan.core").Paths

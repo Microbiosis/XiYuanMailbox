@@ -220,9 +220,154 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("cleanup",  ext.cleanup)
         reg("mail",     ext.mail)
         reg("import",   ext.import)
+
+        -- db 存根（session VM 中由 storage::lua_api::register 覆盖）
+        reg("db",       ext.db or {})
     "#,
     )
     .exec()?;
+
+    // ═══════════════════════════════════════════════════════
+    // Phase 2: 注册 xiyan.* 模块别名到 package.preloaded
+    //
+    // 消除 Lua 垫片对文件系统路径的依赖。
+    // 简单透传模块用内联 Lua 代码，聚合器用 include_str! 嵌入源码。
+    // ═══════════════════════════════════════════════════════
+
+    // 简单透传模块：require → ext.bindings.*
+    lua.load(
+        r#"
+        local pre = package.preloaded
+        local loaded = package.loaded
+
+        -- 简单透传（一行 require）
+        local passthrough = {
+            -- core 子垫片
+            {"xiyan.core.XiYuanConfig",     "ext.bindings.config"},
+            {"xiyan.core.XiYuanLog",        "ext.bindings.log"},
+            {"xiyan.core.XiYuanJSON",       "ext.bindings.json"},
+            -- crypto
+            {"xiyan.crypto.XiYuanTLS",      "ext.bindings.tls"},
+            {"xiyan.crypto.XiYuanOAuth",    "ext.bindings.mail"},
+            -- protocol / io
+            {"xiyan.protocol.XiYuanMIME",   "ext.bindings.mime"},
+            {"xiyan.io.XiYuanEMLParser",    "ext.bindings.mime"},
+            {"xiyan.io.XiYuanMboxParser",   "ext.bindings.mbox"},
+            {"xiyan.io.XiYuanExporter",     "ext.bindings.export"},
+            {"xiyan.io.XiYuanImporter",     "ext.bindings.import"},
+            -- template
+            {"xiyan.template.XiYuanTemplate",       "ext.bindings.template"},
+            {"xiyan.template.XiYuanTemplateEngine",  "ext.bindings.template"},
+            -- service
+            {"xiyan.service.XiYuanAccount", "ext.bindings.mail"},
+            {"xiyan.service.XiYuanFilter",  "ext.bindings.rule"},
+            {"xiyan.service.XiYuanSync",    "ext.bindings.offline"},
+            {"xiyan.service.XiYuanQueue",   "ext.bindings.offline"},
+            -- storage / search / cache (db 仅 session VM 可用，用 pcall 保护)
+            {"xiyan.storage.XiYuanMaildir",     "ext.bindings.maildir"},
+        }
+        for _, pair in ipairs(passthrough) do
+            local name, binding = pair[1], pair[2]
+            pre[name] = function() return require(binding) end
+        end
+
+        -- db 搜索/缓存模块（ext.bindings.db 已注册存根，session VM 中为完整实现）
+        for _, name in ipairs({
+            "xiyan.search.XiYuanSearchParser",
+            "xiyan.search.XiYuanSearchIndex",
+            "xiyan.search.XiYuanSearchEngine",
+            "xiyan.cache.XiYuanCache",
+        }) do
+            pre[name] = function() return require("ext.bindings.db") end
+        end
+
+        -- 继续注册剩余透传模块
+        local passthrough2 = {
+            -- platform / org
+            {"xiyan.platform.XiYuanPlatform",   "ext.bindings.platform"},
+            {"xiyan.org.XiYuanSmartFolder",     "ext.bindings.rule"},
+        }
+        for _, pair in ipairs(passthrough2) do
+            local name, binding = pair[1], pair[2]
+            pre[name] = function() return require(binding) end
+        end
+
+        -- 字段映射模块
+        pre["xiyan.core.XiYuanPaths"] = function()
+            return require("xiyan.core").Paths
+        end
+        pre["xiyan.core.XiYuanStrings"] = function()
+            return require("xiyan.core").Strings
+        end
+        pre["xiyan.core.XiYuanUtils"] = function()
+            return require("xiyan.core").Utils
+        end
+        pre["xiyan.tools.XiYuanCryptoUtils"] = function()
+            return require("xiyan.core").Utils
+        end
+        pre["xiyan.crypto.XiYuanCryptoUtils"] = function()
+            local h = require("ext.bindings.hash")
+            local enc = require("ext.bindings.encoding")
+            return {
+                sha256 = function(s) return h.digest("sha256", s) end,
+                sha512 = function(s) return h.digest("sha512", s) end,
+                md5 = function(s) return h.digest("md5", s) end,
+                hmac_sha256 = function(data, key) return h.hmac("sha256", data, key) end,
+                base64_encode = enc.base64_encode,
+                base64_decode = enc.base64_decode,
+                hex_encode = enc.hex_encode,
+                hex_decode = enc.hex_decode,
+            }
+        end
+        pre["xiyan.crypto.XiYuanBase64"] = function()
+            local enc = require("ext.bindings.encoding")
+            return {
+                encode = enc.base64_encode,
+                decode = enc.base64_decode,
+                url_encode = enc.base64url_encode,
+                url_decode = enc.base64url_decode,
+            }
+        end
+
+        -- 插件（尚未注册，安全降级）
+        pre["xiyan.plugin.XiYuanPlugin"] = function()
+            local ok, mod = pcall(require, "ext.bindings.plugin")
+            return ok and mod or {}
+        end
+        pre["xiyan.market.XiYuanPluginRegistry"] = function()
+            local ok, mod = pcall(require, "ext.bindings.plugin")
+            return ok and mod or {}
+        end
+    "#,
+    )
+    .exec()?;
+
+    // 聚合器模块：从嵌入源码加载
+    const CORE_INIT: &str = include_str!("../../src/xiyan/core/init.lua");
+    const XIYAN_INIT: &str = include_str!("../../src/xiyan/init.lua");
+    const SERVICE_INIT: &str = include_str!("../../src/xiyan/service/init.lua");
+    const CRYPTO_INIT: &str = include_str!("../../src/xiyan/crypto/init.lua");
+    const STORAGE_INIT: &str = include_str!("../../src/xiyan/storage/init.lua");
+    const TEST_MODULE: &str = include_str!("../../src/xiyan/test/XiYuanTest.lua");
+
+    // 设置 package.path 使 require("xiyan.*") 能找到 Lua 源文件
+    // （纯 Lua 模块如 XiYuanTest 不在 ext.bindings 中，需文件系统加载）
+    {
+        let src_dir = format!("{}/../src", env!("CARGO_MANIFEST_DIR"));
+        let package: mlua::Table = lua.globals().get("package")?;
+        let cur: String = package.get("path")?;
+        package.set("path", format!("{src_dir}/?.lua;{src_dir}/?/init.lua;{cur}"))?;
+    }
+
+    for (name, source) in &[
+        ("xiyan.core", CORE_INIT),
+        ("xiyan", XIYAN_INIT),
+        ("xiyan.service", SERVICE_INIT),
+        ("xiyan.crypto", CRYPTO_INIT),
+        ("xiyan.storage", STORAGE_INIT),
+    ] {
+        lua.load(*source).set_name(*name).exec()?;
+    }
 
     Ok(())
 }

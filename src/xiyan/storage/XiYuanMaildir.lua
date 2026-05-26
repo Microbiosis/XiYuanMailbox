@@ -1,2 +1,2 @@
--- XiYuanMaildir.lua — 垫片 → ext.maildir
-return ext and ext.maildir or {}
+-- XiYuanMaildir.lua — 垫片 → ext.bindings.maildir
+return require("ext.bindings.maildir")

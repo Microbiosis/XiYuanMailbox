@@ -1,3 +1,2 @@
--- XiYuanLog.lua — 垫片 → ext.log
-local core = require("xiyan.core")
-return core.Log
+-- XiYuanLog.lua — 垫片 → ext.bindings.log
+return require("ext.bindings.log")

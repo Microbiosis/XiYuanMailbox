@@ -1,3 +1,2 @@
--- XiYuanOAuth.lua — 垫片 → ext.protocol (OAuth 部分)
--- OAuth 实现已在 Rust protocol 模块中
-return ext and ext.protocol or {}
+-- XiYuanOAuth.lua — 垫片 → ext.bindings.mail (OAuth 实现在 Rust protocol 模块中)
+return require("ext.bindings.mail")

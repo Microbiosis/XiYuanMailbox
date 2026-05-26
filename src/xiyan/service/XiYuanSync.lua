@@ -1,2 +1,2 @@
--- XiYuanSync.lua — 垫片 → ext.offline
-return ext and ext.offline or {}
+-- XiYuanSync.lua — 垫片 → ext.bindings.offline
+return require("ext.bindings.offline")

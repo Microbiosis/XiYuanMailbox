@@ -1,5 +1,8 @@
 // protocol/mod.rs — IMAP/SMTP/POP3 protocol engine
 // Registered as ext.mail.*
+//
+// 阻塞协议 I/O 通过 spawn_blocking 隔离到 Tokio 阻塞线程池，
+// Lua 回调仅做 rt().block_on(async_pool_fn)，不直接执行网络 I/O。
 pub mod account;
 pub mod auth;
 pub mod imap;
@@ -10,6 +13,16 @@ pub mod smtp;
 use mlua::{Lua, Result as LuaResult, Table};
 use std::sync::Arc;
 
+/// 获取 Tokio runtime handle（优先当前上下文，兜底全局单例）
+fn rt() -> tokio::runtime::Handle {
+    tokio::runtime::Handle::try_current().unwrap_or_else(|_| {
+        static RT: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
+        RT.get_or_init(|| tokio::runtime::Runtime::new().expect("tokio runtime"))
+            .handle()
+            .clone()
+    })
+}
+
 pub fn register(lua: &Lua) -> LuaResult<()> {
     let pool = Arc::new(pool::SessionPool::new());
 
@@ -18,7 +31,9 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     let p = pool.clone();
     mail.set(
         "connect",
-        lua.create_function(move |lua, config: Table| pool::connect(lua, &p, config))?,
+        lua.create_function(move |lua, config: Table| {
+            rt().block_on(pool::connect(lua, &p, config))
+        })?,
     )?;
 
     let p = pool.clone();
@@ -32,7 +47,7 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         "fetch",
         lua.create_function(
             move |lua, (sid, folder, opts): (String, String, Option<Table>)| {
-                pool::fetch(lua, &p, &sid, &folder, opts)
+                rt().block_on(pool::fetch(lua, &p, &sid, &folder, opts))
             },
         )?,
     )?;
@@ -41,7 +56,7 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     mail.set(
         "send",
         lua.create_function(move |lua, (sid, envelope): (String, Table)| {
-            pool::send(lua, &p, &sid, envelope)
+            rt().block_on(pool::send(lua, &p, &sid, envelope))
         })?,
     )?;
 
@@ -49,7 +64,7 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     mail.set(
         "search",
         lua.create_function(move |lua, (sid, query): (String, String)| {
-            pool::search(lua, &p, &sid, &query)
+            rt().block_on(pool::search(lua, &p, &sid, &query))
         })?,
     )?;
 
@@ -58,7 +73,7 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
         "set_flags",
         lua.create_function(
             move |_, (sid, ids, flags): (String, Vec<String>, Vec<String>)| {
-                pool::set_flags(&p, &sid, &ids, &flags)
+                rt().block_on(pool::set_flags(&p, &sid, &ids, &flags))
             },
         )?,
     )?;
@@ -67,7 +82,7 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
     mail.set(
         "sync",
         lua.create_function(move |lua, (sid, folder): (String, String)| {
-            pool::sync(lua, &p, &sid, &folder)
+            rt().block_on(pool::sync(lua, &p, &sid, &folder))
         })?,
     )?;
 

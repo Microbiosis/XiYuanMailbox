@@ -90,6 +90,9 @@ lru = "0.18"
 imap = { version = "3.0.0-alpha.15", default-features = false, features = ["rustls-tls"] }
 lettre = { version = "0.11", default-features = false, features = ["builder", "rustls-tls", "smtp-transport"] }
 
+# OAuth2 token refresh
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+
 # 唯一标识符（会话密钥）
 uuid = { version = "1", features = ["v4"] }
 

@@ -1,5 +1,7 @@
 // string.rs — 字符串工具 (V3.5.2: 扩展 HTML/邮件/URL/UUID)
 // Rust stdlib + 手写替代 Lua XiYuanStrings.lua 复杂实现
+//
+// V3.5.2 阶段 C: 纯 Rust 核心函数为 pub(crate)，Lua 绑定为薄委托。
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -9,7 +11,7 @@ use crate::buffer::Buffer;
 static UUID_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 // ═══════════════════════════════════════
-// 基础操作
+// 基础操作（已纯 Rust，无需改动）
 // ═══════════════════════════════════════
 
 pub fn strjoin(sep: &str, parts: &[&str]) -> String {
@@ -30,31 +32,27 @@ pub fn strltrim(s: &str) -> &str { s.trim_start() }
 pub fn strrtrim(s: &str) -> &str { s.trim_end() }
 
 // ═══════════════════════════════════════
-// HTML 处理
+// HTML 处理 — 纯 Rust 核心
 // ═══════════════════════════════════════
 
-fn html_escape(lua: &Lua, s: String) -> LuaResult<Value> {
-    let result = s
-        .replace('&', "&amp;")
+pub fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
-        .replace('\'', "&#39;");
-    Ok(Value::String(lua.create_string(&result)?))
+        .replace('\'', "&#39;")
 }
 
-fn html_unescape(lua: &Lua, s: String) -> LuaResult<Value> {
-    let result = s
-        .replace("&amp;", "&")
+pub fn unescape_html(s: &str) -> String {
+    s.replace("&amp;", "&")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
-        .replace("&#x27;", "'");
-    Ok(Value::String(lua.create_string(&result)?))
+        .replace("&#x27;", "'")
 }
 
-fn strip_tags(lua: &Lua, s: String) -> LuaResult<Value> {
+pub fn strip_html_tags(s: &str) -> String {
     let mut result = String::new();
     let mut in_tag = false;
     for ch in s.chars() {
@@ -65,181 +63,167 @@ fn strip_tags(lua: &Lua, s: String) -> LuaResult<Value> {
             _ => {}
         }
     }
-    let collapsed = result
+    result
         .split_whitespace()
         .collect::<Vec<_>>()
-        .join(" ");
-    Ok(Value::String(lua.create_string(&collapsed)?))
+        .join(" ")
 }
 
 // ═══════════════════════════════════════
-// 邮箱验证与处理
+// 邮箱验证与处理 — 纯 Rust 核心
 // ═══════════════════════════════════════
 
-fn is_valid_email(_lua: &Lua, email: String) -> LuaResult<Value> {
+pub fn validate_email(email: &str) -> bool {
     if email.is_empty() {
-        return Ok(Value::Boolean(false));
+        return false;
     }
     let at_pos = match email.rfind('@') {
         Some(p) if p > 0 && p < email.len() - 1 => p,
-        _ => return Ok(Value::Boolean(false)),
+        _ => return false,
     };
     let domain = &email[at_pos + 1..];
     if domain.starts_with('.') || domain.ends_with('.') || domain.contains("..") {
-        return Ok(Value::Boolean(false));
+        return false;
     }
     if !domain.contains('.') {
-        return Ok(Value::Boolean(false));
+        return false;
     }
     if let Some(tld) = domain.rfind('.') {
         let tld_part = &domain[tld + 1..];
         if tld_part.len() < 2 || !tld_part.chars().all(|c| c.is_ascii_alphabetic()) {
-            return Ok(Value::Boolean(false));
+            return false;
         }
     }
-    Ok(Value::Boolean(true))
+    true
 }
 
-fn extract_email_domain(lua: &Lua, email: String) -> LuaResult<Value> {
+pub fn email_domain(email: &str) -> Option<&str> {
     match email.rfind('@') {
-        Some(pos) if pos + 1 < email.len() => {
-            Ok(Value::String(lua.create_string(&email[pos + 1..])?))
-        }
-        _ => Ok(Value::Nil),
+        Some(pos) if pos + 1 < email.len() => Some(&email[pos + 1..]),
+        _ => None,
     }
 }
 
-fn mask_email(lua: &Lua, (email, visible_chars): (String, Option<usize>) ) -> LuaResult<Value> {
-    let visible = visible_chars.unwrap_or(3);
+pub fn mask_email_address(email: &str, visible_chars: usize) -> String {
     if email.is_empty() {
-        return Ok(Value::String(lua.create_string("")?));
+        return String::new();
     }
     match email.split_once('@') {
         Some((user, domain)) => {
-            let prefix: String = user.chars().take(visible).collect();
-            let masked: String = std::iter::repeat_n('*', user.len().saturating_sub(visible)).collect();
-            Ok(Value::String(lua.create_string(format!("{}{}@{}", prefix, masked, domain))?))
+            let prefix: String = user.chars().take(visible_chars).collect();
+            let masked: String = std::iter::repeat_n('*', user.len().saturating_sub(visible_chars)).collect();
+            format!("{prefix}{masked}@{domain}")
         }
-        None => Ok(Value::String(lua.create_string(&email)?)),
+        None => email.to_string(),
     }
 }
 
-fn extract_display_name(lua: &Lua, address: String) -> LuaResult<Value> {
+pub fn display_name_from_address(address: &str) -> Option<&str> {
     let trimmed = address.trim();
-    // "Name" <email>
     if let Some(rest) = trimmed.strip_suffix('>') {
         if let Some(name) = rest.strip_prefix('"').and_then(|n| n.split_once("\" <")) {
-            return Ok(Value::String(lua.create_string(name.0)?));
+            return Some(name.0);
         }
         if let Some(name) = rest.strip_prefix('\'').and_then(|n| n.split_once("' <")) {
-            return Ok(Value::String(lua.create_string(name.0)?));
+            return Some(name.0);
         }
         if let Some((name, _email)) = rest.split_once(" <") {
-            return Ok(Value::String(lua.create_string(name.trim())?));
+            return Some(name.trim());
         }
     }
     if trimmed.contains('@') {
-        return Ok(Value::Nil);
+        return None;
     }
-    Ok(Value::String(lua.create_string(trimmed)?))
+    Some(trimmed)
 }
 
 // ═══════════════════════════════════════
-// URL 编码
+// URL 编码 — 纯 Rust 核心
 // ═══════════════════════════════════════
 
-fn url_encode(lua: &Lua, (s, component): (String, Option<bool>)) -> LuaResult<Value> {
+pub fn percent_encode(s: &str, component: bool) -> String {
     let mut result = String::with_capacity(s.len() * 3);
     for &byte in s.as_bytes() {
         match byte {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
                 result.push(byte as char);
             }
-            b' ' if component.unwrap_or(false) => {
-                result.push_str("%20");
-            }
-            b' ' => {
-                result.push('+');
-            }
-            _ => {
-                result.push_str(&format!("%{:02X}", byte));
-            }
+            b' ' if component => result.push_str("%20"),
+            b' ' => result.push('+'),
+            _ => result.push_str(&format!("%{byte:02X}")),
         }
     }
-    Ok(Value::String(lua.create_string(&result)?))
+    result
 }
 
-fn url_decode(lua: &Lua, s: String) -> LuaResult<Value> {
+pub fn percent_decode(s: &str) -> String {
     let s = s.replace('+', " ");
     let mut result = Vec::with_capacity(s.len());
     let bytes = s.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 2 < bytes.len()
-            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                result.push(hex);
-                i += 3;
-                continue;
-            }
+            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            result.push(hex);
+            i += 3;
+            continue;
+        }
         result.push(bytes[i]);
         i += 1;
     }
-    Ok(Value::String(
-        lua.create_string(String::from_utf8_lossy(&result).into_owned())?,
-    ))
+    String::from_utf8_lossy(&result).into_owned()
 }
 
 // ═══════════════════════════════════════
-// UUID v4 生成
+// UUID v4 生成 — 纯 Rust 核心
 // ═══════════════════════════════════════
 
-fn generate_uuid(lua: &Lua, _: ()) -> LuaResult<Value> {
+pub fn generate_uuid_v4() -> String {
     let counter = UUID_COUNTER.fetch_add(1, Ordering::Relaxed);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
     let seed = (now.as_nanos() as u64).wrapping_add(counter);
-    let bytes: [u8; 16] = [
+    let b: [u8; 16] = [
         (seed >> 56) as u8, (seed >> 48) as u8, (seed >> 40) as u8, (seed >> 32) as u8,
         (seed >> 24) as u8, (seed >> 16) as u8, (seed >> 8) as u8, seed as u8,
         (counter >> 56) as u8, (counter >> 48) as u8, (counter >> 40) as u8, (counter >> 32) as u8,
         (counter >> 24) as u8, (counter >> 16) as u8, (counter >> 8) as u8, counter as u8,
     ];
-    let uuid = format!(
-        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-4{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
-        bytes[0], bytes[1], bytes[2], bytes[3],
-        bytes[4], bytes[5],
-        bytes[6] & 0x0F, bytes[7],
-        (bytes[8] & 0x3F) | 0x80, bytes[9],
-        bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15],
-    );
-    Ok(Value::String(lua.create_string(&uuid)?))
+    // UUID v4: 8-4-4-4-12 hex digits, version 4, variant 10xx
+    format!(
+        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-4{:01x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        b[0], b[1], b[2], b[3],
+        b[4], b[5],
+        b[6] & 0x0F, b[7],
+        ((b[8] & 0x3F) | 0x80), b[9],
+        b[10], b[11], b[12], b[13], b[14], b[15],
+    )
 }
 
 // ═══════════════════════════════════════
-// 类型转换
+// 类型转换 — 纯 Rust 核心
 // ═══════════════════════════════════════
 
-fn to_boolean(_lua: &Lua, (s, default): (Option<String>, Option<bool>)) -> LuaResult<Value> {
-    let dflt = default.unwrap_or(false);
-    match s.as_deref() {
-        None => Ok(Value::Boolean(dflt)),
+pub fn parse_bool(s: Option<&str>, default: bool) -> bool {
+    match s {
+        None => default,
         Some(s) => match s.to_lowercase().as_str() {
-            "true" | "yes" | "1" | "on" => Ok(Value::Boolean(true)),
-            "false" | "no" | "0" | "off" => Ok(Value::Boolean(false)),
-            _ => Ok(Value::Boolean(dflt)),
+            "true" | "yes" | "1" | "on" => true,
+            "false" | "no" | "0" | "off" => false,
+            _ => default,
         },
     }
 }
 
-fn random_string(lua: &Lua, (len, charset): (Option<usize>, Option<String>)) -> LuaResult<Value> {
-    let len = len.unwrap_or(16);
+pub fn random_alphanumeric(len: usize, charset: Option<&str>) -> String {
     let chars: Vec<char> = charset
-        .unwrap_or_else(|| "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".into())
+        .unwrap_or("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
         .chars()
         .collect();
     if chars.is_empty() {
-        return Ok(Value::String(lua.create_string("")?));
+        return String::new();
     }
     let counter = UUID_COUNTER.fetch_add(1, Ordering::Relaxed);
     let now = std::time::SystemTime::now()
@@ -252,11 +236,11 @@ fn random_string(lua: &Lua, (len, charset): (Option<usize>, Option<String>)) -> 
         result.push(chars[idx]);
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     }
-    Ok(Value::String(lua.create_string(&result)?))
+    result
 }
 
 // ═══════════════════════════════════════
-// Lua 注册
+// Lua 绑定（薄委托层）
 // ═══════════════════════════════════════
 
 pub fn register(lua: &Lua, parent: &Table) -> LuaResult<()> {
@@ -274,26 +258,36 @@ pub fn register(lua: &Lua, parent: &Table) -> LuaResult<()> {
     })?)?;
 
     // HTML
-    m.set("html_escape", lua.create_function(html_escape)?)?;
-    m.set("html_unescape", lua.create_function(html_unescape)?)?;
-    m.set("strip_tags", lua.create_function(strip_tags)?)?;
+    m.set("html_escape", lua.create_function(|lua, s: String| lua.create_string(escape_html(&s)))?)?;
+    m.set("html_unescape", lua.create_function(|lua, s: String| lua.create_string(unescape_html(&s)))?)?;
+    m.set("strip_tags", lua.create_function(|lua, s: String| lua.create_string(strip_html_tags(&s)))?)?;
 
     // 邮箱
-    m.set("is_valid_email", lua.create_function(is_valid_email)?)?;
-    m.set("extract_email_domain", lua.create_function(extract_email_domain)?)?;
-    m.set("mask_email", lua.create_function(mask_email)?)?;
-    m.set("extract_display_name", lua.create_function(extract_display_name)?)?;
+    m.set("is_valid_email", lua.create_function(|_, email: String| Ok(validate_email(&email)))?)?;
+    m.set("extract_email_domain", lua.create_function(|lua, email: String| -> LuaResult<Value> {
+        match email_domain(&email) {
+            Some(d) => Ok(Value::String(lua.create_string(d)?)),
+            None => Ok(Value::Nil),
+        }
+    })?)?;
+    m.set("mask_email", lua.create_function(|lua, (email, visible): (String, Option<usize>)| lua.create_string(mask_email_address(&email, visible.unwrap_or(3))))?)?;
+    m.set("extract_display_name", lua.create_function(|lua, address: String| -> LuaResult<Value> {
+        match display_name_from_address(&address) {
+            Some(name) => Ok(Value::String(lua.create_string(name)?)),
+            None => Ok(Value::Nil),
+        }
+    })?)?;
 
     // URL
-    m.set("url_encode", lua.create_function(url_encode)?)?;
-    m.set("url_decode", lua.create_function(url_decode)?)?;
+    m.set("url_encode", lua.create_function(|lua, (s, component): (String, Option<bool>)| lua.create_string(percent_encode(&s, component.unwrap_or(false))))?)?;
+    m.set("url_decode", lua.create_function(|lua, s: String| lua.create_string(percent_decode(&s)))?)?;
 
     // UUID / 随机
-    m.set("uuid", lua.create_function(generate_uuid)?)?;
-    m.set("random", lua.create_function(random_string)?)?;
+    m.set("uuid", lua.create_function(|lua, (): ()| lua.create_string(generate_uuid_v4()))?)?;
+    m.set("random", lua.create_function(|lua, (len, charset): (Option<usize>, Option<String>)| lua.create_string(random_alphanumeric(len.unwrap_or(16), charset.as_deref())))?)?;
 
     // 转换
-    m.set("to_boolean", lua.create_function(to_boolean)?)?;
+    m.set("to_boolean", lua.create_function(|_, (s, default): (Option<String>, Option<bool>)| Ok(parse_bool(s.as_deref(), default.unwrap_or(false))))?)?;
 
     parent.set("string", m)?;
     Ok(())
@@ -315,34 +309,80 @@ mod tests {
     }
 
     #[test]
-    fn test_html_escape() {
-        let escaped = "a < b & c".to_string();
-        let result = escaped
-            .replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-            .replace('"', "&quot;")
-            .replace('\'', "&#39;");
-        assert_eq!(result, "a &lt; b &amp; c");
+    fn test_escape_html() {
+        assert_eq!(escape_html("a < b & c"), "a &lt; b &amp; c");
     }
 
     #[test]
-    fn test_is_valid_email() {
-        let lua = Lua::new();
-        let parent = lua.create_table().unwrap();
-        register(&lua, &parent).unwrap();
-        lua.globals().set("s", parent.get::<Table>("string").unwrap()).unwrap();
-        let r: bool = lua.load("return s.is_valid_email('test@example.com')").eval().unwrap();
-        assert!(r);
+    fn test_unescape_html() {
+        assert_eq!(unescape_html("a &lt; b &amp; c"), "a < b & c");
     }
 
     #[test]
-    fn test_is_valid_email_rejects_bad() {
-        let lua = Lua::new();
-        let parent = lua.create_table().unwrap();
-        register(&lua, &parent).unwrap();
-        lua.globals().set("s", parent.get::<Table>("string").unwrap()).unwrap();
-        let r: bool = lua.load("return s.is_valid_email('not-an-email')").eval().unwrap();
-        assert!(!r);
+    fn test_strip_html_tags() {
+        assert_eq!(strip_html_tags("<p>Hello <b>World</b></p>"), "Hello World");
+    }
+
+    #[test]
+    fn test_validate_email() {
+        assert!(validate_email("test@example.com"));
+        assert!(!validate_email("not-an-email"));
+        assert!(!validate_email(""));
+        assert!(!validate_email("user@.com"));
+    }
+
+    #[test]
+    fn test_email_domain() {
+        assert_eq!(email_domain("user@example.com"), Some("example.com"));
+        assert_eq!(email_domain("noemail"), None);
+    }
+
+    #[test]
+    fn test_mask_email_address() {
+        assert_eq!(mask_email_address("abcdef@example.com", 3), "abc***@example.com");
+        assert_eq!(mask_email_address("ab@example.com", 3), "ab@example.com");
+    }
+
+    #[test]
+    fn test_display_name() {
+        assert_eq!(display_name_from_address("\"John Doe\" <john@example.com>"), Some("John Doe"));
+        assert_eq!(display_name_from_address("john@example.com"), None);
+        assert_eq!(display_name_from_address("John Doe"), Some("John Doe"));
+    }
+
+    #[test]
+    fn test_percent_encode_decode() {
+        let encoded = percent_encode("hello world&foo", false);
+        assert_eq!(encoded, "hello+world%26foo");
+        assert_eq!(percent_decode(&encoded), "hello world&foo");
+
+        let encoded_comp = percent_encode("hello world", true);
+        assert_eq!(encoded_comp, "hello%20world");
+    }
+
+    #[test]
+    fn test_generate_uuid_v4() {
+        let uuid = generate_uuid_v4();
+        assert_eq!(uuid.len(), 36);
+        assert!(uuid.chars().nth(8).unwrap() == '-');
+        assert!(uuid.chars().nth(13).unwrap() == '-');
+        assert!(uuid.chars().nth(14).unwrap() == '4'); // version 4
+    }
+
+    #[test]
+    fn test_parse_bool() {
+        assert!(parse_bool(Some("true"), false));
+        assert!(parse_bool(Some("yes"), false));
+        assert!(!parse_bool(Some("false"), true));
+        assert!(parse_bool(None, true));
+        assert!(!parse_bool(None, false));
+        assert!(parse_bool(Some("garbage"), true));
+    }
+
+    #[test]
+    fn test_random_alphanumeric() {
+        let r = random_alphanumeric(32, None);
+        assert_eq!(r.len(), 32);
+        assert!(r.chars().all(|c| c.is_ascii_alphanumeric()));
     }
 }

@@ -20,30 +20,6 @@ enum Level {
 }
 
 impl Level {
-    fn from_str(s: &str) -> Self {
-        match s.to_uppercase().as_str() {
-            "TRACE" => Level::Trace,
-            "DEBUG" => Level::Debug,
-            "INFO" => Level::Info,
-            "WARN" => Level::Warn,
-            "ERROR" => Level::Error,
-            "FATAL" => Level::Fatal,
-            _ => Level::Info,
-        }
-    }
-
-    fn from_i32(i: i32) -> Self {
-        match i {
-            0 => Level::Trace,
-            1 => Level::Debug,
-            2 => Level::Info,
-            3 => Level::Warn,
-            4 => Level::Error,
-            5 => Level::Fatal,
-            _ => Level::Info,
-        }
-    }
-
     fn name(&self) -> &'static str {
         match self {
             Level::Trace => "TRACE",
@@ -231,13 +207,106 @@ fn get_logger() -> &'static Mutex<Logger> {
 }
 
 // ═══════════════════════════════════════════════════════════
-// Lua 绑定
+// 纯 Rust API（无 Lua 依赖，供其他 Rust 模块直调）
+// ═══════════════════════════════════════════════════════════
+
+/// 日志级别（公开枚举）
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum LogLevel {
+    Trace = 0,
+    Debug = 1,
+    Info = 2,
+    Warn = 3,
+    Error = 4,
+    Fatal = 5,
+}
+
+impl LogLevel {
+    pub fn parse(s: &str) -> Self {
+        match s.to_uppercase().as_str() {
+            "TRACE" => LogLevel::Trace,
+            "DEBUG" => LogLevel::Debug,
+            "INFO" => LogLevel::Info,
+            "WARN" => LogLevel::Warn,
+            "ERROR" => LogLevel::Error,
+            "FATAL" => LogLevel::Fatal,
+            _ => LogLevel::Info,
+        }
+    }
+
+    pub fn as_i32(&self) -> i32 {
+        *self as i32
+    }
+}
+
+impl From<LogLevel> for Level {
+    fn from(l: LogLevel) -> Self {
+        match l {
+            LogLevel::Trace => Level::Trace,
+            LogLevel::Debug => Level::Debug,
+            LogLevel::Info => Level::Info,
+            LogLevel::Warn => Level::Warn,
+            LogLevel::Error => Level::Error,
+            LogLevel::Fatal => Level::Fatal,
+        }
+    }
+}
+
+/// 初始化日志系统（纯 Rust）
+pub fn logger_init(
+    level: LogLevel,
+    file_path: Option<String>,
+    max_size: Option<u64>,
+    max_files: Option<u32>,
+) {
+    if let Ok(mut logger) = get_logger().lock() {
+        logger.init(level.into(), file_path, max_size, max_files);
+    }
+}
+
+/// 设置日志级别（纯 Rust）
+pub fn logger_set_level(level: LogLevel) {
+    if let Ok(mut logger) = get_logger().lock() {
+        logger.level = level.into();
+    }
+}
+
+/// 获取当前日志级别（纯 Rust）
+pub fn logger_get_level() -> LogLevel {
+    if let Ok(logger) = get_logger().lock() {
+        match logger.level {
+            Level::Trace => LogLevel::Trace,
+            Level::Debug => LogLevel::Debug,
+            Level::Info => LogLevel::Info,
+            Level::Warn => LogLevel::Warn,
+            Level::Error => LogLevel::Error,
+            Level::Fatal => LogLevel::Fatal,
+        }
+    } else {
+        LogLevel::Info
+    }
+}
+
+/// 写入日志（纯 Rust）
+pub fn logger_log(level: LogLevel, message: &str) {
+    if let Ok(mut logger) = get_logger().lock() {
+        logger.log(level.into(), message);
+    }
+}
+
+/// 关闭日志文件（纯 Rust）
+pub fn logger_close() {
+    if let Ok(mut logger) = get_logger().lock() {
+        logger.file = None;
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Lua 绑定（薄委托层）
 // ═══════════════════════════════════════════════════════════
 
 fn log_init(_lua: &Lua, options: Option<mlua::Table>) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-
-    let mut level = Level::Info;
+    let mut level = LogLevel::Info;
     let mut file_path = None;
     let mut max_size = None;
     let mut max_files = None;
@@ -247,9 +316,17 @@ fn log_init(_lua: &Lua, options: Option<mlua::Table>) -> LuaResult<bool> {
     if let Some(opts) = options {
         if let Ok(lv) = opts.get::<mlua::Value>("level") {
             level = match lv {
-                Value::Integer(i) => Level::from_i32(i as i32),
-                Value::String(s) => Level::from_str(&s.to_str()?),
-                _ => Level::Info,
+                Value::Integer(i) => match i {
+                    0 => LogLevel::Trace,
+                    1 => LogLevel::Debug,
+                    2 => LogLevel::Info,
+                    3 => LogLevel::Warn,
+                    4 => LogLevel::Error,
+                    5 => LogLevel::Fatal,
+                    _ => LogLevel::Info,
+                },
+                Value::String(s) => LogLevel::parse(&s.to_str()?),
+                _ => LogLevel::Info,
             };
         }
         if let Ok(f) = opts.get::<String>("file") {
@@ -269,80 +346,68 @@ fn log_init(_lua: &Lua, options: Option<mlua::Table>) -> LuaResult<bool> {
         }
     }
 
-    logger.color = color;
-    if let Some(f) = format {
-        logger.format = f;
+    logger_init(level, file_path, max_size, max_files);
+
+    // 非标准选项（color/format）仍需直接操作 logger
+    if let Ok(mut logger) = get_logger().lock() {
+        logger.color = color;
+        if let Some(f) = format {
+            logger.format = f;
+        }
     }
-    logger.init(level, file_path, max_size, max_files);
+
     Ok(true)
 }
 
 fn log_log(_lua: &Lua, (level, message): (mlua::Value, String)) -> LuaResult<bool> {
     let lv = match level {
-        Value::Integer(i) => Level::from_i32(i as i32),
-        Value::String(s) => Level::from_str(&s.to_str()?),
-        _ => Level::Info,
+        Value::Integer(i) => match i {
+            0 => LogLevel::Trace,
+            1 => LogLevel::Debug,
+            2 => LogLevel::Info,
+            3 => LogLevel::Warn,
+            4 => LogLevel::Error,
+            5 => LogLevel::Fatal,
+            _ => LogLevel::Info,
+        },
+        Value::String(s) => LogLevel::parse(&s.to_str()?),
+        _ => LogLevel::Info,
     };
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(lv, &message);
+    logger_log(lv, &message);
     Ok(true)
 }
 
-fn log_trace(_lua: &Lua, message: String) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(Level::Trace, &message);
-    Ok(true)
-}
-
-fn log_debug(_lua: &Lua, message: String) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(Level::Debug, &message);
-    Ok(true)
-}
-
-fn log_info(_lua: &Lua, message: String) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(Level::Info, &message);
-    Ok(true)
-}
-
-fn log_warn(_lua: &Lua, message: String) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(Level::Warn, &message);
-    Ok(true)
-}
-
-fn log_error(_lua: &Lua, message: String) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(Level::Error, &message);
-    Ok(true)
-}
-
-fn log_fatal(_lua: &Lua, message: String) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.log(Level::Fatal, &message);
-    Ok(true)
-}
+fn log_trace(_lua: &Lua, message: String) -> LuaResult<bool> { logger_log(LogLevel::Trace, &message); Ok(true) }
+fn log_debug(_lua: &Lua, message: String) -> LuaResult<bool> { logger_log(LogLevel::Debug, &message); Ok(true) }
+fn log_info(_lua: &Lua, message: String) -> LuaResult<bool> { logger_log(LogLevel::Info, &message); Ok(true) }
+fn log_warn(_lua: &Lua, message: String) -> LuaResult<bool> { logger_log(LogLevel::Warn, &message); Ok(true) }
+fn log_error(_lua: &Lua, message: String) -> LuaResult<bool> { logger_log(LogLevel::Error, &message); Ok(true) }
+fn log_fatal(_lua: &Lua, message: String) -> LuaResult<bool> { logger_log(LogLevel::Fatal, &message); Ok(true) }
 
 fn log_set_level(_lua: &Lua, level: mlua::Value) -> LuaResult<bool> {
     let lv = match level {
-        Value::Integer(i) => Level::from_i32(i as i32),
-        Value::String(s) => Level::from_str(&s.to_str()?),
-        _ => Level::Info,
+        Value::Integer(i) => match i {
+            0 => LogLevel::Trace,
+            1 => LogLevel::Debug,
+            2 => LogLevel::Info,
+            3 => LogLevel::Warn,
+            4 => LogLevel::Error,
+            5 => LogLevel::Fatal,
+            _ => LogLevel::Info,
+        },
+        Value::String(s) => LogLevel::parse(&s.to_str()?),
+        _ => LogLevel::Info,
     };
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.level = lv;
+    logger_set_level(lv);
     Ok(true)
 }
 
 fn log_get_level(_lua: &Lua, _: ()) -> LuaResult<i32> {
-    let logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    Ok(logger.level as i32)
+    Ok(logger_get_level().as_i32())
 }
 
 fn log_close(_lua: &Lua, _: ()) -> LuaResult<bool> {
-    let mut logger = get_logger().lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    logger.file = None;
+    logger_close();
     Ok(true)
 }
 

@@ -148,8 +148,22 @@ impl ImapSession {
                     .envelope()
                     .and_then(|e| e.date.as_ref())
                     .map(|d| cow_bytes_to_str(d).to_string());
-                let body = m.body().map(|b| String::from_utf8_lossy(b).to_string());
+                let raw_body = m.body();
+                let body = raw_body.map(|b| String::from_utf8_lossy(b).to_string());
                 let flags = m.flags().iter().map(|f| format!("{f}")).collect();
+
+                // 解析 MIME 提取附件（有 body 数据时才解析，避免空邮件开销）
+                let attachments = raw_body
+                    .map(|b| {
+                        let parsed = crate::mail::parse::parse_raw_email(b);
+                        parsed.attachments.into_iter().map(|a| types::AttachmentInfo {
+                            filename: a.filename.unwrap_or_default(),
+                            mime_type: a.content_type,
+                            size: a.size as u64,
+                        }).collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+
                 types::ImapMail {
                     id: uid,
                     from,
@@ -159,7 +173,7 @@ impl ImapSession {
                     body,
                     date,
                     flags,
-                    attachments: Vec::new(),
+                    attachments,
                 }
             })
             .collect();

@@ -289,19 +289,27 @@ pub async fn send(lua: &Lua, pool: &SessionPool, sid: &str, envelope: Table) -> 
     let subject: String = envelope.get("subject").unwrap_or_default();
     let body: String = envelope.get("body").unwrap_or_default();
 
-    // 注意：SmtpSession 内部 SmtpTransport 的 send 需要 &self，
-    // 当前无法安全 move 到 spawn_blocking，暂在阻塞线程执行。
-    // 后续迭代可将 SmtpSession 改为 Arc<Mutex<>> 或 Channel 模式彻底隔离。
-    let sessions = pool
+    // extract → spawn_blocking → restore（与 IMAP 操作相同的隔离模式）
+    let mut smtp = pool
         .smtp_sessions
         .lock()
-        .map_err(|e| mlua::Error::external(format!("lock: {e}")))?;
-    let smtp = sessions
-        .get(sid)
+        .map_err(|e| mlua::Error::external(format!("lock: {e}")))?
+        .remove(sid)
         .ok_or_else(|| mlua::Error::external("session not found"))?;
-    let message_id = smtp
-        .send(&from, &to, cc.as_deref(), &subject, &body)
-        .map_err(mlua::Error::external)?;
+
+    let (smtp, result) = tokio::task::spawn_blocking(move || {
+        let r = smtp.send(&from, &to, cc.as_deref(), &subject, &body);
+        (smtp, r)
+    })
+    .await
+    .map_err(|e| mlua::Error::external(format!("join: {e}")))?;
+
+    pool.smtp_sessions
+        .lock()
+        .map_err(|e| mlua::Error::external(format!("lock: {e}")))?
+        .insert(sid.to_string(), smtp);
+
+    let message_id = result.map_err(mlua::Error::external)?;
     Ok(Value::String(lua.create_string(&message_id)?))
 }
 

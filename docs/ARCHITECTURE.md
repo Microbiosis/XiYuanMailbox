@@ -1,7 +1,7 @@
 # XiYuan Mailbox 详细架构文档
 
 **版本**: V3.5.2 "Pearl"
-**更新日期**: 2026-05-23
+**更新日期**: 2026-05-26
 **编程语言**: Rust (宿主机) + Lua 5.5 (逻辑层)
 
 ---
@@ -34,8 +34,8 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 |------|-----|
 | 版本 | V3.5.2 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
-| 宿主机 | Rust (85 个 .rs 模块) |
-| 逻辑层 | Lua 5.5 (38 个 .lua 模块) |
+| 宿主机 | Rust (89 个 .rs 模块) |
+| 逻辑层 | Lua 5.5 (32 个 .lua 模块) |
 | GUI 框架 | Flutter (flutter_rust_bridge V2) |
 | Lua 嵌入 | mlua 0.11.6 (vendored, 静态链接) |
 | 异步运行时 | Tokio (full features) |
@@ -400,58 +400,56 @@ app:run()           -- 分发到 GUI / TUI / CLI 模式
 | XiYuanUtils | `XiYuanUtils.lua` | ~600 | 通用工具函数 |
 | XiYuanGC | `XiYuanGC.lua` | — | Lua 5.5 增量 GC 调优 |
 
-### 5.3 协议层 (protocol/) — 11 模块
+### 5.3 协议层 — Rust 实现 (`rust/src/protocol/`)
+
+协议层已完全迁移至 Rust，Lua 侧通过 `ext.mail` 或 `ext.bindings.mail` 访问。
+
+| Rust 模块 | 职责 |
+|-----------|------|
+| `protocol/imap/` | IMAP4rev1 客户端 (imap crate + rustls-connector) |
+| `protocol/smtp/` | SMTP 客户端 (lettre crate + 内建 rustls) |
+| `protocol/pop3/` | POP3 客户端 (手写 RFC 1939 + rustls-connector) |
+| `protocol/pool.rs` | 会话池管理，UUID 标识，桥接 Lua 与协议层 |
+| `protocol/account.rs` | 账户配置结构体 (AccountConfig, AuthMethod) |
+| `protocol/auth.rs` | OAuth2 token 存储骨架 |
+| `mail/types.rs` | 邮件数据模型 (MailMessage, MailPart, MailAttachment) |
+| `mail/helpers.rs` | 地址解析、头部解析、正文提取、附件提取 |
+| `socket.rs` | 通用 TCP socket (tokio 异步 + 强制超时) |
+| `tls.rs` | TLS 客户端 (tokio-rustls + RustCrypto 加密后端) |
+
+**Lua 绑定**: `ext.mail.connect(config)` / `.fetch(sid, folder)` / `.send(sid, envelope)` / `.search(sid, query)` / `.set_flags(sid, ids, flags)` / `.sync(sid, folder)` / `.disconnect(sid)`
+
+### 5.4 服务层 (service/) — 6 模块
 
 | 模块 | 职责 |
 |------|------|
-| `XiYuanProtocol` | 协议抽象基类，接入 `ext.bindings` TCP/SSL |
-| `XiYuanIMAP` | IMAP4rev1 完整客户端（4 状态：DISCONNECTED/CONNECTED/AUTHENTICATED/SELECTED） |
-| `XiYuanIMAPCommand` | IMAP 命令构建器（LOGIN/SELECT/FETCH/SEARCH/STORE/IDLE 等） |
-| `XiYuanIMAPResponse` | IMAP 响应解析器（带标签匹配 + 字面量处理） |
-| `XiYuanIMAPUtils` | IMAP 工具函数（日期解析、信封解码、FLAGS 处理） |
-| `XiYuanSMTP` | SMTP 客户端（PLAIN/LOGIN/XOAUTH2 认证） |
-| `XiYuanPOP3` | POP3 协议客户端 |
-| `XiYuanMIME` | MIME 邮件解析（multipart, base64, quoted-printable） |
-| `XiYuanMIMEBuilder` | MIME 邮件构建（附件、内嵌图片、HTML/文本双体） |
-| `XiYuanOAuth2` | OAuth 2.0 授权码流程（Google/MS/自建） |
-
-**网络接入**：所有协议模块通过 `XiYuanProtocol._do_connect` → `XiYuanNetClient` → `ext.bindings.socket/tls` 实现真实网络通信。不再使用假 socket。
-
-### 5.4 服务层 (service/) — 12 模块
-
-| 模块 | 职责 |
-|------|------|
-| `XiYuanAccount` | 账户 CRUD，IMAP/POP3/Gmail/Outlook 类型，8 种连接状态 |
-| `XiYuanMail` | 邮件解析、MIME 解码、附件处理、Base64 集成 |
+| `XiYuanAccount` | 账户 CRUD，IMAP/POP3/Gmail/Outlook 类型，连接状态管理 |
 | `XiYuanSync` | IMAP/SMTP 增量同步引擎（UID 比较、FLAGS 同步） |
 | `XiYuanFilter` | 邮件过滤规则引擎 |
-| `XiYuanSearch` | 邮件搜索服务（代理到 search/ 子系统） |
-| `XiYuanThread` | 会话线程视图（References/In-Reply-To 头解析） |
 | `XiYuanBatchOp` | 批量操作引擎（并发控制、自动重试、进度回调） |
-| `XiYuanContact` | 联系人管理（vCard 解析） |
-| `XiYuanNetClient` | 网络客户端抽象（TCP + SSL/TLS + STARTTLS） |
 | `XiYuanQueue` | 优先级队列（FIFO/LIFO/优先级三种模式） |
 | `XiYuanScheduler` | 定时任务调度器（cron 表达式 + 延迟执行） |
 
-### 5.5 存储层 (storage/) — 4 模块
+> 网络通信已迁移至 Rust (`rust/src/protocol/`)，服务层通过 `ext.mail` 调用 Rust 协议引擎。
+
+### 5.5 存储层 (storage/) — 1 模块
 
 | 模块 | 职责 |
 |------|------|
-| `XiYuanDB` | SQLite 抽象（连接、事务、查询、迁移） |
-| `XiYuanIndex` | FTS5 全文搜索索引 |
-| `XiYuanMaildir` | Maildir/Maildir++ 格式后端 |
+| `XiYuanMaildir` | Maildir/Maildir++ 格式后端 (委托 ext.bindings.maildir) |
 
-### 5.6 加密层 (crypto/) — 7 模块
+> 数据库 (redb) 和全文搜索 (tantivy) 已迁移至 Rust (`rust/src/storage/`)。
+
+### 5.6 加密层 (crypto/) — 4 模块
 
 | 模块 | 职责 |
 |------|------|
-| `XiYuanBase64` | Base64/Base32/Base16 编解码 |
-| `XiYuanE2EE` | 端到端加密（PGP/密码/KEK/混合 4 种模式） |
-| `XiYuanPGP` | OpenPGP 实现（加密/解密/签名/验证） |
-| `XiYuanKeyManager` | 密钥生命周期管理（生成/导入/导出/轮换） |
-| `XiYuanKeyGenerator` | 密钥生成（RSA/ECC/Curve25519） |
+| `XiYuanBase64` | Base64/Base32/Base16 编解码 (委托 ext.bindings.encoding) |
+| `XiYuanCryptoUtils` | SHA-256/PBKDF2/HMAC (委托 Rust crypto) |
 | `XiYuanOAuth` | OAuth 令牌持久化 |
-| `XiYuanTLS` | TLS 配置绑定 |
+| `XiYuanTLS` | TLS 配置绑定 (委托 ext.bindings.tls) |
+
+> E2EE/PGP/密钥管理已迁移至 Rust (`rust/src/crypto/`, `rust/src/e2ee/`)。
 
 ### 5.7 界面层 (ui/) — 完整 UI 子系统
 
@@ -487,12 +485,12 @@ ui/
 
 | 目录 | 模块数 | 职责 |
 |------|--------|------|
-| `core/` | 7 | XiYuanConfig, XiYuanLog, XiYuanJSON, XiYuanPaths, XiYuanStrings, XiYuanUtils |
-| `crypto/` | 5 | XiYuanBase64, XiYuanCryptoUtils, XiYuanTLS, XiYuanOAuth |
+| `core/` | 6 | XiYuanConfig, XiYuanLog, XiYuanJSON, XiYuanPaths, XiYuanStrings, XiYuanUtils |
+| `crypto/` | 4 | XiYuanBase64, XiYuanCryptoUtils, XiYuanTLS, XiYuanOAuth |
 | `io/` | 4 | XiYuanEMLParser, XiYuanMboxParser, XiYuanImporter, XiYuanExporter |
 | `search/` | 3 | XiYuanSearchEngine, XiYuanSearchIndex, XiYuanSearchParser (委托 ext.bindings.db) |
-| `service/` | 7 | XiYuanAccount, XiYuanFilter, XiYuanSync, XiYuanQueue, XiYuanBatchOp, XiYuanScheduler |
-| `storage/` | 2 | XiYuanMaildir (委托 ext.bindings.maildir) |
+| `service/` | 6 | XiYuanAccount, XiYuanFilter, XiYuanSync, XiYuanQueue, XiYuanBatchOp, XiYuanScheduler |
+| `storage/` | 1 | XiYuanMaildir (委托 ext.bindings.maildir) |
 | `template/` | 2 | XiYuanTemplate, XiYuanTemplateEngine (委托 ext.bindings.template) |
 | `test/` | 1 | XiYuanTest (断言框架) |
 
@@ -640,29 +638,21 @@ Flutter AppLifecycleState
 │  Lua Logic Layer (src/xiyan/)                                     │
 │                                                                    │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
-│  │ core/    │  │ protocol/│  │ service/ │  │ storage/         │ │
-│  │ Config   │  │ IMAP     │  │ Account  │  │ DB (SQLite)      │ │
-│  │ Log      │  │ SMTP     │  │ Mail     │  │ Index (FTS5)     │ │
-│  │ EventBus │  │ POP3     │  │ Sync     │  │ Maildir          │ │
-│  │ Paths    │  │ MIME     │  │ Filter   │  │                  │ │
-│  │ Strings  │  │ OAuth2   │  │ Thread   │  │                  │ │
+│  │ core/    │  │ service/ │  │ crypto/  │  │ io/              │ │
+│  │ Config   │  │ Account  │  │ Base64   │  │ EMLParser        │ │
+│  │ Log      │  │ Sync     │  │ CryptoU  │  │ MboxParser       │ │
+│  │ JSON     │  │ Filter   │  │ OAuth    │  │ Importer         │ │
+│  │ Paths    │  │ BatchOp  │  │ TLS      │  │ Exporter         │ │
+│  │ Strings  │  │ Queue    │  │          │  │                  │ │
+│  │ Utils    │  │ Scheduler│  │          │  │                  │ │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
 │                                                                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
-│  │ crypto/  │  │ plugin/  │  │ ui/      │  │ tools/           │ │
-│  │ E2EE     │  │ Manager  │  │ GUIApp   │  │ Analyzer         │ │
-│  │ PGP      │  │ Sandbox  │  │ TUIApp   │  │ CleanupWizard    │ │
-│  │ Base64   │  │ API      │  │ CLI      │  │ Quota            │ │
-│  │          │  │          │  │ Theme    │  │ CryptoUtils      │ │
-│  │          │  │          │  │ Notify   │  │                  │ │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐                       │
+│  │ search/  │  │ storage/ │  │ template/│  ┌──────────────────┐ │
+│  │ Engine   │  │ Maildir  │  │ Engine   │  │ test/            │ │
+│  │ Index    │  │          │  │ Template │  │ XiYuanTest       │ │
+│  │ Parser   │  │          │  │          │  │                  │ │
 │  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
-│                                                                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────────────────────────┐ │
-│  │ search/  │  │ template/│  │ test/                        │ │
-│  │ Engine   │  │ Engine   │  │ XiYuanTest                   │ │
-│  │ Index    │  │ Template │  │                              │ │
-│  │ Parser   │  │          │  │                              │ │
-│  └──────────┘  └──────────┘  └──────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────┘
 ```
 

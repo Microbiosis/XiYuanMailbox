@@ -154,16 +154,14 @@ impl Pop3Session {
     /// 先扫描 self.read_buf 中已缓存的数据，找到换行符立即返回；
     /// 未找到则从 TLS 流批量读取 8KB 块追加到缓冲区，再扫描。
     /// 比逐字节 read() 减少数个数量级的系统调用。
-    fn read_line_bytes(&mut self) -> Result<&[u8], String> {
+    fn read_line_bytes(&mut self) -> Result<Vec<u8>, String> {
         loop {
             // 扫描缓冲区中已有的换行符
             if let Some(pos) = memchr(b'\n', &self.read_buf) {
                 let line_end = pos + 1;
-                let line = &self.read_buf[..line_end];
-                // 将 line 复制出来，然后消费缓冲区
-                let line_vec = line.to_vec();
+                let line = self.read_buf[..line_end].to_vec();
                 self.read_buf.drain(..line_end);
-                return Ok(leak_vec(line_vec));
+                return Ok(line);
             }
 
             // 缓冲区中没有完整行，从 TLS 流批量读取
@@ -179,7 +177,7 @@ impl Pop3Session {
                     // 连接关闭但缓冲区有残留数据，返回剩余内容
                     let remaining = self.read_buf.clone();
                     self.read_buf.clear();
-                    return Ok(leak_vec(remaining));
+                    return Ok(remaining);
                 }
                 Ok(n) => {
                     self.read_buf.truncate(old_len + n);
@@ -246,16 +244,6 @@ fn memchr(needle: u8, haystack: &[u8]) -> Option<usize> {
     haystack.iter().position(|&b| b == needle)
 }
 
-/// 将 Vec 泄漏为 &'static [u8]（用于返回缓冲区中的行切片）
-///
-/// 调用方在使用完返回的切片后不需要释放 — 下次 read_line_bytes 调用
-/// 会重新分配。在 POP3 协议的请求-响应模式下，同一时刻只有一行被引用。
-fn leak_vec(mut v: Vec<u8>) -> &'static [u8] {
-    let ptr = v.as_mut_ptr();
-    let len = v.len();
-    std::mem::forget(v);
-    unsafe { std::slice::from_raw_parts(ptr, len) }
-}
 
 // ── 测试 ──
 

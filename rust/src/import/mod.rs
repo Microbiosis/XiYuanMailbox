@@ -100,15 +100,11 @@ pub fn import_vcf(data: &str) -> Result<Vec<Contact>, String> {
                         let family = parts.first().unwrap_or(&"");
                         c.name = format!("{given} {family}").trim().to_string();
                     }
-                    "EMAIL" => {
-                        if c.email.is_empty() {
-                            c.email = val;
-                        }
+                    "EMAIL" if c.email.is_empty() => {
+                        c.email = val;
                     }
-                    "TEL" => {
-                        if c.phone.is_empty() {
-                            c.phone = val;
-                        }
+                    "TEL" if c.phone.is_empty() => {
+                        c.phone = val;
                     }
                     "ORG" => c.organization = val,
                     "TITLE" => c.title = val,
@@ -176,22 +172,22 @@ pub fn import_ics(data: &str) -> Result<Vec<CalendarEvent>, String> {
             if let Some(e) = current.take() {
                 events.push(e);
             }
-        } else if let Some(ref mut e) = current {
-            if let Some((prop, value)) = line.split_once(':') {
-                // 去除参数（如 DTSTART;TZID=...:value）
-                let prop_name = prop.split(';').next().unwrap_or(prop).to_uppercase();
-                match prop_name.as_str() {
-                    "SUMMARY" => e.summary = value.to_string(),
-                    "DTSTART" => e.dtstart = value.to_string(),
-                    "DTEND" => e.dtend = value.to_string(),
-                    "LOCATION" => e.location = value.to_string(),
-                    "DESCRIPTION" => e.description = value.to_string(),
-                    "UID" => e.uid = value.to_string(),
-                    "STATUS" => e.status = value.to_string(),
-                    "ORGANIZER" => e.organizer = value.to_string(),
-                    "RRULE" => e.rrule = value.to_string(),
-                    _ => {}
-                }
+        } else if let Some(ref mut e) = current
+            && let Some((prop, value)) = line.split_once(':')
+        {
+            // 去除参数（如 DTSTART;TZID=...:value）
+            let prop_name = prop.split(';').next().unwrap_or(prop).to_uppercase();
+            match prop_name.as_str() {
+                "SUMMARY" => e.summary = value.to_string(),
+                "DTSTART" => e.dtstart = value.to_string(),
+                "DTEND" => e.dtend = value.to_string(),
+                "LOCATION" => e.location = value.to_string(),
+                "DESCRIPTION" => e.description = value.to_string(),
+                "UID" => e.uid = value.to_string(),
+                "STATUS" => e.status = value.to_string(),
+                "ORGANIZER" => e.organizer = value.to_string(),
+                "RRULE" => e.rrule = value.to_string(),
+                _ => {}
             }
         }
     }

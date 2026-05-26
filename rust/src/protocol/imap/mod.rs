@@ -2,6 +2,7 @@
 pub mod types;
 
 use std::net::TcpStream;
+use std::time::Duration;
 
 /// IMAP 会话，持有 TLS 连接和登录状态
 pub struct ImapSession {
@@ -28,6 +29,8 @@ impl ImapSession {
     pub fn connect(&mut self, password: &str) -> Result<(), String> {
         let tcp = TcpStream::connect((self.host.as_str(), self.port))
             .map_err(|e| format!("IMAP TCP connect: {e}"))?;
+        tcp.set_read_timeout(Some(Duration::from_secs(30)))
+            .map_err(|e| format!("TCP timeout: {e}"))?;
         let connector = rustls_connector::RustlsConnector::new_with_native_certs()
             .map_err(|e| format!("TLS connector: {e}"))?;
         let tls_stream = connector
@@ -39,17 +42,6 @@ impl ImapSession {
             .map_err(|(e, _)| format!("IMAP login: {e}"))?;
         self.session = Some(session);
         Ok(())
-    }
-
-    pub fn list_folders(&mut self) -> Result<Vec<String>, String> {
-        let session = self.session.as_mut().ok_or("not connected")?;
-        let folders: Vec<String> = session
-            .list(None, Some("*"))
-            .map_err(|e| format!("list folders: {e}"))?
-            .iter()
-            .map(|f| f.name().to_string())
-            .collect();
-        Ok(folders)
     }
 
     pub fn select(&mut self, folder: &str) -> Result<(), String> {

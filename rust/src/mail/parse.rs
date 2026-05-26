@@ -1,20 +1,22 @@
 // mail/parse.rs — 纯 Rust MIME 解析器（产出 MailPart 树，无 Lua 依赖）
 //
 // 供 protocol/imap 在 fetch 时提取附件，替代之前硬编码的 Vec::new()。
-// 复用 mime/parse.rs 中的公开工具函数做底层解码。
+// 复用 mime/parse.rs 中的公开工具函数做底层解码，
+// 复用 mail/helpers.rs 中的头部解析、正文提取、附件收集函数。
 
+use super::helpers::{extract_attachments, get_html_body, get_text_body, parse_headers};
 use super::types::*;
+use std::collections::HashMap;
 use crate::mime::parse::{
     mime_decode_content, mime_decode_header_word, mime_is_multipart, mime_parse_content_type,
     split_headers_body,
 };
-use std::collections::HashMap;
 
 /// 从原始邮件字节解析出 MailMessage（含附件）
 pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
     let text = String::from_utf8_lossy(raw);
     let (headers_raw, body) = split_headers_body(&text);
-    let headers = parse_header_map(&headers_raw);
+    let headers = parse_headers(&headers_raw);
 
     let ct_raw = headers.get("Content-Type").map(|s| s.as_str()).unwrap_or("text/plain");
     let (ct_type, ct_subtype, ct_params) = mime_parse_content_type(ct_raw);
@@ -38,9 +40,9 @@ pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
         // multipart: 递归解析子部件
         if let Some(boundary) = ct_params.iter().find(|(k, _)| k == "boundary").map(|(_, v)| v.as_str()) {
             let parts = parse_multipart_parts(&body, boundary);
-            msg.body = find_text_body(&parts);
-            msg.body_html = find_html_body(&parts);
-            msg.attachments = extract_attachment_info(&parts);
+            msg.body = get_text_body(&parts);
+            msg.body_html = get_html_body(&parts);
+            msg.attachments = extract_attachments(&parts);
             msg.parts = parts;
         }
     } else if full_type.starts_with("text/") {
@@ -99,7 +101,7 @@ fn parse_multipart_parts(body: &str, boundary: &str) -> Vec<MailPart> {
 /// 解析单个 MIME 部件
 fn parse_single_part(raw: &str) -> MailPart {
     let (headers_raw, body) = split_headers_body(raw);
-    let headers = parse_header_map(&headers_raw);
+    let headers = parse_headers(&headers_raw);
 
     let ct_raw = headers.get("Content-Type").map(|s| s.as_str()).unwrap_or("text/plain");
     let (ct_type, ct_subtype, ct_params) = mime_parse_content_type(ct_raw);
@@ -126,10 +128,10 @@ fn parse_single_part(raw: &str) -> MailPart {
     };
 
     // multipart/* 递归
-    if mime_is_multipart(&ct_type) {
-        if let Some(boundary) = ct_params.iter().find(|(k, _)| k == "boundary").map(|(_, v)| v.as_str()) {
-            part.parts = parse_multipart_parts(&body, boundary);
-        }
+    if mime_is_multipart(&ct_type)
+        && let Some(boundary) = ct_params.iter().find(|(k, _)| k == "boundary").map(|(_, v)| v.as_str())
+    {
+        part.parts = parse_multipart_parts(&body, boundary);
     }
 
     part
@@ -141,12 +143,11 @@ fn extract_filename(headers: &HashMap<String, String>, ct_params: &[(String, Str
     if let Some(cd) = headers.get("Content-Disposition") {
         for seg in cd.split(';') {
             let trimmed = seg.trim();
-            if trimmed.starts_with("filename") {
-                if let Some(val) = trimmed.split_once('=').map(|(_, v)| v.trim().trim_matches('"')) {
-                    if !val.is_empty() {
-                        return Some(mime_decode_header_word(val));
-                    }
-                }
+            if trimmed.starts_with("filename")
+                && let Some(val) = trimmed.split_once('=').map(|(_, v)| v.trim().trim_matches('"'))
+                && !val.is_empty()
+            {
+                return Some(mime_decode_header_word(val));
             }
         }
     }
@@ -156,103 +157,6 @@ fn extract_filename(headers: &HashMap<String, String>, ct_params: &[(String, Str
         .find(|(k, _)| k == "name")
         .map(|(_, v)| mime_decode_header_word(v))
         .filter(|v| !v.is_empty())
-}
-
-/// 解析头部为 HashMap（key 标准化为首字母大写）
-fn parse_header_map(raw: &str) -> HashMap<String, String> {
-    let mut headers: HashMap<String, String> = HashMap::new();
-    let mut last_key: Option<String> = None;
-
-    for line in raw.lines() {
-        if line.starts_with(' ') || line.starts_with('\t') {
-            // 续行
-            if let Some(ref key) = last_key {
-                if let Some(val) = headers.get_mut(key) {
-                    val.push(' ');
-                    val.push_str(line.trim());
-                }
-            }
-        } else if let Some((key, value)) = line.split_once(':') {
-            let key = normalize_header_key(key.trim());
-            let value = value.trim().to_string();
-            last_key = Some(key.clone());
-            headers.insert(key, value);
-        }
-    }
-
-    headers
-}
-
-fn normalize_header_key(key: &str) -> String {
-    key.split('-')
-        .map(|part| {
-            let mut chars = part.chars();
-            match chars.next() {
-                None => String::new(),
-                Some(first) => {
-                    let upper: String = first.to_uppercase().collect();
-                    upper + &chars.as_str().to_lowercase()
-                }
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("-")
-}
-
-/// 递归查找 text/plain 正文
-fn find_text_body(parts: &[MailPart]) -> Option<String> {
-    for part in parts {
-        if part.content_type.starts_with("text/plain") {
-            return Some(decode_part_text(part));
-        }
-        if !part.parts.is_empty() {
-            if let Some(body) = find_text_body(&part.parts) {
-                return Some(body);
-            }
-        }
-    }
-    None
-}
-
-/// 递归查找 text/html 正文
-fn find_html_body(parts: &[MailPart]) -> Option<String> {
-    for part in parts {
-        if part.content_type.starts_with("text/html") {
-            return Some(decode_part_text(part));
-        }
-        if !part.parts.is_empty() {
-            if let Some(body) = find_html_body(&part.parts) {
-                return Some(body);
-            }
-        }
-    }
-    None
-}
-
-/// 解码文本部件内容
-fn decode_part_text(part: &MailPart) -> String {
-    let raw = String::from_utf8_lossy(&part.content);
-    mime_decode_content(&raw, &part.encoding)
-}
-
-/// 从部件树提取附件元信息（不含内容，仅 filename/type/size）
-fn extract_attachment_info(parts: &[MailPart]) -> Vec<MailAttachment> {
-    let mut attachments = Vec::new();
-    for part in parts {
-        if part.filename.is_some() {
-            attachments.push(MailAttachment {
-                filename: part.filename.clone(),
-                content_type: part.content_type.clone(),
-                encoding: part.encoding.clone(),
-                content: part.content.clone(),
-                size: part.content.len(),
-            });
-        }
-        if !part.parts.is_empty() {
-            attachments.extend(extract_attachment_info(&part.parts));
-        }
-    }
-    attachments
 }
 
 /// 从单体非 text 邮件提取附件

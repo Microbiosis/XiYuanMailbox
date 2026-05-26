@@ -290,7 +290,7 @@ pub async fn send(lua: &Lua, pool: &SessionPool, sid: &str, envelope: Table) -> 
     let body: String = envelope.get("body").unwrap_or_default();
 
     // extract → spawn_blocking → restore（与 IMAP 操作相同的隔离模式）
-    let mut smtp = pool
+    let smtp = pool
         .smtp_sessions
         .lock()
         .map_err(|e| mlua::Error::external(format!("lock: {e}")))?

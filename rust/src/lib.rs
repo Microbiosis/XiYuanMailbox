@@ -348,8 +348,6 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     const SERVICE_INIT: &str = include_str!("../../src/xiyan/service/init.lua");
     const CRYPTO_INIT: &str = include_str!("../../src/xiyan/crypto/init.lua");
     const STORAGE_INIT: &str = include_str!("../../src/xiyan/storage/init.lua");
-    const TEST_MODULE: &str = include_str!("../../src/xiyan/test/XiYuanTest.lua");
-
     // 设置 package.path 使 require("xiyan.*") 能找到 Lua 源文件
     // （纯 Lua 模块如 XiYuanTest 不在 ext.bindings 中，需文件系统加载）
     {

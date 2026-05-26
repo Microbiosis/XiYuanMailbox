@@ -11,8 +11,19 @@ use tokio_rustls::{
     TlsConnector,
 };
 
+/// 确保 RustCrypto 全局 crypto provider 已安装（幂等）
+pub(crate) fn ensure_crypto_provider() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let _ = rustls::crypto::CryptoProvider::install_default(
+            rustls_rustcrypto::provider(),
+        );
+    });
+}
+
 /// 创建系统根证书的 TLS 客户端配置（供 webdav、ai、feed 等模块共享）
 pub(crate) fn client_config() -> ClientConfig {
+    ensure_crypto_provider();
     let mut roots = RootCertStore::empty();
     let certs_result = rustls_native_certs::load_native_certs();
     for cert in certs_result.certs {
@@ -42,6 +53,7 @@ impl UserData for XiYuanTls {
         methods.add_method(
             "connect",
             |_lua, this, (_fd, hostname): (i64, Option<String>)| {
+                ensure_crypto_provider();
                 let host = hostname.unwrap_or_default();
                 let mut root_store = RootCertStore::empty();
                 for cert in rustls_native_certs::load_native_certs().certs {

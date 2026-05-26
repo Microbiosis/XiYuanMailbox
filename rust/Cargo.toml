@@ -43,12 +43,13 @@ hex = "0.4"
 base64 = "0.22"
 regex = "1"
 
-# TLS (ring = 纯 Rust 加密后端，无 aws-lc-rs C 编译)
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# TLS (RustCrypto 纯 Rust 加密后端，无 ring/aws-lc-rs/native-tls)
+tokio-rustls = { version = "0.26", default-features = false, features = ["tls12", "logging"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
 rustls-connector = "0.19"
 rustls-native-certs = "0.8"
 rustls-pki-types = "1"
+rustls-rustcrypto = "0.0.2-alpha"
 
 # 线程通信
 crossbeam = "0.8"

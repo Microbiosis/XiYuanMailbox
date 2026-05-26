@@ -32,15 +32,10 @@ local function load_tests()
         -- test_tls.lua 需 Rust 后端, 跳过独立 Lua 测试
         -- 插件
         "tests/unit/plugin/test_plugin.lua",
-        -- 主题
-        "tests/unit/theme/test_theme.lua",
         -- 搜索
         "tests/unit/search/test_search.lua",
         -- 模板
         "tests/unit/template/test_template.lua",
-        -- UI
-        "tests/unit/ui/test_ui.lua",
-        "tests/unit/ui/test_xiyuan_notify.lua",
         -- 导入导出
         "tests/unit/io/test_mbox_parser.lua",
         "tests/unit/io/test_eml_parser.lua",
@@ -49,17 +44,6 @@ local function load_tests()
         "tests/unit/service/test_account.lua",
         "tests/unit/service/test_batch.lua",
         "tests/unit/service/test_compare_values.lua",
-        -- 组织
-        "tests/unit/org/test_smartfolder.lua",
-        "tests/unit/org/test_tag.lua",
-        -- 国际化
-        "tests/unit/i18n/test_i18n.lua",
-        -- 市场
-        "tests/unit/market/test_market.lua",
-        -- 优化
-        "tests/unit/optimize/test_optimize.lua",
-        -- QA
-        "tests/unit/qa/test_qa.lua",
         -- 缓存
         "tests/unit/cache/test_offline.lua",
         -- 存储

@@ -1,2 +1,2 @@
--- XiYuanImporter.lua — 垫片 (无 Rust 等价物)
-return {}
+-- XiYuanImporter.lua — 垫片 → ext.import
+return ext and ext.import or {}

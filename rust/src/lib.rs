@@ -24,6 +24,7 @@ pub mod event_bus;
 pub mod event_lua;
 pub mod feed;
 pub mod hash;
+pub mod import;
 pub mod json;
 pub mod log;
 pub mod lru_cache;
@@ -116,6 +117,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
                     | "template"
                     | "config"
                     | "log"
+                    | "import"
             ))
         })?,
     )?;
@@ -139,6 +141,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     ext.set("config", config::create_module(lua)?)?;
     ext.set("log", log::create_module(lua)?)?;
     ext.set("wasm", wasm::create_module(lua)?)?;
+    ext.set("import", import::create_module(lua)?)?;
 
     // 字符串工具 (使用 register 模式)
     string::register(lua, &ext)?;
@@ -216,6 +219,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("offline",  ext.offline)
         reg("cleanup",  ext.cleanup)
         reg("mail",     ext.mail)
+        reg("import",   ext.import)
     "#,
     )
     .exec()?;

@@ -1,9 +1,102 @@
 // mime/parse.rs — MIME 解析
 // 暴露为 ext.mime.*
+//
+// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
 
 use mlua::{Lua, Result as LuaResult, Table, Value};
 
 use crate::encoding;
+
+// ═══════════════════════════════════════
+// 纯 Rust API
+// ═══════════════════════════════════════
+
+/// RFC 2047 解码（纯 Rust，返回 String）
+pub fn mime_decode_header_word(value: &str) -> String {
+    if !value.contains("=?") {
+        return value.to_string();
+    }
+    let mut result = value.to_string();
+    let mut start = 0usize;
+    while let Some(pos) = result[start..].find("=?") {
+        let abs_start = start + pos;
+        if let Some(end) = result[abs_start..].find("?=") {
+            let block_end = abs_start + end + 2;
+            let encoded_block = &result[abs_start..block_end].to_string();
+            if let Some(inner) = encoded_block
+                .strip_prefix("=?")
+                .and_then(|s| s.strip_suffix("?="))
+            {
+                let parts: Vec<&str> = inner.splitn(3, '?').collect();
+                if parts.len() == 3 {
+                    let decoded = if parts[1].eq_ignore_ascii_case("B") {
+                        decode_b64_to_string(parts[2])
+                    } else {
+                        decode_q_to_string(parts[2])
+                    };
+                    result.replace_range(abs_start..block_end, &decoded);
+                    start = abs_start + decoded.len();
+                    continue;
+                }
+            }
+            start = abs_start + 1;
+        } else {
+            break;
+        }
+    }
+    result
+}
+
+/// 内容解码（纯 Rust）: 根据 transfer-encoding 解码内容
+pub fn mime_decode_content(content: &str, encoding: &str) -> String {
+    match encoding.to_lowercase().as_str() {
+        "base64" => decode_b64_to_string(content),
+        "quoted-printable" => {
+            let s = content.replace("=\r\n", "").replace("=\n", "");
+            decode_q_bytes(&s)
+        }
+        _ => content.to_string(),
+    }
+}
+
+/// 判断 MIME 类型是否为 multipart
+pub fn mime_is_multipart(mime_type: &str) -> bool {
+    mime_type == "multipart"
+}
+
+/// 解析 content-type 字符串 → (type, subtype, params)
+pub fn mime_parse_content_type(ct: &str) -> (String, String, Vec<(String, String)>) {
+    if ct.is_empty() {
+        return ("text".into(), "plain".into(), Vec::new());
+    }
+    let (type_subtype, rest) = ct.split_once(';').unwrap_or((ct, ""));
+    let (mime_type, mime_subtype) = if let Some((t, s)) = type_subtype.trim().split_once('/') {
+        (t.trim().to_lowercase(), s.trim().to_lowercase())
+    } else {
+        (type_subtype.trim().to_lowercase(), "plain".to_string())
+    };
+    let mut params = Vec::new();
+    let mut remaining = rest.trim();
+    while !remaining.is_empty() {
+        if let Some(semi) = remaining.find(';') {
+            let part = &remaining[..semi];
+            if let Some(kv) = parse_param(part) {
+                params.push(kv);
+            }
+            remaining = remaining[semi + 1..].trim();
+        } else {
+            if let Some(kv) = parse_param(remaining) {
+                params.push(kv);
+            }
+            break;
+        }
+    }
+    (mime_type, mime_subtype, params)
+}
+
+// ═══════════════════════════════════════
+// Lua 绑定（薄委托）
+// ═══════════════════════════════════════
 
 /// ext.mime.parse_content_type(ct_string) → {type, subtype, params}
 fn parse_content_type(lua: &Lua, ct: Option<String>) -> LuaResult<Value> {
@@ -47,7 +140,7 @@ fn parse_content_type(lua: &Lua, ct: Option<String>) -> LuaResult<Value> {
     Ok(Value::Table(tbl))
 }
 
-fn parse_param(s: &str) -> Option<(String, String)> {
+pub fn parse_param(s: &str) -> Option<(String, String)> {
     let s = s.trim();
     let (k, v) = s.split_once('=')?;
     let v = v.trim();
@@ -61,49 +154,19 @@ fn parse_param(s: &str) -> Option<(String, String)> {
     Some((k.trim().to_lowercase(), v))
 }
 
-/// ext.mime.decode_header_word(value) → RFC 2047 解码（手动解析，零依赖）
+/// ext.mime.decode_header_word(value) → RFC 2047 解码
 fn decode_header_word(lua: &Lua, value: String) -> LuaResult<Value> {
-    if !value.contains("=?") {
-        return Ok(Value::String(lua.create_string(&value)?));
-    }
-    let mut result = value;
-    let mut start = 0usize;
-    while let Some(pos) = result[start..].find("=?") {
-        let abs_start = start + pos;
-        if let Some(end) = result[abs_start..].find("?=") {
-            let block_end = abs_start + end + 2;
-            let encoded_block = &result[abs_start..block_end];
-            if let Some(inner) = encoded_block
-                .strip_prefix("=?")
-                .and_then(|s| s.strip_suffix("?="))
-            {
-                let parts: Vec<&str> = inner.splitn(3, '?').collect();
-                if parts.len() == 3 {
-                    let decoded = if parts[1].eq_ignore_ascii_case("B") {
-                        decode_b64_to_string(parts[2])
-                    } else {
-                        decode_q_to_string(parts[2])
-                    };
-                    result.replace_range(abs_start..block_end, &decoded);
-                    start = abs_start + decoded.len();
-                    continue;
-                }
-            }
-            start = abs_start + 1;
-        } else {
-            break;
-        }
-    }
-    Ok(Value::String(lua.create_string(&result)?))
+    let decoded = mime_decode_header_word(&value);
+    Ok(Value::String(lua.create_string(&decoded)?))
 }
 
-fn decode_b64_to_string(s: &str) -> String {
+pub fn decode_b64_to_string(s: &str) -> String {
     encoding::base64_decode(s)
         .map(|bytes| String::from_utf8_lossy(&bytes).to_string())
         .unwrap_or_default()
 }
 
-fn decode_q_to_string(s: &str) -> String {
+pub fn decode_q_to_string(s: &str) -> String {
     // RFC 2047 Q-encoding: '_' represents space
     let s = s.replace('_', " ");
     decode_q_bytes(&s)
@@ -167,7 +230,7 @@ fn parse_header_value(lua: &Lua, key: &str, value: &str) -> LuaResult<Table> {
     Ok(tbl)
 }
 
-fn split_header_params(value: &str) -> Vec<String> {
+pub fn split_header_params(value: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut current = String::new();
     let mut in_quote = false;
@@ -191,7 +254,7 @@ fn split_header_params(value: &str) -> Vec<String> {
 }
 
 /// 拆分 headers / body
-fn split_headers_body(raw: &str) -> (String, String) {
+pub fn split_headers_body(raw: &str) -> (String, String) {
     if let Some(pos) = raw.find("\r\n\r\n") {
         (raw[..pos].to_string(), raw[pos + 4..].to_string())
     } else if let Some(pos) = raw.find("\n\n") {
@@ -203,7 +266,7 @@ fn split_headers_body(raw: &str) -> (String, String) {
 
 fn is_multipart(ct_table: &Table) -> LuaResult<bool> {
     let mime_type: Option<String> = ct_table.get("type")?;
-    Ok(mime_type.is_some_and(|t| t == "multipart"))
+    Ok(mime_type.is_some_and(|t| mime_is_multipart(&t)))
 }
 
 /// 解析 multipart body → Lua parts 数组
@@ -299,19 +362,11 @@ fn parse_part(lua: &Lua, part_raw: &str) -> LuaResult<Table> {
 fn decode_part_content(_lua: &Lua, part: &Table) -> LuaResult<String> {
     let content: String = part.get("content").unwrap_or_default();
     let encoding: String = part.get("encoding").unwrap_or_else(|_| "7bit".to_string());
-    match encoding.to_lowercase().as_str() {
-        "base64" => Ok(decode_b64_to_string(&content)),
-        "quoted-printable" => {
-            // 去除软换行 (=CRLF / =LF)，然后逐字节解码
-            let s = content.replace("=\r\n", "").replace("=\n", "");
-            Ok(decode_q_bytes(&s))
-        }
-        _ => Ok(content),
-    }
+    Ok(mime_decode_content(&content, &encoding))
 }
 
 /// Q-encoding 字节解码（共用逻辑，不处理 _→space、不处理软换行）
-fn decode_q_bytes(s: &str) -> String {
+pub fn decode_q_bytes(s: &str) -> String {
     let sb = s.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;

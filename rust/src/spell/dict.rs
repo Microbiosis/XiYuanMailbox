@@ -44,7 +44,7 @@ pub fn init(_lua: &Lua, (dict_dir, language): (String, String)) -> LuaResult<Val
     Ok(Value::Boolean(true))
 }
 
-fn get_builtin_words(language: &str) -> Vec<String> {
+pub fn get_builtin_words(language: &str) -> Vec<String> {
     let common: Vec<&str> = vec![
         "hello",
         "world",

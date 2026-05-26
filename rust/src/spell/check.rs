@@ -41,7 +41,7 @@ fn extract_words(text: &str) -> Vec<WordInfo> {
     words
 }
 
-fn matches_ignore_pattern(word: &str, patterns: &[String]) -> bool {
+pub fn matches_ignore_pattern(word: &str, patterns: &[String]) -> bool {
     for p in patterns {
         if p == "%d+" && word.chars().all(|c| c.is_ascii_digit()) {
             return true;
@@ -65,7 +65,7 @@ fn matches_ignore_pattern(word: &str, patterns: &[String]) -> bool {
     false
 }
 
-fn should_skip(word: &str, patterns: &[String], min_word_length: usize) -> bool {
+pub fn should_skip(word: &str, patterns: &[String], min_word_length: usize) -> bool {
     if word.len() < min_word_length {
         return true;
     }

@@ -6,18 +6,18 @@ use mlua::{Lua, Result as LuaResult, Table, Value};
 
 const KDF_ITERATIONS: u32 = 100_000;
 
-fn random_hex(size: usize) -> String {
+pub fn random_hex(size: usize) -> String {
     crate::encoding::hex_encode_upper(&random_bytes(size))
 }
 
-fn hmac_sha256(key: &[u8], data: &[u8]) -> Vec<u8> {
+pub fn hmac_sha256(key: &[u8], data: &[u8]) -> Vec<u8> {
     type HmacSha256 = hmac::Hmac<sha2::Sha256>;
     let mut mac = HmacSha256::new_from_slice(key).expect("HMAC key");
     mac.update(data);
     mac.finalize().into_bytes().to_vec()
 }
 
-fn pbkdf2_sha256(password: &[u8], salt: &[u8], iterations: u32, key_len: usize) -> Vec<u8> {
+pub fn pbkdf2_sha256(password: &[u8], salt: &[u8], iterations: u32, key_len: usize) -> Vec<u8> {
     let mut result = vec![0u8; key_len];
     let mut block = [0u8; 32];
     let mut written = 0usize;
@@ -45,7 +45,7 @@ fn pbkdf2_sha256(password: &[u8], salt: &[u8], iterations: u32, key_len: usize) 
     result
 }
 
-fn key_size_for_algo(algo: &str) -> usize {
+pub fn key_size_for_algo(algo: &str) -> usize {
     if algo.contains("128") {
         16
     } else if algo.contains("192") {

@@ -8,11 +8,11 @@ use rand08::RngCore;
 use std::collections::HashMap;
 use std::fs;
 
-fn bytes_to_hex(data: &[u8]) -> String {
+pub fn bytes_to_hex(data: &[u8]) -> String {
     crate::encoding::hex_encode(data)
 }
 
-fn hex_to_bytes(hex: &str) -> Option<Vec<u8>> {
+pub fn hex_to_bytes(hex: &str) -> Option<Vec<u8>> {
     crate::encoding::hex_decode(hex).ok()
 }
 

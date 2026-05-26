@@ -4,7 +4,7 @@ use mlua::{Lua, Result as LuaResult, Value};
 use std::collections::HashMap;
 
 /// 常见英语拼写错误 → 正确拼写
-fn common_misspellings() -> HashMap<&'static str, &'static str> {
+pub fn common_misspellings() -> HashMap<&'static str, &'static str> {
     HashMap::from([
         ("recieve", "receive"),
         ("beleive", "believe"),
@@ -56,7 +56,7 @@ fn common_misspellings() -> HashMap<&'static str, &'static str> {
 }
 
 /// Levenshtein 编辑距离（DP 优化：单行滚动）
-fn levenshtein(s1: &str, s2: &str) -> usize {
+pub fn levenshtein(s1: &str, s2: &str) -> usize {
     let b1 = s1.as_bytes();
     let b2 = s2.as_bytes();
     let len1 = b1.len();

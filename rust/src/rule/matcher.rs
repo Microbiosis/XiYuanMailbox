@@ -73,13 +73,13 @@ fn get_field_value(mail: &Table, field: &str, header: Option<&str>) -> String {
     }
 }
 
-fn compare_num(a: &str, b: &str) -> std::cmp::Ordering {
+pub fn compare_num(a: &str, b: &str) -> std::cmp::Ordering {
     let na: f64 = a.parse().unwrap_or(0.0);
     let nb: f64 = b.parse().unwrap_or(0.0);
     na.partial_cmp(&nb).unwrap_or(std::cmp::Ordering::Equal)
 }
 
-fn eval_between(value: &str, range: &str) -> bool {
+pub fn eval_between(value: &str, range: &str) -> bool {
     let parts: Vec<&str> = range.split(',').collect();
     if parts.len() != 2 {
         return false;
@@ -90,7 +90,7 @@ fn eval_between(value: &str, range: &str) -> bool {
     nv >= lo && nv <= hi
 }
 
-fn wildcard_match(text: &str, pattern: &str) -> bool {
+pub fn wildcard_match(text: &str, pattern: &str) -> bool {
     let text = text.to_lowercase();
     let pattern = pattern.to_lowercase();
     let tb = text.as_bytes();

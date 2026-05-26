@@ -58,7 +58,7 @@ crossbeam = "0.8"
 rand = "0.10"
 
 # WASM 插件运行时 (V3.5.1)
-wasmtime = "25"
+wasmtime = "45"
 toml = "0.8"
 
 # 字节序

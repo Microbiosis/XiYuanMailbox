@@ -13,7 +13,7 @@ pub struct ImapSession {
     pub host: String,
     pub port: u16,
     pub username: String,
-    session: Option<imap::Session<TlsStream<TcpStream>>>,
+    session: Option<imap::Session<rustls_connector::TlsStream<TcpStream>>>,
 }
 ```
 

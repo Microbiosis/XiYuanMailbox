@@ -4,7 +4,7 @@
 
 ## 文件
 
-`storage/search.rs`
+`storage/search.rs` (613 行)
 
 ## 核心结构
 
@@ -12,7 +12,7 @@
 pub struct Searcher {
     reader: IndexReader,
     redb: Arc<Database>,
-    schema: MailSchema,
+    schema: Arc<MailSchema>,
     query_parser: QueryParser,
 }
 ```

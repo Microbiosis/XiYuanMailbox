@@ -12,7 +12,7 @@
 pub struct Pop3Session {
     pub host: String,
     pub port: u16,
-    stream: Option<TlsStream<TcpStream>>,
+    stream: Option<rustls_connector::TlsStream<TcpStream>>,
     connected: bool,
     read_buf: Vec<u8>,  // 8KB 带缓冲读取
 }

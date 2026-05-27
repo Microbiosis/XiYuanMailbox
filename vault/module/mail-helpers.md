@@ -20,7 +20,7 @@
 | 函数 | 功能 |
 |------|------|
 | parse_headers(raw) | RFC 5322 头部解析（支持续行） |
-| normalize_header_key(key) | 首字母大写标准化 |
+| normalize_header_key(key) | 首字母大写标准化 (私有) |
 
 ### 正文提取
 | 函数 | 功能 |
@@ -34,7 +34,7 @@
 |------|------|
 | build_reply(original, params) | 构造回复消息 |
 | build_forward(original, params) | 构造转发消息 |
-| quote_original(message) | 引用原文 |
+| quote_original(message) | 引用原文 (私有) |
 
 ### 工具
 | 函数 | 功能 |

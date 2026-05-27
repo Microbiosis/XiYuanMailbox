@@ -9,8 +9,8 @@
 ## Lua API
 
 ```lua
-ext.mbox.parse(content)          → [MailMessage]
-ext.mbox.parse_file(path)        → [MailMessage]
+ext.mbox.parse(content)          → [{raw, body, headers, from, to, subject, date, message_id, cc, attachments}]
+ext.mbox.parse_file(path)        → [同上]
 ext.mbox.is_mbox(content)        → bool
 ext.mbox.extract_address(line)   → string
 ext.mbox.clean_body(body)        → string

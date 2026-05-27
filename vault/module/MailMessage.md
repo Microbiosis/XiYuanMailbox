@@ -17,9 +17,9 @@ pub struct MailMessage {
     pub message_id: Option<String>,
     pub in_reply_to: Option<String>,
     pub references: Option<String>,
-    pub headers: HashMap<String, String>,
     pub body: Option<String>,        // text/plain
     pub body_html: Option<String>,   // text/html
+    pub headers: HashMap<String, String>,
     pub parts: Vec<MailPart>,        // MIME 部件树
     pub attachments: Vec<MailAttachment>,
 }

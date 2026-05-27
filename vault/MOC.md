@@ -44,14 +44,17 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 - [[Lua 绑定模型]] — ext.* / require("ext.*") 双入口
 - [[I/O 隔离策略]] — spawn_blocking 阻塞线程池
 - [[全局状态模式]] — OnceLock + RwLock 单例
+- [[Lua stub 清理]] — 26 个已删除 Lua 桥接文件记录
 
 ## 协议层
 
 - [[protocol]] — IMAP/SMTP/POP3 会话池
 - [[IMAP]] — 邮件获取、搜索、标记
+- [[ImapMail]] — IMAP 邮件数据结构 + AttachmentInfo
 - [[SMTP]] — lettre 邮件发送
 - [[POP3]] — 带缓冲的 TLS 行读取
 - [[OAuth2]] — token 自动刷新
+- [[AccountConfig]] — 账户配置结构
 - [[SessionPool]] — extract→spawn_blocking→restore 模式
 
 ## 邮件处理
@@ -73,6 +76,7 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 
 - [[crypto]] — 密钥管理 (KeyStore)
 - [[e2ee]] — 端到端加密会话
+- [[vault]] — AES-256-GCM 加密保险库
 
 ## 存储
 
@@ -93,6 +97,8 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 - [[webdav]] — WebDAV 云同步
 - [[feed]] — 插件订阅源
 - [[ai]] — Ollama/OpenAI 集成
+- [[wasm]] — WebAssembly 插件运行时
+- [[plugin_loader]] — Lua 插件加载器 + 安全沙箱
 
 ## 基础设施
 
@@ -102,3 +108,4 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 - [[encoding]] — Base64/Hex 编码工具
 - [[tls]] — RustCrypto TLS
 - [[socket]] — TCP 套接字
+- [[api]] — Flutter ↔ Rust API 层 (flutter_rust_bridge)

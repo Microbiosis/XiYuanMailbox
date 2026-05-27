@@ -18,8 +18,16 @@ ext.db.put_mail(mail)              → true
 ext.db.put_mail_batch(mails)       → int
 ext.db.patch_mail_meta(id, patch)  → true
 ext.db.delete_mail(id)             → true
-ext.db.search(query)               → SearchResult
+ext.db.search(query)               → SearchResult { mails, total, highlights }
 ext.db.transaction_batch(ops)      → true
+ext.db.get_mail(id)                → Mail
+ext.db.list_mails(folder?, opts?)  → [Mail]
+ext.db.count_mails(folder?)        → int
+ext.db.add_search(query)           → true      -- 记录搜索历史
+ext.db.get_search_history()        → [string]  -- 搜索历史列表
+ext.db.save_search(name, query)    → true      -- 保存搜索
+ext.db.get_saved_searches()        → [{name, query}]  -- 已保存搜索
+ext.db.get_search_suggestions(q)   → [string]  -- 搜索建议
 ```
 
 ## Write Actor 模式

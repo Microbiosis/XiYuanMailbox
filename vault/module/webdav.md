@@ -7,7 +7,7 @@
 - `mod.rs` — 模块导出
 - `client.rs` — WebDavClient (254 行)
 - `http.rs` — HTTP 请求构建 (101 行)
-- `lua.rs` — Lua 绑定 (124 行)
+- `lua.rs` — Lua 绑定 (149 行)
 - `propfind.rs` — PROPFIND 响应解析 (81 行)
 
 ## 核心结构

@@ -4,7 +4,7 @@
 
 ## 文件
 
-`storage/store.rs` (374 行)
+`storage/store.rs` (421 行)
 
 ## 核心结构
 
@@ -13,14 +13,17 @@ pub struct Store {
     cmd_tx: mpsc::Sender<WriteCmd>,
     redb: Arc<Database>,
     schema: Arc<MailSchema>,
+    index: Arc<Index>,       // tantivy 索引
+    index_writer: Mutex<IndexWriter>,
 }
 
+// 每个变体携带 oneshot::Sender 回复通道
 enum WriteCmd {
-    PutMail(Mail),
-    PutMailBatch(Vec<Mail>),
-    PatchMailMeta(String, MailPatch),
-    DeleteMail(String),
-    PutAccount(Account),
+    PutMail { mail: Mail, reply: oneshot::Sender<Result<()>> },
+    PutMailBatch { mails: Vec<Mail>, reply: oneshot::Sender<Result<()>> },
+    PatchMailMeta { patch: MailPatch, reply: oneshot::Sender<Result<()>> },
+    DeleteMail { id: String, reply: oneshot::Sender<Result<()>> },
+    PutAccount { account: Account, reply: oneshot::Sender<Result<()>> },
     Shutdown,
 }
 ```

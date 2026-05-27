@@ -4,7 +4,7 @@
 
 ## 文件
 
-`protocol/pool.rs`
+`protocol/pool.rs` (431 行)
 
 ## 核心结构
 

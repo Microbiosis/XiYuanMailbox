@@ -4,7 +4,7 @@
 
 ## 文件
 
-`storage/search.rs` (613 行)
+`storage/search.rs` (687 行)
 
 ## 核心结构
 

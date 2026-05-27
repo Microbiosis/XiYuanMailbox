@@ -102,7 +102,7 @@ redb = "4"
 tantivy = "0.26"
 # 序列化
 bincode = { version = "2", features = ["serde"] }
-pgp = "0.14"
+pgp = "0.19"
 mail-parser = "0.9"
 rand08 = { package = "rand", version = "0.8" }
 aes-gcm = "0.10"

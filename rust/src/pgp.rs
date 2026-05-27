@@ -1,30 +1,30 @@
-// pgp.rs — 纯 Rust OpenPGP 模块 (pgp crate v0.14)
+// pgp.rs — 纯 Rust OpenPGP 模块 (pgp crate v0.19)
 // 通过 ext.bindings.pgp 暴露给 Lua, 消除外部 C 库依赖
 
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods};
 use std::sync::Mutex;
 
-pub struct PgpEngine {
-    secret_key: Mutex<Option<pgp::SignedSecretKey>>,
-    public_keys: Mutex<Vec<pgp::SignedPublicKey>>,
-}
+use pgp::composed::{
+    ArmorOptions, Deserializable, KeyType, Message, MessageBuilder, SecretKeyParamsBuilder,
+    SignedPublicKey, SignedSecretKey,
+};
+use pgp::crypto::hash::HashAlgorithm;
+use pgp::crypto::sym::SymmetricKeyAlgorithm;
+use pgp::types::{KeyDetails, Password};
 
-// pgp 0.14 依赖 rand 0.8 (rand_core 0.6), 使用独立 rand08 依赖
+// pgp 0.19 依赖 rand 0.8 (rand_core 0.6), 使用独立 rand08 依赖
 use rand08::rngs::OsRng as PgpRng;
+
+pub struct PgpEngine {
+    secret_key: Mutex<Option<SignedSecretKey>>,
+    public_keys: Mutex<Vec<SignedPublicKey>>,
+}
 
 impl UserData for PgpEngine {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        use pgp::composed::Deserializable;
-        use pgp::composed::Message;
-        use pgp::crypto::hash::HashAlgorithm;
-        use pgp::crypto::sym::SymmetricKeyAlgorithm;
-        use pgp::types::SecretKeyTrait;
-        use pgp::ArmorOptions;
-
         methods.add_method(
             "generate_key",
             |_lua, _this, (user_id, passphrase): (String, String)| {
-                use pgp::{KeyType, SecretKeyParamsBuilder};
                 let mut rng = PgpRng;
                 let key_params = SecretKeyParamsBuilder::default()
                     .key_type(KeyType::Rsa(4096))
@@ -32,17 +32,12 @@ impl UserData for PgpEngine {
                     .passphrase(Some(passphrase))
                     .build()
                     .map_err(|e| mlua::Error::external(format!("{e}")))?;
-                let key = key_params
-                    .generate(rng)
+                let signed = key_params
+                    .generate(&mut rng)
                     .map_err(|e| mlua::Error::external(format!("gen: {e}")))?;
-                let signed = key
-                    .sign(&mut rng, String::new)
-                    .map_err(|e| mlua::Error::external(format!("sign: {e}")))?;
-                let opts = ArmorOptions::default();
-                Ok(
-                    String::from_utf8_lossy(&signed.to_armored_bytes(opts).unwrap_or_default())
-                        .to_string(),
-                )
+                Ok(signed
+                    .to_armored_string(ArmorOptions::default())
+                    .unwrap_or_default())
             },
         );
 
@@ -50,20 +45,20 @@ impl UserData for PgpEngine {
             "encrypt",
             |_lua, _this, (plaintext, recipient_key): (String, String)| {
                 let mut rng = PgpRng;
-                let (pub_key, _) = pgp::SignedPublicKey::from_string(&recipient_key)
+                let (pub_key, _) = SignedPublicKey::from_string(&recipient_key)
                     .map_err(|e| mlua::Error::external(format!("parse key: {e}")))?;
                 pub_key
-                    .verify()
+                    .verify_bindings()
                     .map_err(|e| mlua::Error::external(format!("verify key: {e}")))?;
-                let msg = Message::new_literal_bytes("", plaintext.as_bytes());
-                let encrypted = msg
-                    .encrypt_to_keys_seipdv1(&mut rng, SymmetricKeyAlgorithm::AES256, &[&pub_key])
+                let mut builder =
+                    MessageBuilder::from_bytes("", plaintext.as_bytes().to_vec())
+                        .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
+                builder
+                    .encrypt_to_key(&mut rng, &pub_key.public_subkeys[0])
                     .map_err(|e| mlua::Error::external(format!("encrypt: {e}")))?;
-                let opts = ArmorOptions::default();
-                Ok(
-                    String::from_utf8_lossy(&encrypted.to_armored_bytes(opts).unwrap_or_default())
-                        .to_string(),
-                )
+                Ok(builder
+                    .to_armored_string(&mut rng, ArmorOptions::default())
+                    .unwrap_or_default())
             },
         );
 
@@ -74,13 +69,13 @@ impl UserData for PgpEngine {
                     .map_err(|e| mlua::Error::external(format!("parse: {e}")))?;
                 let guard = this.secret_key.lock().unwrap();
                 if let Some(ref key) = *guard {
-                    let (decrypted, _) = msg
-                        .decrypt(|| passphrase, &[key])
+                    let pw = Password::from(passphrase);
+                    let mut decrypted = msg
+                        .decrypt(&pw, key)
                         .map_err(|e| mlua::Error::external(format!("decrypt: {e}")))?;
                     let content = decrypted
-                        .get_literal()
-                        .map(|d| String::from_utf8_lossy(d.data()).to_string())
-                        .unwrap_or_default();
+                        .as_data_string()
+                        .map_err(|e| mlua::Error::external(format!("data: {e}")))?;
                     return Ok(content);
                 }
                 Err(mlua::Error::external("no secret key loaded"))
@@ -93,64 +88,58 @@ impl UserData for PgpEngine {
                 let mut rng = PgpRng;
                 let guard = this.secret_key.lock().unwrap();
                 if let Some(ref key) = *guard {
-                    let msg = Message::new_literal_bytes("", plaintext.as_bytes());
-                    let signed = msg
-                        .sign(&mut rng, key, || passphrase, HashAlgorithm::SHA2_256)
-                        .map_err(|e| mlua::Error::external(format!("sign: {e}")))?;
-                    let opts = ArmorOptions::default();
-                    return Ok(String::from_utf8_lossy(
-                        &signed.to_armored_bytes(opts).unwrap_or_default(),
-                    )
-                    .to_string());
+                    let pw = Password::from(passphrase);
+                    let mut builder = MessageBuilder::from_bytes("", plaintext.as_bytes().to_vec());
+                    builder.sign(&**key, pw, HashAlgorithm::Sha256);
+                    return Ok(builder
+                        .to_armored_string(&mut rng, ArmorOptions::default())
+                        .unwrap_or_default());
                 }
                 Err(mlua::Error::external("no secret key loaded"))
             },
         );
 
         methods.add_method("verify", |_lua, this, signed_data: String| {
-            let (msg, _) = Message::from_string(&signed_data)
+            let (mut msg, _) = Message::from_string(&signed_data)
                 .map_err(|e| mlua::Error::external(format!("parse: {e}")))?;
             let pub_keys = this.public_keys.lock().unwrap();
-            // verify takes &impl PublicKeyTrait (单个密钥)
             if pub_keys.is_empty() {
                 return Err(mlua::Error::external("no public keys loaded"));
             }
+            let mut sink = vec![];
+            std::io::Read::read_to_end(&mut msg, &mut sink)
+                .map_err(|e| mlua::Error::external(format!("read: {e}")))?;
             msg.verify(&pub_keys[0])
                 .map_err(|e| mlua::Error::external(format!("verify: {e}")))?;
-            // pgp 0.14: verify 返回 Result<()>, 签名有效时无 literal 内容
-            // 需从原始消息提取 literal
-            let content = msg
-                .get_literal()
-                .map(|d| String::from_utf8_lossy(d.data()).to_string())
-                .unwrap_or_else(|| "signature verified".to_string());
-            Ok(content)
+            Ok(String::from_utf8_lossy(&sink).to_string())
         });
 
         methods.add_method(
             "load_secret_key",
             |_lua, this, (armored, passphrase): (String, String)| {
-                let (key, _) = pgp::SignedSecretKey::from_string(&armored)
+                let (key, _) = SignedSecretKey::from_string(&armored)
                     .map_err(|e| mlua::Error::external(format!("parse: {e}")))?;
-                key.verify()
+                key.verify_bindings()
                     .map_err(|e| mlua::Error::external(format!("verify: {e}")))?;
-                key.unlock(|| passphrase, |_| Ok(()))
-                    .map_err(|e| mlua::Error::external(format!("unlock: {e}")))?;
+                let pw = Password::from(passphrase);
+                key.unlock(&pw, |_, _| Ok(()))
+                    .map_err(|e| mlua::Error::external(format!("unlock: {e}")))?
+                    .map_err(|e| mlua::Error::external(format!("unlock inner: {e}")))?;
                 *this.secret_key.lock().unwrap() = Some(key);
                 Ok(true)
             },
         );
 
         methods.add_method("load_public_key", |_lua, this, armored: String| {
-            let (key, _) = pgp::SignedPublicKey::from_string(&armored)
+            let (key, _) = SignedPublicKey::from_string(&armored)
                 .map_err(|e| mlua::Error::external(format!("parse: {e}")))?;
-            key.verify()
+            key.verify_bindings()
                 .map_err(|e| mlua::Error::external(format!("verify: {e}")))?;
             this.public_keys.lock().unwrap().push(key);
             Ok(true)
         });
 
         methods.add_method("list_keys", |_lua, this, (): ()| {
-            use pgp::types::PublicKeyTrait;
             let pk = this.public_keys.lock().unwrap();
             let list: Vec<String> = pk
                 .iter()
@@ -183,7 +172,6 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     m.set(
         "generate_key",
         lua.create_function(|_lua, (user_id, passphrase): (String, String)| {
-            use pgp::{ArmorOptions, KeyType, SecretKeyParamsBuilder};
             let mut rng = PgpRng;
             let key_params = SecretKeyParamsBuilder::default()
                 .key_type(KeyType::Rsa(4096))
@@ -191,17 +179,12 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
                 .passphrase(Some(passphrase))
                 .build()
                 .map_err(|e| mlua::Error::external(format!("{e}")))?;
-            let key = key_params
-                .generate(rng)
+            let signed = key_params
+                .generate(&mut rng)
                 .map_err(|e| mlua::Error::external(format!("{e}")))?;
-            let signed = key
-                .sign(&mut rng, String::new)
-                .map_err(|e| mlua::Error::external(format!("{e}")))?;
-            let opts = ArmorOptions::default();
-            Ok(
-                String::from_utf8_lossy(&signed.to_armored_bytes(opts).unwrap_or_default())
-                    .to_string(),
-            )
+            Ok(signed
+                .to_armored_string(ArmorOptions::default())
+                .unwrap_or_default())
         })?,
     )?;
 
@@ -209,25 +192,21 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
     m.set(
         "encrypt",
         lua.create_function(|_lua, (plaintext, pubkey): (String, String)| {
-            use pgp::composed::{Deserializable, Message};
-            use pgp::crypto::sym::SymmetricKeyAlgorithm;
-            use pgp::ArmorOptions;
             let mut rng = PgpRng;
-            let (pub_key, _) = pgp::SignedPublicKey::from_string(&pubkey)
+            let (pub_key, _) = SignedPublicKey::from_string(&pubkey)
                 .map_err(|e| mlua::Error::external(format!("parse key: {e}")))?;
             pub_key
-                .verify()
+                .verify_bindings()
                 .map_err(|e| mlua::Error::external(format!("verify key: {e}")))?;
-            let msg = Message::new_literal_bytes("", plaintext.as_bytes());
-            let encrypted = msg
-                .encrypt_to_keys_seipdv1(&mut rng, SymmetricKeyAlgorithm::AES256, &[&pub_key])
+            let mut builder =
+                MessageBuilder::from_bytes("", plaintext.as_bytes().to_vec())
+                    .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
+            builder
+                .encrypt_to_key(&mut rng, &pub_key.public_subkeys[0])
                 .map_err(|e| mlua::Error::external(format!("encrypt: {e}")))?;
-            Ok(String::from_utf8_lossy(
-                &encrypted
-                    .to_armored_bytes(ArmorOptions::default())
-                    .unwrap_or_default(),
-            )
-            .to_string())
+            Ok(builder
+                .to_armored_string(&mut rng, ArmorOptions::default())
+                .unwrap_or_default())
         })?,
     )?;
 

@@ -30,7 +30,10 @@ use std::collections::HashMap;
 
 use std::path::PathBuf;
 use std::sync::RwLock;
+use std::time::Duration;
 use tracing::{debug, info};
+
+const HTTP_TIMEOUT: Duration = Duration::from_secs(60);
 
 // ═══════════════════════════════════════════════════════════
 // 订阅源数据结构
@@ -74,7 +77,7 @@ pub struct InstallResult {
 fn http_get_text(url: &str) -> Result<String, String> {
     let rt = tokio::runtime::Handle::current();
 
-    rt.block_on(async {
+    rt.block_on(tokio::time::timeout(HTTP_TIMEOUT, async {
         // 解析 URL
         let (use_tls, rest) = if let Some(r) = url.strip_prefix("https://") {
             (true, r)
@@ -133,7 +136,8 @@ fn http_get_text(url: &str) -> Result<String, String> {
                 .map_err(|e| format!("接收: {e}"))?;
             parse_http_body(&buf)
         }
-    })
+    }))
+    .map_err(|_| "HTTP 下载超时 (60s)".to_string())?
 }
 
 fn parse_http_body(raw: &[u8]) -> Result<String, String> {

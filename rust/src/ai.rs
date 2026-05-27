@@ -190,7 +190,7 @@ impl AiClient {
 
 fn http_post_json(url: &str, body: &str) -> Result<String, String> {
     let rt = tokio::runtime::Handle::current();
-    rt.block_on(async {
+    rt.block_on(tokio::time::timeout(Duration::from_secs(60), async {
         // 解析 URL
         let rest = url.strip_prefix("http://")
             .or_else(|| url.strip_prefix("https://"))
@@ -221,12 +221,13 @@ fn http_post_json(url: &str, body: &str) -> Result<String, String> {
         let header_end = buf.windows(4).position(|w| w == b"\r\n\r\n")
             .ok_or("HTTP: 响应头")?;
         Ok(String::from_utf8_lossy(&buf[header_end + 4..]).to_string())
-    })
+    }))
+    .map_err(|_| "AI HTTP 请求超时 (60s)".to_string())?
 }
 
 fn http_post_json_with_auth(url: &str, body: &str, api_key: &str) -> Result<String, String> {
     let rt = tokio::runtime::Handle::current();
-    rt.block_on(async {
+    rt.block_on(tokio::time::timeout(Duration::from_secs(60), async {
         let rest = url.strip_prefix("https://")
             .or_else(|| url.strip_prefix("http://"))
             .unwrap_or(url);
@@ -267,7 +268,8 @@ fn http_post_json_with_auth(url: &str, body: &str, api_key: &str) -> Result<Stri
         let header_end = buf.windows(4).position(|w| w == b"\r\n\r\n")
             .ok_or("HTTP: 响应头")?;
         Ok(String::from_utf8_lossy(&buf[header_end + 4..]).to_string())
-    })
+    }))
+    .map_err(|_| "AI HTTPS 请求超时 (60s)".to_string())?
 }
 
 // ═══════════════════════════════════════════════════════════

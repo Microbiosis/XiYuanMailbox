@@ -3,11 +3,15 @@
 use mlua::{Lua, Result as LuaResult, Table};
 use std::path::Path;
 use std::sync::OnceLock;
+use std::time::Duration;
 use tracing::info;
 
 use super::client::WebDavClient;
 
 static WEBDAV_CLIENT: OnceLock<tokio::sync::Mutex<Option<WebDavClient>>> = OnceLock::new();
+
+const IO_TIMEOUT: Duration = Duration::from_secs(60);
+const SYNC_TIMEOUT: Duration = Duration::from_secs(300);
 
 fn get_client() -> Option<&'static tokio::sync::Mutex<Option<WebDavClient>>> {
     WEBDAV_CLIENT.get()
@@ -24,7 +28,8 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
 
             let cell = WEBDAV_CLIENT.get_or_init(|| tokio::sync::Mutex::new(None));
             let rt = tokio::runtime::Handle::current();
-            rt.block_on(async { *cell.lock().await = Some(client) });
+            rt.block_on(tokio::time::timeout(IO_TIMEOUT, async { *cell.lock().await = Some(client) }))
+                .map_err(|_| mlua::Error::external("WebDAV 连接超时"))?;
 
             info!("WebDAV 已连接: {url}");
             Ok(true)
@@ -38,13 +43,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
             let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
             let rt = tokio::runtime::Handle::current();
             let bytes = data.as_bytes().to_vec();
-            rt.block_on(async {
+            rt.block_on(tokio::time::timeout(IO_TIMEOUT, async {
                 let guard = cell.lock().await;
                 match guard.as_ref() {
                     Some(c) => c.put(&path, &bytes).await,
                     None => Err("未连接".into()),
                 }
-            })
+            }))
+            .map_err(|_| mlua::Error::external("WebDAV PUT 超时"))?
             .map_err(mlua::Error::external)?;
             Ok(true)
         })?,
@@ -57,13 +63,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
             let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
             let rt = tokio::runtime::Handle::current();
             let data = rt
-                .block_on(async {
+                .block_on(tokio::time::timeout(IO_TIMEOUT, async {
                     let guard = cell.lock().await;
                     match guard.as_ref() {
                         Some(c) => c.get(&path).await,
                         None => Err("未连接".into()),
                     }
-                })
+                }))
+                .map_err(|_| mlua::Error::external("WebDAV GET 超时"))?
                 .map_err(mlua::Error::external)?;
             lua.create_string(&data).map(mlua::Value::String)
         })?,
@@ -76,13 +83,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
             let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
             let rt = tokio::runtime::Handle::current();
             let entries = rt
-                .block_on(async {
+                .block_on(tokio::time::timeout(IO_TIMEOUT, async {
                     let guard = cell.lock().await;
                     match guard.as_ref() {
                         Some(c) => c.list(&path).await,
                         None => Err("未连接".into()),
                     }
-                })
+                }))
+                .map_err(|_| mlua::Error::external("WebDAV LIST 超时"))?
                 .map_err(mlua::Error::external)?;
 
             let t = lua.create_table_with_capacity(entries.len(), 0)?;
@@ -104,13 +112,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
             let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
             let rt = tokio::runtime::Handle::current();
             let n = rt
-                .block_on(async {
+                .block_on(tokio::time::timeout(SYNC_TIMEOUT, async {
                     let guard = cell.lock().await;
                     match guard.as_ref() {
                         Some(c) => c.sync_dir_push(Path::new(&local), &remote).await,
                         None => Err("未连接".into()),
                     }
-                })
+                }))
+                .map_err(|_| mlua::Error::external("WebDAV sync_push 超时"))?
                 .map_err(mlua::Error::external)?;
             Ok(n as i64)
         })?,
@@ -123,13 +132,14 @@ pub fn create_module(lua: &Lua) -> LuaResult<Table> {
             let cell = get_client().ok_or(mlua::Error::external("未连接"))?;
             let rt = tokio::runtime::Handle::current();
             let n = rt
-                .block_on(async {
+                .block_on(tokio::time::timeout(SYNC_TIMEOUT, async {
                     let guard = cell.lock().await;
                     match guard.as_ref() {
                         Some(c) => c.sync_dir_pull(&remote, Path::new(&local)).await,
                         None => Err("未连接".into()),
                     }
-                })
+                }))
+                .map_err(|_| mlua::Error::external("WebDAV sync_pull 超时"))?
                 .map_err(mlua::Error::external)?;
             Ok(n as i64)
         })?,

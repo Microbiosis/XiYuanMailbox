@@ -42,6 +42,10 @@ test-results/
 # 设计研究产物
 .lazyweb/
 
+# Obsidian 自动生成状态（工作区布局、图谱设置）
+vault/.obsidian/workspace.json
+vault/.obsidian/graph.json
+
 # 操作系统
 .DS_Store
 Thumbs.db

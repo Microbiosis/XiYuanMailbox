@@ -4,21 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "858fea6ff9d4ed26",
+        "id": "6db02f99dcf5a2c7",
         "type": "tabs",
         "children": [
           {
-            "id": "335594e7e8d00486",
+            "id": "667007a5c88eb52e",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "MOC.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "MOC"
+              "title": "新标签页"
             }
           }
         ]
@@ -41,7 +37,7 @@
               "type": "file-explorer",
               "state": {
                 "sortOrder": "alphabetical",
-                "autoReveal": false
+                "autoReveal": true
               },
               "icon": "lucide-folder-closed",
               "title": "文件列表"
@@ -192,16 +188,24 @@
       "zk-prefixer:创建时间戳笔记": false
     }
   },
-  "active": "335594e7e8d00486",
+  "active": "667007a5c88eb52e",
   "lastOpenFiles": [
+    "MOC.md",
+    "MOC.md.tmp.9028.845b9e845388",
+    "module/mime.md.tmp.9028.43ed1b144b71",
+    "module/export.md.tmp.9028.a0e70127d984",
+    "module/import.md.tmp.9028.fa5dbaec04b4",
+    "module/webdav.md.tmp.9028.2da3beb84a07",
+    "module/feed.md.tmp.9028.401f1cf91827",
+    "module/ai.md.tmp.9028.8d05aa6327cf",
+    "module/offline.md.tmp.9028.8cabd8a23387",
+    "module/rule.md.tmp.9028.76566d0ce1b7",
+    "module/spell.md.tmp.9028.b827ab005f2e",
+    "未命名.canvas",
     "arch/依赖暗坑与升级盲区.md",
     "module/Lua stub 清理.md",
-    "module/Lua stub 清理.md.tmp.68588.411ec2093419",
-    "MOC.md.tmp.68588.adb808e91ba1",
     "module/tls.md",
     "lib.rs.md",
-    "MOC.md",
-    "未命名.canvas",
     "module/e2ee.md",
     "module/encoding.md",
     "module/protocol.md",
@@ -209,19 +213,11 @@
     "module/mime-parse.md",
     "module/maildir.md",
     "module/AccountConfig.md",
-    "module/AccountConfig.md.tmp.68588.116977f45049",
     "module/ImapMail.md",
-    "module/ImapMail.md.tmp.68588.f98064ceea57",
     "module/socket.md",
-    "module/socket.md.tmp.68588.84c0d3f5a411",
-    "module/tls.md.tmp.68588.589c7f03251f",
-    "module/encoding.md.tmp.68588.3105cf5d8a03",
     "module/ai.md",
-    "module/ai.md.tmp.68588.571ef3b4c647",
     "module/feed.md",
-    "module/feed.md.tmp.68588.d21af76be060",
     "module/webdav.md",
-    "module/webdav.md.tmp.68588.8ed5dd76ceeb",
     "module/export.md",
     "module/import.md",
     "module/mbox.md",
@@ -229,7 +225,6 @@
     "module/config.md",
     "module/platform.md",
     "module/SessionPool.md",
-    "module/storage.md",
-    "module/Searcher.md"
+    "module/storage.md"
   ]
 }

@@ -4,12 +4,16 @@
 use anyhow;
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods, Value};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_rustls::{
     rustls::{self, ClientConfig, RootCertStore},
     TlsConnector,
 };
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+const IO_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// 确保 RustCrypto 全局 crypto provider 已安装（幂等）
 pub(crate) fn ensure_crypto_provider() {
@@ -36,6 +40,17 @@ pub(crate) fn client_config() -> ClientConfig {
 
 fn rt() -> tokio::runtime::Handle {
     tokio::runtime::Handle::current()
+}
+
+fn block<T: Send + 'static>(
+    dur: Duration,
+    fut: impl std::future::Future<Output = Result<T, std::io::Error>> + Send + 'static,
+    label: &str,
+) -> LuaResult<T> {
+    match rt().block_on(tokio::time::timeout(dur, fut)) {
+        Ok(inner) => inner.map_err(mlua::Error::external),
+        Err(_) => Err(mlua::Error::external(format!("{label} 超时 ({dur:.0?})"))),
+    }
 }
 
 pub struct XiYuanTls {
@@ -69,12 +84,15 @@ impl UserData for XiYuanTls {
                     .map_err(|e| mlua::Error::external(anyhow::anyhow!("{}", e)))?
                     .to_owned();
 
-                let tcp = rt()
-                    .block_on(TcpStream::connect(format!("{}:443", host)))
-                    .map_err(mlua::Error::external)?;
+                let tcp = block(
+                    CONNECT_TIMEOUT,
+                    TcpStream::connect(format!("{}:443", host)),
+                    "TLS TCP 连接",
+                )?;
 
                 let tls_stream = rt()
-                    .block_on(connector.connect(domain, tcp))
+                    .block_on(tokio::time::timeout(CONNECT_TIMEOUT, connector.connect(domain, tcp)))
+                    .map_err(|_| mlua::Error::external(format!("TLS 握手超时 ({CONNECT_TIMEOUT:.0?})")))?
                     .map_err(mlua::Error::external)?;
 
                 *this.stream.lock().unwrap() = Some(tls_stream);
@@ -87,7 +105,9 @@ impl UserData for XiYuanTls {
             let mut guard = this.stream.lock().unwrap();
             if let Some(ref mut s) = *guard {
                 let bytes = data.as_bytes().to_vec();
-                rt().block_on(s.write_all(&bytes))
+                rt()
+                    .block_on(tokio::time::timeout(IO_TIMEOUT, s.write_all(&bytes)))
+                    .map_err(|_| mlua::Error::external(format!("TLS 发送超时 ({IO_TIMEOUT:.0?})")))?
                     .map_err(mlua::Error::external)?;
                 Ok(bytes.len() as i64)
             } else {
@@ -101,13 +121,14 @@ impl UserData for XiYuanTls {
 
             let mut guard = this.stream.lock().unwrap();
             if let Some(ref mut s) = *guard {
-                match rt().block_on(s.read(&mut buf)) {
-                    Ok(0) => Ok(Value::Nil),
-                    Ok(n) => {
+                match rt().block_on(tokio::time::timeout(IO_TIMEOUT, s.read(&mut buf))) {
+                    Ok(Ok(0)) => Ok(Value::Nil),
+                    Ok(Ok(n)) => {
                         buf.truncate(n);
                         Ok(Value::String(lua.create_string(&buf)?))
                     }
-                    Err(e) => Err(mlua::Error::external(e)),
+                    Ok(Err(e)) => Err(mlua::Error::external(e)),
+                    Err(_) => Err(mlua::Error::external(format!("TLS 接收超时 ({IO_TIMEOUT:.0?})"))),
                 }
             } else {
                 Err(mlua::Error::external("not connected"))

@@ -17,18 +17,18 @@ AppColors (原始)  →  SemanticTokens (语义)  →  ComponentTokens (组件)
 
 唯一允许出现 hex 字面量的层。
 
-| 令牌 | 值 | 说明 |
-|------|-----|------|
-| primary | #66327C | 深紫 (品牌主色) |
-| primaryLight | #77428D | 紫罗兰 |
-| primaryLighter | #8F77B5 | 浅紫 |
-| secondary | #983680 | 辅色 |
-| tertiary | #CC5595 | 洋红 (强调色) |
-| surface | #F3EFF5 | 浅紫灰 |
-| error | #DC2626 | 错误红 |
-| success | #4DB6AC | 成功绿 |
-| warning | #F59E0B | 警告黄 |
-| darkSurface | #1A1A2E | 深色背景 |
+| 令牌             | 值       | 说明        |
+| -------------- | ------- | --------- |
+| primary        | #66327C | 深紫 (品牌主色) |
+| primaryLight   | #77428D | 紫罗兰       |
+| primaryLighter | #8F77B5 | 浅紫        |
+| secondary      | #983680 | 辅色        |
+| tertiary       | #CC5595 | 洋红 (强调色)  |
+| surface        | #F3EFF5 | 浅紫灰       |
+| error          | #DC2626 | 错误红       |
+| success        | #4DB6AC | 成功绿       |
+| warning        | #F59E0B | 警告黄       |
+| darkSurface    | #1A1A2E | 深色背景      |
 
 ## Layer 2: SemanticTokens (语义令牌)
 

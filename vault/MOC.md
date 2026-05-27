@@ -9,6 +9,7 @@
 - [[Lua 绑定模型]] — ext.* → register / create_module
 - [[I/O 隔离策略]] — spawn_blocking 阻塞线程池
 - [[全局状态模式]] — OnceLock + RwLock 单例
+- [[依赖暗坑与升级盲区]] — Layer 0 黄金特区 vs Layer 3→4 脆弱生命线
 
 ## 协议层
 

@@ -24,6 +24,11 @@ pub struct AttachmentInfo {
     pub filename: String,
     pub mime_type: String,
     pub size: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_id: Option<String>,
+    /// 附件二进制内容（从 MIME 解析后保留，用于落盘存储）
+    #[serde(skip)]
+    pub content: Vec<u8>,
 }
 
 #[derive(Clone, Debug)]

@@ -152,6 +152,8 @@ impl ImapSession {
                             filename: a.filename.unwrap_or_default(),
                             mime_type: a.content_type,
                             size: a.size as u64,
+                            content_id: a.content_id,
+                            content: a.content,
                         }).collect::<Vec<_>>()
                     })
                     .unwrap_or_default();

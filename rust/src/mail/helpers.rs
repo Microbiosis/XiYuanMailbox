@@ -262,6 +262,7 @@ pub fn extract_attachments(parts: &[MailPart]) -> Vec<MailAttachment> {
                 encoding: part.encoding.clone(),
                 content: part.content.clone(),
                 size: part.content.len(),
+                content_id: part.content_id.clone(),
             });
         }
         if !part.parts.is_empty() {

@@ -263,10 +263,17 @@ pub async fn fetch(
 
         let atts_tbl = lua.create_table_with_capacity(mail.attachments.len(), 0)?;
         for (j, a) in mail.attachments.iter().enumerate() {
-            let at = lua.create_table_with_capacity(0, 3)?;
+            let at = lua.create_table_with_capacity(0, 4)?;
             at.set("filename", a.filename.as_str())?;
             at.set("mime_type", a.mime_type.as_str())?;
             at.set("size", a.size)?;
+            if let Some(ref cid) = a.content_id {
+                at.set("content_id", cid.as_str())?;
+            }
+            if !a.content.is_empty() {
+                let b64 = crate::encoding::base64_encode(&a.content);
+                at.set("content", b64)?;
+            }
             atts_tbl.set(j + 1, at)?;
         }
         row.set("attachments", atts_tbl)?;

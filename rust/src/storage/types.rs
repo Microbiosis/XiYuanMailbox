@@ -134,12 +134,18 @@ impl Mail {
                     let mut v = Vec::new();
                     for i in 1..=tbl.len().unwrap_or(0) {
                         if let Ok(row) = tbl.get::<Table>(i) {
-                            v.push(Attachment {
+                            let content_b64: String = row.get("content").unwrap_or_default();
+                    let content = if content_b64.is_empty() {
+                        Vec::new()
+                    } else {
+                        crate::encoding::base64_decode(&content_b64).unwrap_or_default()
+                    };
+                    v.push(Attachment {
                                 filename: row.get("filename").unwrap_or_default(),
                                 mime_type: row.get("mime_type").unwrap_or_default(),
                                 size: row.get("size").unwrap_or(0),
                                 content_id: row.get("content_id").unwrap_or_default(),
-                                content: Vec::new(),
+                                content,
                             });
                         }
                     }

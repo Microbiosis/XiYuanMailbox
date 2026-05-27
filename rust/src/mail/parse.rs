@@ -166,12 +166,16 @@ fn extract_single_attachment(headers: &HashMap<String, String>, body: &str) -> V
     let encoding = headers.get("Content-Transfer-Encoding").cloned().unwrap_or_else(|| "7bit".to_string());
     let filename = extract_filename(headers, &ct_params);
     if filename.is_some() {
+        let content_id = headers.get("Content-Id")
+            .or_else(|| headers.get("Content-ID"))
+            .map(|s| s.trim_matches(|c| c == '<' || c == '>').to_string());
         vec![MailAttachment {
             filename,
             content_type: ct.to_string(),
             encoding,
             content: body.as_bytes().to_vec(),
             size: body.len(),
+            content_id,
         }]
     } else {
         Vec::new()

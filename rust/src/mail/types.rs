@@ -18,6 +18,7 @@ pub struct MailAttachment {
     pub encoding: String,
     pub content: Vec<u8>,
     pub size: usize,
+    pub content_id: Option<String>,
 }
 
 /// MIME 部件 (递归结构)

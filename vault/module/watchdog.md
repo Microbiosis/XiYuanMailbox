@@ -1,0 +1,66 @@
+# watchdog
+
+> Lua VM 心跳监控
+
+## 文件
+
+`watchdog.rs` (223 行)
+
+## 核心结构
+
+```rust
+pub struct Watchdog {
+    last_heartbeat: Arc<Mutex<Instant>>,
+    timeout: Duration,
+    restart_signal: Arc<AtomicBool>,
+    running: Arc<AtomicBool>,
+    timeout_count: Arc<AtomicU32>,
+}
+```
+
+## 工作流程
+
+```
+main.rs                    watchdog task
+  │                            │
+  │── watchdog.start() ──────► │ 启动定时器 (500ms 间隔)
+  │                            │
+  │── watchdog.heartbeat() ──► │ 更新最后心跳时间
+  │   (Lua 每帧调用)            │
+  │                            │
+  │                    [定时检查循环]
+  │                         │
+  │                    超时? ──► restart_signal = true
+  │◄───────────────────────────│
+  │                            │
+  │ 检查 restart_needed()      │
+  │ 是 → 回收 VM，重建启动      │
+```
+
+## API
+
+| 方法 | 功能 |
+|------|------|
+| new(timeout) | 创建看门狗（默认 60s） |
+| heartbeat() | 记录心跳（清除重启信号） |
+| restart_needed() | 检查是否需要重启 |
+| trigger_restart() | 手动触发重启 |
+| timeout_count() | 超时次数（诊断） |
+| time_since_last_heartbeat() | 上次心跳距今时长 |
+| start_monitoring() | 启动后台监控线程 |
+| stop() | 停止监控 |
+
+## 容错
+
+- Mutex 毒化自动恢复（爆雷点⑤缓解）
+- 收到心跳即清除重启信号
+- Drop 时自动停止监控
+
+## 全局状态
+
+无全局单例（由 main.rs 持有 Arc<Watchdog>）
+
+## 关联
+
+- [[event_bus]] — HealthPing 事件
+- [[lua_host]] — 心跳来源

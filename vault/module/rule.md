@@ -5,8 +5,8 @@
 ## 文件
 
 - `mod.rs` — register(lua)
-- `engine.rs` — 规则 CRUD + 执行
-- `matcher.rs` — 条件匹配器
+- `engine.rs` — [[rule/engine]] 规则 CRUD + 执行 (510 行)
+- `matcher.rs` — [[rule/matcher]] 条件匹配器 (122 行)
 
 ## 全局状态
 

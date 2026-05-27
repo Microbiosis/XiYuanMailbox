@@ -41,3 +41,5 @@ api_event_stream()                   → Stream<Event>
 - [[bridge-api]] — FRB 自动生成的 Dart 绑定
 - [[storage]] — 直通轨存储
 - [[protocol]] — Lua 轨协议
+- [[vm_pool]] — with_vm() 借出 VM 执行 Lua 轨
+- [[lua_host]] — 应用初始化

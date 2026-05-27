@@ -31,5 +31,6 @@
 ## 关联
 
 - [[manifest]] — 插件清单解析
+- [[plugin_sandbox]] — 沙箱 VM 创建 + 插件加载
 - [[feed]] — 插件订阅源安装
 - [[PluginStoreService]] — Flutter 插件商店

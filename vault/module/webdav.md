@@ -32,6 +32,12 @@ ext.webdav.sync_push(local_dir, remote_dir)        → synced_count
 ext.webdav.sync_pull(remote_dir, local_dir)         → synced_count
 ```
 
+## 超时保护
+
+所有 `rt.block_on()` 调用均包裹 `tokio::time::timeout`：
+- 单文件操作 (connect/put/get/list): 60s
+- 目录同步 (sync_push/sync_pull): 300s
+
 ## 关联
 
-无外部模块依赖（self-contained，使用 reqwest）
+- [[I/O 隔离策略]] — 超时保护方案

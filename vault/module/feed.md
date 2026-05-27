@@ -49,6 +49,10 @@ ext.feed.list_available(feed_url)          → [{id, name, version, description,
 ext.feed.install_from_feed(feed_url, plugin_id) → {success, plugin_id, message, risk_level}
 ```
 
+## 超时保护
+
+HTTP 下载包裹 60s 超时：`tokio::time::timeout(Duration::from_secs(60), ...)`
+
 ## 设计模式
 
 [[全局状态模式]]
@@ -57,3 +61,4 @@ ext.feed.install_from_feed(feed_url, plugin_id) → {success, plugin_id, message
 
 - [[manifest]] — 插件清单解析
 - [[tls]] — HTTPS 请求
+- [[I/O 隔离策略]] — 超时保护方案

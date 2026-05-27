@@ -36,18 +36,22 @@ ai::create_module(lua)        → ext.ai
 
 ## require 路径
 
-lib.rs 同时注册 `ext.*` 直接访问和 `require("ext.*")` 两种方式：
+两层命名空间：`ext.*`（Rust 注册）→ `xiyan.*`（业务 API）
 
 ```lua
--- 两套命名空间，同一底层模块
-ext.json                     -- 直接访问
-require("ext.json") -- require 方式
+-- 直接访问（全局表）
+ext.json
 
--- xiyan.* 别名（package.preloaded 透传）
-require("xiyan.core")        -- → ext.{platform,string,config,log,json,encoding,hash}
-require("xiyan.protocol")    -- → ext.mail
-require("xiyan.storage")     -- → ext.{maildir,db}
-require("xiyan.crypto")      -- → ext.{encoding,hash,mail,tls}
+-- require 方式（package.preloaded 注册，用模块名）
+require("json")      -- 等价于 ext.json
+require("config")    -- 等价于 ext.config
+require("mail")      -- 等价于 ext.mail
+
+-- xiyan.* 别名（聚合器，业务层标准 API）
+require("xiyan.core")        -- → {Paths, Strings, Config, Log, JSON, Utils}
+require("xiyan.service")     -- → {Filter, Account, Queue, Sync, ...}
+require("xiyan.storage")     -- → {Maildir, Cache}
+require("xiyan.crypto")      -- → {Base64, CryptoUtils, OAuth, TLS}
 ```
 
 ## 关联

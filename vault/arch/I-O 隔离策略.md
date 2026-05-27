@@ -8,7 +8,9 @@
 - 恶劣网速下 hang 住整个 runtime
 - UI 假死（Flutter 通过 flutter_rust_bridge 调用）
 
-## 方案：spawn_blocking
+## 方案 A：spawn_blocking（协议层）
+
+[[SessionPool]] 中所有 IMAP/SMTP 操作使用 `spawn_blocking` 隔离：
 
 ```rust
 // 1. 从 Mutex<HashMap> 取出 session
@@ -24,10 +26,6 @@ let (imap, result) = tokio::task::spawn_blocking(move || {
 pool.imap_sessions.lock().unwrap().insert(sid, imap);
 ```
 
-## Extract → Spawn → Restore 模式
-
-[[SessionPool]] 中所有操作遵循同一模式：
-
 | 操作 | 函数 |
 |------|------|
 | 连接 | connect → spawn_blocking(IMAP + SMTP 并行) |
@@ -37,19 +35,17 @@ pool.imap_sessions.lock().unwrap().insert(sid, imap);
 | 标记 | set_flags → spawn_blocking |
 | 同步 | sync → spawn_blocking |
 
-## Lua 侧桥接
+## 方案 B：rt().block_on + 超时（其他网络模块）
 
-```rust
-// rt() 获取 Tokio runtime handle
-pub async fn fetch(lua, pool, sid, folder, opts) -> LuaResult<Value> {
-    let mut imap = pool.imap_sessions.lock()?.remove(sid)?;
-    let result = tokio::task::spawn_blocking(move || {
-        imap.fetch_messages(folder, opts)
-    }).await?;
-    pool.imap_sessions.lock()?.insert(sid, imap);
-    // ... 构建 Lua table
-}
-```
+[[socket]]、[[tls]]、[[webdav]]、[[ai]]、[[feed]] 使用 `rt().block_on(tokio::time::timeout(...))` 模式：
+
+| 模块 | 超时 |
+|------|------|
+| [[socket]] | connect 30s, send/recv 60s |
+| [[tls]] | connect 30s, handshake 30s, send/recv 60s |
+| [[webdav]] | 单文件 60s, 目录同步 300s |
+| [[ai]] | HTTP 请求 60s |
+| [[feed]] | HTTP 下载 60s |
 
 ## 关联
 

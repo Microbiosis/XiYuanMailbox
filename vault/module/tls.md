@@ -4,12 +4,18 @@
 
 ## 文件
 
-`tls.rs` (139 行)
+`tls.rs`
 
 ## 功能
 
-提供 TLS 连接能力。tls.rs 使用 `tokio-rustls` + `rustls-rustcrypto`（纯 Rust TLS 栈）。
-IMAP/POP3 模块使用 `rustls_connector` 直接建立 TLS 连接。
+提供 TLS 连接能力。使用 `tokio-rustls` + `rustls-rustcrypto`（纯 Rust TLS 栈）。
+
+## 超时保护
+
+所有 `rt().block_on()` 调用均包裹 `tokio::time::timeout`：
+- TCP connect: 30s
+- TLS handshake: 30s
+- send/recv I/O: 60s
 
 ## 被依赖
 
@@ -22,3 +28,4 @@ IMAP/POP3 模块使用 `rustls_connector` 直接建立 TLS 连接。
 ## 关联
 
 - [[protocol]] — 协议层 TLS
+- [[I/O 隔离策略]] — 超时保护方案

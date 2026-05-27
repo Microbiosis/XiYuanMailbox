@@ -16,7 +16,6 @@ library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../bridge/api.dart';
 
 /// 像素画板 Widget
 ///

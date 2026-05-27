@@ -2,6 +2,41 @@
 
 > Map of Content — 全局导航索引
 
+## 三层数据流
+
+```
+Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlua ──►  Lua 垫片
+     │                    │                        │
+     │ 直通轨             │ Lua 轨                  │
+     ├─ apiStorage*       ├─ apiFetchInbox          │
+     ├─ apiStorageSearch  ├─ apiSendMail ──────────►│ ext.mail_send (SMTP)
+     ├─ apiToggleStar     ├─ apiPluginInspect       │
+     └─ apiCanvas*        └─ apiEventStream         │
+                                                    │
+     ◄──── 推模式事件流 ──── Rust EventBus ◄────────┘
+```
+
+- **直通轨** (免 Lua): Flutter → FRB → Rust redb/tantivy — 邮件 CRUD、搜索、星标
+- **Lua 轨**: Flutter → FRB → VmPool → ext.mail — SMTP 发送、账户配置、插件
+- **事件流**: Rust EventBus → apiEventStream() → Dart Stream — 零轮询推送
+
+## Flutter 前端
+
+- [[main]] — 应用入口、启动流程、生命周期管理
+- [[app]] — MaterialApp 根组件、响应式导航壳 (NavigationRail / BottomNav)
+- [[MailService]] — 邮件状态管理 (ChangeNotifier, 直通轨 + Lua 轨)
+- [[EventStream]] — Rust EventBus → Dart Stream 推模式适配器
+- [[bridge-api]] — FRB 自动生成的 Dart ↔ Rust API (30+ 函数)
+- [[design-tokens]] — 三层令牌架构 (AppColors → Semantic → Component)
+- [[AppLocalizations]] — 11 种语言国际化
+- [[PluginStoreService]] — 插件商店状态管理
+- [[ThemeNotifier]] — 深色/浅色模式切换
+- [[LocaleNotifier]] — 语言切换 + SharedPreferences 持久化
+- [[NotificationService]] — 系统通知
+- [[MailList]] — 邮件列表组件
+- [[PixelCanvas]] — 像素画板 (双缓冲 + GPU 零拷贝)
+- [[Breakpoints]] — 响应式断点 (mobile/tablet/desktop)
+
 ## 架构
 
 - [[三层架构]] — Rust 宿主 / Lua 逻辑 / Flutter UI
@@ -9,7 +44,7 @@
 - [[Lua 绑定模型]] — ext.* / require("ext.bindings.*") 双入口
 - [[I/O 隔离策略]] — spawn_blocking 阻塞线程池
 - [[全局状态模式]] — OnceLock + RwLock 单例
-- [[依赖暗坑与升级盲区]] — Layer 0 黄金特区 vs Layer 3→4 脆弱生命线
+- [[依赖暗坑与升级盲区]] — Layer 0 黄金特区 vs Layer 3→4 踩弱生命线
 
 ## 协议层
 

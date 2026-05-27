@@ -181,16 +181,16 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     protocol::register(lua)?;
 
     // 通过 Lua 代码注册 preloaded + loaded（绕过 mlua Table 引用问题）
+    // 直接用模块名注册，不再有 ext.bindings.* 中间层
     lua.load(
         r#"
         local preload = package.preloaded or {}
         package.preloaded = preload
         local loaded = package.loaded or {}
         package.loaded = loaded
-        -- 同时注册 preloaded（require 首次加载用）和 loaded（require 缓存查找）
         local function reg(name, mod)
-            preload["ext.bindings." .. name] = function() return mod end
-            loaded["ext.bindings." .. name] = mod
+            preload[name] = function() return mod end
+            loaded[name] = mod
         end
         reg("socket",  ext.socket)
         reg("hash",    ext.hash)
@@ -220,7 +220,6 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
         reg("cleanup",  ext.cleanup)
         reg("mail",     ext.mail)
         reg("import",   ext.import)
-
         -- db 存根（session VM 中由 storage::lua_api::register 覆盖）
         reg("db",       ext.db or {})
     "#,
@@ -234,62 +233,53 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     // 简单透传模块用内联 Lua 代码，聚合器用 include_str! 嵌入源码。
     // ═══════════════════════════════════════════════════════
 
-    // 简单透传模块：require → ext.bindings.*
+    // 简单透传模块：require → 直接模块名
     lua.load(
         r#"
         local pre = package.preloaded
-        local loaded = package.loaded
 
         -- 简单透传（一行 require）
         local passthrough = {
             -- core 子垫片
-            {"xiyan.core.XiYuanConfig",     "ext.bindings.config"},
-            {"xiyan.core.XiYuanLog",        "ext.bindings.log"},
-            {"xiyan.core.XiYuanJSON",       "ext.bindings.json"},
+            {"xiyan.core.XiYuanConfig",     "config"},
+            {"xiyan.core.XiYuanLog",        "log"},
+            {"xiyan.core.XiYuanJSON",       "json"},
             -- crypto
-            {"xiyan.crypto.XiYuanTLS",      "ext.bindings.tls"},
-            {"xiyan.crypto.XiYuanOAuth",    "ext.bindings.mail"},
+            {"xiyan.crypto.XiYuanTLS",      "tls"},
+            {"xiyan.crypto.XiYuanOAuth",    "mail"},
             -- protocol / io
-            {"xiyan.protocol.XiYuanMIME",   "ext.bindings.mime"},
-            {"xiyan.io.XiYuanEMLParser",    "ext.bindings.mime"},
-            {"xiyan.io.XiYuanMboxParser",   "ext.bindings.mbox"},
-            {"xiyan.io.XiYuanExporter",     "ext.bindings.export"},
-            {"xiyan.io.XiYuanImporter",     "ext.bindings.import"},
+            {"xiyan.protocol.XiYuanMIME",   "mime"},
+            {"xiyan.io.XiYuanEMLParser",    "mime"},
+            {"xiyan.io.XiYuanMboxParser",   "mbox"},
+            {"xiyan.io.XiYuanExporter",     "export"},
+            {"xiyan.io.XiYuanImporter",     "import"},
             -- template
-            {"xiyan.template.XiYuanTemplate",       "ext.bindings.template"},
-            {"xiyan.template.XiYuanTemplateEngine",  "ext.bindings.template"},
+            {"xiyan.template.XiYuanTemplate",       "template"},
+            {"xiyan.template.XiYuanTemplateEngine",  "template"},
             -- service
-            {"xiyan.service.XiYuanAccount", "ext.bindings.mail"},
-            {"xiyan.service.XiYuanFilter",  "ext.bindings.rule"},
-            {"xiyan.service.XiYuanSync",    "ext.bindings.offline"},
-            {"xiyan.service.XiYuanQueue",   "ext.bindings.offline"},
-            -- storage / search / cache (db 仅 session VM 可用，用 pcall 保护)
-            {"xiyan.storage.XiYuanMaildir",     "ext.bindings.maildir"},
+            {"xiyan.service.XiYuanAccount", "mail"},
+            {"xiyan.service.XiYuanFilter",  "rule"},
+            {"xiyan.service.XiYuanSync",    "offline"},
+            {"xiyan.service.XiYuanQueue",   "offline"},
+            -- storage
+            {"xiyan.storage.XiYuanMaildir",     "maildir"},
+            -- platform / org
+            {"xiyan.platform.XiYuanPlatform",   "platform"},
+            {"xiyan.org.XiYuanSmartFolder",     "rule"},
         }
         for _, pair in ipairs(passthrough) do
-            local name, binding = pair[1], pair[2]
-            pre[name] = function() return require(binding) end
+            local name, mod = pair[1], pair[2]
+            pre[name] = function() return require(mod) end
         end
 
-        -- db 搜索/缓存模块（ext.bindings.db 已注册存根，session VM 中为完整实现）
+        -- db 搜索/缓存模块（db 仅 session VM 可用，用 pcall 保护）
         for _, name in ipairs({
             "xiyan.search.XiYuanSearchParser",
             "xiyan.search.XiYuanSearchIndex",
             "xiyan.search.XiYuanSearchEngine",
             "xiyan.cache.XiYuanCache",
         }) do
-            pre[name] = function() return require("ext.bindings.db") end
-        end
-
-        -- 继续注册剩余透传模块
-        local passthrough2 = {
-            -- platform / org
-            {"xiyan.platform.XiYuanPlatform",   "ext.bindings.platform"},
-            {"xiyan.org.XiYuanSmartFolder",     "ext.bindings.rule"},
-        }
-        for _, pair in ipairs(passthrough2) do
-            local name, binding = pair[1], pair[2]
-            pre[name] = function() return require(binding) end
+            pre[name] = function() return require("db") end
         end
 
         -- 字段映射模块
@@ -306,8 +296,8 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
             return require("xiyan.core").Utils
         end
         pre["xiyan.crypto.XiYuanCryptoUtils"] = function()
-            local h = require("ext.bindings.hash")
-            local enc = require("ext.bindings.encoding")
+            local h = require("hash")
+            local enc = require("encoding")
             return {
                 sha256 = function(s) return h.digest("sha256", s) end,
                 sha512 = function(s) return h.digest("sha512", s) end,
@@ -320,7 +310,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
             }
         end
         pre["xiyan.crypto.XiYuanBase64"] = function()
-            local enc = require("ext.bindings.encoding")
+            local enc = require("encoding")
             return {
                 encode = enc.base64_encode,
                 decode = enc.base64_decode,
@@ -331,11 +321,11 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
 
         -- 插件（尚未注册，安全降级）
         pre["xiyan.plugin.XiYuanPlugin"] = function()
-            local ok, mod = pcall(require, "ext.bindings.plugin")
+            local ok, mod = pcall(require, "plugin")
             return ok and mod or {}
         end
         pre["xiyan.market.XiYuanPluginRegistry"] = function()
-            local ok, mod = pcall(require, "ext.bindings.plugin")
+            local ok, mod = pcall(require, "plugin")
             return ok and mod or {}
         end
     "#,
@@ -349,7 +339,7 @@ pub fn register_modules(lua: &Lua) -> LuaResult<()> {
     const CRYPTO_INIT: &str = include_str!("../../src/xiyan/crypto/init.lua");
     const STORAGE_INIT: &str = include_str!("../../src/xiyan/storage/init.lua");
     // 设置 package.path 使 require("xiyan.*") 能找到 Lua 源文件
-    // （纯 Lua 模块如 XiYuanTest 不在 ext.bindings 中，需文件系统加载）
+    // （纯 Lua 模块如 XiYuanTest 不在 preloaded 中，需文件系统加载）
     {
         let src_dir = format!("{}/../src", env!("CARGO_MANIFEST_DIR"));
         let package: mlua::Table = lua.globals().get("package")?;
@@ -424,7 +414,7 @@ mod tests {
 
         // Lua 5.5 require 需 package.loaded 中有条目才能找到 preloaded 模块
         let json: Table = lua
-            .load("return require('ext.bindings.json')")
+            .load("return require('json')")
             .eval()
             .unwrap();
         assert!(json.contains_key("parse").unwrap());

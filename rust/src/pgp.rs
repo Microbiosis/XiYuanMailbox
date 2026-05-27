@@ -1,5 +1,5 @@
 // pgp.rs — 纯 Rust OpenPGP 模块 (pgp crate v0.19)
-// 通过 ext.bindings.pgp 暴露给 Lua, 消除外部 C 库依赖
+// 通过 ext.pgp 暴露给 Lua, 消除外部 C 库依赖
 
 use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods};
 use std::sync::Mutex;

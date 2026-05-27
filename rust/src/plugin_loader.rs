@@ -14,7 +14,7 @@
 //
 // 安全模型（第三方插件受限）：
 //   - 禁止 os.execute / io.popen → 无法执行系统命令
-//   - 禁止 require("ext.bindings.*") → 无法直接操作网络/数据库
+//   - 禁止 require 原生模块 → 无法直接操作网络/数据库
 //   - 只能通过 xiyuan.plugin.api 接口与宿主交互
 //   - 独立 VM，无法访问其他 VM 的状态
 

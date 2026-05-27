@@ -1,10 +1,10 @@
 -- xiyan/core/init.lua — 核心模块聚合
--- 将 require("xiyan.core").Paths 等映射到 Rust ext.bindings.* 原生模块
+-- 将 require("xiyan.core").Paths 等映射到 Rust 原生模块
 
 local core = {}
 
--- Paths → ext.bindings.platform (.path + .dirs + .fs)
-local platform = require("ext.bindings.platform")
+-- Paths → platform (.path + .dirs + .fs)
+local platform = require("platform")
 local path = platform.path
 local dirs = platform.dirs
 local fs = platform.fs
@@ -52,21 +52,21 @@ core.Paths = {
     end,
 }
 
--- Strings → ext.bindings.string
-core.Strings = require("ext.bindings.string")
+-- Strings → string
+core.Strings = require("string")
 
--- Config → ext.bindings.config
-core.Config = require("ext.bindings.config")
+-- Config → config
+core.Config = require("config")
 
--- Log → ext.bindings.log
-core.Log = require("ext.bindings.log")
+-- Log → log
+core.Log = require("log")
 
--- JSON → ext.bindings.json
-core.JSON = require("ext.bindings.json")
+-- JSON → json
+core.JSON = require("json")
 
 -- Utils (合并 encoding + hash + 文件操作)
-local encoding = require("ext.bindings.encoding")
-local hash = require("ext.bindings.hash")
+local encoding = require("encoding")
+local hash = require("hash")
 
 core.Utils = {
     base64_encode = encoding.base64_encode,

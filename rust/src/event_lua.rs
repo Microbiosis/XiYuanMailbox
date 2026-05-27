@@ -1,6 +1,6 @@
 // event_lua.rs — EventBus ↔ Lua 双向桥接
 //
-// 注册 ext.bindings.event 模块到 Lua VM，提供：
+// 注册 event 模块到 Lua VM，提供：
 //   event.on(type, callback)      — 订阅事件
 //   event.emit(type, json_data)   — 从 Lua 发布事件到总线
 //   event.drain()                 — 拉取挂起事件并触发回调，返回处理数量

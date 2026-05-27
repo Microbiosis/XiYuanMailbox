@@ -2,12 +2,12 @@
 //
 // 基于 tokio::sync::broadcast 的多消费者事件广播系统。
 // 支持两类订阅者:
-//   1. Lua 订阅者 — 通过 ext.bindings.event.on() 注册回调
+//   1. Lua 订阅者 — 通过 ext.event.on() 注册回调
 //   2. Flutter 订阅者 — 通过 frb Stream 推送到 Dart 层
 //
 // 数据流:
 //   IMAP/SMTP → Rust → EventBus.publish()
-//                         ├─ broadcast::Receiver → Lua 回调线程 → ext.bindings.event 回调
+//                         ├─ broadcast::Receiver → Lua 回调线程 → ext.event 回调
 //                         └─ broadcast::Receiver → Flutter Stream (frb)
 
 use serde::{Deserialize, Serialize};

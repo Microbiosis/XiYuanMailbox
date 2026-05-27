@@ -1,8 +1,8 @@
 -- xiyan/crypto/init.lua — 密码学模块聚合垫片
 local crypto = {}
 
-local encoding = require("ext.bindings.encoding")
-local hash = require("ext.bindings.hash")
+local encoding = require("encoding")
+local hash = require("hash")
 
 crypto.Base64 = {
     encode = encoding.base64_encode,
@@ -20,8 +20,8 @@ crypto.CryptoUtils = {
     hex_encode = encoding.hex_encode,
     hex_decode = encoding.hex_decode,
 }
-crypto.OAuth = require("ext.bindings.mail")
-crypto.TLS = require("ext.bindings.tls")
+crypto.OAuth = require("mail")
+crypto.TLS = require("tls")
 
 package.loaded["xiyan.crypto"] = crypto
 

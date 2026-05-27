@@ -4,35 +4,35 @@
 
 ## 文件
 
-`ai.rs`（单文件模块）
+`ai.rs` (355 行, 单文件模块)
 
 ## 全局状态
 
-`OnceLock<Mutex<AiConfig>>`
+`OnceLock<AiConfig>` (AiConfig 内部用 RwLock)
 
 ## 核心结构
 
 ```rust
-enum AiBackend { Ollama, OpenAi }
-struct AiConfig { backend, api_url, api_key, model, temperature, max_tokens }
-struct AiClient { config, client }
+enum AiBackend { Ollama { host }, OpenAi { endpoint, api_key, model } }
+struct AiConfig { backend: RwLock<Option<AiBackend>>, default_model: RwLock<String>, timeout: Duration }
+struct AiClient;  // unit struct, 所有方法为关联函数
 ```
 
 ## Lua API
 
 ```lua
-ext.ai.setup_ollama(url, model)      → true
-ext.ai.setup_openai(url, key, model) → true
-ext.ai.ask(prompt)                   → string
-ext.ai.summarize(text)               → string
-ext.ai.translate(text, lang)         → string
-ext.ai.reply_draft(context)          → string
-ext.ai.is_available()                → bool
+ext.ai.setup_ollama(host?)                → true  -- 默认 http://localhost:11434
+ext.ai.setup_openai(endpoint, key, model?) → true
+ext.ai.ask(prompt, system?, model?)       → string
+ext.ai.summarize(text)                    → string (3 条要点)
+ext.ai.translate(text, target_lang?)      → string (默认 Chinese)
+ext.ai.reply_draft(original_email)        → string
+ext.ai.is_available()                     → bool
 ```
 
 ## 设计模式
 
-[[全局状态模式]]（Mutex，写操作频繁）
+[[全局状态模式]]（OnceLock, 内部 RwLock）
 
 ## 关联
 

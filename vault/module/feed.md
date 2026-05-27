@@ -1,32 +1,52 @@
 # feed
 
-> 插件订阅源管理
+> 去中心化插件订阅源引擎 + URL 安装
 
 ## 文件
 
-`feed.rs`（单文件模块）
+`feed.rs` (481 行, 单文件模块)
 
 ## 全局状态
 
-`OnceLock<RwLock<PluginRegistry>>`
+`OnceLock<PluginRegistry>` (内部用 RwLock)
 
 ## 核心结构
 
 ```rust
-struct FeedEntry { id, title, summary, content, author, published, link, categories }
-struct SubscriptionFeed { id, title, url, entries, last_fetched, etag }
-struct PluginRegistry { plugins, feed_url, last_updated }
+struct FeedEntry { id, name, version, description, download_url, checksum, permissions }
+struct SubscriptionFeed { name, version, plugins: Vec<FeedEntry> }
+struct PluginRegistry { installed: RwLock<HashMap>, subscriptions: RwLock<HashMap>, plugin_dir: PathBuf }
+struct InstallResult { success, plugin_id, message, risk_level, permissions }
+```
+
+## 订阅源 JSON 格式
+
+```json
+{
+  "name": "汐源官方插件源",
+  "version": 1,
+  "plugins": [
+    {
+      "id": "com.github.user.plugin",
+      "name": "插件名",
+      "version": "1.0.0",
+      "description": "描述",
+      "download_url": "https://.../plugin.lua",
+      "checksum": "sha256:abc123..."
+    }
+  ]
+}
 ```
 
 ## Lua API
 
 ```lua
-ext.feed.install(plugin_id)          → InstallResult
-ext.feed.subscribe(url)              → SubscriptionFeed
-ext.feed.list_installed()            → [PluginInfo]
-ext.feed.list_feeds()                → [SubscriptionFeed]
-ext.feed.list_available()            → [FeedEntry]
-ext.feed.install_from_feed(url)      → InstallResult
+ext.feed.install(url)                      → {success, plugin_id, message, risk_level, permissions}
+ext.feed.subscribe(feed_url)               → true
+ext.feed.list_installed()                  → [{id, name, version, description}]
+ext.feed.list_feeds()                      → [url]
+ext.feed.list_available(feed_url)          → [{id, name, version, description, download_url}]
+ext.feed.install_from_feed(feed_url, plugin_id) → {success, plugin_id, message, risk_level}
 ```
 
 ## 设计模式

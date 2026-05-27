@@ -4,7 +4,7 @@
 
 ## 文件
 
-`config/mod.rs`
+`config/mod.rs` (513 行)
 
 ## 全局状态
 
@@ -13,10 +13,22 @@
 ## Lua API
 
 ```lua
-ext.config.load_file(path)           → true
-ext.config.get_string(key, default)  → string
-ext.config.get_int(key, default)     → int
-ext.config.get_bool(key, default)    → bool
+-- 加载/保存
+ext.config.load(path)         → true
+ext.config.save()             → true
+
+-- 读写
+ext.config.get(key, default)  → value (自动类型)
+ext.config.set(key, value)    → true
+ext.config.delete(key)        → true
+ext.config.has(key)           → bool
+ext.config.reset()            → true
+ext.config.all()              → table
+
+-- 状态
+ext.config.is_dirty()         → bool
+ext.config.get_path()         → string
+ext.config.clear_dirty()      → true
 ```
 
 ## 设计模式

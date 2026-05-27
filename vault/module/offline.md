@@ -23,11 +23,11 @@ struct OfflineOp { id, op_type, params, priority, status, retries, max_retries, 
 ext.offline.enqueue(type, params, priority) → true
 ext.offline.dequeue()                       → OfflineOp
 ext.offline.peek()                          → OfflineOp
-ext.offline.sync_ops()                      → [OfflineOp]
+ext.offline.sync()                          → [OfflineOp]
 ext.offline.retry(id)                       → true
 ext.offline.size()                          → int
 ext.offline.clear()                         → true
-ext.offline.set_network(online)             → true
+ext.offline.set_network(status)             → true
 ```
 
 ## 设计模式

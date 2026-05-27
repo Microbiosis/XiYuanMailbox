@@ -36,11 +36,18 @@ ai::create_module(lua)        → ext.ai
 
 ## require 路径
 
+lib.rs 同时注册 `ext.*` 直接访问和 `require("ext.bindings.*")` 两种方式：
+
 ```lua
 -- 两套命名空间，同一底层模块
-ext.bindings.json    ← ext.json
-xiyan.core.XiYuanConfig  ← ext.bindings.config
-xiyan.protocol.XiYuanMIME ← ext.bindings.mime
+ext.json                     -- 直接访问
+require("ext.bindings.json") -- require 方式
+
+-- xiyan.* 别名（package.preloaded 透传）
+require("xiyan.core")        -- → ext.bindings.{platform,string,config,log,json,encoding,hash}
+require("xiyan.protocol")    -- → ext.bindings.mail
+require("xiyan.storage")     -- → ext.bindings.{maildir,db}
+require("xiyan.crypto")      -- → ext.bindings.{encoding,hash,mail,tls}
 ```
 
 ## 关联

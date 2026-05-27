@@ -23,13 +23,27 @@ struct Action { action_type, params }
 ## Lua API
 
 ```lua
-ext.rule.add_rule(rule)           → true
-ext.rule.remove_rule(id)          → true
-ext.rule.get_rule(id)             → Rule
-ext.rule.get_rules()              → [id] (按优先级排序)
-ext.rule.evaluate(id, mail)       → bool
-ext.rule.execute(mail)            → {matched_ids, actions}
-ext.rule.set_enabled(id, bool)    → true
+-- CRUD
+ext.rule.add_rule(rule)                   → true
+ext.rule.remove_rule(id)                  → true
+ext.rule.get_rule(id)                     → Rule
+ext.rule.get_rules()                      → [id] (按优先级排序)
+ext.rule.update_rule(rule)                → true
+ext.rule.duplicate_rule(id)               → new_id
+ext.rule.set_enabled(id, bool)            → true
+ext.rule.clear_rules()                    → true
+
+-- 执行
+ext.rule.evaluate(id, mail)               → bool
+ext.rule.execute(mail)                    → {matched_ids, actions}
+ext.rule.evaluate_smart_folder(id, mail)  → bool
+
+-- 导入导出
+ext.rule.export_rules()                   → string
+ext.rule.import_rules(data)               → true
+
+-- 统计
+ext.rule.get_stats()                      → {total, enabled, ...}
 ```
 
 ## 设计模式

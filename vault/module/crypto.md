@@ -16,15 +16,30 @@
 ## Lua API
 
 ```lua
-ext.crypto.gen_symmetric(algo)       → KeyInfo
-ext.crypto.gen_keypair(algo)         → {public, private}
+-- 密钥生成
+ext.crypto.gen_symmetric(algo)           → KeyInfo
+ext.crypto.gen_keypair(algo)             → {public, private}
+ext.crypto.gen_session(algo)             → KeyInfo
 ext.crypto.derive_key(password, salt, algo) → KeyInfo
-ext.crypto.store(key_id, key)        → true
-ext.crypto.get(key_id)               → KeyInfo
-ext.crypto.delete(key_id)            → true
-ext.crypto.list()                    → [KeyInfo]
-ext.crypto.lock() / unlock(password) → true
-ext.crypto.is_locked()               → bool
+ext.crypto.random_bytes(n)               → string
+
+-- 密钥存储
+ext.crypto.store(key_id, key)            → true
+ext.crypto.get(key_id)                   → KeyInfo
+ext.crypto.delete(key_id)                → true
+ext.crypto.list()                        → [KeyInfo]
+ext.crypto.rotate(key_id)                → KeyInfo
+ext.crypto.revoke(key_id)                → true
+ext.crypto.import(data)                  → KeyInfo
+ext.crypto.export(key_id)                → string
+
+-- 锁定
+ext.crypto.lock() / unlock(password)     → true
+ext.crypto.is_locked()                   → bool
+
+-- 持久化
+ext.crypto.save()                        → true
+ext.crypto.load()                        → true
 ```
 
 ## 设计模式

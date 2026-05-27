@@ -4,17 +4,23 @@
 
 ## 文件
 
-- `mod.rs` — register(lua)，合并 encode/parse/build 为 ext.mime
-- `parse.rs` — [[mime/parse]]
-- `build.rs` — [[mime/build]]
-- `encode.rs` — [[mime/encode]]
+- `mod.rs` — register(lua)，合并 encode/parse/build 为 ext.mime (24 行)
+- `parse.rs` — [[mime/parse]] (994 行)
+- `build.rs` — [[mime/build]] (322 行)
+- `eml.rs` — EML 单邮件解析 (240 行)
+- `encode.rs` — [[mime/encode]] (122 行)
 
 ## Lua API
 
 ```lua
+-- 解析
 ext.mime.parse(raw)                    → 解析 MIME 消息
 ext.mime.parse_content_type(ct)        → {type, subtype, params}
+
+-- 构建
 ext.mime.build(msg)                    → 构建 MIME 消息
+
+-- 编解码
 ext.mime.base64_encode(data, max_line) → Base64 编码
 ext.mime.base64_decode(data)           → Base64 解码
 ext.mime.qp_encode(data, max_line)     → QP 编码

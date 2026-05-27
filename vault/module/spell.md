@@ -16,12 +16,21 @@
 ## Lua API
 
 ```lua
+-- 字典
 ext.spell.init(dict_dir, lang)    → true
 ext.spell.has_word(word)          → bool
 ext.spell.add_word(word)          → true
 ext.spell.remove_word(word)       → true
-ext.spell.suggest(word, limit)    → [string]
+ext.spell.set_language(lang)      → true
+
+-- 检查
+ext.spell.check_word(word)        → bool
 ext.spell.check_text(text)        → {errors, stats}
+ext.spell.add_ignore(pattern)     → true
+ext.spell.clear_ignores()         → true
+
+-- 建议
+ext.spell.suggest(word, limit)    → [string]
 ```
 
 ## 设计模式

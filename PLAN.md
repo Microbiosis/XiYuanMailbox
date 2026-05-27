@@ -4,7 +4,7 @@
 
 | 层 | 完成度 | 说明 |
 |----|--------|------|
-| Rust 宿主 | ~90% | 14 个已迁移模块, ext.bindings.config/ext.bindings.log/ext.bindings.mbox 等通过 require() 加载 |
+| Rust 宿主 | ~90% | 14 个已迁移模块, ext.config/ext.log/ext.mbox 等通过 require() 加载 |
 | Lua 逻辑 | ~95% | 17 个子模块, 核心模块已转为薄封装 |
 | Flutter UI | ~70% | i18n/插件商店/模板引擎已迁移, 邮件核心流程可用 |
 | 设计系统 |  完成 | 三层令牌架构 + 组件规格文档 |

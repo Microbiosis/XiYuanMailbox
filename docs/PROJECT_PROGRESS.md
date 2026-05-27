@@ -62,7 +62,7 @@ Flutter UI (29 .dart)  ──flutter_rust_bridge──►  Rust 宿主 (94 .rs) 
 | 文件 | 行数 | 职责 |
 |------|------|------|
 | `init.lua` | 15 | 入口垫片 |
-| `core/init.lua` | 89 | 核心聚合 → ext.bindings.* |
+| `core/init.lua` | 89 | 核心聚合 → ext.* |
 | `crypto/init.lua` | 24 | 加密聚合 |
 | `service/init.lua` | 12 | 服务聚合 |
 | `storage/init.lua` | 6 | 存储聚合 |

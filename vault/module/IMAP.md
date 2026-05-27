@@ -33,7 +33,7 @@ fetch_messages 调用 [[mail/parse]] 的 `parse_raw_email` 解析 MIME：
 
 ```
 原始 bytes → parse_raw_email → MailMessage.attachments
-→ AttachmentInfo { filename, mime_type, size }
+→ AttachmentInfo { filename, mime_type, size, content_id, content }
 ```
 
 ## 关联

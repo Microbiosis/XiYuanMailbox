@@ -126,7 +126,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 | Maildir 存储 | `rust/src/maildir/` | Maildir 格式 |
 | 搜索引擎 | `rust/src/storage/` | tantivy FTS |
 
-Lua 侧通过 `require("ext.bindings.*")` 访问 Rust 原生功能。
+Lua 侧通过 `require("ext.*")` 访问 Rust 原生功能。
 
 ---
 

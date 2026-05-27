@@ -178,7 +178,7 @@
 - **ui/ 子目录化** 通知→ui/notify/ 主题→ui/theme/ (顶层文件 11→5)
 
 #### 协议层网络接入
-- **XiYuanProtocol** 基类接入 XiYuanNetClient (ext.bindings TCP/SSL)
+- **XiYuanProtocol** 基类接入 XiYuanNetClient (ext.socket TCP/SSL)
   - _do_connect/_send_command/_receive_response 从 error() → 真实实现
 - **XiYuanIMAPCommand/ SMTP/ POP3** _create_socket() 假实现→真实TCP
   - 移除 3处 `{send=function() return true end}` 假socket
@@ -233,7 +233,7 @@
 #### 架构缺陷修复 (2026-05-03)
 
 **P0 严重修复:**
-- **XiYuanNetClient** 从假实现重写为真实 TCP/SSL 网络通信 (接入 ext.bindings.socket + TLS)
+- **XiYuanNetClient** 从假实现重写为真实 TCP/SSL 网络通信 (接入 ext.socket + TLS)
 - **XiYuanProtocol** 错误系统统一为 XiYuanError (消除三套互不兼容的错误格式)
 - **XiYuanProtocol.sleep/with_timeout** 替换 CPU 忙等待为 socket.select + 协程实现
 - **XiYuanEventBus** pause/resume 现已生效 (emit() 添加 _paused 检查)
@@ -246,8 +246,8 @@
 - **ext/xiyuan_socket.c** 添加 fileno() 方法 (TLS 集成前提)
 
 **新增能力:**
-- ext.bindings 新增 tls_wrap_socket() 统一 TLS 包装函数
-- ext.bindings 新增 socket_fileno() 获取原始 fd
+- ext 新增 tls_wrap_socket() 统一 TLS 包装函数
+- ext 新增 socket_fileno() 获取原始 fd
 - XiYuanNetClient 支持 TCP + SSL/TLS + STARTTLS 三种连接模式
 
 ### 文档

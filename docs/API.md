@@ -16,14 +16,14 @@
 
 ## 1. Rust 宿主 API (ext.*)
 
-Rust 宿主通过 `mlua` 向 Lua 沙箱注册全局函数，Lua 逻辑层通过 `ext.*` 或 `require("ext.bindings.*")` 调用。
+Rust 宿主通过 `mlua` 向 Lua 沙箱注册全局函数，Lua 逻辑层通过 `ext.*` 或 `require("ext.*")` 调用。
 
-### ext.bindings.mail — 邮件协议引擎
+### ext.mail — 邮件协议引擎
 
 IMAP/SMTP/POP3 协议引擎，由 `rust/src/protocol/` 实现。
 
 ```lua
-local mail = require("ext.bindings.mail")
+local mail = require("ext.mail")
 
 mail.connect(config)          → session_id    -- 连接邮件服务器
 mail.disconnect(session_id)   → void          -- 断开连接
@@ -34,12 +34,12 @@ mail.set_flags(session_id, ids, flags) → void -- 修改邮件标志
 mail.sync(session_id, folder)  → void         -- 同步文件夹
 ```
 
-### ext.bindings.mime — MIME 编解码
+### ext.mime — MIME 编解码
 
 由 `rust/src/mime/` 实现。
 
 ```lua
-local mime = require("ext.bindings.mime")
+local mime = require("ext.mime")
 
 mime.base64_encode(data)        → string
 mime.base64_decode(encoded)     → string
@@ -55,12 +55,12 @@ mime.base32_encode(data)        → string
 mime.base32_decode(encoded)     → string
 ```
 
-### ext.bindings.spell — 拼写检查
+### ext.spell — 拼写检查
 
 由 `rust/src/spell/` 实现。
 
 ```lua
-local spell = require("ext.bindings.spell")
+local spell = require("ext.spell")
 
 spell.init(lang)            → boolean
 spell.check(word)           → boolean
@@ -74,12 +74,12 @@ spell.list_languages()      → table
 spell.get_dict_info(lang)   → table
 ```
 
-### ext.bindings.crypto — E2EE 密钥管理
+### ext.crypto — E2EE 密钥管理
 
 由 `rust/src/crypto/` 实现。
 
 ```lua
-local crypto = require("ext.bindings.crypto")
+local crypto = require("ext.crypto")
 
 crypto.generate_keypair()          → table
 crypto.store_key(id, key_data)     → void
@@ -96,12 +96,12 @@ crypto.sign(data, key_id)          → string
 crypto.verify(data, sig, key_id)   → boolean
 ```
 
-### ext.bindings.e2ee — E2EE 协议
+### ext.e2ee — E2EE 协议
 
 由 `rust/src/e2ee/` 实现。
 
 ```lua
-local e2ee = require("ext.bindings.e2ee")
+local e2ee = require("ext.e2ee")
 
 e2ee.create_session(recipient_pubkey?)  → table
 e2ee.close_session(session_id)          → void
@@ -110,12 +110,12 @@ e2ee.decrypt(session_id, ciphertext)    → string
 e2ee.get_session_info(session_id)       → table
 ```
 
-### ext.bindings.rule — 规则引擎
+### ext.rule — 规则引擎
 
 由 `rust/src/rule/` 实现。
 
 ```lua
-local rule = require("ext.bindings.rule")
+local rule = require("ext.rule")
 
 rule.add_rule(rule_table)       → string (id)
 rule.remove_rule(id)            → void
@@ -133,12 +133,12 @@ rule.reset_stats()              → void
 rule.clear_rules()              → void
 ```
 
-### ext.bindings.offline — 离线队列
+### ext.offline — 离线队列
 
 由 `rust/src/offline/` 实现。
 
 ```lua
-local offline = require("ext.bindings.offline")
+local offline = require("ext.offline")
 
 offline.enqueue(op)     → string (id)
 offline.dequeue()       → table
@@ -149,12 +149,12 @@ offline.sync()          → table    -- 同步所有待处理操作
 offline.get_stats()     → table
 ```
 
-### ext.bindings.cleanup — 清理向导
+### ext.cleanup — 清理向导
 
 由 `rust/src/cleanup/` 实现。
 
 ```lua
-local cleanup = require("ext.bindings.cleanup")
+local cleanup = require("ext.cleanup")
 
 cleanup.analyze(options?)       → table
 cleanup.wizard_steps()          → table
@@ -162,12 +162,12 @@ cleanup.execute(step)           → table
 cleanup.get_suggestions()       → table
 ```
 
-### ext.bindings.webdav — WebDAV 同步
+### ext.webdav — WebDAV 同步
 
 由 `rust/src/webdav/` 实现。
 
 ```lua
-local webdav = require("ext.bindings.webdav")
+local webdav = require("ext.webdav")
 
 webdav.client_new(config)               → table
 webdav.propfind(client, path, depth?)    → table
@@ -177,12 +177,12 @@ webdav.sync_push(src, dst)              → void
 webdav.sync_pull(src, dst)              → void
 ```
 
-### ext.bindings.platform — 跨平台抽象
+### ext.platform — 跨平台抽象
 
 由 `rust/src/platform/` 实现，6 个子模块。
 
 ```lua
-local platform = require("ext.bindings.platform")
+local platform = require("ext.platform")
 
 -- fs: 文件系统操作
 platform.fs.exists(path)            → boolean
@@ -228,12 +228,12 @@ platform.env.get(key)               → string
 platform.env.set(key, value)        → void
 ```
 
-### ext.bindings.db — 数据库 (KV + 全文搜索)
+### ext.db — 数据库 (KV + 全文搜索)
 
 由 `rust/src/storage/` 实现 (redb + tantivy)。
 
 ```lua
-local db = require("ext.bindings.db")
+local db = require("ext.db")
 
 db.open(path)                       → handle
 db.close(handle)                    → void
@@ -244,12 +244,12 @@ db.list(handle, prefix?)            → table
 db.search(handle, query)            → table    -- tantivy 全文搜索
 ```
 
-### ext.bindings.config — 配置管理
+### ext.config — 配置管理
 
 由 `rust/src/config/` 实现。
 
 ```lua
-local config = require("ext.bindings.config")
+local config = require("ext.config")
 
 config.load(path?)                  → table
 config.save(cfg, path?)             → void
@@ -259,12 +259,12 @@ config.merge(override)              → table
 config.validate(cfg)                → boolean, errors
 ```
 
-### ext.bindings.log — 日志系统
+### ext.log — 日志系统
 
 由 `rust/src/log/` 实现。
 
 ```lua
-local log = require("ext.bindings.log")
+local log = require("ext.log")
 
 log.init(config_table)              → void
 log.debug(msg)                      → void
@@ -275,12 +275,12 @@ log.fatal(msg)                      → void
 log.set_level(level)                → void
 ```
 
-### ext.bindings.encoding — 编码工具
+### ext.encoding — 编码工具
 
 由 `rust/src/mime/` 实现。
 
 ```lua
-local encoding = require("ext.bindings.encoding")
+local encoding = require("ext.encoding")
 
 encoding.base64_encode(data)        → string
 encoding.base64_decode(encoded)     → string
@@ -296,12 +296,12 @@ encoding.punycode_encode(str)       → string
 encoding.punycode_decode(str)       → string
 ```
 
-### ext.bindings.maildir — Maildir 存储
+### ext.maildir — Maildir 存储
 
 由 `rust/src/maildir/` 实现。
 
 ```lua
-local maildir = require("ext.bindings.maildir")
+local maildir = require("ext.maildir")
 
 maildir.create(root, folder)        → void
 maildir.delete(root, folder)        → void
@@ -312,12 +312,12 @@ maildir.remove(root, folder, id)    → void
 maildir.move(root, from, to, id)    → void
 ```
 
-### ext.bindings.mbox — MBOX 解析
+### ext.mbox — MBOX 解析
 
 由 `rust/src/mbox/` 实现。
 
 ```lua
-local mbox = require("ext.bindings.mbox")
+local mbox = require("ext.mbox")
 
 mbox.parse(content)                 → table
 mbox.parse_file(path)               → table
@@ -327,35 +327,35 @@ mbox.clean_body(body)               → string
 mbox.count_mails(content)           → number
 ```
 
-### ext.bindings.feed — 插件订阅源
+### ext.feed — 插件订阅源
 
 由 `rust/src/feed.rs` 实现。
 
 ```lua
-local feed = require("ext.bindings.feed")
+local feed = require("ext.feed")
 
 feed.fetch(url)                     → table
 feed.parse(xml)                     → table
 ```
 
-### ext.bindings.ai — AI/LLM 客户端
+### ext.ai — AI/LLM 客户端
 
 由 `rust/src/ai.rs` 实现。
 
 ```lua
-local ai = require("ext.bindings.ai")
+local ai = require("ext.ai")
 
 ai.chat(prompt, config?)            → string
 ai.summarize(text)                  → string
 ai.classify(text, categories)       → string
 ```
 
-### ext.bindings.event — 事件系统
+### ext.event — 事件系统
 
 由 `rust/src/event_lua.rs` 实现。
 
 ```lua
-local event = require("ext.bindings.event")
+local event = require("ext.event")
 
 event.on(event_type, callback)      → void
 event.off(event_type, callback)     → void
@@ -392,7 +392,7 @@ pub fn api_canvas_render(handle: CanvasHandle) -> Vec<u8>
 
 ## 3. Lua 垫片层
 
-Lua 层已收缩为 6 个薄垫片文件 (238 行)，通过 `require("ext.bindings.*")` 转发到 Rust。
+Lua 层已收缩为 6 个薄垫片文件 (238 行)，通过 `require("ext.*")` 转发到 Rust。
 
 ```lua
 -- 垫片层入口

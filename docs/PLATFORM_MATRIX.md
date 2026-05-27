@@ -102,7 +102,7 @@
 | POP3 | ✅ | ✅ | ✅ | ✅ |
 | MIME 编解码 | ✅ | ✅ | ✅ | ✅ |
 
-> 协议基类已接入 XiYuanNetClient (ext.bindings)，使用真实 TCP/SSL 网络通信。
+> 协议基类已接入 XiYuanNetClient (ext.socket)，使用真实 TCP/SSL 网络通信。
 > IMAP: RFC 3501 命令集完整，含 CAPABILITY/LOGIN/SELECT/FETCH/STORE/SEARCH/EXPUNGE 等。
 > SMTP: RFC 5321 命令集完整，含 EHLO/STARTTLS/AUTH/DATA/QUIT 等。
 > POP3: RFC 1939 命令集完整，含 USER/PASS/STAT/LIST/RETR/DELE/QUIT 等。
@@ -167,7 +167,7 @@
 
 ## Rust 宿主模块
 
-> C 扩展已在 V3.4.0 中被 Rust 宿主完全替代。以下模块通过 `ext.bindings.*` 暴露给 Lua。
+> C 扩展已在 V3.4.0 中被 Rust 宿主完全替代。以下模块通过 `ext.*` 暴露给 Lua。
 
 | 模块 | Linux | macOS | Windows | Android |
 |------|-------|-------|---------|---------|

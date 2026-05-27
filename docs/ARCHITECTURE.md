@@ -103,7 +103,7 @@ XiYuanMailbox/
 │
 ├── src/xiyan/                   # Lua 垫片层 (6 个 .lua 文件, 238 行)
 │   ├── init.lua                # 入口垫片 (15 行)
-│   ├── core/init.lua           # 核心聚合 → ext.bindings.* (89 行)
+│   ├── core/init.lua           # 核心聚合 → ext.* (89 行)
 │   ├── crypto/init.lua         # 加密聚合 (24 行)
 │   ├── service/init.lua        # 服务聚合 (12 行)
 │   ├── storage/init.lua        # 存储聚合 (6 行)
@@ -179,17 +179,17 @@ main()
 
 | ext 表键 | Rust 模块 | Lua require 路径 | 功能 |
 |-----------|----------|------------------|------|
-| `ext.socket` | `socket.rs` | `ext.bindings.socket` | 异步 TCP (30s/60s 超时) |
-| `ext.hash` | `hash.rs` | `ext.bindings.hash` | SHA256/SHA1/MD5/HMAC |
-| `ext.json` | `json.rs` | `ext.bindings.json` | JSON parse/stringify |
-| `ext.tls` | `tls.rs` | `ext.bindings.tls` | TLS 1.2/1.3 (rustls + RustCrypto) |
-| `ext.bayes` | `bayes.rs` | `ext.bindings.bayes` | 贝叶斯垃圾过滤 |
-| `ext.vault` | `vault.rs` | `ext.bindings.vault` | 加密保险库 |
-| `ext.webdav` | `webdav.rs` | `ext.bindings.webdav` | WebDAV 同步 |
-| `ext.feed` | `feed.rs` | `ext.bindings.feed` | 插件订阅安装 |
-| `ext.ai` | `ai.rs` | `ext.bindings.ai` | AI/LLM 客户端 |
-| `ext.event` | `event_lua.rs` | `ext.bindings.event` | 事件订阅/发布 |
-| `ext.platform` | `platform/` | `ext.bindings.platform` | 跨平台抽象 (V3.5.0+) |
+| `ext.socket` | `socket.rs` | `ext.socket` | 异步 TCP (30s/60s 超时) |
+| `ext.hash` | `hash.rs` | `ext.hash` | SHA256/SHA1/MD5/HMAC |
+| `ext.json` | `json.rs` | `ext.json` | JSON parse/stringify |
+| `ext.tls` | `tls.rs` | `ext.tls` | TLS 1.2/1.3 (rustls + RustCrypto) |
+| `ext.bayes` | `bayes.rs` | `ext.bayes` | 贝叶斯垃圾过滤 |
+| `ext.vault` | `vault.rs` | `ext.vault` | 加密保险库 |
+| `ext.webdav` | `webdav.rs` | `ext.webdav` | WebDAV 同步 |
+| `ext.feed` | `feed.rs` | `ext.feed` | 插件订阅安装 |
+| `ext.ai` | `ai.rs` | `ext.ai` | AI/LLM 客户端 |
+| `ext.event` | `event_lua.rs` | `ext.event` | 事件订阅/发布 |
+| `ext.platform` | `platform/` | `ext.platform` | 跨平台抽象 (V3.5.0+) |
 
 **`ext.platform` 子模块** (V3.5.0+, 替代旧 `ext.sys`):
 
@@ -202,7 +202,7 @@ main()
 | `ext.platform.desktop` | `platform/desktop.rs` | 桌面交互 (open_url/open_file_manager/open_terminal) |
 | `ext.platform.env` | `platform/env.rs` | 环境变量 (get/set) |
 
-注入方式：Rust 创建 `ext` 全局表 → 注册到 `package.preloaded` 和 `package.loaded` → Lua 侧 `require("ext.bindings.xxx")` 直接获取。
+注入方式：Rust 创建 `ext` 全局表 → 注册到 `package.preloaded` 和 `package.loaded` → Lua 侧 `require("ext.xxx")` 直接获取。
 
 ### 4.3 Lua VM 管理：`lua_host.rs`
 
@@ -257,7 +257,7 @@ main()
 | `HealthPing` | — | 健康检查心跳 |
 
 **三类订阅者**：
-1. **Lua 订阅者** — `ext.bindings.event.on()` 注册回调，独立线程推送到 `VecDeque<Event>`
+1. **Lua 订阅者** — `ext.event.on()` 注册回调，独立线程推送到 `VecDeque<Event>`
 2. **Flutter 订阅者** — `api_event_poll()` 拉模式 / frb Stream 推模式
 3. **内部订阅者** — Database 自动持久化 + Watchdog 心跳
 
@@ -362,32 +362,32 @@ main()
 
 ### 5.1 入口：`init.lua`
 
-Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rust/Flutter。`init.lua` 负责聚合 `ext.bindings.*` 模块供上层调用。
+Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rust/Flutter。`init.lua` 负责聚合 `ext.*` 模块供上层调用。
 
 ```lua
 -- 垫片层通过 package.preloaded 注册，消除文件系统依赖
-require("xiyan.core")    -- → ext.bindings.config, ext.bindings.log, ...
-require("xiyan.crypto")  -- → ext.bindings.crypto, ext.bindings.e2ee, ...
-require("xiyan.service") -- → ext.bindings.mail, ext.bindings.rule, ...
-require("xiyan.storage") -- → ext.bindings.db, ext.bindings.maildir, ...
+require("xiyan.core")    -- → ext.config, ext.log, ...
+require("xiyan.crypto")  -- → ext.crypto, ext.e2ee, ...
+require("xiyan.service") -- → ext.mail, ext.rule, ...
+require("xiyan.storage") -- → ext.db, ext.maildir, ...
 ```
 
 ### 5.2 核心模块 (core/) — 已迁移至 Rust
 
-所有核心模块已迁移至 Rust，Lua 侧仅保留 `require("ext.bindings.*")` 转发。
+所有核心模块已迁移至 Rust，Lua 侧仅保留 `require("ext.*")` 转发。
 
 | 原 Lua 模块 | Rust 位置 | ext 绑定 |
 |-------------|-----------|----------|
-| XiYuanConfig | `rust/src/config/` | `ext.bindings.config` |
-| XiYuanLog | `rust/src/log/` | `ext.bindings.log` |
-| XiYuanPaths | `rust/src/platform/` | `ext.bindings.platform.path` |
+| XiYuanConfig | `rust/src/config/` | `ext.config` |
+| XiYuanLog | `rust/src/log/` | `ext.log` |
+| XiYuanPaths | `rust/src/platform/` | `ext.platform.path` |
 | XiYuanStrings | Rust 内建 | — |
 | XiYuanUtils | Rust 内建 | — |
-| XiYuanEventBus | `rust/src/event_bus.rs` | `ext.bindings.event` |
+| XiYuanEventBus | `rust/src/event_bus.rs` | `ext.event` |
 
 ### 5.3 协议层 — Rust 实现 (`rust/src/protocol/`)
 
-协议层已完全迁移至 Rust，Lua 侧通过 `ext.mail` 或 `ext.bindings.mail` 访问。
+协议层已完全迁移至 Rust，Lua 侧通过 `ext.mail` 或 `ext.mail` 访问。
 
 | Rust 模块 | 职责 |
 |-----------|------|
@@ -406,13 +406,13 @@ require("xiyan.storage") -- → ext.bindings.db, ext.bindings.maildir, ...
 
 ### 5.4 服务层 — 已迁移至 Rust
 
-所有服务模块已迁移至 Rust，Lua 侧仅保留 `require("ext.bindings.*")` 转发。
+所有服务模块已迁移至 Rust，Lua 侧仅保留 `require("ext.*")` 转发。
 
 | 原 Lua 模块 | Rust 位置 | ext 绑定 |
 |-------------|-----------|----------|
-| XiYuanAccount | `rust/src/protocol/account.rs` | `ext.bindings.mail` |
-| XiYuanSync | `rust/src/protocol/pool.rs` | `ext.bindings.mail` |
-| XiYuanFilter | `rust/src/rule/` | `ext.bindings.rule` |
+| XiYuanAccount | `rust/src/protocol/account.rs` | `ext.mail` |
+| XiYuanSync | `rust/src/protocol/pool.rs` | `ext.mail` |
+| XiYuanFilter | `rust/src/rule/` | `ext.rule` |
 | XiYuanBatchOp | Rust 内建 | — |
 | XiYuanQueue | Rust 内建 | — |
 | XiYuanScheduler | Rust 内建 | — |
@@ -431,12 +431,12 @@ E2EE/PGP/密钥管理/Base64/TLS 已全部迁移至 Rust (`rust/src/crypto/`, `r
 
 ### 5.8 垫片层结构
 
-Lua 层仅保留 6 个薄垫片文件，通过 `require("ext.bindings.*")` 转发到 Rust：
+Lua 层仅保留 6 个薄垫片文件，通过 `require("ext.*")` 转发到 Rust：
 
 | 文件 | 行数 | 职责 |
 |------|------|------|
 | `init.lua` | 15 | 入口垫片 |
-| `core/init.lua` | 89 | 核心聚合 → ext.bindings.* |
+| `core/init.lua` | 89 | 核心聚合 → ext.* |
 | `crypto/init.lua` | 24 | 加密聚合 |
 | `service/init.lua` | 12 | 服务聚合 |
 | `storage/init.lua` | 6 | 存储聚合 |
@@ -444,15 +444,15 @@ Lua 层仅保留 6 个薄垫片文件，通过 `require("ext.bindings.*")` 转�
 
 ### 5.9 邮件协议层
 
-协议模块已迁移至 Rust (`rust/src/protocol/`)，Lua 侧通过 `ext.bindings.mail` 访问：
+协议模块已迁移至 Rust (`rust/src/protocol/`)，Lua 侧通过 `ext.mail` 访问：
 
 ```
-require("ext.bindings.mail").connect(config)        → ImapSession / SmtpSession
-require("ext.bindings.mail").fetch(sid, folder)     → 邮件列表
-require("ext.bindings.mail").send(sid, envelope)    → 发送邮件
-require("ext.bindings.mail").search(sid, query)     → 搜索结果
-require("ext.bindings.mail").set_flags(sid, ids, f) → 修改标志
-require("ext.bindings.mail").sync(sid, folder)      → 同步文件夹
+require("ext.mail").connect(config)        → ImapSession / SmtpSession
+require("ext.mail").fetch(sid, folder)     → 邮件列表
+require("ext.mail").send(sid, envelope)    → 发送邮件
+require("ext.mail").search(sid, query)     → 搜索结果
+require("ext.mail").set_flags(sid, ids, f) → 修改标志
+require("ext.mail").sync(sid, folder)      → 同步文件夹
 ```
 
 ---
@@ -585,7 +585,7 @@ Flutter AppLifecycleState
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │ Lua 垫片层 (6 文件, 238 行)                               │   │
 │  │ init.lua → core/ → crypto/ → service/ → storage/         │   │
-│  │ 所有模块通过 require("ext.bindings.*") 转发到 Rust        │   │
+│  │ 所有模块通过 require("ext.*") 转发到 Rust        │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │  ┌──────────────────────────────────────────────────────────┐   │
 │  │ test/XiYuanTest.lua — 纯 Lua 测试框架 (92 行)             │   │
@@ -941,7 +941,7 @@ tests/
 | 测试 | 验证目标 |
 |------|----------|
 | `fresh_vm_no_state_leak` | 新建 VM 不携带之前的状态 |
-| `require_bindings` | Lua require 能正确加载 ext.bindings.* |
+| `require_bindings` | Lua require 能正确加载 ext.* |
 | `concurrent_writes_no_conflict` | 3 线程 × 90 插入 → 0 次 SQLITE_BUSY |
 | `test_spam_detection` | 贝叶斯分类器准确率 |
 | `test_vault_export_import` | 保险库加密/解密往返 |
@@ -1045,7 +1045,7 @@ components = ["rustfmt", "clippy"]
       (Lua 适配层)         (Lua ↔ EventBus)
               │                   │
               ▼                   ▼
-      xiyan.service.*     ext.bindings.event
+      xiyan.service.*     ext.event
       xiyan.protocol.*    (Lua 侧事件回调)
               │
               ▼

@@ -6,8 +6,8 @@
 
 | 类别 | 数量 | 说明 |
 |------|------|------|
-| 已删除（无引用纯 stub） | 15 | 2 行 `return require("ext.bindings.xxx")` |
-| 已删除（被 init.lua 引用） | 7 | init.lua 已更新为直接 require ext.bindings |
+| 已删除（无引用纯 stub） | 15 | 2 行 `return require("ext.xxx")` |
+| 已删除（被 init.lua 引用） | 7 | init.lua 已更新为直接 require ext |
 | 已删除（字段映射包装） | 2 | XiYuanBase64, XiYuanCryptoUtils |
 | 已删除（空占位） | 2 | XiYuanBatchOp, XiYuanScheduler |
 | 保留 | 6 | 4 个 init.lua 聚合器 + test + core/init |
@@ -46,8 +46,8 @@ src/xiyan/
 ## 为什么安全
 
 - [[lib.rs]] 中的 inline Lua 已在 package.preloaded 注册所有旧模块名映射
-- stub 文件只是 `require("ext.bindings.xxx")` 的透传，零业务逻辑
-- 4 个 init.lua 聚合器已更新为直接 require ext.bindings
+- stub 文件只是 `require("ext.xxx")` 的透传，零业务逻辑
+- 4 个 init.lua 聚合器已更新为直接 require ext
 
 ## 关联
 

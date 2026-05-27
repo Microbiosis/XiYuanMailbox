@@ -20,10 +20,10 @@ Lua → Rust / Flutter 迁移已全部完成。Lua 层已收缩为 6 个薄垫�
 | 文件 | 行数 | 用途 |
 |------|------|------|
 | src/xiyan/init.lua | 15 | 入口垫片，映射 require("xiyan") |
-| src/xiyan/core/init.lua | 89 | 核心聚合垫片，委托 ext.bindings.* |
-| src/xiyan/crypto/init.lua | 24 | 加密垫片，委托 ext.bindings |
-| src/xiyan/service/init.lua | 12 | 服务垫片，委托 ext.bindings |
-| src/xiyan/storage/init.lua | 6 | 存储垫片，委托 ext.bindings |
+| src/xiyan/core/init.lua | 89 | 核心聚合垫片，委托 ext.* |
+| src/xiyan/crypto/init.lua | 24 | 加密垫片，委托 ext |
+| src/xiyan/service/init.lua | 12 | 服务垫片，委托 ext |
+| src/xiyan/storage/init.lua | 6 | 存储垫片，委托 ext |
 | src/xiyan/test/XiYuanTest.lua | 92 | 纯 Lua 测试框架（不依赖 Rust） |
 
 ## Rust 模块（94 文件，~18,800 行）

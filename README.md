@@ -64,14 +64,14 @@ Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rus
 | 文件 | 行数 | 职责 |
 |------|------|------|
 | `init.lua` | 15 | 入口垫片 |
-| `core/init.lua` | 89 | 核心聚合 → ext.bindings.* |
+| `core/init.lua` | 89 | 核心聚合 → ext.* |
 | `crypto/init.lua` | 24 | 加密聚合 |
 | `service/init.lua` | 12 | 服务聚合 |
 | `storage/init.lua` | 6 | 存储聚合 |
 | `test/XiYuanTest.lua` | 92 | 纯 Lua 测试框架 |
 | `test/` | 1 | 测试框架 |
 
-所有 Lua 模块通过 `require("ext.bindings.*")` 访问 Rust 原生功能，`package.preloaded` 注册消除文件系统依赖。
+所有 Lua 模块通过 `require("ext.*")` 访问 Rust 原生功能，`package.preloaded` 注册消除文件系统依赖。
 
 ## 构建
 

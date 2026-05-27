@@ -2,7 +2,7 @@
 
 > **注意**: 协议层已完整迁移至 Rust (`rust/src/protocol/`)。本文档保留作为设计参考。
 > Rust 实现: IMAP (`protocol/imap/`), SMTP (`protocol/smtp/`), POP3 (`protocol/pop3/`)
-> Lua 访问: `require("ext.bindings.mail").connect(config)` / `.fetch()` / `.send()` / `.search()`
+> Lua 访问: `require("ext.mail").connect(config)` / `.fetch()` / `.send()` / `.search()`
 
 > 潮汐之源，连接无限
 >

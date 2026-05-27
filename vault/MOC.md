@@ -41,7 +41,7 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 
 - [[三层架构]] — Rust 宿主 / Lua 逻辑 / Flutter UI
 - [[依赖关系图]] — 模块间 crate:: 依赖
-- [[Lua 绑定模型]] — ext.* / require("ext.bindings.*") 双入口
+- [[Lua 绑定模型]] — ext.* / require("ext.*") 双入口
 - [[I/O 隔离策略]] — spawn_blocking 阻塞线程池
 - [[全局状态模式]] — OnceLock + RwLock 单例
 - [[依赖暗坑与升级盲区]] — Layer 0 黄金特区 vs Layer 3→4 踩弱生命线

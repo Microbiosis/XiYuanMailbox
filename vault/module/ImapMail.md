@@ -23,6 +23,8 @@ pub struct AttachmentInfo {
     pub filename: String,
     pub mime_type: String,
     pub size: u64,
+    pub content_id: Option<String>,
+    pub content: Vec<u8>,  // 二进制内容（serde skip，不序列化到 JSON）
 }
 
 pub struct FetchOptions {

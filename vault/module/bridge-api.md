@@ -82,7 +82,7 @@
 | 类型 | 说明 |
 |------|------|
 | MailInfo | 邮件信息 (id, from, to, subject, body, date, isRead, isStarred, tags, attachments) |
-| AttachmentInfo | 附件 (filename, mimeType, size, contentId) |
+| AttachmentInfo | 附件 (filename, mimeType, size, contentId, content) |
 | AccountInfo | 账户 (name, email, provider, connected) |
 | ContactInfo | 联系人 (id, name, email, phone, groupName) |
 | SearchResult | 搜索结果 (mails, total) |

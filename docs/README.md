@@ -10,11 +10,10 @@
 
 | 版本 | 文档 | 说明 |
 |------|------|------|
-| **V3.5.2 "Pearl"** | [PLAN.md](../PLAN.md) | 实施规划 |
-| | [ARCHITECTURE.md](./ARCHITECTURE.md) | 7 层架构文档 |
+| **V3.5.2 "Pearl"** | [ARCHITECTURE.md](./ARCHITECTURE.md) | 三层架构文档 |
 | | [PLATFORM_MATRIX.md](./PLATFORM_MATRIX.md) | 平台×架构兼容矩阵 |
-| | [ARCHITECTURE.md](./ARCHITECTURE.md) | 7层架构文档 |
-| | [RELEASE_NOTES.md](../RELEASE_NOTES.md) | 发布说明 |
+| | [API.md](./API.md) | API 接口文档 |
+| | [COMPONENT_SPECS.md](./COMPONENT_SPECS.md) | 组件规格 |
 | | [CHANGELOG.md](../CHANGELOG.md) | 完整变更日志 |
 
 ### 历史版本
@@ -52,12 +51,12 @@
 
 | 文档 | 说明 |
 |------|------|
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | 7层架构设计 |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | 三层架构设计 |
 | [PLATFORM_MATRIX.md](./PLATFORM_MATRIX.md) | 平台×架构兼容矩阵 |
-| [CROSS_PLATFORM_PLAN.md](./CROSS_PLATFORM_PLAN.md) | 跨平台兼容方案 |
+| [API.md](./API.md) | ext.* + Flutter Bridge API |
+| [COMPONENT_SPECS.md](./COMPONENT_SPECS.md) | UI 组件规格 |
 | [WINDOWS.md](./WINDOWS.md) | Windows 平台指南 |
-| [PROTOCOL_DESIGN.md](./PROTOCOL_DESIGN.md) | 邮件协议设计 |
-| [API.md](./API.md) | Lua API 接口文档 |
+| [PROTOCOL_DESIGN.md](./PROTOCOL_DESIGN.md) | 邮件协议设计 (已迁移至 Rust) |
 
 ---
 

@@ -1,33 +1,24 @@
 # XiYuan Mailbox Windows Quick Reference
 
-**Version**: V3.3.0 "Tide"
+**Version**: V3.5.2 "Pearl"
 
 ---
 
 ## Quick Start
 
 ```batch
-cd XiYuanMailbox
-run.bat
+cd XiYuanMailbox\rust
+cargo build --release
+target\release\xiyuan-core.exe
 ```
 
 ---
 
-## Modes
+## Flutter UI
 
 ```batch
-run.bat --tui    (default, terminal UI)
-run.bat --cli    (command line)
-run.bat --gui    (graphical UI)
-```
-
----
-
-## Manual Start
-
-```batch
-set LUA_PATH=src\?.lua;src\?\init.lua;
-lua src\xiyan.lua --tui
+cd XiYuanMailbox\flutter
+flutter run -d windows
 ```
 
 ---
@@ -35,7 +26,8 @@ lua src\xiyan.lua --tui
 ## Test
 
 ```batch
-test.bat
+cd rust
+cargo test
 ```
 
 ---
@@ -44,16 +36,16 @@ test.bat
 
 | Error | Solution |
 |-------|----------|
-| `lua: not found` | Install Lua 5.5 |
-| `module not found` | Set LUA_PATH |
+| `rustc: not found` | Install Rust via rustup.rs |
+| `linker not found` | Install VS Build Tools |
 | Garbled text | `chcp 65001` |
 
 ---
 
 ## Entry Points
 
-- `src\xiyan.lua` - Main entry
-- `tests\run.lua` - Test
+- `rust\src\main.rs` - Rust binary entry
+- `flutter\lib\main.dart` - Flutter UI entry
 
 ---
 

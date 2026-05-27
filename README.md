@@ -7,8 +7,9 @@
 
 | 指标 | 值 |
 |------|-----|
-| Rust 源文件 | 89 |
-| Lua 源文件 | 32 |
+| Rust 源文件 | 94 |
+| Lua 源文件 | 6（薄垫片） |
+| Flutter 源文件 | 29 |
 | Rust 测试 | 291 通过（285 lib + 6 integration） |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 
@@ -29,7 +30,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 | 层 | 技术 |
 |----|------|
 | 宿主 | Rust 1.95, Tokio, mlua 0.11 |
-| 逻辑 | Lua 5.5 (内嵌, 32 个模块) |
+| 逻辑 | Lua 5.5 (内嵌, 6 个薄垫片) |
 | UI | Flutter (flutter_rust_bridge 2.12) |
 | 数据库 | redb (KV) + tantivy (全文检索) |
 | TLS | rustls 0.23 + RustCrypto (纯 Rust, 无 native-tls/ring) |
@@ -56,17 +57,18 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 | Maildir 存储 | `rust/src/maildir/` | Maildir 格式 |
 | 搜索引擎 | `rust/src/storage/` | tantivy FTS |
 
-## Lua 模块 (32 个)
+## Lua 垫片层 (6 文件, 238 行)
 
-| 目录 | 模块数 | 职责 |
-|------|--------|------|
-| `core/` | 7 | Config, Log, JSON, Paths, Strings, Utils |
-| `crypto/` | 5 | Base64, CryptoUtils, TLS, OAuth |
-| `io/` | 4 | EML/Mbox 解析, 导入导出 |
-| `search/` | 3 | 搜索引擎 (委托 ext.bindings.db) |
-| `service/` | 7 | Account, Filter, Sync, Queue, BatchOp, Scheduler |
-| `storage/` | 2 | Maildir 存储 |
-| `template/` | 2 | 模板引擎 |
+Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rust/Flutter。
+
+| 文件 | 行数 | 职责 |
+|------|------|------|
+| `init.lua` | 15 | 入口垫片 |
+| `core/init.lua` | 89 | 核心聚合 → ext.bindings.* |
+| `crypto/init.lua` | 24 | 加密聚合 |
+| `service/init.lua` | 12 | 服务聚合 |
+| `storage/init.lua` | 6 | 存储聚合 |
+| `test/XiYuanTest.lua` | 92 | 纯 Lua 测试框架 |
 | `test/` | 1 | 测试框架 |
 
 所有 Lua 模块通过 `require("ext.bindings.*")` 访问 Rust 原生功能，`package.preloaded` 注册消除文件系统依赖。

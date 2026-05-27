@@ -10,9 +10,9 @@
 
 | 层 | 位置 | 入口 |
 |-----|------|------|
-| Rust 宿主 | `rust/src/` (85 .rs 文件) | `main.rs` → `lib.rs` → `lua_host.rs` |
-| Lua 逻辑 | `src/` (38 .lua 文件) | `init.lua` → 13 个子模块 |
-| Flutter UI | `flutter/lib/` (26 .dart 文件) | `main.dart` → `app.dart` |
+| Rust 宿主 | `rust/src/` (94 .rs 文件) | `main.rs` → `lib.rs` → `lua_host.rs` |
+| Lua 垫片 | `src/xiyan/` (6 .lua 文件, 238 行) | `init.lua` → 5 个聚合垫片 |
+| Flutter UI | `flutter/lib/` (29 .dart 文件) | `main.dart` → `app.dart` |
 
 ## 硬约束（不可违反）
 

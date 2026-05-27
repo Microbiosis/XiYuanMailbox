@@ -15,8 +15,9 @@
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
 | 版本 | V3.5.2 "Pearl" |
 | 架构 | Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI |
-| Rust 源文件 | 89 |
-| Lua 源文件 | 32 |
+| Rust 源文件 | 94 |
+| Lua 源文件 | 6（薄垫片） |
+| Flutter 源文件 | 29 |
 | Rust 测试 | 291 (285 lib + 6 integration) |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 | TLS 后端 | rustls + RustCrypto (纯 Rust，无 native-tls) |
@@ -25,7 +26,7 @@
 
 ```
 XiYuanMailbox/
-├── rust/              # Rust 宿主 (89 .rs 文件)
+├── rust/              # Rust 宿主 (94 .rs 文件)
 │   ├── Cargo.toml     # xiyuan-core 3.5.2
 │   └── src/
 │       ├── main.rs    # 二进制入口
@@ -42,12 +43,13 @@ XiYuanMailbox/
 │       ├── storage/   # redb + tantivy
 │       ├── webdav/    # WebDAV 同步
 │       └── ...        # 共 22 个子模块
-├── src/xiyan/         # Lua 逻辑层 (32 .lua 文件)
-│   ├── init.lua       # 入口
-│   ├── core/          # 核心模块 (7)
-│   ├── crypto/        # 加密模块 (5)
-│   ├── io/            # 输入输出 (4)
-│   ├── search/        # 搜索模块 (3)
+├── src/xiyan/         # Lua 垫片层 (6 .lua 文件, 238 行)
+│   ├── init.lua       # 入口垫片
+│   ├── core/          # 核心聚合 (1)
+│   ├── crypto/        # 加密聚合 (1)
+│   ├── service/       # 服务聚合 (1)
+│   ├── storage/       # 存储聚合 (1)
+│   ├── test/          # 测试框架 (1)
 │   ├── service/       # 服务模块 (7)
 │   ├── storage/       # 存储模块 (2)
 │   ├── template/      # 模板模块 (2)

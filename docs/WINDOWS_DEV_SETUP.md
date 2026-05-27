@@ -1,6 +1,6 @@
 # XiYuan Mailbox Windows Development Setup
 
-**Version**: V3.3.0 "Tide"
+**Version**: V3.5.2 "Pearl"
 
 ---
 
@@ -8,9 +8,10 @@
 
 | File | Description |
 |------|-------------|
-| `src\xiyan.lua` | Main entry |
-| `src\xiyan\init.lua` | App module |
-| `tests\run.lua` | Test entry |
+| `rust\src\main.rs` | Rust binary entry point |
+| `rust\src\lib.rs` | Library entry (VM pool + module registration) |
+| `flutter\lib\main.dart` | Flutter UI entry |
+| `tests\run.lua` | Lua test entry |
 
 ---
 
@@ -22,26 +23,17 @@ choco install git
 
 ---
 
-## Install Lua
+## Install Rust
 
 ### Download
 
-https://sourceforge.net/projects/luabinaries/files/
-
-Download `lua-5.5.0_Win64_bin.zip`
-
-### Install
-
-```batch
-mkdir C:\Lua
-REM Extract ZIP to C:\Lua
-setx PATH "%PATH%;C:\Lua" /M
-```
+https://rustup.rs/
 
 ### Verify
 
 ```batch
-lua -v
+rustc --version
+cargo --version
 ```
 
 ---
@@ -51,26 +43,33 @@ lua -v
 ### VS Code
 
 Install extensions:
-- Lua (sumneko)
+- rust-analyzer
+- Flutter
 - EditorConfig
+
+### RustRover / CLion
+
+Built-in Rust support with cargo integration.
 
 ---
 
 ## Project Config
 
-### Startup Scripts
+### Build Commands
 
-| Script | Description |
-|--------|-------------|
-| `run.bat` | Windows startup |
-| `run.ps1` | PowerShell startup |
-| `test.bat` | Run tests |
+| Command | Description |
+|---------|-------------|
+| `cargo build` | Debug build |
+| `cargo build --release` | Release build |
+| `cargo test` | Run Rust tests |
+| `cargo clippy` | Lint |
+| `flutter run -d windows` | Run Flutter UI |
 
 ### Manual Run
 
 ```batch
-set LUA_PATH=src\?.lua;src\?\init.lua;
-lua src\xiyan.lua --tui
+cd rust
+cargo run --release
 ```
 
 ---
@@ -78,24 +77,25 @@ lua src\xiyan.lua --tui
 ## Debug
 
 ```batch
-lua src\xiyan.lua --help
+cd rust
+cargo run -- --help
 ```
 
 ---
 
 ## Common Issues
 
-### Q1: lua not found
+### Q1: rustc not found
 
 ```powershell
-where.exe lua
+where.exe rustc
 ```
 
-### Q2: Module not found
+Install via rustup.rs if missing.
 
-```batch
-set LUA_PATH=src\?.lua;src\?\init.lua;
-```
+### Q2: MSVC linker not found
+
+Install Visual Studio Build Tools with "C++ build tools" workload.
 
 ### Q3: Garbled text
 

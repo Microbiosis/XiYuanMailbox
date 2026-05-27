@@ -46,9 +46,10 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 - XiYuanGC 删除，protocol/index.lua stub 删除
 
 **项目指标**:
-- Lua 侧: 38 个 .lua 文件（13 个子模块，核心已全部转为薄封装）
-- Rust 侧: 85 个 .rs 模块
-- 消除纯 Lua 代码: ~7,000 行
+- Lua 侧: 6 个 .lua 文件（薄垫片, 238 行, 核心已全部转为 Rust）
+- Rust 侧: 94 个 .rs 模块 (~18,800 行)
+- Flutter 侧: 29 个 .dart 文件 (~7,950 行)
+- 消除纯 Lua 代码: ~60,000 行
 
 详见: [MIGRATION_PLAN.md](../MIGRATION_PLAN.md), [CHANGELOG.md](../CHANGELOG.md)
 

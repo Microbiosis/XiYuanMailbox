@@ -34,9 +34,9 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 |------|-----|
 | 版本 | V3.5.2 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
-| 宿主机 | Rust (89 个 .rs 模块) |
-| 逻辑层 | Lua 5.5 (32 个 .lua 模块) |
-| GUI 框架 | Flutter (flutter_rust_bridge V2) |
+| 宿主机 | Rust (94 个 .rs 模块) |
+| 逻辑层 | Lua 5.5 (6 个薄垫片, 238 行) |
+| GUI 框架 | Flutter (29 个 .dart 文件, flutter_rust_bridge V2) |
 | Lua 嵌入 | mlua 0.11.6 (vendored, 静态链接) |
 | 异步运行时 | Tokio (full features) |
 | 数据库 | redb (MVCC) + Tantivy (全文检索) |
@@ -101,16 +101,13 @@ XiYuanMailbox/
 │       ├── ext_mail.lua        # Lua 邮件适配层
 │       └── frb_generated.rs    # FRB 自动生成代码
 │
-├── src/xiyan/                   # Lua 逻辑层源码 (29 个 .lua 文件)
-│   ├── init.lua                # Lua 侧入口 (XiYuanApp)
-│   ├── core/                   # 核心基础设施 (7 模块)
-│   ├── crypto/                 # 加密层 (5 模块)
-│   ├── io/                     # 导入导出 (4 模块)
-│   ├── search/                 # 搜索引擎 (3 模块)
-│   ├── service/                # 业务服务 (7 模块)
-│   ├── storage/                # 存储层 (2 模块)
-│   ├── template/               # 模板引擎 (2 模块)
-│   └── test/                   # 测试框架核心
+├── src/xiyan/                   # Lua 垫片层 (6 个 .lua 文件, 238 行)
+│   ├── init.lua                # 入口垫片 (15 行)
+│   ├── core/init.lua           # 核心聚合 → ext.bindings.* (89 行)
+│   ├── crypto/init.lua         # 加密聚合 (24 行)
+│   ├── service/init.lua        # 服务聚合 (12 行)
+│   ├── storage/init.lua        # 存储聚合 (6 行)
+│   └── test/XiYuanTest.lua     # 纯 Lua 测试框架 (92 行)
 │
 ├── flutter/                    # Flutter UI (Dart)
 │   ├── lib/
@@ -365,40 +362,28 @@ main()
 
 ### 5.1 入口：`init.lua`
 
-`XiYuanApp` 是 Lua 侧的主类：
+Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rust/Flutter。`init.lua` 负责聚合 `ext.bindings.*` 模块供上层调用。
 
 ```lua
-local app = XiYuanApp.new({ mode = "gui" })
-app:init(options)   -- 按序加载 core → protocol → service → UI
-app:run()           -- 分发到 GUI / TUI / CLI 模式
+-- 垫片层通过 package.preloaded 注册，消除文件系统依赖
+require("xiyan.core")    -- → ext.bindings.config, ext.bindings.log, ...
+require("xiyan.crypto")  -- → ext.bindings.crypto, ext.bindings.e2ee, ...
+require("xiyan.service") -- → ext.bindings.mail, ext.bindings.rule, ...
+require("xiyan.storage") -- → ext.bindings.db, ext.bindings.maildir, ...
 ```
 
-初始化顺序：
-1. `XiYuanLog` — 日志系统（6 级：TRACE/DEBUG/INFO/WARN/ERROR/FATAL）
-2. `XiYuanConfig` — 配置管理（TOML 解析 + 合并策略）
-3. `XiYuanEventBus` — Lua 侧事件总线
-4. `XiYuanUtils` + `XiYuanError` + `XiYuanPaths` + `XiYuanStrings`
-5. 协议模块（`XiYuanIMAP`, `XiYuanSMTP`）
-6. 服务模块（`XiYuanAccount`, `XiYuanMail`）
-7. 设置 `_G._XIYUAN_ACTIVE_ACCOUNT`
+### 5.2 核心模块 (core/) — 已迁移至 Rust
 
-**运行模式**：
-- `gui` → `xiyan.ui.XiYuanGUIApp`
-- `tui` → `xiyan.ui.XiYuanTUIApp`
-- `cli` → `xiyan.ui.cli.XiYuanCLI`
+所有核心模块已迁移至 Rust，Lua 侧仅保留 `require("ext.bindings.*")` 转发。
 
-### 5.2 核心模块 (core/)
-
-| 模块 | 文件 | 行数 | 职责 |
-|------|------|------|------|
-| XiYuanConfig | `XiYuanConfig.lua` | ~512 | TOML 配置解析，环境变量注入，DEFAULTS 合并 |
-| XiYuanError | `XiYuanError.lua` | ~336 | 统一错误码系统，格式化，上下文链 |
-| XiYuanEventBus | `XiYuanEventBus.lua` | ~293 | Lua 侧发布/订阅，队列，上下文版本 |
-| XiYuanLog | `XiYuanLog.lua` | ~381 | 6 级日志，文件+控制台双输出 |
-| XiYuanPaths | `XiYuanPaths.lua` | ~1085 | 跨平台路径解析，Windows/Unix/Mac 分支 |
-| XiYuanStrings | `XiYuanStrings.lua` | ~1244 | 字符串工具集（截断、格式化、编码） |
-| XiYuanUtils | `XiYuanUtils.lua` | ~600 | 通用工具函数 |
-| XiYuanGC | `XiYuanGC.lua` | — | Lua 5.5 增量 GC 调优 |
+| 原 Lua 模块 | Rust 位置 | ext 绑定 |
+|-------------|-----------|----------|
+| XiYuanConfig | `rust/src/config/` | `ext.bindings.config` |
+| XiYuanLog | `rust/src/log/` | `ext.bindings.log` |
+| XiYuanPaths | `rust/src/platform/` | `ext.bindings.platform.path` |
+| XiYuanStrings | Rust 内建 | — |
+| XiYuanUtils | Rust 内建 | — |
+| XiYuanEventBus | `rust/src/event_bus.rs` | `ext.bindings.event` |
 
 ### 5.3 协议层 — Rust 实现 (`rust/src/protocol/`)
 
@@ -419,83 +404,43 @@ app:run()           -- 分发到 GUI / TUI / CLI 模式
 
 **Lua 绑定**: `ext.mail.connect(config)` / `.fetch(sid, folder)` / `.send(sid, envelope)` / `.search(sid, query)` / `.set_flags(sid, ids, flags)` / `.sync(sid, folder)` / `.disconnect(sid)`
 
-### 5.4 服务层 (service/) — 6 模块
+### 5.4 服务层 — 已迁移至 Rust
 
-| 模块 | 职责 |
-|------|------|
-| `XiYuanAccount` | 账户 CRUD，IMAP/POP3/Gmail/Outlook 类型，连接状态管理 |
-| `XiYuanSync` | IMAP/SMTP 增量同步引擎（UID 比较、FLAGS 同步） |
-| `XiYuanFilter` | 邮件过滤规则引擎 |
-| `XiYuanBatchOp` | 批量操作引擎（并发控制、自动重试、进度回调） |
-| `XiYuanQueue` | 优先级队列（FIFO/LIFO/优先级三种模式） |
-| `XiYuanScheduler` | 定时任务调度器（cron 表达式 + 延迟执行） |
+所有服务模块已迁移至 Rust，Lua 侧仅保留 `require("ext.bindings.*")` 转发。
 
-> 网络通信已迁移至 Rust (`rust/src/protocol/`)，服务层通过 `ext.mail` 调用 Rust 协议引擎。
+| 原 Lua 模块 | Rust 位置 | ext 绑定 |
+|-------------|-----------|----------|
+| XiYuanAccount | `rust/src/protocol/account.rs` | `ext.bindings.mail` |
+| XiYuanSync | `rust/src/protocol/pool.rs` | `ext.bindings.mail` |
+| XiYuanFilter | `rust/src/rule/` | `ext.bindings.rule` |
+| XiYuanBatchOp | Rust 内建 | — |
+| XiYuanQueue | Rust 内建 | — |
+| XiYuanScheduler | Rust 内建 | — |
 
-### 5.5 存储层 (storage/) — 1 模块
+### 5.5 存储层 (storage/) — 已迁移至 Rust
 
-| 模块 | 职责 |
-|------|------|
-| `XiYuanMaildir` | Maildir/Maildir++ 格式后端 (委托 ext.bindings.maildir) |
+数据库 (redb) 和全文搜索 (tantivy) 已迁移至 Rust (`rust/src/storage/`)，Maildir 格式迁移至 `rust/src/maildir/`。
 
-> 数据库 (redb) 和全文搜索 (tantivy) 已迁移至 Rust (`rust/src/storage/`)。
+### 5.6 加密层 (crypto/) — 已迁移至 Rust
 
-### 5.6 加密层 (crypto/) — 4 模块
+E2EE/PGP/密钥管理/Base64/TLS 已全部迁移至 Rust (`rust/src/crypto/`, `rust/src/e2ee/`, `rust/src/mime/`)。
 
-| 模块 | 职责 |
-|------|------|
-| `XiYuanBase64` | Base64/Base32/Base16 编解码 (委托 ext.bindings.encoding) |
-| `XiYuanCryptoUtils` | SHA-256/PBKDF2/HMAC (委托 Rust crypto) |
-| `XiYuanOAuth` | OAuth 令牌持久化 |
-| `XiYuanTLS` | TLS 配置绑定 (委托 ext.bindings.tls) |
+### 5.7 界面层 — 已迁移至 Flutter
 
-> E2EE/PGP/密钥管理已迁移至 Rust (`rust/src/crypto/`, `rust/src/e2ee/`)。
+所有 UI 模块已迁移至 Flutter (`flutter/lib/`)，Lua 侧 UI 代码已删除。
 
-### 5.7 界面层 (ui/) — 完整 UI 子系统
+### 5.8 垫片层结构
 
-```
-ui/
-├── XiYuanGUIApp.lua      # GUI 模式入口（后端自动检测：lgi(GTK) → lqt(Qt) → cocoa → TUI 回退）
-├── XiYuanTUIApp.lua      # TUI 模式入口（终端检测 + 键盘事件循环）
-├── XiYuanTUI.lua         # TUI 框架基类（48 个方法：渲染、输入、布局、颜色）
-├── XiYuanEditor.lua      # 邮件编辑器
-├── tokens.lua            # UI 设计令牌（颜色、间距、字体、圆角）
-├── icons.lua             # 图标集（Material Icons 映射）
-├── gui/
-│   ├── XiYuanGUI.lua     # 原生 GUI 框架
-│   ├── XiYuanLayout.lua  # 布局管理器
-│   ├── XiYuanWidget.lua  # 基础组件
-│   ├── XiYuanDialog.lua  # 对话框
-│   └── XiYuanEvent.lua   # GUI 事件处理
-├── cli/
-│   ├── XiYuanCLI.lua     # CLI 命令调度
-│   ├── XiYuanCLICommands.lua  # 命令实现
-│   └── XiYuanCLIOutput.lua    # 输出格式化（JSON/Table/CSV）
-├── notify/
-│   ├── XiYuanNotify.lua       # 通知管理器（工厂模式）
-│   ├── XiYuanNotifyDesktop.lua # 桌面通知后端（7 种后端自动检测）
-│   ├── XiYuanNotifyTemplates.lua # 通知模板
-│   └── XiYuanNotifyTypes.lua  # 类型定义（12 种类型 + 4 优先级 + 5 免打扰预设）
-└── theme/
-    ├── XiYuanTheme.lua       # 主题数据模型
-    └── XiYuanThemeEditor.lua # 可视化主题编辑器
-```
+Lua 层仅保留 6 个薄垫片文件，通过 `require("ext.bindings.*")` 转发到 Rust：
 
-### 5.8 其他子系统
-
-| 目录 | 模块数 | 职责 |
-|------|--------|------|
-| `core/` | 6 | XiYuanConfig, XiYuanLog, XiYuanJSON, XiYuanPaths, XiYuanStrings, XiYuanUtils |
-| `crypto/` | 4 | XiYuanBase64, XiYuanCryptoUtils, XiYuanTLS, XiYuanOAuth |
-| `io/` | 4 | XiYuanEMLParser, XiYuanMboxParser, XiYuanImporter, XiYuanExporter |
-| `search/` | 3 | XiYuanSearchEngine, XiYuanSearchIndex, XiYuanSearchParser (委托 ext.bindings.db) |
-| `service/` | 6 | XiYuanAccount, XiYuanFilter, XiYuanSync, XiYuanQueue, XiYuanBatchOp, XiYuanScheduler |
-| `storage/` | 1 | XiYuanMaildir (委托 ext.bindings.maildir) |
-| `template/` | 2 | XiYuanTemplate, XiYuanTemplateEngine (委托 ext.bindings.template) |
-| `test/` | 1 | XiYuanTest (断言框架) |
-
-> 已删除目录：cache, market, org, platform, plugin, protocol, tools, optimize, qa, offline, i18n, spell。
-> 这些模块的功能已迁移至 Rust (`ext.bindings.*`) 或合并到上述目录中。
+| 文件 | 行数 | 职责 |
+|------|------|------|
+| `init.lua` | 15 | 入口垫片 |
+| `core/init.lua` | 89 | 核心聚合 → ext.bindings.* |
+| `crypto/init.lua` | 24 | 加密聚合 |
+| `service/init.lua` | 12 | 服务聚合 |
+| `storage/init.lua` | 6 | 存储聚合 |
+| `test/XiYuanTest.lua` | 92 | 纯 Lua 测试框架 |
 
 ### 5.9 邮件协议层
 
@@ -637,22 +582,14 @@ Flutter AppLifecycleState
 ├──────────────────────────────────────────────────────────────────┤
 │  Lua Logic Layer (src/xiyan/)                                     │
 │                                                                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │
-│  │ core/    │  │ service/ │  │ crypto/  │  │ io/              │ │
-│  │ Config   │  │ Account  │  │ Base64   │  │ EMLParser        │ │
-│  │ Log      │  │ Sync     │  │ CryptoU  │  │ MboxParser       │ │
-│  │ JSON     │  │ Filter   │  │ OAuth    │  │ Importer         │ │
-│  │ Paths    │  │ BatchOp  │  │ TLS      │  │ Exporter         │ │
-│  │ Strings  │  │ Queue    │  │          │  │                  │ │
-│  │ Utils    │  │ Scheduler│  │          │  │                  │ │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
-│                                                                    │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐                       │
-│  │ search/  │  │ storage/ │  │ template/│  ┌──────────────────┐ │
-│  │ Engine   │  │ Maildir  │  │ Engine   │  │ test/            │ │
-│  │ Index    │  │          │  │ Template │  │ XiYuanTest       │ │
-│  │ Parser   │  │          │  │          │  │                  │ │
-│  └──────────┘  └──────────┘  └──────────┘  └──────────────────┘ │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ Lua 垫片层 (6 文件, 238 行)                               │   │
+│  │ init.lua → core/ → crypto/ → service/ → storage/         │   │
+│  │ 所有模块通过 require("ext.bindings.*") 转发到 Rust        │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ test/XiYuanTest.lua — 纯 Lua 测试框架 (92 行)             │   │
+│  └──────────────────────────────────────────────────────────┘   │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -707,7 +644,7 @@ strip = true       # 去除调试符号
 
 ### 8.3 编译期资源嵌入
 
-`include_dir!` 宏在编译时将 `src/` 下 140 个 .lua 文件嵌入 Rust 二进制 `LUA_SOURCES` 静态变量。运行时 `embed_core()` 函数将嵌入的 Lua 源码写入 Lua 的 `package.path`，实现零文件 I/O 的模块加载。
+`include_dir!` 宏在编译时将 `src/` 下 6 个 .lua 垫片文件嵌入 Rust 二进制 `LUA_SOURCES` 静态变量。运行时 `embed_core()` 函数将嵌入的 Lua 源码写入 Lua 的 `package.path`，实现零文件 I/O 的模块加载。
 
 ---
 
@@ -985,31 +922,21 @@ return MyPlugin
 ### 13.1 测试结构
 
 ```
+rust/src/
+├── 各模块内的 #[cfg(test)] mod tests 块  # 291 个测试
 tests/
-├── run.lua                    # 主测试运行器
-├── compat.lua                 # 兼容性测试
-└── unit/
-    ├── cache/                 # test_offline
-    ├── core/                  # test_config, test_paths, test_strings, test_utils
-    ├── crypto/                # test_base64, test_oauth, test_tls
-    ├── io/                    # test_eml_parser, test_io, test_mbox_parser
-    ├── plugin/                # test_plugin
-    ├── search/                # test_search
-    ├── service/               # test_account, test_batch, test_netclient
-    ├── storage/               # test_db, test_index, test_maildir
-    └── template/              # test_template
+├── run.lua                    # Lua 测试运行器
+└── unit/                      # Lua 单元测试
 ```
 
-### 13.2 Lua 侧测试
+### 13.2 Rust 侧测试 (291 个)
 
-- 框架：`xiyan.test.XiYuanTest` — Lua 5.5 原生测试框架
-- 断言方法：`assert_eq`, `assert_nil`, `assert_type`, `assert_true`, `assert_gt`, `assert_lt` 等
-- Mock 支持：patch/restore 模式
-- 运行：`make test` 或 `lua tests/run.lua` → 1274 用例（100% 通过）
+每个 `.rs` 文件内含 `#[cfg(test)] mod tests` 块。运行：`cd rust && cargo test`
 
-### 13.3 Rust 侧测试
+### 13.3 Lua 侧测试
 
-每个 `.rs` 文件内含 `#[cfg(test)] mod tests` 块。关键测试：
+- 框架：`xiyan.test.XiYuanTest` — 纯 Lua 测试框架 (92 行)
+- 运行：`make test` 或 `lua tests/run.lua`
 
 | 测试 | 验证目标 |
 |------|----------|
@@ -1025,66 +952,24 @@ tests/
 
 ## 14. 数据库设计
 
-### 14.1 Schema
+### 14.1 存储引擎
 
-```sql
--- 账户表
-CREATE TABLE accounts (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    email       TEXT UNIQUE NOT NULL,
-    name        TEXT,
-    provider    TEXT DEFAULT 'imap',
-    imap_host   TEXT,
-    imap_port   INTEGER DEFAULT 993,
-    smtp_host   TEXT,
-    smtp_port   INTEGER DEFAULT 587,
-    encrypted   INTEGER DEFAULT 0,
-    created_at  TEXT DEFAULT (datetime('now')),
-    updated_at  TEXT DEFAULT (datetime('now'))
-);
+V3.5.2 使用 **redb** (MVCC KV 存储) + **Tantivy** (全文检索) 替代 SQLite。
 
--- 邮件元数据
-CREATE TABLE mail_meta (
-    id              TEXT PRIMARY KEY,
-    account_id      INTEGER NOT NULL REFERENCES accounts(id),
-    message_id      TEXT,
-    folder          TEXT DEFAULT 'INBOX',
-    subject         TEXT,
-    from_addr       TEXT,
-    to_addr         TEXT,
-    cc_addr         TEXT,
-    date            TEXT,
-    size            INTEGER DEFAULT 0,
-    is_read         INTEGER DEFAULT 0,
-    is_starred      INTEGER DEFAULT 0,
-    has_attachments INTEGER DEFAULT 0,
-    hash            TEXT,
-    created_at      TEXT DEFAULT (datetime('now'))
-);
+| 引擎 | 用途 | Rust 路径 |
+|------|------|-----------|
+| redb | 邮件元数据、账户配置、KV 存储 | `rust/src/storage/` |
+| tantivy | 全文搜索索引 | `rust/src/storage/` |
+| Maildir | 邮件原始存储 | `rust/src/maildir/` |
 
--- 索引
-CREATE INDEX idx_mail_account ON mail_meta(account_id);
-CREATE INDEX idx_mail_folder ON mail_meta(account_id, folder);
-CREATE INDEX idx_mail_date ON mail_meta(date);
-CREATE INDEX idx_mail_unread ON mail_meta(account_id, is_read);
+### 14.2 Write Actor 模式
 
--- 设置表（键值存储，用于持久化状态）
-CREATE TABLE settings (
-    key        TEXT PRIMARY KEY,
-    value      TEXT,
-    updated_at TEXT DEFAULT (datetime('now'))
-);
 ```
-
-### 14.2 SQLite Pragma 优化
-
-```sql
-PRAGMA journal_mode = WAL;           -- 写前日志（高并发读写）
-PRAGMA synchronous = NORMAL;         -- 平衡安全与性能
-PRAGMA cache_size = -65536;          -- 64MB 页面缓存
-PRAGMA foreign_keys = ON;            -- 外键约束
-PRAGMA mmap_size = 268435456;        -- 256MB 内存映射
-PRAGMA wal_autocheckpoint = 1000;    -- WAL 自动检查点间隔
+Lua VM-1 ──┐
+Lua VM-2 ──┤   cmd_tx (bounded=1000)   ┌──────────────────────┐
+Lua VM-3 ──┼────────blocking_send─────►│  Write Actor Thread   │
+Flutter  ──┘          ↑ 满时阻塞调用者   │  (独占写连接)         │
+                       │ 天然背压        └──────────────────────┘
 ```
 
 ---

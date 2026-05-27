@@ -1,28 +1,26 @@
 # XiYuan Mailbox Windows Guide
 
-**Version**: V3.3.0 "Tide"
-**Last Updated**: 2026-05-02
+**Version**: V3.5.2 "Pearl"
+**Last Updated**: 2026-05-26
 **OS**: Windows 10 / Windows 11
 
 ---
 
 ## Quick Start
 
-### Method 1: Use Startup Script (Recommended)
+### Method 1: Build and Run (Recommended)
 
 ```batch
-cd XiYuanMailbox
-run.bat
+cd XiYuanMailbox\rust
+cargo build --release
+target\release\xiyuan-core.exe
 ```
 
-### Method 2: Command Line
+### Method 2: Flutter UI
 
 ```batch
-cd XiYuanMailbox
-
-set LUA_PATH=src\?.lua;src\?\init.lua;
-
-lua src\xiyan.lua --tui
+cd XiYuanMailbox\flutter
+flutter run -d windows
 ```
 
 ---
@@ -33,41 +31,28 @@ lua src\xiyan.lua --tui
 |------|-------------|
 | OS | Windows 10 (1809+) or Windows 11 |
 | RAM | 4 GB |
-| Disk | 100 MB free |
-| Dependency | Lua 5.5.0 |
+| Disk | 200 MB free |
+| Toolchain | Rust 1.95 (rust-toolchain.toml locked) |
+| Flutter | Flutter SDK (for UI) |
 
 ---
 
-## Install Lua
+## Install Rust
 
 ### Download
 
-https://sourceforge.net/projects/luabinaries/files/
-
-Download `lua-5.5.0_Win64_bin.zip` (64-bit) or `lua-5.5.0_Win32_bin.zip` (32-bit)
+https://rustup.rs/
 
 ### Install
 
-```batch
-REM 1. Create directory
-mkdir C:\Lua
+```powershell
+# Download and run rustup-init.exe
+# Or via winget:
+winget install Rustlang.Rust.MSVC
 
-REM 2. Extract ZIP to C:\Lua
-
-REM 3. Add to PATH (admin cmd)
-setx PATH "%PATH%;C:\Lua" /M
-
-REM 4. Open new cmd window
-
-REM 5. Verify
-lua -v
-```
-
-### Verify
-
-```batch
-C:\> lua -v
-Lua 5.5.0  Copyright (C) 1994-2024 Lua.org, PUC-Rio
+# Verify
+rustc --version
+cargo --version
 ```
 
 ---
@@ -76,53 +61,57 @@ Lua 5.5.0  Copyright (C) 1994-2024 Lua.org, PUC-Rio
 
 ```
 XiYuanMailbox\
-|-- src\
-|   |-- xiyan.lua          (main entry)
-|   \-- xiyan\             (modules)
-|-- tests\
-|-- config\
-|-- docs\
-|-- plugins\
-|-- run.bat               (startup script)
-|-- run.ps1               (PowerShell script)
-\-- test.bat              (test script)
+|-- rust\               # Rust host (94 .rs files)
+|   |-- Cargo.toml
+|   |-- rust-toolchain.toml
+|   \-- src\
+|       |-- main.rs     # Binary entry point
+|       \-- lib.rs      # Library entry (VM pool + module registration)
+|-- src\xiyan\          # Lua shim layer (6 files, 238 lines)
+|-- flutter\            # Flutter UI (Dart)
+|-- tests\              # Tests
+|-- config\             # Runtime config
+|-- docs\               # Documentation
+\-- Makefile            # Build automation
 ```
 
 ---
 
-## Run Modes
+## Build & Run
 
-| Mode | Command |
-|------|---------|
-| TUI | `run.bat --tui` |
-| CLI | `run.bat --cli` |
-| GUI | `run.bat --gui` |
-
-### Manual
+### Rust Host
 
 ```batch
-set LUA_PATH=src\?.lua;src\?\init.lua;
-lua src\xiyan.lua --tui
+cd rust
+cargo build --release    # Build release binary
+cargo test               # Run Rust tests (291)
+cargo clippy             # Lint
+cargo fmt --check        # Format check
+```
+
+### Flutter UI
+
+```batch
+cd flutter
+flutter pub get
+flutter run -d windows
 ```
 
 ---
 
 ## Common Issues
 
-### Q1: "lua: not found"
+### Q1: "rustc: not found"
 
-Lua not installed or not in PATH.
+Rust not installed or not in PATH.
 
-**Solution**: Download and install Lua 5.5
+**Solution**: Install via https://rustup.rs/ and restart terminal.
 
-### Q2: "module not found"
+### Q2: "linker `link.exe` not found"
 
-LUA_PATH not set.
+MSVC build tools not installed.
 
-**Solution**:
-```batch
-run.bat
-```
+**Solution**: Install Visual Studio Build Tools with "C++ build tools" workload.
 
 ### Q3: Chinese text garbled
 
@@ -131,7 +120,6 @@ Console encoding issue.
 **Solution**:
 ```batch
 chcp 65001
-run.bat
 ```
 
 ---
@@ -140,9 +128,9 @@ run.bat
 
 | File | Description |
 |------|-------------|
-| `src\xiyan.lua` | Main entry |
-| `src\xiyan\init.lua` | App module |
-| `tests\run.lua` | Test entry |
+| `rust\src\main.rs` | Rust binary entry point |
+| `rust\src\lib.rs` | Library entry (module registration) |
+| `flutter\lib\main.dart` | Flutter UI entry |
 
 ---
 

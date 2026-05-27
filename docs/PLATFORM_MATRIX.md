@@ -1,7 +1,7 @@
 # XiYuan Mailbox 平台支持矩阵
 
-**更新日期**: 2026-05-04
-**版本**: V3.3.0 "Tide"
+**更新日期**: 2026-05-26
+**版本**: V3.5.2 "Pearl"
 
 ---
 
@@ -165,27 +165,18 @@
 
 ---
 
-## C 扩展
+## Rust 宿主模块
 
-| 扩展 | Linux | macOS | Windows | Android (NDK) |
-|------|-------|-------|---------|---------------|
-| xiyuan_socket | ✅ | ✅ | ✅ | ✅ |
-| xiyuan_tls | ✅ | ✅ | ✅ | ✅ |
-| xiyuan_hash | ✅ | ✅ | ✅ | ✅ |
-| xiyuan_json | ✅ | ✅ | ✅ | ✅ |
+> C 扩展已在 V3.4.0 中被 Rust 宿主完全替代。以下模块通过 `ext.bindings.*` 暴露给 Lua。
 
-> Android: 通过 NDK 交叉编译，在 Termux 中也可用 clang 本地编译
-
----
-
-## C 扩展 — 架构支持
-
-| 扩展 | x86_64 | x86 | ARM64 | ARM32 | RISC-V64 |
-|------|--------|-----|-------|-------|----------|
-| xiyuan_socket | ✅ | ✅ | ✅ | ✅ | ✅ |
-| xiyuan_tls | ✅ | ✅ | ✅ | ✅ | ✅ |
-| xiyuan_hash | ✅ | ✅ | ✅ | ✅ | ✅ |
-| xiyuan_json | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 模块 | Linux | macOS | Windows | Android |
+|------|-------|-------|---------|---------|
+| socket (tokio TCP) | ✅ | ✅ | ✅ | ✅ |
+| tls (rustls + RustCrypto) | ✅ | ✅ | ✅ | ✅ |
+| hash (SHA256/MD5/HMAC) | ✅ | ✅ | ✅ | ✅ |
+| json (serde_json) | ✅ | ✅ | ✅ | ✅ |
+| protocol (IMAP/SMTP/POP3) | ✅ | ✅ | ✅ | ✅ |
+| storage (redb + tantivy) | ✅ | ✅ | ✅ | ✅ |
 
 ---
 

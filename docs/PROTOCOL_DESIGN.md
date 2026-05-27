@@ -1,4 +1,8 @@
-# XiYuan Mailbox v3.0 - 协议层设计
+# XiYuan Mailbox 协议层设计
+
+> **注意**: 协议层已完整迁移至 Rust (`rust/src/protocol/`)。本文档保留作为设计参考。
+> Rust 实现: IMAP (`protocol/imap/`), SMTP (`protocol/smtp/`), POP3 (`protocol/pop3/`)
+> Lua 访问: `require("ext.bindings.mail").connect(config)` / `.fetch()` / `.send()` / `.search()`
 
 > 潮汐之源，连接无限
 >
@@ -40,18 +44,20 @@
 
 ## 二、架构设计
 
-### 2.1 模块结构
+### 2.1 模块结构 (当前: Rust 实现)
 
 ```
-src/xiyan/protocol/
-├── XiYuanProtocol.lua       # 协议基类与通用接口
-├── XiYuanIMAP.lua           # IMAP4rev1 客户端
-├── XiYuanSMTP.lua           # SMTP 客户端
-├── XiYuanPOP3.lua           # POP3 客户端
-├── XiYuanMIME.lua           # MIME 编解码
-├── XiYuanOAuth2.lua         # OAuth 2.0 认证
-├── XiYuanSocket.lua         # Socket 封装 (Lua)
-└── XiYuanTLS.lua            # TLS 封装 (Lua)
+rust/src/protocol/
+├── imap/                    # IMAP4rev1 客户端 (imap crate + rustls-connector)
+├── smtp/                    # SMTP 客户端 (lettre crate + 内建 rustls)
+├── pop3/                    # POP3 客户端 (手写 RFC 1939 + rustls-connector)
+├── pool.rs                  # 会话池管理，UUID 标识
+├── account.rs               # 账户配置结构体 (AccountConfig, AuthMethod)
+└── auth.rs                  # OAuth2 token 存储
+
+rust/src/mail/
+├── types.rs                 # 邮件数据模型 (MailMessage, MailPart, MailAttachment)
+└── helpers.rs               # 地址解析、头部解析、正文提取
 ```
 
 ### 2.2 类图

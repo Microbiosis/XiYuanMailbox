@@ -25,7 +25,7 @@ pub enum AuthMethod {
 
 ## 来源
 
-Lua Table → `table_to_config()` 反序列化
+Flutter 通过 FRB 传入 → Rust 反序列化为 `AccountConfig` 结构体
 
 ## 消费者
 

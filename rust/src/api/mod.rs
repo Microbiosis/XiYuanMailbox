@@ -279,11 +279,65 @@ pub fn api_plugin_inspect(source_code: String) -> anyhow::Result<PluginInspectRe
     })
 }
 
-/// 安装插件（WASM 插件系统尚未实现，返回错误）
+/// 安装 WASM 插件
 ///
-/// TODO: 迁移到 wasmtime WASM 沙箱后实现
-pub fn api_plugin_install(_source_code: String) -> anyhow::Result<PluginInspectResult> {
-    Err(anyhow::anyhow!("WASM 插件安装尚未实现，请等待后续版本"))
+/// source_code 为 plugin.toml 清单内容。
+/// WASM 二进制文件需已存在于清单同目录下（由 Flutter 下载后传入路径）。
+///
+/// 流程：
+///   1. 解析清单，校验权限
+///   2. 扫描插件目录找到对应 WASM 文件
+///   3. 加载到 WASM 运行时
+pub fn api_plugin_install(source_code: String) -> anyhow::Result<PluginInspectResult> {
+    // 1. 解析清单
+    let manifest = crate::wasm::manifest::parse_manifest(&source_code)
+        .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
+
+    // 2. 校验 ID 格式
+    if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
+        return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
+    }
+
+    // 3. 计算风险评分
+    let risk = crate::wasm::manifest::risk_assessment(&manifest);
+
+    // 4. 提取权限列表
+    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+
+    // 5. 查找 WASM 文件
+    let plugin_dirs = crate::plugin_loader::default_plugin_dirs();
+    let mut wasm_path = None;
+    for dir in &plugin_dirs {
+        let candidate = dir.join(&manifest.plugin.id).join(
+            manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm"),
+        );
+        if candidate.exists() {
+            wasm_path = Some(candidate);
+            break;
+        }
+    }
+
+    let wasm_file = wasm_path.ok_or_else(|| {
+        anyhow::anyhow!("未找到 WASM 文件，请先下载插件包到 plugins/ 目录")
+    })?;
+
+    // 6. 加载到运行时
+    let data_dir = format!("data/plugins/{}", manifest.plugin.id);
+    let rt = crate::wasm::get_wasm_runtime();
+    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    guard
+        .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
+        .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
+
+    Ok(PluginInspectResult {
+        name: manifest.plugin.name,
+        id: manifest.plugin.id,
+        version: Some(manifest.plugin.version),
+        permissions,
+        risk_level: risk,
+        passed: true,
+        error: None,
+    })
 }
 
 // ═══════════════════════════════════════════════════════════

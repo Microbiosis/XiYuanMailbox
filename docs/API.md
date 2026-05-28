@@ -1,410 +1,375 @@
 # XiYuan Mailbox API 文档
 
 **版本**: V3.5.2 "Pearl"
-**最后更新**: 2026-05-26
+**最后更新**: 2026-05-28
+
+> Lua 已从项目中完全移除。架构从三层（Rust -> Lua -> Flutter）简化为两层（Rust -> Flutter）。
+> 插件系统已迁移到 WASM（wasmtime 运行时）。
 
 ---
 
 ## 目录
 
-1. [Rust 宿主 API (ext.*)](#1-rust-宿主-api-ext)
-2. [Flutter Bridge API](#2-flutter-bridge-api)
-3. [Lua 垫片层](#3-lua-垫片层)
-4. [错误代码](#错误代码)
+1. [Flutter Bridge API](#1-flutter-bridge-api)
+2. [WASM 插件 API](#2-wasm-插件-api)
+3. [错误代码](#3-错误代码)
 
 ---
 
-## 1. Rust 宿主 API (ext.*)
-
-Rust 宿主通过 `mlua` 向 Lua 沙箱注册全局函数，Lua 逻辑层通过 `ext.*` 或 `require("ext.*")` 调用。
-
-### ext.mail — 邮件协议引擎
-
-IMAP/SMTP/POP3 协议引擎，由 `rust/src/protocol/` 实现。
-
-```lua
-local mail = require("ext.mail")
-
-mail.connect(config)          → session_id    -- 连接邮件服务器
-mail.disconnect(session_id)   → void          -- 断开连接
-mail.fetch(session_id, folder, opts?)  → list -- 获取邮件列表
-mail.send(session_id, envelope)  → void       -- 发送邮件
-mail.search(session_id, query)   → list       -- 搜索邮件
-mail.set_flags(session_id, ids, flags) → void -- 修改邮件标志
-mail.sync(session_id, folder)  → void         -- 同步文件夹
-```
-
-### ext.mime — MIME 编解码
-
-由 `rust/src/mime/` 实现。
-
-```lua
-local mime = require("ext.mime")
-
-mime.base64_encode(data)        → string
-mime.base64_decode(encoded)     → string
-mime.qp_encode(data)            → string
-mime.qp_decode(encoded)         → string
-mime.parse_mime(raw)            → table
-mime.build_mime(parts)          → string
-mime.format_date(ts)            → string
-mime.parse_content_type(header) → table
-mime.hex_encode(data)           → string
-mime.hex_decode(encoded)        → string
-mime.base32_encode(data)        → string
-mime.base32_decode(encoded)     → string
-```
-
-### ext.spell — 拼写检查
-
-由 `rust/src/spell/` 实现。
-
-```lua
-local spell = require("ext.spell")
-
-spell.init(lang)            → boolean
-spell.check(word)           → boolean
-spell.suggest(word, max?)   → table
-spell.add_word(word)        → void
-spell.remove_word(word)     → void
-spell.check_text(text)      → table    -- 返回 [{word, suggestions}]
-spell.add_words(list)       → void
-spell.remove_words(list)    → void
-spell.list_languages()      → table
-spell.get_dict_info(lang)   → table
-```
-
-### ext.crypto — E2EE 密钥管理
-
-由 `rust/src/crypto/` 实现。
-
-```lua
-local crypto = require("ext.crypto")
-
-crypto.generate_keypair()          → table
-crypto.store_key(id, key_data)     → void
-crypto.get_key(id)                 → table
-crypto.delete_key(id)              → void
-crypto.list_keys()                 → table
-crypto.lock(password)              → void
-crypto.unlock(password)            → boolean
-crypto.derive_key(password, salt)  → string
-crypto.gen_symmetric()             → string
-crypto.export_key(id, format?)     → string
-crypto.import_key(data, format?)   → table
-crypto.sign(data, key_id)          → string
-crypto.verify(data, sig, key_id)   → boolean
-```
-
-### ext.e2ee — E2EE 协议
-
-由 `rust/src/e2ee/` 实现。
-
-```lua
-local e2ee = require("ext.e2ee")
-
-e2ee.create_session(recipient_pubkey?)  → table
-e2ee.close_session(session_id)          → void
-e2ee.encrypt(session_id, plaintext)     → string
-e2ee.decrypt(session_id, ciphertext)    → string
-e2ee.get_session_info(session_id)       → table
-```
-
-### ext.rule — 规则引擎
-
-由 `rust/src/rule/` 实现。
-
-```lua
-local rule = require("ext.rule")
-
-rule.add_rule(rule_table)       → string (id)
-rule.remove_rule(id)            → void
-rule.get_rules()                → table
-rule.set_enabled(id, enabled)   → void
-rule.evaluate(rule, context)    → boolean
-rule.execute(rule, context)     → table
-rule.update_rule(id, rule)      → void
-rule.get_rule(id)               → table
-rule.import_rules(rules)        → void
-rule.export_rules()             → table
-rule.test_rule(rule, context)   → table
-rule.get_stats()                → table
-rule.reset_stats()              → void
-rule.clear_rules()              → void
-```
-
-### ext.offline — 离线队列
-
-由 `rust/src/offline/` 实现。
-
-```lua
-local offline = require("ext.offline")
-
-offline.enqueue(op)     → string (id)
-offline.dequeue()       → table
-offline.peek()          → table
-offline.size()          → number
-offline.clear()         → void
-offline.sync()          → table    -- 同步所有待处理操作
-offline.get_stats()     → table
-```
-
-### ext.cleanup — 清理向导
-
-由 `rust/src/cleanup/` 实现。
-
-```lua
-local cleanup = require("ext.cleanup")
-
-cleanup.analyze(options?)       → table
-cleanup.wizard_steps()          → table
-cleanup.execute(step)           → table
-cleanup.get_suggestions()       → table
-```
-
-### ext.webdav — WebDAV 同步
-
-由 `rust/src/webdav/` 实现。
-
-```lua
-local webdav = require("ext.webdav")
-
-webdav.client_new(config)               → table
-webdav.propfind(client, path, depth?)    → table
-webdav.get(client, path)                → string
-webdav.put(client, path, data)          → void
-webdav.sync_push(src, dst)              → void
-webdav.sync_pull(src, dst)              → void
-```
-
-### ext.platform — 跨平台抽象
-
-由 `rust/src/platform/` 实现，6 个子模块。
-
-```lua
-local platform = require("ext.platform")
-
--- fs: 文件系统操作
-platform.fs.exists(path)            → boolean
-platform.fs.mkdir(path)             → void
-platform.fs.remove(path)            → void
-platform.fs.list_dir(path)          → table
-platform.fs.file_size(path)         → number
-platform.fs.file_mtime(path)        → number
-platform.fs.cwd()                   → string
-
--- path: 路径工具
-platform.path.normalize(path)       → string
-platform.path.join(...)             → string
-platform.path.dirname(path)         → string
-platform.path.basename(path)        → string
-platform.path.extension(path)       → string
-platform.path.sep()                 → string
-platform.path.eol()                 → string
-
--- dirs: 系统目录
-platform.dirs.home()                → string
-platform.dirs.data()                → string
-platform.dirs.config()              → string
-platform.dirs.cache()               → string
-platform.dirs.temp()                → string
-platform.dirs.log()                 → string
-
--- system: 系统信息
-platform.system.os_name()           → string
-platform.system.arch()              → string
-platform.system.cpu_count()         → number
-platform.system.hostname()          → string
-platform.system.username()          → string
-platform.system.pid()               → number
-
--- desktop: 桌面交互
-platform.desktop.open_url(url)      → void
-platform.desktop.open_file_manager(path) → void
-platform.desktop.open_terminal(path) → void
-
--- env: 环境变量
-platform.env.get(key)               → string
-platform.env.set(key, value)        → void
-```
-
-### ext.db — 数据库 (KV + 全文搜索)
-
-由 `rust/src/storage/` 实现 (redb + tantivy)。
-
-```lua
-local db = require("ext.db")
-
-db.open(path)                       → handle
-db.close(handle)                    → void
-db.get(handle, key)                 → string
-db.set(handle, key, value)          → void
-db.delete(handle, key)              → void
-db.list(handle, prefix?)            → table
-db.search(handle, query)            → table    -- tantivy 全文搜索
-```
-
-### ext.config — 配置管理
-
-由 `rust/src/config/` 实现。
-
-```lua
-local config = require("ext.config")
-
-config.load(path?)                  → table
-config.save(cfg, path?)             → void
-config.get(key)                     → value
-config.set(key, value)              → void
-config.merge(override)              → table
-config.validate(cfg)                → boolean, errors
-```
-
-### ext.log — 日志系统
-
-由 `rust/src/log/` 实现。
-
-```lua
-local log = require("ext.log")
-
-log.init(config_table)              → void
-log.debug(msg)                      → void
-log.info(msg)                       → void
-log.warn(msg)                       → void
-log.error(msg)                      → void
-log.fatal(msg)                      → void
-log.set_level(level)                → void
-```
-
-### ext.encoding — 编码工具
-
-由 `rust/src/mime/` 实现。
-
-```lua
-local encoding = require("ext.encoding")
-
-encoding.base64_encode(data)        → string
-encoding.base64_decode(encoded)     → string
-encoding.base32_encode(data)        → string
-encoding.base32_decode(encoded)     → string
-encoding.base16_encode(data)        → string
-encoding.base16_decode(encoded)     → string
-encoding.url_encode(str)            → string
-encoding.url_decode(str)            → string
-encoding.html_encode(str)           → string
-encoding.html_decode(str)           → string
-encoding.punycode_encode(str)       → string
-encoding.punycode_decode(str)       → string
-```
-
-### ext.maildir — Maildir 存储
-
-由 `rust/src/maildir/` 实现。
-
-```lua
-local maildir = require("ext.maildir")
-
-maildir.create(root, folder)        → void
-maildir.delete(root, folder)        → void
-maildir.list(root, folder)          → table
-maildir.read(root, folder, id)      → string
-maildir.write(root, folder, msg)    → string (id)
-maildir.remove(root, folder, id)    → void
-maildir.move(root, from, to, id)    → void
-```
-
-### ext.mbox — MBOX 解析
-
-由 `rust/src/mbox/` 实现。
-
-```lua
-local mbox = require("ext.mbox")
-
-mbox.parse(content)                 → table
-mbox.parse_file(path)               → table
-mbox.is_mbox(content)               → boolean
-mbox.extract_address(line)          → string
-mbox.clean_body(body)               → string
-mbox.count_mails(content)           → number
-```
-
-### ext.feed — 插件订阅源
-
-由 `rust/src/feed.rs` 实现。
-
-```lua
-local feed = require("ext.feed")
-
-feed.fetch(url)                     → table
-feed.parse(xml)                     → table
-```
-
-### ext.ai — AI/LLM 客户端
-
-由 `rust/src/ai.rs` 实现。
-
-```lua
-local ai = require("ext.ai")
-
-ai.chat(prompt, config?)            → string
-ai.summarize(text)                  → string
-ai.classify(text, categories)       → string
-```
-
-### ext.event — 事件系统
-
-由 `rust/src/event_lua.rs` 实现。
-
-```lua
-local event = require("ext.event")
-
-event.on(event_type, callback)      → void
-event.off(event_type, callback)     → void
-event.emit(event_type, payload)     → void
-```
-
----
-
-## 2. Flutter Bridge API
+## 1. Flutter Bridge API
 
 Rust 宿主通过 `flutter_rust_bridge` 向 Flutter 暴露类型安全的 FFI 接口。
 
-**路径**: `rust/src/api.rs`
+**源码**: `rust/src/api/mod.rs`、`rust/src/api/storage.rs`、`rust/src/api/canvas.rs`
+
+### 1.1 数据模型
 
 ```rust
-// 存储 API — 邮件 CRUD
-pub fn api_fetch_inbox(account_id: String) -> Vec<MailMetadata>
-pub fn api_fetch_mail(mail_id: String) -> Option<MailEnvelope>
-pub fn api_send_mail(account_id: String, mail: MailInput) -> Result<String>
-pub fn api_search_mails(account_id: String, query: String) -> Vec<MailMetadata>
-pub fn api_account_info(account_id: String) -> Option<AccountInfo>
+/// 邮件信息
+pub struct MailInfo {
+    pub id: String,
+    pub message_id: Option<String>,
+    pub from: String,
+    pub to: String,
+    pub cc: Option<String>,
+    pub subject: String,
+    pub body: Option<String>,
+    pub date: Option<String>,
+    pub is_read: bool,
+    pub is_starred: bool,
+    pub tags: Vec<String>,
+    pub attachments: Vec<AttachmentInfo>,
+}
 
-// 事件 API — Flutter ↔ Rust 双向通信
-pub fn api_event_poll(since: u64) -> Vec<Event>
-pub fn api_event_publish(event_type: String, payload: Vec<u8>)
+/// 附件信息
+pub struct AttachmentInfo {
+    pub filename: String,
+    pub mime_type: String,
+    pub size: u64,
+    pub content_id: Option<String>,
+}
 
-// Canvas API — Pixel Canvas 渲染
-pub fn api_canvas_create(width: u32, height: u32) -> CanvasHandle
-pub fn api_canvas_draw_pixel(handle: CanvasHandle, x: u32, y: u32, color: u32)
-pub fn api_canvas_render(handle: CanvasHandle) -> Vec<u8>
+/// 账户信息
+pub struct AccountInfo {
+    pub name: String,
+    pub email: String,
+    pub provider: String,
+    pub connected: bool,
+}
+
+/// 搜索结果
+pub struct SearchResult {
+    pub mails: Vec<MailInfo>,
+    pub total: u64,
+}
+
+/// 发送结果
+pub struct SendResult {
+    pub success: bool,
+    pub message: Option<String>,
+}
+
+/// 插件审查结果
+pub struct PluginInspectResult {
+    pub name: String,
+    pub id: String,
+    pub version: Option<String>,
+    pub permissions: Vec<String>,
+    pub risk_level: u8,
+    pub passed: bool,
+    pub error: Option<String>,
+}
+
+/// 联系人信息
+pub struct ContactInfo {
+    pub id: String,
+    pub name: String,
+    pub email: String,
+    pub phone: Option<String>,
+    pub group_name: Option<String>,
+    pub avatar_url: Option<String>,
+}
+```
+
+### 1.2 初始化 API
+
+```rust
+/// 初始化后端（使用当前目录作为数据根）
+pub fn api_init() -> Result<String>
+
+/// 初始化后端并设置数据根路径
+/// 从 config 加载账户配置注入 ACTIVE_ACCOUNT
+pub fn api_init_with_root(root_path: String) -> Result<String>
+
+/// 设置活跃账户（存入 Rust 全局）
+/// 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖
+pub fn api_set_active_account(account_json: String) -> Result<bool>
+
+/// 获取数据根路径
+pub fn api_data_root() -> Result<String>
+
+/// 健康检查
+pub fn api_health_check() -> Result<String>
+```
+
+### 1.3 邮件发送 API
+
+```rust
+/// 发送邮件（直通轨，通过 Rust SmtpSession 直连 SMTP 服务器）
+pub fn api_send_mail(
+    to: String,
+    subject: String,
+    body: String,
+    cc: Option<String>,
+) -> Result<SendResult>
+```
+
+### 1.4 账户与附件 API
+
+```rust
+/// 获取账户信息（从 Rust 全局 ACTIVE_ACCOUNT 解析）
+pub fn api_account_info() -> Result<AccountInfo>
+
+/// 下载附件（从 storage 读取附件内容，返回 JSON 含 base64 编码）
+pub fn api_download_attachment(mail_id: String, filename: String) -> Result<Vec<u8>>
+```
+
+### 1.5 插件管理 API
+
+```rust
+/// 审查插件源码（解析 manifest，不执行代码）
+pub fn api_plugin_inspect(source_code: String) -> Result<PluginInspectResult>
+
+/// 安装 WASM 插件
+/// source_code 为 plugin.toml 清单内容。
+/// 流程: 解析清单 -> 校验权限 -> 查找 WASM 文件 -> 加载到运行时
+pub fn api_plugin_install(source_code: String) -> Result<PluginInspectResult>
+```
+
+### 1.6 事件总线 API
+
+```rust
+/// 事件推送流 — frb 将此 StreamSink 映射为 Dart Stream<Vec<u8>>
+/// Flutter 端通过 apiEventStream().listen(...) 消费事件
+pub fn api_event_stream(s: StreamSink<Vec<u8>>)
+
+/// 轮询获取待处理事件
+pub fn api_event_poll() -> Result<Vec<serde_json::Value>>
+
+/// 发布事件（event_type 白名单校验 + payload JSON 合法性校验）
+pub fn api_event_publish(event_type: String, payload_json: String) -> Result<bool>
+```
+
+### 1.7 联系人 API
+
+```rust
+/// 获取联系人列表
+pub fn api_fetch_contacts() -> Result<Vec<ContactInfo>>
+
+/// 添加联系人
+pub fn api_add_contact(
+    name: String,
+    email: String,
+    phone: Option<String>,
+    group_name: Option<String>,
+) -> Result<ContactInfo>
+
+/// 更新联系人
+pub fn api_update_contact(
+    id: String,
+    name: Option<String>,
+    email: Option<String>,
+    phone: Option<String>,
+    group_name: Option<String>,
+) -> Result<bool>
+
+/// 删除联系人
+pub fn api_delete_contact(id: String) -> Result<bool>
+```
+
+### 1.8 存储引擎直通轨 API
+
+存储引擎采用惰性初始化，首次调用时自动创建 `Store` (redb) 和 `Searcher` (tantivy)。
+
+```rust
+/// 初始化存储引擎
+pub fn api_storage_init() -> Result<bool>
+
+/// 搜索邮件（支持多条件过滤）
+pub fn api_storage_search(
+    text: Option<String>,
+    folder: Option<String>,
+    is_read: Option<bool>,
+    is_starred: Option<bool>,
+    has_attachments: Option<bool>,
+    limit: Option<usize>,
+    offset: Option<usize>,
+) -> Result<Vec<MailInfo>>
+
+/// 切换已读状态
+pub fn api_storage_toggle_read(mail_id: String) -> Result<bool>
+
+/// 切换星标状态
+pub fn api_storage_toggle_star(mail_id: String) -> Result<bool>
+
+/// 删除邮件
+pub fn api_storage_delete(mail_id: String) -> Result<bool>
+
+/// 获取单封邮件
+pub fn api_storage_fetch_mail(mail_id: String) -> Result<Option<MailInfo>>
+
+/// 按文件夹获取邮件列表
+pub fn api_storage_fetch_inbox(folder: String, limit: u32, offset: u32) -> Result<Vec<MailInfo>>
+
+/// IMAP 风格查询字符串搜索
+/// 支持语法: from:xxx to:xxx is:read has:attachment after:YYYY-MM-DD folder:xxx tag:xxx
+pub fn api_storage_search_query(query: String) -> Result<SearchResult>
+```
+
+### 1.9 兼容层 API
+
+以下函数为旧接口的薄包装，委托到存储引擎直通轨。新代码建议直接使用 `api_storage_*` 系列。
+
+```rust
+pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> Result<Vec<MailInfo>>
+pub fn api_fetch_mail(mail_id: String) -> Result<MailInfo>
+pub fn api_delete_mail(mail_id: String) -> Result<bool>
+pub fn api_search_mails(query: String) -> Result<SearchResult>
+pub fn api_toggle_star(mail_id: String) -> Result<bool>
+pub fn api_toggle_read(mail_id: String) -> Result<bool>
+```
+
+### 1.10 Canvas 像素画布 API
+
+```rust
+/// 创建画布
+pub fn api_canvas_create(name: String, width: u32, height: u32) -> Result<u64>
+
+/// 销毁画布
+pub fn api_canvas_destroy(name: String) -> Result<()>
+
+/// 刷新画布
+pub fn api_canvas_flush(name: String) -> Result<()>
 ```
 
 ---
 
-## 3. Lua 垫片层
+## 2. WASM 插件 API
 
-Lua 层已收缩为 6 个薄垫片文件 (238 行)，通过 `require("ext.*")` 转发到 Rust。
+WASM 插件通过 `wasmtime` 运行时在沙箱中执行。插件通过 `env` 命名空间导入主机函数。
 
-```lua
--- 垫片层入口
-require("xiyan.core")      -- 聚合 config, log, event, platform 等
-require("xiyan.crypto")    -- 聚合 crypto, e2ee, pgp 等
-require("xiyan.service")   -- 聚合 mail, rule, offline 等
-require("xiyan.storage")   -- 聚合 db, maildir 等
+**源码**: `rust/src/wasm/imports.rs`、`rust/src/wasm/runtime.rs`
+
+### 2.1 内存约定
+
+- 插件 **必须** 导出名为 `memory` 的 WebAssembly 线性内存。
+- 主机通过线性内存读写传递数据：字符串和二进制数据使用 **指针 (i32) + 长度 (i32)** 传递。
+- 插件负责分配输出缓冲区，主机将结果写入 `out_ptr` 指向的内存区域。
+- 返回值为写入的字节数（i32），0 表示失败或空结果。
+
+### 2.2 日志函数
+
+```wasm
+;; 写入一条日志消息（info 级别）
+;; msg_ptr: 消息字符串在 WASM 内存中的起始偏移
+;; msg_len: 消息字符串的字节长度
+(import "env" "plugin_log" (func $plugin_log (param $msg_ptr i32) (param $msg_len i32)))
+```
+
+### 2.3 配置读写函数
+
+```wasm
+;; 读取配置值
+;; key_ptr / key_len: 键名
+;; out_ptr: 输出缓冲区
+;; 返回值: 写入 out_ptr 的字节数，0 表示键不存在
+(import "env" "config_get"
+  (func $config_get
+    (param $key_ptr i32) (param $key_len i32) (param $out_ptr i32)
+    (result i32)))
+
+;; 写入配置值
+;; key_ptr / key_len: 键名
+;; val_ptr / val_len: 值
+(import "env" "config_set"
+  (func $config_set
+    (param $key_ptr i32) (param $key_len i32) (param $val_ptr i32) (param $val_len i32)))
+```
+
+### 2.4 事件发布函数
+
+```wasm
+;; 发布事件到事件总线
+;; type_ptr / type_len: 事件类型（需在白名单内）
+;; payload_ptr / payload_len: JSON 格式的负载数据
+(import "env" "event_emit"
+  (func $event_emit
+    (param $type_ptr i32) (param $type_len i32)
+    (param $payload_ptr i32) (param $payload_len i32)))
+```
+
+### 2.5 邮件查询函数
+
+```wasm
+;; 获取邮件列表
+;; folder_ptr / folder_len: 文件夹名称
+;; limit / offset: 分页参数
+;; out_ptr: 输出缓冲区（JSON 序列化的 Vec<MailInfo>）
+;; 返回值: JSON 字节长度
+(import "env" "mail_list"
+  (func $mail_list
+    (param $folder_ptr i32) (param $folder_len i32)
+    (param $limit i32) (param $offset i32)
+    (param $out_ptr i32)
+    (result i32)))
+
+;; 获取单封邮件
+;; id_ptr / id_len: 邮件 ID
+;; out_ptr: 输出缓冲区（JSON 序列化的 MailInfo）
+;; 返回值: JSON 字节长度
+(import "env" "mail_get"
+  (func $mail_get
+    (param $id_ptr i32) (param $id_len i32)
+    (param $out_ptr i32)
+    (result i32)))
+
+;; 搜索邮件
+;; query_ptr / query_len: IMAP 风格查询字符串
+;; out_ptr: 输出缓冲区（JSON 序列化的 SearchResult）
+;; 返回值: JSON 字节长度
+(import "env" "mail_search"
+  (func $mail_search
+    (param $query_ptr i32) (param $query_len i32)
+    (param $out_ptr i32)
+    (result i32)))
+```
+
+### 2.6 工具函数
+
+```wasm
+;; SHA-256 哈希
+;; data_ptr / data_len: 输入数据
+;; out_ptr: 输出缓冲区（需要 32 字节）
+(import "env" "util_hash_sha256"
+  (func $util_hash_sha256
+    (param $data_ptr i32) (param $data_len i32) (param $out_ptr i32)))
+
+;; 获取当前时间戳（毫秒，Unix epoch）
+;; 返回值: i64 时间戳
+(import "env" "util_now_ms"
+  (func $util_now_ms (result i64)))
+
+;; 带级别的日志
+;; level: 0=error, 1=warn, 2=info, 3+=debug
+;; msg_ptr / msg_len: 日志消息
+(import "env" "util_log"
+  (func $util_log
+    (param $level i32) (param $msg_ptr i32) (param $msg_len i32)))
 ```
 
 ---
 
-## 错误代码
+## 3. 错误代码
 
 | 代码 | 说明 |
 |------|------|

@@ -1,43 +1,41 @@
 # XiYuan Mailbox 详细架构文档
 
 **版本**: V3.5.2 "Pearl"
-**更新日期**: 2026-05-26
-**编程语言**: Rust (宿主机) + Lua 5.5 (逻辑层)
+**更新日期**: 2026-05-28
+**编程语言**: Rust (宿主机) + Dart (Flutter UI)
 
 ---
 
 ## 目录
 
 1. [项目概述](#1-项目概述)
-2. [架构原则 (v4)](#2-架构原则-v4)
+2. [架构原则 (v5)](#2-架构原则-v5)
 3. [顶层目录结构](#3-顶层目录结构)
 4. [Rust 宿主机层](#4-rust-宿主机层)
-5. [Lua 逻辑层](#5-lua-逻辑层)
-6. [Flutter UI 层](#6-flutter-ui-层)
-7. [跨层数据流](#7-跨层数据流)
-8. [构建系统](#8-构建系统)
-9. [配置系统](#9-配置系统)
-10. [主题系统](#10-主题系统)
-11. [安全架构](#11-安全架构)
-12. [插件系统](#12-插件系统)
-13. [测试框架](#13-测试框架)
-14. [数据库设计](#14-数据库设计)
-15. [跨平台编译](#15-跨平台编译)
+5. [Flutter UI 层](#5-flutter-ui-层)
+6. [跨层数据流](#6-跨层数据流)
+7. [构建系统](#7-构建系统)
+8. [配置系统](#8-配置系统)
+9. [主题系统](#9-主题系统)
+10. [安全架构](#10-安全架构)
+11. [插件系统](#11-插件系统)
+12. [测试框架](#12-测试框架)
+13. [数据库设计](#13-数据库设计)
+14. [跨平台编译](#14-跨平台编译)
 
 ---
 
 ## 1. 项目概述
 
-XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采用 **Rust 宿主机 + Lua 5.5 逻辑层** 双层架构。
+XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采用 **Rust 宿主机 + Flutter UI** 双层架构。所有业务逻辑、协议处理、安全加密均由 Rust 实现，通过 flutter_rust_bridge 与 Flutter 前端通信。
 
 | 属性 | 值 |
 |------|-----|
 | 版本 | V3.5.2 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
 | 宿主机 | Rust (94 个 .rs 模块) |
-| 逻辑层 | Lua 5.5 (6 个薄垫片, 238 行) |
 | GUI 框架 | Flutter (29 个 .dart 文件, flutter_rust_bridge V2) |
-| Lua 嵌入 | mlua 0.11.6 (vendored, 静态链接) |
+| 插件运行时 | WASM (wasmtime) |
 | 异步运行时 | Tokio (full features) |
 | 数据库 | redb (MVCC) + Tantivy (全文检索) |
 | TLS | rustls 0.23 + RustCrypto 加密后端 |
@@ -45,19 +43,19 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 
 ---
 
-## 2. 架构原则 (v4)
+## 2. 架构原则 (v5)
 
 V3.5.2 "Pearl" 确立的核心架构原则：
 
-1. **瞬态 Lua VM** — 每次会话创建全新 VM，用完即弃，零状态泄漏。创建开销 < 3ms（模块全部编译期嵌入二进制，无文件 I/O）。
+1. **纯 Rust 运行时** — 所有业务逻辑、协议处理、安全加密均由 Rust 原生实现，无脚本语言中间层。通过 flutter_rust_bridge 直接与 Flutter UI 通信。
 
-2. **Write Actor SQLite** — 单写线程 + 读连接池，WAL 并发。写操作通过 bounded(1000) channel 排队，天然背压。读操作利用 WAL 多读者特性，零写阻塞。
+2. **Write Actor** — 单写线程 + 读连接池，WAL 并发。写操作通过 bounded(1000) channel 排队，天然背压。读操作利用 WAL 多读者特性，零写阻塞。
 
 3. **所有 I/O 带超时** — TCP connect 30s, send/recv 60s。任何跨 FFI 的网络和数据库操作强制 Timeout。
 
 4. **Panic 自动清理 + 指数退避热重启** — 最多重启 3 次，退避基值 1s 指数递增（BackOffBase * 2^restarts）。
 
-5. **双轨制插件** — 核心插件嵌入二进制（include_dir! 编译期打包），第三方插件文件系统动态加载，沙箱隔离。
+5. **双轨制插件** — 核心插件嵌入二进制（include_dir! 编译期打包），第三方插件 WASM 沙箱隔离动态加载。
 
 ---
 
@@ -73,41 +71,44 @@ XiYuanMailbox/
 │   └── src/
 │       ├── main.rs             # 独立二进制入口
 │       ├── lib.rs              # 库入口 + 模块注册
-│       ├── lua_host.rs         # Lua VM 全局单例
-│       ├── database.rs         # SQLite Write Actor
+│       ├── database.rs         # Write Actor
 │       ├── event_bus.rs        # 异步事件总线
-│       ├── event_lua.rs        # EventBus → Lua 桥接
 │       ├── socket.rs           # 异步 TCP (带超时)
 │       ├── tls.rs              # TLS 安全层
 │       ├── hash.rs             # 哈希/HMAC 模块
 │       ├── json.rs             # JSON 解析/序列化
 │       ├── vault.rs            # 加密保险库 (BYOK)
 │       ├── bayes.rs            # 贝叶斯垃圾过滤
-│       ├── watchdog.rs         # Lua VM 心跳监控
-│       ├── vm_pool.rs          # 预热 VM 池
+│       ├── watchdog.rs         # 进程心跳监控
 │       ├── bridge.rs           # C ABI FFI 桥接
 │       ├── api.rs              # flutter_rust_bridge API
 │       ├── ai.rs               # AI/LLM 客户端
 │       ├── feed.rs             # 插件订阅/安装源
 │       ├── webdav.rs           # WebDAV 同步
 │       ├── canvas.rs           # 双缓冲像素画布
-│       ├── canvas_lua.rs       # Canvas Lua 绑定
 │       ├── manifest.rs         # 插件清单解析
-│       ├── plugin_loader.rs    # 双轨制插件加载
+│       ├── plugin_loader.rs    # 双轨制插件加载 (WASM 沙箱)
+│       ├── wasm/               # WASM 插件运行时 (wasmtime)
 │       ├── lru_cache.rs        # 邮件解析结果缓存
 │       ├── buffer.rs           # 动态缓冲区
 │       ├── string.rs           # 字符串工具
 │       ├── error.rs            # 错误类型系统
-│       ├── ext_mail.lua        # Lua 邮件适配层
+│       ├── protocol/           # 邮件协议 (IMAP/SMTP/POP3)
+│       ├── storage/            # 存储引擎 (redb + Tantivy)
+│       ├── crypto/             # 加密模块
+│       ├── e2ee/               # 端到端加密协议
+│       ├── mime/               # MIME 编解码
+│       ├── rule/               # 规则引擎
+│       ├── spell/              # 拼写检查
+│       ├── maildir/            # Maildir++ 存储
+│       ├── mbox/               # MBOX 格式解析
+│       ├── config/             # TOML 配置管理
+│       ├── log/                # 日志系统
+│       ├── platform/           # 跨平台系统调用抽象
+│       ├── offline/            # 离线操作队列
+│       ├── cleanup/            # 存储清理向导
+│       ├── event_bus/          # broadcast 多消费者事件总线
 │       └── frb_generated.rs    # FRB 自动生成代码
-│
-├── src/xiyan/                   # Lua 垫片层 (6 个 .lua 文件, 238 行)
-│   ├── init.lua                # 入口垫片 (15 行)
-│   ├── core/init.lua           # 核心聚合 → ext.* (89 行)
-│   ├── crypto/init.lua         # 加密聚合 (24 行)
-│   ├── service/init.lua        # 服务聚合 (12 行)
-│   ├── storage/init.lua        # 存储聚合 (6 行)
-│   └── test/XiYuanTest.lua     # 纯 Lua 测试框架 (92 行)
 │
 ├── flutter/                    # Flutter UI (Dart)
 │   ├── lib/
@@ -122,24 +123,23 @@ XiYuanMailbox/
 │   └── android/               # Android 平台代码
 │
 ├── tests/                      # 测试套件
-│   ├── run.lua                # Lua 测试运行器
 │   └── unit/                  # 单元测试 (16 子目录, 37 文件)
 │
 ├── themes/                     # 主题系统 (7 套)
 │   ├── moonlight/ ocean/ stellar/ tide/
 │   ├── deep-ocean/ starry-purple-night/
-│   └── shared/gradients.lua   # 共享渐变
+│   └── shared/
 │
 ├── config/                     # 配置文件
 │   ├── default.toml           # 默认配置
 │   └── themes/                # 旧版主题配置 (10 个 toml)
 │
 ├── docs/                       # 文档 (30+ .md 文件)
-├── scripts/                    # 开发脚本 (17 个 .lua)
+├── scripts/                    # 开发脚本
 ├── benchmarks/                 # 性能基准
 ├── assets/                     # 静态资源
 ├── locale/                     # 语言文件 (zh_CN, en_US)
-├── plugins/                    # 第三方插件目录
+├── plugins/                    # 第三方插件目录 (WASM)
 ├── XiYuan.toml                 # 项目级配置
 ├── Makefile                    # 构建自动化
 └── VERSION                     # 版本文件
@@ -151,7 +151,7 @@ XiYuanMailbox/
 
 ### 4.1 入口：`main.rs`
 
-Rust 是项目的**绝对入口**，Lua 作为内嵌脚本引擎运行。
+Rust 是项目的**绝对入口**，承载全部业务逻辑。
 
 启动流程：
 
@@ -160,74 +160,64 @@ main()
  ├─ parse CLI args (clap)
  ├─ init_logging (tracing + EnvFilter)
  ├─ print_banner
- ├─ preflight() — 环境预检（Rust/Lua 版本、目录、权限）
+ ├─ preflight() — 环境预检（Rust 版本、目录、权限）
  ├─ Database::open("data/xiyuan.db")
  │   ├─ init_schema() — 建表 + pragma 优化
  │   └─ 启动 Write Actor 线程
  ├─ EventBus::init() — 创建 broadcast channel (256 缓冲)
  ├─ Watchdog::new(5s) + start_monitoring() — 后台心跳监控
  ├─ 崩溃恢复循环 (最多 3 次, 指数退避)
- │   └─ session() → new_vm() → 执行 Lua 入口
+ │   └─ session() → 执行主逻辑
  └─ 正常退出 → Watchdog stop → Database close
 ```
 
-**崩溃恢复**：`catch_unwind` 包裹 session()，panic 后自动清理（Watchdog trigger_restart → 回收 VM → backoff sleep → 重建 VM）。
+**崩溃恢复**：`catch_unwind` 包裹 session()，panic 后自动清理（Watchdog trigger_restart → 指数退避 sleep → 重建会话）。
 
 ### 4.2 模块注册：`lib.rs`
 
-`register_modules()` 将所有 Rust 原生模块注入 Lua VM 的 `ext` 全局表：
+`register_modules()` 注册所有 Rust 原生模块，通过 flutter_rust_bridge 暴露给 Flutter UI：
 
-| ext 表键 | Rust 模块 | Lua require 路径 | 功能 |
-|-----------|----------|------------------|------|
-| `ext.socket` | `socket.rs` | `ext.socket` | 异步 TCP (30s/60s 超时) |
-| `ext.hash` | `hash.rs` | `ext.hash` | SHA256/SHA1/MD5/HMAC |
-| `ext.json` | `json.rs` | `ext.json` | JSON parse/stringify |
-| `ext.tls` | `tls.rs` | `ext.tls` | TLS 1.2/1.3 (rustls + RustCrypto) |
-| `ext.bayes` | `bayes.rs` | `ext.bayes` | 贝叶斯垃圾过滤 |
-| `ext.vault` | `vault.rs` | `ext.vault` | 加密保险库 |
-| `ext.webdav` | `webdav.rs` | `ext.webdav` | WebDAV 同步 |
-| `ext.feed` | `feed.rs` | `ext.feed` | 插件订阅安装 |
-| `ext.ai` | `ai.rs` | `ext.ai` | AI/LLM 客户端 |
-| `ext.event` | `event_lua.rs` | `ext.event` | 事件订阅/发布 |
-| `ext.platform` | `platform/` | `ext.platform` | 跨平台抽象 (V3.5.0+) |
+| 模块 | Rust 文件 | 功能 |
+|------|----------|------|
+| `socket` | `socket.rs` | 异步 TCP (30s/60s 超时) |
+| `hash` | `hash.rs` | SHA256/SHA1/MD5/HMAC |
+| `json` | `json.rs` | JSON parse/stringify |
+| `tls` | `tls.rs` | TLS 1.2/1.3 (rustls + RustCrypto) |
+| `bayes` | `bayes.rs` | 贝叶斯垃圾过滤 |
+| `vault` | `vault.rs` | 加密保险库 |
+| `webdav` | `webdav.rs` | WebDAV 同步 |
+| `feed` | `feed.rs` | 插件订阅安装 |
+| `ai` | `ai.rs` | AI/LLM 客户端 |
+| `event` | `event_bus.rs` | 事件订阅/发布 |
+| `platform` | `platform/` | 跨平台抽象 (V3.5.0+) |
 
-**`ext.platform` 子模块** (V3.5.0+, 替代旧 `ext.sys`):
+**`platform` 子模块** (V3.5.0+):
 
-| 子表 | 文件 | 功能 |
-|------|------|------|
-| `ext.platform.fs` | `platform/fs.rs` | 文件系统操作 (exists/mkdir/remove/list_dir/file_size/file_mtime/cwd) |
-| `ext.platform.path` | `platform/path.rs` | 路径工具 (normalize/join/dirname/basename/extension/sep/eol) |
-| `ext.platform.dirs` | `platform/dirs.rs` | 系统目录 (home/data/config/cache/temp/log) |
-| `ext.platform.system` | `platform/system.rs` | 系统信息 (os_name/arch/cpu_count/hostname/username/pid) |
-| `ext.platform.desktop` | `platform/desktop.rs` | 桌面交互 (open_url/open_file_manager/open_terminal) |
-| `ext.platform.env` | `platform/env.rs` | 环境变量 (get/set) |
+| 子模块 | 文件 | 功能 |
+|--------|------|------|
+| `platform.fs` | `platform/fs.rs` | 文件系统操作 (exists/mkdir/remove/list_dir/file_size/file_mtime/cwd) |
+| `platform.path` | `platform/path.rs` | 路径工具 (normalize/join/dirname/basename/extension/sep/eol) |
+| `platform.dirs` | `platform/dirs.rs` | 系统目录 (home/data/config/cache/temp/log) |
+| `platform.system` | `platform/system.rs` | 系统信息 (os_name/arch/cpu_count/hostname/username/pid) |
+| `platform.desktop` | `platform/desktop.rs` | 桌面交互 (open_url/open_file_manager/open_terminal) |
+| `platform.env` | `platform/env.rs` | 环境变量 (get/set) |
 
-注入方式：Rust 创建 `ext` 全局表 → 注册到 `package.preloaded` 和 `package.loaded` → Lua 侧 `require("ext.xxx")` 直接获取。
+### 4.3 数据库 Write Actor：`database.rs`
 
-### 4.3 Lua VM 管理：`lua_host.rs`
-
-- **单例模式**：`OnceLock<Lua>` 全局唯一 Lua 实例
-- **瞬态 VM**：每次请求创建全新 VM，用完即弃，无需状态清理
-- `LuaHost::global()` — 获取全局单例
-- `LuaHost::exec(code)` — 执行 Lua 代码块，返回 JSON 字符串
-- `value_to_string_pub()` / `mlua_value_to_json()` — 值序列化
-
-### 4.4 数据库 Write Actor：`database.rs`
-
-解决多 VM 并发写 SQLite 的 WAL 锁冲突。
+解决并发写 redb 的锁冲突。
 
 ```
 架构:
 
-  Lua VM-1 ──┐
-  Lua VM-2 ──┤   cmd_tx (bounded=1000)   ┌──────────────────────┐
-  Lua VM-3 ──┼────────blocking_send─────►│  Write Actor Thread   │
-  Flutter  ──┘          ↑ 满时阻塞调用者   │  (独占写连接)         │
-                         │ 天然背压        │  busy_timeout=30s    │
-  Lua VM-1 ──┐                            └──────────────────────┘
-  Lua VM-2 ──┤   read pool [0..3]
-  Lua VM-3 ──┼── round-robin ──► WAL 并发读 (不阻塞写)
-  Flutter  ──┘
+  Rust 线程-1 ──┐
+  Rust 线程-2 ──┤   cmd_tx (bounded=1000)   ┌──────────────────────┐
+  Rust 线程-3 ──┼────────blocking_send─────►│  Write Actor Thread   │
+  Flutter    ──┘          ↑ 满时阻塞调用者   │  (独占写连接)         │
+                          │ 天然背压        │  busy_timeout=30s    │
+  Rust 线程-1 ──┐                            └──────────────────────┘
+  Rust 线程-2 ──┤   read pool [0..3]
+  Rust 线程-3 ──┼── round-robin ──► WAL 并发读 (不阻塞写)
+  Flutter    ──┘
 ```
 
 **命令类型**：`Exec` (SQL+参数)、`Batch` (批量语句)、`Checkpoint` (WAL 检查点)、`Close`
@@ -237,7 +227,7 @@ main()
 - 读操作利用 WAL 多读者特性 → 零写阻塞
 - bounded(1000) channel → 内存上限 ≈ 100KB → 不会 OOM
 
-### 4.5 事件总线：`event_bus.rs`
+### 4.4 事件总线：`event_bus.rs`
 
 基于 `tokio::sync::broadcast` 的多消费者事件广播系统。
 
@@ -256,14 +246,13 @@ main()
 | `SystemShutdown` | — | 系统即将关闭 |
 | `HealthPing` | — | 健康检查心跳 |
 
-**三类订阅者**：
-1. **Lua 订阅者** — `ext.event.on()` 注册回调，独立线程推送到 `VecDeque<Event>`
-2. **Flutter 订阅者** — `api_event_poll()` 拉模式 / frb Stream 推模式
-3. **内部订阅者** — Database 自动持久化 + Watchdog 心跳
+**两类订阅者**：
+1. **Flutter 订阅者** — `api_event_poll()` 拉模式 / frb Stream 推模式
+2. **Rust 内部订阅者** — Database 自动持久化 + Watchdog 心跳
 
-### 4.6 Watchdog：`watchdog.rs`
+### 4.5 Watchdog：`watchdog.rs`
 
-独立的 `std::thread` 后台任务（不依赖 tokio 运行时），每 500ms 检查 Lua 心跳。
+独立的 `std::thread` 后台任务（不依赖 tokio 运行时），每 500ms 检查进程心跳。
 
 ```
   main.rs                         watchdog thread
@@ -271,7 +260,7 @@ main()
     │── watchdog.start() ────────────► │ 启动定时器 (500ms 间隔)
     │                                  │
     │── watchdog.heartbeat() ────────► │ 更新最后心跳 Instant
-    │   (每次 Lua 命令执行时调用)         │
+    │   (每次关键操作执行时调用)          │
     │                                  │
     │                          [检查循环]
     │                               │
@@ -279,38 +268,30 @@ main()
     │◄──────────────────────────────── │ timeout_count++
     │                                  │
     │ restart_needed() == true?        │
-    │ 是 → 回收 VM, 指数退避, 重建       │
+    │ 是 → 指数退避, 重建会话            │
 ```
 
 - 默认超时 5 秒
 - `heartbeat()` 自动处理 Mutex 毒化（`poisoned.into_inner()`）
 - Drop 时自动停止监控线程
 
-### 4.7 VM 池：`vm_pool.rs`
-
-- 基于 crossbeam channel 的无锁通道
-- 预热 5 个 VM 实例（模块全部在二进制内，创建开销 < 3ms）
-- `acquire()` → 返回 `VmGuard`（Deref 到 `&Lua`）
-- `VmGuard` drop 时自动归还 VM 到池中
-- 池耗尽时 `acquire()` 临时创建新 VM
-
-### 4.8 网络层
+### 4.6 网络层
 
 #### socket.rs — 异步 TCP
 
-- `XiYuanSocket` UserData 类型注册到 Lua
+- `XiYuanSocket` 结构体，通过 FRB 暴露给 Flutter
 - `block()` 超时包装器：connect 30s, send/recv 60s
-- `create_module()` 向 Lua 暴露 8 个函数：`socket_connect`, `socket_send`, `socket_recv`, `socket_close`, `socket_settimeout`, `socket_fileno`, `socket_peek`, `socket_is_connected`
+- 暴露 8 个函数：`socket_connect`, `socket_send`, `socket_recv`, `socket_close`, `socket_settimeout`, `socket_fileno`, `socket_peek`, `socket_is_connected`
 - 基于 tokio TcpStream
 
 #### tls.rs — TLS 安全层
 
 - `XiYuanTls` + `TlsConfigHolder`（OnceLock 缓存配置）
 - 基于 tokio-rustls + rustls + RustCrypto (纯 Rust 加密后端)
-- `create_module()` 暴露：`tls_wrap_socket`, `tls_connect`, `tls_send`, `tls_recv`, `tls_close`
+- 暴露：`tls_wrap_socket`, `tls_connect`, `tls_send`, `tls_recv`, `tls_close`
 - 支持 TLS 1.2 / 1.3
 
-### 4.9 安全模块
+### 4.7 安全模块
 
 #### vault.rs — 加密保险库
 
@@ -326,30 +307,24 @@ main()
 - `tokenize(text)` — 中文 bigram + 拉丁词 tokenizer
 - `train(tokens, is_spam)` — 增量训练
 - `classify(tokens)` — 返回 `ClassifyResult { spam_probability, is_spam, confidence }`
-- `global_classifier()` — 模型持久化到 SQLite settings 表
+- `global_classifier()` — 模型持久化到 settings 表
 
-### 4.10 Canvas 系统
-
-#### canvas.rs — 双缓冲像素画布
+### 4.8 Canvas 系统：`canvas.rs`
 
 - `PixelBuffer` — RGBA 像素缓冲区管理
 - `CanvasManager` — 全局画布注册表，支持创建/销毁
 - 对外暴露 C FFI 函数（`extern "C"`），用于 Flutter TextureRegistry 零拷贝共享
-
-#### canvas_lua.rs — Lua 绑定
-
-- `register(lua)` — 注入 `xiyuan.canvas` 模块
-- 画布创建后暴露 painter 方法：`create`, `set_pixel`, `draw_line`, `fill_rect`, `clear`, `flush`, `flush_all`
+- 通过 flutter_rust_bridge 暴露画布操作：`create`, `set_pixel`, `draw_line`, `fill_rect`, `clear`, `flush`, `flush_all`
 - 零拷贝：Flutter Texture widget 直接读取 Rust 像素缓冲区指针
 
-### 4.11 AI 模块：`ai.rs`
+### 4.9 AI 模块：`ai.rs`
 
 - `AiBackend` 枚举：Ollama (本地) / OpenAI (云端)
 - `AiClient` — HTTP 客户端，流式/非流式对话
 - `AiConfig` — 模型、温度、最大 token 数配置
-- `create_module()` 向 Lua 暴露：`ai_chat`, `ai_summarize`, `ai_classify`
+- 暴露：`ai_chat`, `ai_summarize`, `ai_classify`
 
-### 4.12 WebDAV：`webdav.rs`
+### 4.10 WebDAV：`webdav.rs`
 
 - `WebDavClient` — HTTP/WebDAV 客户端
 - PROPFIND 解析器（XML 资源属性）
@@ -358,108 +333,9 @@ main()
 
 ---
 
-## 5. Lua 逻辑层
+## 5. Flutter UI 层
 
-### 5.1 入口：`init.lua`
-
-Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rust/Flutter。`init.lua` 负责聚合 `ext.*` 模块供上层调用。
-
-```lua
--- 垫片层通过 package.preloaded 注册，消除文件系统依赖
-require("xiyan.core")    -- → ext.config, ext.log, ...
-require("xiyan.crypto")  -- → ext.crypto, ext.e2ee, ...
-require("xiyan.service") -- → ext.mail, ext.rule, ...
-require("xiyan.storage") -- → ext.db, ext.maildir, ...
-```
-
-### 5.2 核心模块 (core/) — 已迁移至 Rust
-
-所有核心模块已迁移至 Rust，Lua 侧仅保留 `require("ext.*")` 转发。
-
-| 原 Lua 模块 | Rust 位置 | ext 绑定 |
-|-------------|-----------|----------|
-| XiYuanConfig | `rust/src/config/` | `ext.config` |
-| XiYuanLog | `rust/src/log/` | `ext.log` |
-| XiYuanPaths | `rust/src/platform/` | `ext.platform.path` |
-| XiYuanStrings | Rust 内建 | — |
-| XiYuanUtils | Rust 内建 | — |
-| XiYuanEventBus | `rust/src/event_bus.rs` | `ext.event` |
-
-### 5.3 协议层 — Rust 实现 (`rust/src/protocol/`)
-
-协议层已完全迁移至 Rust，Lua 侧通过 `ext.mail` 或 `ext.mail` 访问。
-
-| Rust 模块 | 职责 |
-|-----------|------|
-| `protocol/imap/` | IMAP4rev1 客户端 (imap crate + rustls-connector) |
-| `protocol/smtp/` | SMTP 客户端 (lettre crate + 内建 rustls) |
-| `protocol/pop3/` | POP3 客户端 (手写 RFC 1939 + rustls-connector) |
-| `protocol/pool.rs` | 会话池管理，UUID 标识，桥接 Lua 与协议层 |
-| `protocol/account.rs` | 账户配置结构体 (AccountConfig, AuthMethod) |
-| `protocol/auth.rs` | OAuth2 token 存储骨架 |
-| `mail/types.rs` | 邮件数据模型 (MailMessage, MailPart, MailAttachment) |
-| `mail/helpers.rs` | 地址解析、头部解析、正文提取、附件提取 |
-| `socket.rs` | 通用 TCP socket (tokio 异步 + 强制超时) |
-| `tls.rs` | TLS 客户端 (tokio-rustls + RustCrypto 加密后端) |
-
-**Lua 绑定**: `ext.mail.connect(config)` / `.fetch(sid, folder)` / `.send(sid, envelope)` / `.search(sid, query)` / `.set_flags(sid, ids, flags)` / `.sync(sid, folder)` / `.disconnect(sid)`
-
-### 5.4 服务层 — 已迁移至 Rust
-
-所有服务模块已迁移至 Rust，Lua 侧仅保留 `require("ext.*")` 转发。
-
-| 原 Lua 模块 | Rust 位置 | ext 绑定 |
-|-------------|-----------|----------|
-| XiYuanAccount | `rust/src/protocol/account.rs` | `ext.mail` |
-| XiYuanSync | `rust/src/protocol/pool.rs` | `ext.mail` |
-| XiYuanFilter | `rust/src/rule/` | `ext.rule` |
-| XiYuanBatchOp | Rust 内建 | — |
-| XiYuanQueue | Rust 内建 | — |
-| XiYuanScheduler | Rust 内建 | — |
-
-### 5.5 存储层 (storage/) — 已迁移至 Rust
-
-数据库 (redb) 和全文搜索 (tantivy) 已迁移至 Rust (`rust/src/storage/`)，Maildir 格式迁移至 `rust/src/maildir/`。
-
-### 5.6 加密层 (crypto/) — 已迁移至 Rust
-
-E2EE/PGP/密钥管理/Base64/TLS 已全部迁移至 Rust (`rust/src/crypto/`, `rust/src/e2ee/`, `rust/src/mime/`)。
-
-### 5.7 界面层 — 已迁移至 Flutter
-
-所有 UI 模块已迁移至 Flutter (`flutter/lib/`)，Lua 侧 UI 代码已删除。
-
-### 5.8 垫片层结构
-
-Lua 层仅保留 6 个薄垫片文件，通过 `require("ext.*")` 转发到 Rust：
-
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `init.lua` | 15 | 入口垫片 |
-| `core/init.lua` | 89 | 核心聚合 → ext.* |
-| `crypto/init.lua` | 24 | 加密聚合 |
-| `service/init.lua` | 12 | 服务聚合 |
-| `storage/init.lua` | 6 | 存储聚合 |
-| `test/XiYuanTest.lua` | 92 | 纯 Lua 测试框架 |
-
-### 5.9 邮件协议层
-
-协议模块已迁移至 Rust (`rust/src/protocol/`)，Lua 侧通过 `ext.mail` 访问：
-
-```
-require("ext.mail").connect(config)        → ImapSession / SmtpSession
-require("ext.mail").fetch(sid, folder)     → 邮件列表
-require("ext.mail").send(sid, envelope)    → 发送邮件
-require("ext.mail").search(sid, query)     → 搜索结果
-require("ext.mail").set_flags(sid, ids, f) → 修改标志
-require("ext.mail").sync(sid, folder)      → 同步文件夹
-```
-
----
-
-## 6. Flutter UI 层
-
-### 6.1 目录结构
+### 5.1 目录结构
 
 ```
 flutter/lib/
@@ -501,7 +377,7 @@ flutter/lib/
     └── pixel_canvas.dart  # 像素画布组件（Texture widget 连 Rust PixelBuffer）
 ```
 
-### 6.2 数据流
+### 5.2 数据流
 
 ```
 Flutter UI (Dart)
@@ -509,9 +385,7 @@ Flutter UI (Dart)
   ├─ MailService.loadInbox()
   │   └─ api_fetch_inbox(account, folder)   // FRB 类型安全调用
   │       └─ Rust api.rs::api_fetch_inbox()
-  │           └─ lua_host.exec("return ext.mail_list(...)")
-  │               └─ Lua: ext_mail.lua → XiYuanMail.list()
-  │                   └─ IMAP 连接 → 获取邮件列表 → JSON 返回
+  │           └─ IMAP 连接 → 获取邮件列表 → 返回结构化数据
   │
   └─ MailService.startEventListening()  // 2s 定时器
       └─ api_event_poll()
@@ -520,13 +394,13 @@ Flutter UI (Dart)
               其他事件 → 增量更新 UI
 ```
 
-### 6.3 响应式布局
+### 5.3 响应式布局
 
 - **PC 端**（宽度 > 900px）：三栏经典视图（侧边栏 + 邮件列表 + 详情/预览）
 - **平板端**（600-900px）：两栏 + 底部导航
 - **手机端**（< 600px）：单栏 + 抽屉导航 + FAB
 
-### 6.4 前后台生命周期
+### 5.4 前后台生命周期
 
 ```
 Flutter AppLifecycleState
@@ -542,7 +416,7 @@ Flutter AppLifecycleState
 
 ---
 
-## 7. 跨层数据流
+## 6. 跨层数据流
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -565,56 +439,46 @@ Flutter AppLifecycleState
 ├───────────────────────────────────────────────────────┼────────────┤
 │  Rust Host (xiyuan-core)                              │            │
 │                                                       │            │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────▼─────────┐ │
-│  │ database │  │ watchdog │  │ vm_pool  │  │ event_bus         │ │
-│  │ (Write   │  │ (5s      │  │ (5 warm  │  │ pub/sub/unsub     │ │
-│  │  Actor)  │  │  heartbeat)│ │  VMs)    │  │ 10 event types    │ │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └──────────────────┘ │
-│       │             │             │                               │
-│  ┌────┴─────┐  ┌────┴─────┐  ┌───┴────────────────────────────┐ │
+│  ┌──────────┐  ┌──────────┐  ┌──────────────────────────────────┐ │
+│  │ database │  │ watchdog │  │ event_bus                         │ │
+│  │ (Write   │  │ (5s      │  │ pub/sub/unsub                    │ │
+│  │  Actor)  │  │  heartbeat)│ │ 10 event types                   │ │
+│  └────┬─────┘  └────┬─────┘  └──────────────────────────────────┘ │
+│       │             │                                               │
+│  ┌────┴─────┐  ┌────┴─────┐  ┌────────────────────────────────┐ │
 │  │ socket   │  │ tls      │  │ vault  │ bayes  │ webdav       │ │
 │  │ (TCP+⏱) │  │ (rustls) │  │ (BYOK) │ (spam) │ (sync)       │ │
 │  └──────────┘  └──────────┘  └────────────────────────────────┘ │
 │                                                                    │
-│            │ mlua 0.11.6 (Lua 5.5, vendored, 静态链接)            │
-│            │ 模块全部 include_dir! 编译期嵌入二进制                 │
-│            ▼                                                       │
-├──────────────────────────────────────────────────────────────────┤
-│  Lua Logic Layer (src/xiyan/)                                     │
-│                                                                    │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Lua 垫片层 (6 文件, 238 行)                               │   │
-│  │ init.lua → core/ → crypto/ → service/ → storage/         │   │
-│  │ 所有模块通过 require("ext.*") 转发到 Rust        │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ test/XiYuanTest.lua — 纯 Lua 测试框架 (92 行)             │   │
-│  └──────────────────────────────────────────────────────────┘   │
+│  ┌──────────────────────────────────────────────────────────────┐ │
+│  │ WASM 插件沙箱 (wasmtime)                                      │ │
+│  │ 第三方插件在隔离的 WASM 运行时中执行                             │ │
+│  │ 系统调用受限，资源使用受控                                       │ │
+│  └──────────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 8. 构建系统
+## 7. 构建系统
 
-### 8.1 Makefile
+### 7.1 Makefile
 
 核心目标：
 
 | 目标 | 命令 | 说明 |
 |------|------|------|
-| `test` | `lua tests/unit/*/test_*.lua` | 运行所有单元测试 |
 | `check` | 5 步合规检查 | 模块大小 + 重复 + 文档 + 跨平台 + 注释覆盖 |
-| `lint` | `luacheck` + `check` | 代码风格 + 合规 |
-| `coverage` | `xiyan.qa.XiYuanTestRunner` | 覆盖率报告 → `coverage/coverage.json` |
-| `benchmark` | `lua benchmarks/run.lua` | 性能基准测试 |
-| `docs` | `ldoc` | 生成 API 文档 |
+| `lint` | `cargo clippy` + `check` | 代码风格 + 合规 |
+| `benchmark` | `cargo bench` | 性能基准测试 |
+| `docs` | `cargo doc` | 生成 API 文档 |
 
 Rust 构建：
 
 | 目标 | 命令 | 说明 |
 |------|------|------|
 | `rust-build` | `cargo build --release` | Windows MSVC 编译 |
+| `rust-test` | `cargo test` | 运行 180 个 Rust 测试 |
 | `rust-linux-x86_64` | `cargo-zigbuild` | Linux x86_64 交叉编译 |
 | `rust-linux-arm64` | `cargo-zigbuild` | Linux ARM64 交叉编译 |
 | `rust-riscv64` | `cargo-zigbuild` | RISC-V Linux 交叉编译 |
@@ -627,7 +491,7 @@ Flutter：
 | `flutter-dll` | `cargo build` | 生成 Flutter 桥接 DLL |
 | `flutter-run` | `flutter run` | 启动 Flutter 桌面应用 |
 
-### 8.2 Rust 编译配置
+### 7.2 Rust 编译配置
 
 ```toml
 # rust/Cargo.toml [profile.release]
@@ -638,19 +502,14 @@ strip = true       # 去除调试符号
 ```
 
 **Features**：
-- `bundled`（默认）：`mlua/vendored` — Lua 5.5 静态编译进二进制
-- `module`：编译为 Lua 可加载的 .so/.dll 动态库
 - `flutter`：启用 flutter_rust_bridge 代码生成
-
-### 8.3 编译期资源嵌入
-
-`include_dir!` 宏在编译时将 `src/` 下 6 个 .lua 垫片文件嵌入 Rust 二进制 `LUA_SOURCES` 静态变量。运行时 `embed_core()` 函数将嵌入的 Lua 源码写入 Lua 的 `package.path`，实现零文件 I/O 的模块加载。
+- `wasm`：启用 wasmtime WASM 插件运行时
 
 ---
 
-## 9. 配置系统
+## 8. 配置系统
 
-### 9.1 项目配置：`XiYuan.toml`
+### 8.1 项目配置：`XiYuan.toml`
 
 ```toml
 [project]
@@ -687,7 +546,7 @@ windows_config_dir = "%APPDATA%/XiYuan"
 macos_config_dir = "~/Library/Application Support/XiYuan"
 ```
 
-### 9.2 默认运行时配置：`config/default.toml`
+### 8.2 默认运行时配置：`config/default.toml`
 
 ```toml
 [app]
@@ -719,9 +578,9 @@ sync_interval_sec = 300
 
 ---
 
-## 10. 主题系统
+## 9. 主题系统
 
-### 10.1 目录结构
+### 9.1 目录结构
 
 ```
 themes/
@@ -748,10 +607,10 @@ themes/
 │   ├── effects.toml
 │   └── README.md
 └── shared/
-    └── gradients.lua          # 共享渐变逻辑
+    └── gradients.toml         # 共享渐变定义
 ```
 
-### 10.2 主题类型
+### 9.2 主题类型
 
 | 类型 | 说明 | 代表主题 |
 |------|------|----------|
@@ -759,7 +618,7 @@ themes/
 | `light` | 亮色背景 + 深色文字 | tide |
 | `mixed` | 暗色侧边栏 + 亮色内容区 | deep-ocean, starry-purple-night |
 
-### 10.3 主题文件结构
+### 9.3 主题文件结构
 
 每个 `theme.toml` 包含：
 
@@ -803,9 +662,9 @@ focus_ring_width = 2
 
 ---
 
-## 11. 安全架构
+## 10. 安全架构
 
-### 11.1 插件安全沙箱管线
+### 10.1 插件安全沙箱管线
 
 7 步安全验证管道（`plugin_loader.rs` + `manifest.rs` + `feed.rs`）：
 
@@ -813,10 +672,10 @@ focus_ring_width = 2
 用户粘贴插件 URL
   │
   ▼
-[1] 下载源码 ───────── http get 插件 .lua 文件
+[1] 下载源码 ───────── http get 插件 .wasm 文件
   │
   ▼
-[2] Manifest 解析 ──── 提取头部注释: --@name, --@version, --@permission
+[2] Manifest 解析 ──── 提取元数据: name, version, permissions[]
   │                   parse() → Manifest { name, version, permissions[], ... }
   │
   ▼
@@ -828,20 +687,20 @@ focus_ring_width = 2
   │                   risk_assessment() → RiskLevel
   │
   ▼
-[5] 静态语法扫描 ──── 临时 VM: load(clean_code) 不执行
-  │                   语法错误 → 拒绝安装
+[5] WASM 模块校验 ──── wasmtime 编译验证，检查导入/导出表
+  │                   无效模块 → 拒绝安装
   │
   ▼
 [6] UI 拦截授权 ───── Rust 暂停 → Flutter 弹窗显示权限列表
   │                   用户确认 / 拒绝
   │
   ▼
-[7] 沙箱封存 ──────── 写入本地文件 + 注册到 memory
-                      create_restricted_vm(permissions[])
-                      → _ENV = { 仅授权的 API }
+[7] WASM 沙箱封存 ──── 写入本地文件 + 注册到插件管理器
+                      创建受限 WASM 实例 (wasmtime)
+                      → 仅授权的系统调用可用
 ```
 
-### 11.2 权限类型 (11 种)
+### 10.2 权限类型 (11 种)
 
 | 权限 | 说明 | 风险 |
 |------|------|------|
@@ -852,7 +711,16 @@ focus_ring_width = 2
 | `Notification` | 桌面通知 | 低 |
 | `BayesClassify` / `BayesTrain` | 垃圾过滤 | 低 |
 
-### 11.3 保险库加密 (BYOK)
+### 10.3 WASM 沙箱隔离
+
+第三方插件在 wasmtime 提供的 WASM 沙箱中运行，具备以下安全特性：
+
+- **内存隔离**：每个插件拥有独立的线性内存空间，无法访问宿主进程内存
+- **系统调用受限**：通过 WASI 接口白名单控制，仅暴露授权的系统能力
+- **资源限制**：CPU 时间、内存使用、网络访问均可配置上限
+- **能力模型**：插件声明所需权限，用户授权后才注入对应的能力接口
+
+### 10.4 保险库加密 (BYOK)
 
 - 用户提供密码 → PBKDF2-like 10 万轮派生 → 256-bit 密钥
 - 加密格式：`salt(16B) || nonce(16B) || cipher(N) || tag(32B)`
@@ -860,7 +728,7 @@ focus_ring_width = 2
 - 密钥材料从不落盘，仅在内存中
 - `global_vault()` OnceLock 单例
 
-### 11.4 TLS 安全
+### 10.5 TLS 安全
 
 - **rustls 0.23** + **RustCrypto** 加密后端（纯 Rust，无 C/C++ 编译依赖）
 - 不使用 ring / aws-lc-rs（ring 仅作为 rustls-webpki 的不可控传递依赖保留）
@@ -869,92 +737,83 @@ focus_ring_width = 2
 
 ---
 
-## 12. 插件系统
+## 11. 插件系统
 
-### 12.1 双轨制
+### 11.1 双轨制
 
 | 轨道 | 加载方式 | 存储位置 |
 |------|----------|----------|
 | **核心插件** | `include_dir!` 编译期嵌入二进制 | 二进制数据段 |
-| **第三方插件** | 文件系统动态加载 → 受限 _ENV | `plugins/` 目录 |
+| **第三方插件** | WASM 模块动态加载 → wasmtime 沙箱隔离 | `plugins/` 目录 |
 
-### 12.2 插件清单格式
+### 11.2 插件清单格式
 
-```lua
---@name: MyPlugin
---@version: 1.0.0
---@author: username
---@description: 邮件自动分类插件
---@permission: MailRead
---@permission: MailWrite
---@permission: Network
+```toml
+# plugin.toml
+[plugin]
+name = "MyPlugin"
+version = "1.0.0"
+author = "username"
+description = "邮件自动分类插件"
 
-local MyPlugin = {}
-function MyPlugin.init() ... end
-function MyPlugin.onNewMail(mail) ... end
-return MyPlugin
+[permissions]
+requires = ["MailRead", "MailWrite", "Network"]
 ```
 
-### 12.3 Lua 侧插件管理
+### 11.3 插件管理
 
 | 模块 | 职责 |
 |------|------|
-| `XiYuanPlugin` | 插件基类（生命周期：init/enable/disable/destroy） |
-| `XiYuanPluginManager` | 注册/发现/依赖解析/热插拔 |
-| `XiYuanPluginSandbox` | API 白名单 + 资源限制（CPU/内存/网络） |
+| `plugin_loader.rs` | 插件加载器（WASM 模块编译、实例化、沙箱管理） |
+| `manifest.rs` | 插件清单解析（TOML 格式） |
+| `wasm/` | WASM 运行时（wasmtime 引擎、WASI 接口、能力注入） |
 
-### 12.4 插件 API 层
+### 11.4 插件 API 层
 
-`plugin/api/` 目录定义了插件可用的 API 接口：
+Rust 宿主通过 wasmtime 的宿主函数机制向插件暴露 API：
 
 | API 模块 | 提供的能力 |
 |----------|-----------|
-| `mail.lua` | 邮件读写、标记、移动 |
-| `account.lua` | 账户信息查询 |
-| `folder.lua` | 文件夹操作 |
-| `ai.lua` | AI 分类/摘要 |
-| `permissions.lua` | 权限声明和检查 |
+| `mail` | 邮件读写、标记、移动 |
+| `account` | 账户信息查询 |
+| `folder` | 文件夹操作 |
+| `ai` | AI 分类/摘要 |
+| `permissions` | 权限声明和检查 |
 
 ---
 
-## 13. 测试框架
+## 12. 测试框架
 
-### 13.1 测试结构
+### 12.1 测试结构
 
 ```
 rust/src/
-├── 各模块内的 #[cfg(test)] mod tests 块  # 291 个测试
+├── 各模块内的 #[cfg(test)] mod tests 块  # 180 个测试
 tests/
-├── run.lua                    # Lua 测试运行器
-└── unit/                      # Lua 单元测试
+└── unit/                      # 单元测试 (16 子目录, 37 文件)
 ```
 
-### 13.2 Rust 侧测试 (291 个)
+### 12.2 Rust 侧测试 (180 个)
 
 每个 `.rs` 文件内含 `#[cfg(test)] mod tests` 块。运行：`cd rust && cargo test`
 
-### 13.3 Lua 侧测试
-
-- 框架：`xiyan.test.XiYuanTest` — 纯 Lua 测试框架 (92 行)
-- 运行：`make test` 或 `lua tests/run.lua`
-
-| 测试 | 验证目标 |
-|------|----------|
-| `fresh_vm_no_state_leak` | 新建 VM 不携带之前的状态 |
-| `require_bindings` | Lua require 能正确加载 ext.* |
-| `concurrent_writes_no_conflict` | 3 线程 × 90 插入 → 0 次 SQLITE_BUSY |
-| `test_spam_detection` | 贝叶斯分类器准确率 |
-| `test_vault_export_import` | 保险库加密/解密往返 |
-| `test_sandbox_blocks_escape_attacks` | 沙箱阻止 _ENV 逃逸 |
-| `test_load_plugins_from_dir` | 批量加载插件 |
+| 测试类别 | 验证目标 |
+|----------|----------|
+| 协议测试 | IMAP/SMTP/POP3 客户端正确性 |
+| 存储测试 | redb KV 读写、Tantivy 全文检索 |
+| 加密测试 | vault 加密/解密往返、E2EE 协议 |
+| 网络测试 | TCP 超时、TLS 握手 |
+| 插件测试 | WASM 模块加载、沙箱隔离 |
+| 事件测试 | EventBus 订阅/发布/取消 |
+| 并发测试 | Write Actor 串行化、多线程安全 |
 
 ---
 
-## 14. 数据库设计
+## 13. 数据库设计
 
-### 14.1 存储引擎
+### 13.1 存储引擎
 
-V3.5.2 使用 **redb** (MVCC KV 存储) + **Tantivy** (全文检索) 替代 SQLite。
+V3.5.2 使用 **redb** (MVCC KV 存储) + **Tantivy** (全文检索)。
 
 | 引擎 | 用途 | Rust 路径 |
 |------|------|-----------|
@@ -962,21 +821,21 @@ V3.5.2 使用 **redb** (MVCC KV 存储) + **Tantivy** (全文检索) 替代 SQLi
 | tantivy | 全文搜索索引 | `rust/src/storage/` |
 | Maildir | 邮件原始存储 | `rust/src/maildir/` |
 
-### 14.2 Write Actor 模式
+### 13.2 Write Actor 模式
 
 ```
-Lua VM-1 ──┐
-Lua VM-2 ──┤   cmd_tx (bounded=1000)   ┌──────────────────────┐
-Lua VM-3 ──┼────────blocking_send─────►│  Write Actor Thread   │
-Flutter  ──┘          ↑ 满时阻塞调用者   │  (独占写连接)         │
+Rust 线程-1 ──┐
+Rust 线程-2 ──┤   cmd_tx (bounded=1000)   ┌──────────────────────┐
+Rust 线程-3 ──┼────────blocking_send─────►│  Write Actor Thread   │
+Flutter    ──┘          ↑ 满时阻塞调用者   │  (独占写连接)         │
                        │ 天然背压        └──────────────────────┘
 ```
 
 ---
 
-## 15. 跨平台编译
+## 14. 跨平台编译
 
-### 15.1 目标架构
+### 14.1 目标架构
 
 | 目标 | 工具链 | 状态 |
 |------|--------|------|
@@ -989,9 +848,9 @@ Flutter  ──┘          ↑ 满时阻塞调用者   │  (独占写连接)  
 | RISC-V Linux | cargo-zigbuild (Zig >= 0.14) | ⬜ |
 | Android ARM64 | NDK + Flutter | ⬜ |
 
-### 15.2 交叉编译方案
+### 14.2 交叉编译方案
 
-**推荐 `cargo-zigbuild`** — Zig 自带跨平台 C 编译器，解决 mlua vendored Lua C 源码的跨平台编译问题。
+**推荐 `cargo-zigbuild`** — Zig 自带跨平台 C 编译器，解决 Rust 依赖中 C 源码的跨平台编译问题。
 
 ```bash
 # Linux x86_64
@@ -1004,7 +863,7 @@ cargo zigbuild --release --target aarch64-apple-darwin
 cargo zigbuild --release --target riscv64gc-unknown-linux-gnu
 ```
 
-### 15.3 Rust 工具链锁定
+### 14.3 Rust 工具链锁定
 
 ```toml
 # rust/rust-toolchain.toml
@@ -1026,10 +885,7 @@ components = ["rustfmt", "clippy"]
          (WriteActor)     (broadcast)     (5s heartbeat)
               │               │
               ▼               ▼
-         session() ← new_vm()
-              │
-              ▼
-         lib::register_modules()
+         session()  ←→  lib::register_modules()
               │
     ┌─────────┼─────────┬─────────┬─────────┬─────────┐
     ▼         ▼         ▼         ▼         ▼         ▼
@@ -1037,19 +893,15 @@ components = ["rustfmt", "clippy"]
     │         │         │         │         │         │
     └─────────┴─────────┴─────────┴─────────┴─────────┘
                         │
-                    ext 全局表
+                    api.rs (FRB)
                         │
               ┌─────────┴─────────┐
               ▼                   ▼
-      ext_mail.lua        event_lua.rs
-      (Lua 适配层)         (Lua ↔ EventBus)
+      protocol/*            event_bus.rs
+      (IMAP/SMTP/POP3)      (事件广播)
               │                   │
               ▼                   ▼
-      xiyan.service.*     ext.event
-      xiyan.protocol.*    (Lua 侧事件回调)
-              │
-              ▼
-      网络 I/O (IMAP/SMTP)
+      网络 I/O              Flutter UI (Dart)
 ```
 
 ---

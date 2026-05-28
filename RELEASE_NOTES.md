@@ -8,18 +8,24 @@
 
 ## 重要更新
 
-### 三层架构稳定化
+### 双层架构
 
-Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI 三层架构全面稳定：
+Rust 宿主 → Flutter UI 双层架构全面稳定：
 
-- **Rust 宿主** 接管 14 个核心模块：MIME、拼写检查、E2EE 密钥/协议、规则引擎、离线队列、清理向导、WebDAV、平台抽象、配置管理、日志、MBOX 解析、Maildir 存储、搜索引擎
+- **Rust 宿主** 接管全部核心模块：MIME、拼写检查、E2EE 密钥/协议、规则引擎、离线队列、清理向导、WebDAV、平台抽象、配置管理、日志、MBOX 解析、Maildir 存储、搜索引擎、WASM 插件运行时
 - **Flutter UI** 接管国际化、插件商店、模板引擎
-- **Lua 逻辑层** 保留活跃模块桥接，删除死代码和过时测试桩
+- **Lua 逻辑层** 已完全移除，架构从三层简化为双层
+
+### WASM 插件系统
+
+- wasmtime 运行时 + 线性内存沙箱
+- 10 个宿主函数（日志/配置/事件/邮件/工具）
+- 权限白名单 + 风险评估
 
 ### Rust 工具链锁定
 
 - 锁定 Rust 1.95 (`rust/rust-toolchain.toml`)
-- `cargo build --release` 一键构建，零外部 Lua 依赖
+- `cargo build --release` 一键构建
 
 ### 设计系统
 
@@ -33,7 +39,7 @@ Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI 三层架构全面稳定：
 
 - **安装方式**：`cd rust && cargo build --release`
 - **入口**：`cargo run` 或 Flutter 启动
-- **测试**：`cargo test`（Rust）/ `make test`（Lua）
+- **测试**：`cargo test`（Rust 180 个测试）
 - **配置兼容**：`XiYuan.toml` 格式不变
 
 ---
@@ -55,6 +61,7 @@ Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI 三层架构全面稳定：
 | MBOX 解析 | Rust | ✅ |
 | Maildir 存储 | Rust | ✅ |
 | 搜索引擎 | Rust (tantivy) | ✅ |
+| WASM 插件 | Rust (wasmtime) | ✅ |
 | 国际化 | Flutter | ✅ |
 | 插件商店 | Flutter | ✅ |
 | 模板引擎 | Flutter | ✅ |

@@ -16,7 +16,6 @@
 - [ ] `cargo clippy` 无警告
 - [ ] `flutter analyze` 无问题
 - [ ] `flutter test` 通过
-- [ ] Lua 语法检查通过
 - [ ] 新增/更新了测试用例
 
 ## 检查清单

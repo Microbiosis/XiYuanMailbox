@@ -10,7 +10,7 @@
 
 ```
 Dart → FRB apiStorage* → api/mod.rs → api/storage.rs → storage/store.rs (redb)
-仅发送走 Lua 轨: apiSendMail → VmPool → ext.mail_send (SMTP)
+发送走 Rust 直通轨: apiSendMail → Rust SMTP 模块
 ```
 
 ## 属性
@@ -28,7 +28,7 @@ Dart → FRB apiStorage* → api/mod.rs → api/storage.rs → storage/store.rs 
 | startEventListening() | — | 启动 EventStream 监听, 自动刷新收件箱 |
 | stopEventListening() | — | 停止事件流 |
 | loadInbox() | — | 从 redb 加载收件箱 (直通轨) |
-| send(to, subject, body, cc?) | 必填: to/subject/body | 发送邮件 (Lua 轨) |
+| send(to, subject, body, cc?) | 必填: to/subject/body | 发送邮件 (Rust 直通轨) |
 | delete(mailId) | 必填: mailId | 删除邮件 (直通轨) |
 | toggleStar(mailId) | 必填: mailId | 切换星标 (直通轨) |
 | toggleRead(mailId) | 必填: mailId | 切换已读 (直通轨) |

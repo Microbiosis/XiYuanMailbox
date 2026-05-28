@@ -11,17 +11,17 @@
 使用 AES-256-GCM 加密存储 API Key、OAuth Token 等敏感数据。
 主密钥由用户密码派生 (Argon2)。
 
-## Lua API
+## Rust API（通过 flutter_rust_bridge 暴露）
 
-```lua
-ext.vault.init(password)        → true
-ext.vault.is_initialized()      → bool
-ext.vault.store(key, value)     → true
-ext.vault.get(key)              → string | nil
-ext.vault.delete(key)           → true
-ext.vault.change_password(old, new) → true
-ext.vault.export()              → encrypted_blob
-ext.vault.import(blob, password) → true
+```
+init(password)        → true
+is_initialized()      → bool
+store(key, value)     → true
+get(key)              → string | nil
+delete(key)           → true
+change_password(old, new) → true
+export()              → encrypted_blob
+import(blob, password) → true
 ```
 
 ## 核心结构

@@ -30,7 +30,6 @@ pub enum Event {
 
 ```
 IMAP/SMTP → Rust → EventBus.publish()
-                      ├─ broadcast::Receiver → Lua 回调线程 (event_lua)
                       └─ broadcast::Receiver → Flutter Stream (frb)
 ```
 
@@ -60,6 +59,5 @@ system_shutdown()
 
 ## 关联
 
-- [[event_lua]] — Lua 侧事件桥接
 - [[EventStream]] — Flutter 侧 Stream 推送
 - [[watchdog]] — HealthPing 发送者

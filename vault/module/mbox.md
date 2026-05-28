@@ -6,16 +6,9 @@
 
 `mbox/mod.rs`
 
-## Lua API
+## Rust API
 
-```lua
-ext.mbox.parse(content)          → [{raw, body, headers, from, to, subject, date, message_id, cc, attachments}]
-ext.mbox.parse_file(path)        → [同上]
-ext.mbox.is_mbox(content)        → bool
-ext.mbox.extract_address(line)   → string
-ext.mbox.clean_body(body)        → string
-ext.mbox.count_mails(content)    → int
-```
+Lua 绑定已移除，当前为纯 Rust 模块，通过 flutter_rust_bridge 暴露给 Flutter。
 
 ## 关联
 

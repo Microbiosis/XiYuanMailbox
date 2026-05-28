@@ -30,12 +30,12 @@
 
 | 术语 | 英文 | 定义 |
 |---|---|---|
-| **内置模块** | Built-in Module | 编译期嵌入二进制的核心 Lua 模块（`src/xiyan/`），提供邮件、AI、事件等基础能力，拥有完整权限 |
-| **插件** | Plugin | 第三方 Lua 脚本，从 `plugins/` 目录或订阅源动态加载，通过 manifest 声明权限，在沙箱中运行 |
+| **内置模块** | Built-in Module | 编译期嵌入二进制的核心 Rust 模块（`rust/src/`），提供邮件、AI、事件等基础能力，拥有完整权限 |
+| **插件** | Plugin | 第三方 WASM 模块，从 `plugins/` 目录或订阅源动态加载，通过 manifest 声明权限，在 WASM 沙箱中运行 |
 | **清单** | Manifest | 插件元数据：名称、ID（反转域名）、版本、权限列表 |
-| **沙箱** | Sandbox | 剥夺 io/os 权限的受限 Lua _ENV，仅供第三方插件使用 |
+| **沙箱** | Sandbox | WASM 线性内存隔离 + 权限白名单，仅供第三方插件使用 |
 | **审查** | Inspect | 插件安装前的静态分析：语法扫描 + Manifest 权限解析，返回风险评级，不执行任何代码 |
-| **安装** | Install | 用户授权后执行：将插件写入本地沙箱，在受限 _ENV 中运行 |
+| **安装** | Install | 用户授权后执行：将插件加载到 WASM 运行时，在沙箱中运行 |
 | **订阅源** | Feed | 去中心化插件分发的 JSON 端点 |
 
 ## 基础设施
@@ -63,22 +63,22 @@
 | **账户状态变更** | AccountStateChanged | 账户连接/断开 |
 | **系统关闭** | SystemShutdown | 应用退出前的清理通知 |
 | **心跳** | HealthPing | 看门狗健康检查 |
-| **VM 池** | VmPool | 预热的瞬态 Lua VM 池，每次请求借出、用完归还 |
-| **写线程** | Write Actor | 单一 SQLite 写线程，消息通道排队写入 |
+| **WASM 运行时** | WasmRuntime | wasmtime 插件运行时，管理 WASM 模块加载、沙箱隔离和宿主函数注入 |
+| **写线程** | Write Actor | 单一 redb 写线程，消息通道排队写入 |
 | **画布** | Canvas | 像素级渲染画布，通过 C FFI 零拷贝传输给 Flutter |
 | **本地 AI** | Ollama | 接入本地 Ollama 服务，离线运行，数据不外传 |
 | **云端 AI** | OpenAI / Cloud AI | 接入 OpenAI 兼容 API，需在 Vault 中存储 API Key |
 | **端到端加密** | E2EE | 邮件端到端加密：支持 PGP、密码加密、密钥交换。模块已实现，待接入邮件收发流程 |
 | **OpenPGP** | PGP | OpenPGP 标准实现：密钥生成、加密/解密、签名/验证、导入/导出。E2EE 的底层加密方案 |
-| **离线支持** | Offline Support | 网络中断时将邮件操作（发送/移动/删除）暂存到本地队列，网络恢复后自动同步。两层实现：Lua 侧（离线队列管理器）+ Rust 侧（LRU 内存缓存，避免重复 MIME 解析） |
+| **离线支持** | Offline Support | 网络中断时将邮件操作（发送/移动/删除）暂存到本地队列，网络恢复后自动同步。Rust 实现：离线队列管理器 + LRU 内存缓存 |
 
 ## 架构分层
 
 | 层级 | 英文 | 定义 |
 |---|---|---|
 | **前端** | Flutter App | Dart/Flutter 桌面 UI，通过 flutter_rust_bridge 调用核心 |
-| **核心** | xiyuan-core | Rust 库 crate：Lua VM、SQLite、插件引擎、网络、加密——所有业务逻辑 |
-| **二进制** | xiyuan | 独立可执行文件：嵌入核心 + Lua 源码 + Flutter UI，单文件分发 |
+| **核心** | xiyuan-core | Rust 库 crate：redb + tantivy、WASM 插件引擎、网络、加密——所有业务逻辑 |
+| **二进制** | xiyuan | 独立可执行文件：嵌入核心 + Flutter UI，单文件分发 |
 
 ## 设计系统
 

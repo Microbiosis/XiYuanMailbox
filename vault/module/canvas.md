@@ -5,7 +5,6 @@
 ## 文件
 
 - `canvas.rs` (399 行) — 双缓冲 PixelBuffer + CanvasManager + FFI 导出
-- `canvas_lua.rs` (131 行) — Lua 绘图 API 绑定
 
 ## 核心结构
 
@@ -17,21 +16,13 @@ pub struct CanvasManager { canvases: RwLock<HashMap<String, Arc<Mutex<PixelBuffe
 
 ## 双缓冲机制
 
-- **后端缓冲**：Lua 通过 `painter.*` API 写入
+- **后端缓冲**：Rust API 写入
 - **前端缓冲**：Flutter Texture 读取（GPU 纹理，零拷贝）
 - **flush()**：原子交换前后缓冲区，消除撕裂
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
-painter.create(name, w, h)              → texture_id
-painter.set_pixel(name, x, y, r, g, b, a?)
-painter.draw_line(name, x0, y0, x1, y1, r, g, b, a?)
-painter.fill_rect(name, x, y, w, h, r, g, b, a?)
-painter.clear(name, r, g, b)
-painter.flush(name)
-painter.flush_all()
-```
+通过 flutter_rust_bridge 暴露给 Flutter，原先的 `canvas_lua.rs` 已移除。
 
 ## FFI 导出（dart:ffi 零拷贝）
 

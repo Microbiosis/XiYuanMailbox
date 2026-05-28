@@ -7,7 +7,7 @@
 - `mod.rs` — 模块导出
 - `client.rs` — WebDavClient (254 行)
 - `http.rs` — HTTP 请求构建 (101 行)
-- `lua.rs` — Lua 绑定 (149 行)
+- `bridge.rs` — 桥接层导出 (149 行)
 - `propfind.rs` — PROPFIND 响应解析 (81 行)
 
 ## 核心结构
@@ -21,15 +21,15 @@ struct WebDavEntry { name, is_directory, size }
 
 `OnceLock<tokio::sync::Mutex<Option<WebDavClient>>>`
 
-## Lua API
+## Rust API（通过 flutter_rust_bridge 暴露）
 
-```lua
-ext.webdav.connect(url, user, pass)               → true
-ext.webdav.put(remote_path, content)               → true
-ext.webdav.get(remote_path)                        → content (string)
-ext.webdav.list(remote_dir)                        → [{name, is_dir, size}]
-ext.webdav.sync_push(local_dir, remote_dir)        → synced_count
-ext.webdav.sync_pull(remote_dir, local_dir)         → synced_count
+```
+connect(url, user, pass)               → true
+put(remote_path, content)               → true
+get(remote_path)                        → content (string)
+list(remote_dir)                        → [{name, is_dir, size}]
+sync_push(local_dir, remote_dir)        → synced_count
+sync_pull(remote_dir, local_dir)         → synced_count
 ```
 
 ## 超时保护

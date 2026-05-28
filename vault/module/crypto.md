@@ -4,7 +4,7 @@
 
 ## 文件
 
-- `mod.rs` — register(lua)，注册 ext.crypto.*
+- `mod.rs` — 模块入口，注册 flutter_rust_bridge API
 - `keygen.rs` — 密钥生成
 - `keystore.rs` — 密钥存储
 - `cryptoutils.rs` — 加密工具函数
@@ -13,34 +13,9 @@
 
 `OnceLock<RwLock<KeyStore>>` — 跨 VM 共享
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
--- 密钥生成
-ext.crypto.gen_symmetric(algo)           → KeyInfo
-ext.crypto.gen_keypair(algo)             → {public, private}
-ext.crypto.gen_session(algo)             → KeyInfo
-ext.crypto.derive_key(password, salt, algo) → KeyInfo
-ext.crypto.random_bytes(n)               → string
-
--- 密钥存储
-ext.crypto.store(key_id, key)            → true
-ext.crypto.get(key_id)                   → KeyInfo
-ext.crypto.delete(key_id)                → true
-ext.crypto.list()                        → [KeyInfo]
-ext.crypto.rotate(key_id)                → KeyInfo
-ext.crypto.revoke(key_id)                → true
-ext.crypto.import(data)                  → KeyInfo
-ext.crypto.export(key_id)                → string
-
--- 锁定
-ext.crypto.lock() / unlock(password)     → true
-ext.crypto.is_locked()                   → bool
-
--- 持久化
-ext.crypto.save()                        → true
-ext.crypto.load()                        → true
-```
+通过 flutter_rust_bridge 暴露给 Flutter，Lua API (`ext.crypto.*`) 已移除。
 
 ## 设计模式
 

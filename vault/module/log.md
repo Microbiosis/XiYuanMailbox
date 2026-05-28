@@ -6,43 +6,30 @@
 
 `log/mod.rs` (455 行)
 
-## Lua API
+## Rust API
 
-```lua
--- 初始化
-ext.log.init({
-    level     = "INFO",       -- 日志级别
-    file      = "logs/app.log", -- 日志文件路径
-    max_size  = 10485760,     -- 最大文件大小 (字节)
-    max_files = 5,            -- 最大轮转文件数
-    color     = true,         -- 终端 ANSI 色彩
-})
+Lua 绑定已移除，当前为纯 Rust 模块，通过 flutter_rust_bridge 暴露给 Flutter。
 
--- 快捷函数
-ext.log.trace(msg)
-ext.log.debug(msg)
-ext.log.info(msg)
-ext.log.warn(msg)
-ext.log.error(msg)
-ext.log.fatal(msg)
+### 初始化参数
 
--- 通用
-ext.log.log(level, msg)       → true
-ext.log.set_level(level)      → true
-ext.log.get_level()           → int (0=Trace..5=Fatal)
-ext.log.close()               → true
-```
+| 参数 | 类型 | 说明 |
+|------|------|------|
+| level | &str | 日志级别 (TRACE/DEBUG/INFO/WARN/ERROR/FATAL) |
+| file | &str | 日志文件路径 |
+| max_size | u64 | 最大文件大小 (字节) |
+| max_files | u32 | 最大轮转文件数 |
+| color | bool | 终端 ANSI 色彩 |
 
-## 级别常量
+### 级别常量
 
-```lua
-ext.log.TRACE  -- 0
-ext.log.DEBUG  -- 1
-ext.log.INFO   -- 2
-ext.log.WARN   -- 3
-ext.log.ERROR  -- 4
-ext.log.FATAL  -- 5
-```
+| 常量 | 值 |
+|------|-----|
+| TRACE | 0 |
+| DEBUG | 1 |
+| INFO | 2 |
+| WARN | 3 |
+| ERROR | 4 |
+| FATAL | 5 |
 
 ## 关联
 

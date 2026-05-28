@@ -51,4 +51,4 @@ pool.imap_sessions.lock().unwrap().insert(sid, imap);
 
 - [[SessionPool]] — 会话池实现
 - [[protocol]] — 协议层总览
-- [[Lua 绑定模型]] — async 回调注册
+- [[Lua 绑定模型]] — (已废弃) 历史参考

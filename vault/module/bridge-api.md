@@ -18,13 +18,13 @@
 | apiSetActiveAccount(accountJson) | 设置活跃账户 |
 | apiHealthCheck() | 健康检查 |
 
-### 邮件 CRUD (Lua 轨)
+### 邮件 CRUD
 
 | 函数 | 说明 |
 |------|------|
 | apiFetchInbox(folder, limit, offset) | 获取收件箱 |
 | apiFetchMail(mailId) | 获取单封邮件 |
-| apiSendMail(to, subject, body, cc?) | 发送邮件 (走 Lua 轨) |
+| apiSendMail(to, subject, body, cc?) | 发送邮件 |
 | apiDeleteMail(mailId) | 删除邮件 |
 | apiSearchMails(query) | 搜索邮件 |
 | apiToggleStar(mailId) | 切换星标 |
@@ -32,7 +32,7 @@
 | apiDownloadAttachment(mailId, filename) | 下载附件 |
 | apiAccountInfo() | 获取账户信息 |
 
-### 存储直通轨 (免 Lua 中转)
+### 存储 API
 
 | 函数 | 说明 |
 |------|------|

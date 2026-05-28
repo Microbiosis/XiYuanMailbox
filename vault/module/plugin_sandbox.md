@@ -1,6 +1,6 @@
 # plugin_sandbox
 
-> 插件沙箱环境（_ENV 沙箱模式）
+> 插件沙箱环境（WASI 沙箱模式，Lua _ENV 沙箱已废弃）
 
 ## 文件
 
@@ -10,30 +10,28 @@
 
 | 函数 | 功能 |
 |------|------|
-| create_restricted_vm() | 创建受限 Lua VM |
-| load_plugin_into_sandbox(lua, source, name, id, perms) | 加载插件到沙箱 |
+| create_sandbox() | 创建 WASI 沙箱（替代原 Lua VM） |
+| load_plugin_into_sandbox(engine, wasm_bytes, name, id, perms) | 加载 WASM 插件到沙箱 |
 
 ## 白名单原则
 
 ### 允许
-- **纯计算**：string, math, table, coroutine
-- **输出**：print（重定向到 tracing）
-- **类型**：type, pairs, ipairs, next, select, pcall, xpcall, error, assert, tostring, tonumber
-- **原生模块**：ext.hash, ext.json, ext.bayes
+- **纯计算**：标准 WASM 指令集
+- **宿主函数**：通过 Linker 注入的安全接口
 
 ### 阻止
-- os, io (除 write), debug, dofile, loadfile, require, _G, package, rawget, rawset
-- math.randomseed/math.random（防随机数滥用）
-- table.sort（防算法复杂度攻击）
+- 文件系统访问（WASI 受限目录外）
+- 网络访问
+- 进程创建
 
 ## 沙箱强化
 
-- `__metatable` 设为 "sandbox"（防元表逃逸）
-- `collectgarbage("setstepmul", 100)` 限制 GC
-- `strip_metatables()` 清除类型元表
-- 每个插件有独立 `_XIYUAN_PLUGIN_ID` 和 `_XIYUAN_PLUGIN_PERMISSIONS`
+- WASI 权限最小化（只读目录挂载）
+- 内存限制（防止 OOM）
+- 每个插件有独立实例，无法跨实例访问
 
 ## 关联
 
-- [[plugin_loader]] — 调用 create_restricted_vm + load_plugin_into_sandbox
+- [[plugin_loader]] — 调用 create_sandbox + load_plugin_into_sandbox
+- [[wasm]] — Wasmtime 运行时引擎
 - [[manifest]] — 权限列表来源

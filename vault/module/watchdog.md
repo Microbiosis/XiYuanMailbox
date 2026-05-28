@@ -1,6 +1,6 @@
 # watchdog
 
-> Lua VM 心跳监控
+> 插件运行时心跳监控（原 Lua VM 监控已迁移至 WASM）
 
 ## 文件
 
@@ -26,7 +26,7 @@ main.rs                    watchdog task
   │── watchdog.start() ──────► │ 启动定时器 (500ms 间隔)
   │                            │
   │── watchdog.heartbeat() ──► │ 更新最后心跳时间
-  │   (Lua 每帧调用)            │
+  │   (插件每帧调用)            │
   │                            │
   │                    [定时检查循环]
   │                         │
@@ -63,4 +63,4 @@ main.rs                    watchdog task
 ## 关联
 
 - [[event_bus]] — HealthPing 事件
-- [[lua_host]] — 心跳来源
+- [[wasm]] — 心跳来源（原 lua_host 已废弃）

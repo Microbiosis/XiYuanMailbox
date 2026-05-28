@@ -30,9 +30,9 @@ pub enum DomainVerify { Valid, InvalidFormat, Mismatch { declared, actual }, Mis
 
 ## 解析格式
 
-从 Lua 源码注释中提取 `--@field: value`：
+从插件源码注释中提取 `--@field: value`：
 
-```lua
+```
 --@name: 邮件翻译插件
 --@id: com.github.username.mail_translator
 --@version: 1.0.0

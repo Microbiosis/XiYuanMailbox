@@ -18,22 +18,9 @@
 | hex_encode_upper(data) | 大写 Hex 编码 |
 | hex_decode(s) | Hex 解码 |
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
-ext.encoding.base64_encode(data)       → string
-ext.encoding.base64_decode(s)          → string
-ext.encoding.base64url_encode(data)    → string
-ext.encoding.base64url_decode(s)       → string
-ext.encoding.base32_encode(data)       → string
-ext.encoding.base32_decode(s)          → string
-ext.encoding.base16_encode(data)       → string (hex)
-ext.encoding.base16_decode(s)          → string
-ext.encoding.is_valid_b64(s)           → bool
-ext.encoding.detect(s)                 → string ("base64"/"hex"/"base32"/"unknown")
-ext.encoding.encoded_size(len)         → int
-ext.encoding.decoded_size(len)         → int
-```
+encoding 模块作为 `pub(crate)` 内部工具库供其他 Rust 模块直接调用，无需通过 Lua 或 flutter_rust_bridge 暴露。
 
 ## 被依赖
 

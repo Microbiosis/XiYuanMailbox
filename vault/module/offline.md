@@ -4,7 +4,7 @@
 
 ## 文件
 
-- `mod.rs` — register(lua)
+- `mod.rs` — 模块入口
 - `queue.rs` — 队列实现
 
 ## 全局状态
@@ -17,18 +17,9 @@
 struct OfflineOp { id, op_type, params, priority, status, retries, max_retries, created_at }
 ```
 
-## Lua API
+## Rust API
 
-```lua
-ext.offline.enqueue(type, params, priority) → true
-ext.offline.dequeue()                       → OfflineOp
-ext.offline.peek()                          → OfflineOp
-ext.offline.sync()                          → [OfflineOp]
-ext.offline.retry(id)                       → true
-ext.offline.size()                          → int
-ext.offline.clear()                         → true
-ext.offline.set_network(status)             → true
-```
+Lua 绑定已移除，当前为纯 Rust 模块，通过 flutter_rust_bridge 暴露给 Flutter。
 
 ## 设计模式
 

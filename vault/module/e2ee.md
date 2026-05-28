@@ -4,7 +4,7 @@
 
 ## 文件
 
-- `mod.rs` — register(lua) (59 行)
+- `mod.rs` — 模块入口，注册 flutter_rust_bridge API (59 行)
 - `protocol.rs` — 会话协议实现 (115 行)
 
 ## 全局状态
@@ -18,16 +18,9 @@ struct Session { id, peer_id, algorithm, session_key, nonce, state, created_at, 
 struct Ticket { ticket_type, session_id, encrypted_key, signature, expires }
 ```
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
-ext.e2ee.create_session(peer_id, algorithm?)  → Session (默认 aes-256-gcm)
-ext.e2ee.close_session(sid)                   → true
-ext.e2ee.encrypt(sid, plaintext)              → ciphertext
-ext.e2ee.decrypt(sid, ciphertext)             → plaintext
-ext.e2ee.issue_ticket(sid, ticket_type?)      → Ticket
-ext.e2ee.verify_ticket(token)                 → Session
-```
+通过 flutter_rust_bridge 暴露给 Flutter，Lua API (`ext.e2ee.*`) 已移除。
 
 ## 设计模式
 

@@ -31,23 +31,16 @@ struct InstallResult { success, plugin_id, message, risk_level, permissions }
       "name": "插件名",
       "version": "1.0.0",
       "description": "描述",
-      "download_url": "https://.../plugin.lua",
+      "download_url": "https://.../plugin.wasm",
       "checksum": "sha256:abc123..."
     }
   ]
 }
 ```
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
-ext.feed.install(url)                      → {success, plugin_id, message, risk_level, permissions}
-ext.feed.subscribe(feed_url)               → true
-ext.feed.list_installed()                  → [{id, name, version, description}]
-ext.feed.list_feeds()                      → [url]
-ext.feed.list_available(feed_url)          → [{id, name, version, description, download_url}]
-ext.feed.install_from_feed(feed_url, plugin_id) → {success, plugin_id, message, risk_level}
-```
+通过 flutter_rust_bridge 暴露给 Flutter，Lua API (`ext.feed.*`) 已移除。
 
 ## 超时保护
 

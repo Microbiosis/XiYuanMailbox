@@ -18,16 +18,19 @@ struct AiConfig { backend: RwLock<Option<AiBackend>>, default_model: RwLock<Stri
 struct AiClient;  // unit struct, 所有方法为关联函数
 ```
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
-ext.ai.setup_ollama(host?)                → true  -- 默认 http://localhost:11434
-ext.ai.setup_openai(endpoint, key, model?) → true
-ext.ai.ask(prompt, system?, model?)       → string
-ext.ai.summarize(text)                    → string (3 条要点)
-ext.ai.translate(text, target_lang?)      → string (默认 Chinese)
-ext.ai.reply_draft(original_email)        → string
-ext.ai.is_available()                     → bool
+AI 模块已迁移为纯 Rust 实现，通过 flutter_rust_bridge 暴露给 Flutter：
+
+```rust
+// 核心方法（AiClient 关联函数）
+setup_ollama(host?)                → Result<()>
+setup_openai(endpoint, key, model?) → Result<()>
+ask(prompt, system?, model?)       → Result<String>
+summarize(text)                    → Result<String>
+translate(text, target_lang?)      → Result<String>
+reply_draft(original_email)        → Result<String>
+is_available()                     → bool
 ```
 
 ## 超时保护

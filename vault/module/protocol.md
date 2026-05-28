@@ -1,10 +1,10 @@
 # protocol
 
-> IMAP/SMTP/POP3 协议层，Lua 绑定入口
+> IMAP/SMTP/POP3 协议层（原 Lua 绑定已移除，现通过 flutter_rust_bridge 暴露）
 
 ## 文件
 
-- `mod.rs` — register(lua)，注册 ext.mail.*
+- `mod.rs` — 协议模块导出
 - `account.rs` — [[AccountConfig]], [[AuthMethod]]
 - `auth.rs` — [[OAuth2Store]], refresh_access_token
 - `pool.rs` — [[SessionPool]]
@@ -13,16 +13,16 @@
 - `smtp/mod.rs` — [[SMTP]]
 - `pop3/mod.rs` — [[POP3]]
 
-## Lua API
+## Rust API（通过 flutter_rust_bridge 暴露）
 
-```lua
-ext.mail.connect(config)      → session_id
-ext.mail.disconnect(sid)      → true
-ext.mail.fetch(sid, folder, opts?) → [{id, from, to, subject, body, attachments}]
-ext.mail.send(sid, envelope)  → message_id
-ext.mail.search(sid, query)   → [uid, ...]
-ext.mail.set_flags(sid, ids, flags) → true
-ext.mail.sync(sid, folder)    → {total, new}
+```
+connect(config)      → session_id
+disconnect(sid)      → true
+fetch(sid, folder, opts?) → [{id, from, to, subject, body, attachments}]
+send(sid, envelope)  → message_id
+search(sid, query)   → [uid, ...]
+set_flags(sid, ids, flags) → true
+sync(sid, folder)    → {total, new}
 ```
 
 ## 关联

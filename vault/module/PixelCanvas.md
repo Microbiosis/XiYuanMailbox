@@ -9,8 +9,8 @@
 ## 架构
 
 ```
-Lua: painter.fill_rect("chart", x, y, w, h, r, g, b)
-Lua: painter.flush("chart")
+Rust: painter.fill_rect("chart", x, y, w, h, r, g, b)
+Rust: painter.flush("chart")
 Dart: CanvasFactory.flush("chart") → 触发 repaint
 ```
 

@@ -39,7 +39,7 @@ pub struct FetchOptions {
 
 ## 消费者
 
-- [[SessionPool]] — fetch 转换为 Lua table
+- [[SessionPool]] — fetch 转换为 Rust 结构体
 
 ## 关联
 

@@ -4,7 +4,7 @@
 
 ## 文件
 
-- `wasm/mod.rs` (211 行) — 模块导出 + Lua 绑定
+- `wasm/mod.rs` (211 行) — 模块导出
 - `wasm/runtime.rs` (175 行) — Wasmtime 引擎初始化
 - `wasm/imports.rs` (152 行) — WASI 导入函数
 - `wasm/manifest.rs` (213 行) — WASM 插件清单解析
@@ -18,12 +18,12 @@ struct WasmRuntime {
 }
 ```
 
-## Lua API
+## Rust API（通过 flutter_rust_bridge 暴露）
 
-```lua
-ext.wasm.load(path)          → instance_id
-ext.wasm.call(id, func, args) → result
-ext.wasm.unload(id)          → true
+```
+load(path)          → instance_id
+call(id, func, args) → result
+unload(id)          → true
 ```
 
 ## 安全模型
@@ -34,5 +34,5 @@ ext.wasm.unload(id)          → true
 
 ## 关联
 
-- [[plugin_loader]] — Lua 插件加载器
+- [[plugin_loader]] — WASM 插件加载器
 - [[manifest]] — 插件清单

@@ -13,15 +13,11 @@ struct Contact { name, email, phone, organization, title, url, note, birthday, a
 struct CalendarEvent { summary, dtstart, dtend, location, description, uid, status, organizer, rrule }
 ```
 
-## Lua API
+## Rust API
 
-```lua
-ext.import.import_csv(content)             → [Contact]
-ext.import.import_vcf(content)             → [Contact]
-ext.import.import_ics(content)             → [CalendarEvent]
-ext.import.detect_format(content)          → "csv"/"vcf"/"ics"/"unknown"
-ext.import.import(data, format?)           → [Contact] | [CalendarEvent] (自动检测)
-ext.import.import_from_file(path, format?) → [Contact] | [CalendarEvent]
+```rust
+// Lua 绑定已移除，当前为纯 Rust 模块
+// 通过 flutter_rust_bridge 暴露给 Flutter
 ```
 
 ## 关联

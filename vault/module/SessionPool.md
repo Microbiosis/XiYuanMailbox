@@ -1,6 +1,6 @@
 # SessionPool
 
-> 会话池管理，桥接 Lua 与协议层
+> 会话池管理，桥接 Flutter 与协议层（原 Lua 桥接已移除）
 
 ## 文件
 
@@ -31,13 +31,13 @@ connect 特殊：IMAP + SMTP 两个 spawn_blocking 并行执行。
 
 | 函数 | 模式 |
 |------|------|
-| connect(lua, pool, config) | async，双 spawn 并行 |
+| connect(pool, config) | async，双 spawn 并行 |
 | disconnect(pool, sid) | 同步，直接 remove |
-| fetch(lua, pool, sid, folder, opts) | async，spawn_blocking |
-| send(lua, pool, sid, envelope) | async，spawn_blocking |
-| search(lua, pool, sid, query) | async，spawn_blocking |
+| fetch(pool, sid, folder, opts) | async，spawn_blocking |
+| send(pool, sid, envelope) | async，spawn_blocking |
+| search(pool, sid, query) | async，spawn_blocking |
 | set_flags(pool, sid, ids, flags) | async，spawn_blocking |
-| sync(lua, pool, sid, folder) | async，spawn_blocking |
+| sync(pool, sid, folder) | async，spawn_blocking |
 
 ## 关联
 

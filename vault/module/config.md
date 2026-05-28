@@ -10,26 +10,9 @@
 
 `OnceLock<Mutex<ConfigManager>>`
 
-## Lua API
+## Rust API (纯 Rust)
 
-```lua
--- 加载/保存
-ext.config.load(path)         → true
-ext.config.save()             → true
-
--- 读写
-ext.config.get(key, default)  → value (自动类型)
-ext.config.set(key, value)    → true
-ext.config.delete(key)        → true
-ext.config.has(key)           → bool
-ext.config.reset()            → true
-ext.config.all()              → table
-
--- 状态
-ext.config.is_dirty()         → bool
-ext.config.get_path()         → string
-ext.config.clear_dirty()      → true
-```
+通过 flutter_rust_bridge 暴露给 Flutter，Lua API (`ext.config.*`) 已移除。
 
 ## 设计模式
 

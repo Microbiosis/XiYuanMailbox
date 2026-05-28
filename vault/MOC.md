@@ -2,29 +2,29 @@
 
 > Map of Content — 全局导航索引
 
-## 三层数据流
+## 双层数据流
 
 ```
-Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlua ──►  Lua 垫片
-     │                    │                        │
-     │ 直通轨             │ Lua 轨                  │
-     ├─ apiStorage*       ├─ apiFetchInbox          │
-     ├─ apiStorageSearch  ├─ apiSendMail ──────────►│ ext.mail_send (SMTP)
-     ├─ apiToggleStar     ├─ apiPluginInspect       │
-     └─ apiCanvas*        └─ apiEventStream         │
-                                                    │
-     ◄──── 推模式事件流 ──── Rust EventBus ◄────────┘
+Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主
+     │                    │
+     │ 直通轨             │
+     ├─ apiStorage*       ├─ apiFetchInbox
+     ├─ apiStorageSearch  ├─ apiSendMail (SMTP)
+     ├─ apiToggleStar     ├─ apiPluginInspect
+     └─ apiCanvas*        └─ apiEventStream
+                               │
+     ◄──── 推模式事件流 ──── Rust EventBus ◄──┘
 ```
 
-- **直通轨** (免 Lua): Flutter → FRB → Rust redb/tantivy — 邮件 CRUD、搜索、星标
-- **Lua 轨**: Flutter → FRB → VmPool → ext.mail — SMTP 发送、账户配置、插件
+- **直通轨**: Flutter → FRB → Rust redb/tantivy — 邮件 CRUD、搜索、星标
+- **业务轨**: Flutter → FRB → Rust 协议层 — SMTP 发送、账户配置、插件
 - **事件流**: Rust EventBus → apiEventStream() → Dart Stream — 零轮询推送
 
 ## Flutter 前端
 
 - [[main]] — 应用入口、启动流程、生命周期管理
 - [[app]] — MaterialApp 根组件、响应式导航壳 (NavigationRail / BottomNav)
-- [[MailService]] — 邮件状态管理 (ChangeNotifier, 直通轨 + Lua 轨)
+- [[MailService]] — 邮件状态管理 (ChangeNotifier, 直通轨 + 业务轨)
 - [[EventStream]] — Rust EventBus → Dart Stream 推模式适配器
 - [[bridge-api]] — FRB 自动生成的 Dart ↔ Rust API (30+ 函数)
 - [[design-tokens]] — 三层令牌架构 (AppColors → Semantic → Component)
@@ -39,14 +39,10 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 
 ## 架构
 
-- [[三层架构]] — Rust 宿主 / Lua 逻辑 / Flutter UI
+- [[双层架构]] — Rust 宿主 / Flutter UI（Lua 已移除，参见 [[Lua stub 清理]]）
 - [[依赖关系图]] — 模块间 crate:: 依赖
-- [[Lua 绑定模型]] — ext.* / require("ext.*") 双入口
 - [[I/O 隔离策略]] — spawn_blocking 阻塞线程池
 - [[全局状态模式]] — OnceLock + RwLock 单例
-- [[Lua stub 清理]] — 26 个已删除 Lua 桥接文件记录
-- [[lua_host]] — Lua 宿主单例（纯配置，操作借 VmPool 瞬态 VM）
-- [[vm_pool]] — Lua VM 预热池（crossbeam channel 多消费者）
 
 ## 协议层
 
@@ -100,9 +96,9 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 - [[feed]] — 插件订阅源
 - [[ai]] — Ollama/OpenAI 集成
 - [[wasm]] — WebAssembly 插件运行时
-- [[plugin_loader]] — Lua 插件加载器 + 安全沙箱
+- [[plugin_loader]] — WASM 插件加载器 + 安全沙箱
 - [[manifest]] — 插件元数据解析 + 域名校验 + 风险评估
-- [[plugin_sandbox]] — _ENV 沙箱模式（白名单 API）
+- [[plugin_sandbox]] — 插件沙箱模式（白名单 API）
 - [[canvas]] — 双缓冲像素画板 + 零拷贝 FFI
 - [[rule/engine]] — 规则 CRUD + 执行引擎
 - [[rule/matcher]] — 条件评估器（18 种操作符）
@@ -117,7 +113,5 @@ Flutter UI (Dart)  ── flutter_rust_bridge ──►  Rust 宿主  ── mlu
 - [[socket]] — TCP 套接字
 - [[api]] — Flutter ↔ Rust API 层 (flutter_rust_bridge)
 - [[event_bus]] — tokio broadcast 多消费者事件广播
-- [[event_lua]] — EventBus ↔ Lua 双向桥接
-- [[watchdog]] — Lua VM 心跳监控
 - [[buffer]] — 动态字符串/字节缓冲区
 - [[lru_cache]] — 邮件解析结果 LRU 缓存

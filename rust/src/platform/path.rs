@@ -1,9 +1,5 @@
-// path.rs — 跨平台路径操作 (统一正斜杠语义, 与 Lua 原版行为一致)
-// 暴露为 ext.platform.path.*
-//
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
-
-use mlua::{Lua, Result as LuaResult, Table, Variadic};
+// path.rs — 跨平台路径操作 (统一正斜杠语义)
+// 纯 Rust 路径操作。
 
 // ═══════════════════════════════════════
 // 纯 Rust API
@@ -84,25 +80,6 @@ pub fn path_sep() -> &'static str {
 /// 当前平台行尾符
 pub fn path_eol() -> &'static str {
     if cfg!(target_os = "windows") { "\r\n" } else { "\n" }
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-    m.set("normalize", lua.create_function(|_, path: String| Ok(path_normalize(&path)))?)?;
-    m.set("join", lua.create_function(|_, parts: Variadic<String>| {
-        let refs: Vec<&str> = parts.iter().map(|s| s.as_str()).collect();
-        Ok(path_join(&refs))
-    })?)?;
-    m.set("dirname", lua.create_function(|_, path: String| Ok(path_dirname(&path)))?)?;
-    m.set("basename", lua.create_function(|_, path: String| Ok(path_basename(&path)))?)?;
-    m.set("extension", lua.create_function(|_, path: String| Ok(path_extension(&path)))?)?;
-    m.set("sep", lua.create_function(|_, (): ()| Ok(path_sep().to_string()))?)?;
-    m.set("eol", lua.create_function(|_, (): ()| Ok(path_eol().to_string()))?)?;
-    Ok(m)
 }
 
 #[cfg(test)]

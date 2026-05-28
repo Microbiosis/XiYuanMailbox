@@ -1,10 +1,9 @@
 // hash.rs — 哈希模块
-// 纯 Rust sha2/sha1/md-5/hmac，create_module 模式。
+// 纯 Rust sha2/sha1/md-5/hmac。
 //
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
+// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub。
 
 use hmac::{Hmac, KeyInit, Mac};
-use mlua::{Lua, Result as LuaResult, Table, UserData, UserDataMethods};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 use std::sync::Mutex;
 
@@ -57,7 +56,7 @@ pub fn hash_hmac(algo: &str, data: &[u8], key: &[u8]) -> Result<String, String> 
 }
 
 // ═══════════════════════════════════════
-// 增量哈希（UserData 模式）
+// 增量哈希
 // ═══════════════════════════════════════
 
 enum HashInner {
@@ -126,58 +125,6 @@ impl XiYuanHash {
             .ok_or_else(|| "unknown algorithm".to_string())?;
         Ok(())
     }
-}
-
-impl UserData for XiYuanHash {
-    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("update", |_, this, data: mlua::String| {
-            this.update(&data.as_bytes()).map_err(mlua::Error::external)?;
-            Ok(true)
-        });
-
-        methods.add_method("final", |_, this, (): ()| {
-            this.finalize_hex().map_err(mlua::Error::external)
-        });
-
-        methods.add_method("reset", |_, this, (): ()| {
-            this.reset().map_err(mlua::Error::external)?;
-            Ok(true)
-        });
-    }
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table_with_capacity(0, 4)?;
-
-    m.set(
-        "digest",
-        lua.create_function(|_, (algo, data): (String, mlua::String)| {
-            hash_digest(&algo, &data.as_bytes()).map_err(mlua::Error::external)
-        })?,
-    )?;
-
-    m.set(
-        "hmac",
-        lua.create_function(|_, (algo, data, key): (String, mlua::String, mlua::String)| {
-            hash_hmac(&algo, &data.as_bytes(), &key.as_bytes()).map_err(mlua::Error::external)
-        })?,
-    )?;
-
-    m.set(
-        "new",
-        lua.create_function(|lua, algo: String| {
-            XiYuanHash::new(&algo)
-                .map(|h| lua.create_userdata(h))
-                .transpose()?
-                .ok_or_else(|| mlua::Error::external(format!("unsupported: {algo}")))
-        })?,
-    )?;
-
-    Ok(m)
 }
 
 #[cfg(test)]

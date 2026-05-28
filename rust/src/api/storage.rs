@@ -1,4 +1,4 @@
-// api/storage.rs — 存储引擎直通轨 (Flutter → Rust 免 Lua 中转)
+// api/storage.rs — 存储引擎直通轨 (Flutter → Rust)
 
 use super::{AttachmentInfo, MailInfo, SearchResult, SEARCHER, STORAGE_INIT, STORE};
 use crate::storage::{Mail as StorageMail, MailPatch, SearchQuery, Searcher, Store};
@@ -185,7 +185,7 @@ pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo
     Ok(mail.as_ref().map(storage_mail_to_info))
 }
 
-/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+/// 按文件夹获取邮件列表（直通轨）
 #[cfg_attr(feature = "flutter", frb(sync))]
 pub fn api_storage_fetch_inbox(
     folder: String,

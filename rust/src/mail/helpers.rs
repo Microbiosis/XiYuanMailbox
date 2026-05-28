@@ -1,6 +1,4 @@
-// mail/helpers.rs — 邮件工具函数 (纯 Rust, 无 Lua 依赖)
-//
-// 对应 XiYuanMail.lua 中的纯逻辑部分。
+// mail/helpers.rs — 邮件工具函数 (纯 Rust)
 // MIME parse/build 等重操作仍由 mime/ 模块处理。
 
 use super::types::*;

@@ -1,42 +1,21 @@
 // queue.rs — 离线操作队列
+// 纯 Rust 离线队列。
 
 use crate::now;
-use mlua::{Lua, Result as LuaResult, Table, Value};
 use rand08::RngCore;
 use std::collections::HashMap;
 
-fn encode_op(lua: &Lua, op: &super::OfflineOp) -> LuaResult<Table> {
-    let t = lua.create_table()?;
-    t.set("id", op.id.as_str())?;
-    t.set("type", op.op_type.as_str())?;
-    t.set("priority", op.priority)?;
-    t.set("status", op.status.as_str())?;
-    t.set("retries", op.retries)?;
-    t.set("created_at", op.created_at)?;
-    Ok(t)
-}
-
-fn parse_params(tbl: &Table) -> HashMap<String, String> {
-    let mut m = HashMap::new();
-    for (k, v) in tbl.pairs::<String, String>().flatten() {
-        m.insert(k, v);
-    }
-    m
-}
-
-pub fn enqueue(
-    _lua: &Lua,
-    (op_type, params, priority): (String, Option<Table>, Option<u8>),
-) -> LuaResult<Value> {
+/// 入队操作（纯 Rust）
+pub fn enqueue(op_type: &str, params: HashMap<String, String>, priority: Option<u8>) -> bool {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     if s.ops.len() >= s.max_size {
-        return Ok(Value::Boolean(false));
+        return false;
     }
     let op = super::OfflineOp {
         id: format!("{:016x}", rand08::rngs::OsRng.next_u64()),
-        op_type,
-        params: params.map(|t| parse_params(&t)).unwrap_or_default(),
+        op_type: op_type.to_string(),
+        params,
         priority: priority.unwrap_or(5),
         status: "pending".into(),
         retries: 0,
@@ -48,69 +27,59 @@ pub fn enqueue(
         .binary_search_by_key(&op.priority, |o| o.priority)
         .unwrap_or_else(|i| i);
     s.ops.insert(idx, op);
-    Ok(Value::Boolean(true))
+    true
 }
 
-pub fn dequeue(lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 出队操作（纯 Rust）
+pub fn dequeue() -> Option<super::OfflineOp> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     if s.ops.is_empty() {
-        return Ok(Value::Nil);
+        None
+    } else {
+        Some(s.ops.remove(0))
     }
-    let op = s.ops.remove(0);
-    Ok(Value::Table(encode_op(lua, &op)?))
 }
 
-pub fn peek(lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 查看队首（纯 Rust）
+pub fn peek() -> Option<super::OfflineOp> {
     let store = super::get_store();
     let s = store.read().unwrap();
-    match s.ops.first() {
-        Some(op) => Ok(Value::Table(encode_op(lua, op)?)),
-        None => Ok(Value::Nil),
-    }
+    s.ops.first().cloned()
 }
 
-pub fn sync_ops(lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 获取待同步操作（纯 Rust）
+pub fn sync_ops() -> Vec<super::OfflineOp> {
     let store = super::get_store();
     let s = store.read().unwrap();
-    let pending: Vec<super::OfflineOp> = s
-        .ops
-        .iter()
-        .filter(|o| o.status == "pending")
-        .cloned()
-        .collect();
-    drop(s);
-    let tbl = lua.create_table()?;
-    for (i, op) in pending.iter().enumerate() {
-        tbl.set(i + 1, encode_op(lua, op)?)?;
-    }
-    Ok(Value::Table(tbl))
+    s.ops.iter().filter(|o| o.status == "pending").cloned().collect()
 }
 
-pub fn retry(_lua: &Lua, op_id: String) -> LuaResult<Value> {
+/// 重试操作（纯 Rust）
+pub fn retry(op_id: &str) -> bool {
     let store = super::get_store();
     let mut s = store.write().unwrap();
-    if let Some(op) = s.ops.iter_mut().find(|o| o.id == op_id)
-        && op.retries < op.max_retries {
+    if let Some(op) = s.ops.iter_mut().find(|o| o.id == op_id) {
+        if op.retries < op.max_retries {
             op.retries += 1;
             op.status = "retry".into();
-            return Ok(Value::Boolean(true));
+            return true;
         }
-    Ok(Value::Boolean(false))
+    }
+    false
 }
 
-pub fn size(_lua: &Lua, _: ()) -> LuaResult<Value> {
-    Ok(Value::Integer(
-        super::get_store().read().unwrap().ops.len() as i64
-    ))
+/// 队列大小（纯 Rust）
+pub fn size() -> usize {
+    super::get_store().read().unwrap().ops.len()
 }
 
-pub fn clear(_lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 清空队列（纯 Rust）
+pub fn clear() {
     super::get_store().write().unwrap().ops.clear();
-    Ok(Value::Boolean(true))
 }
 
-pub fn set_network(_lua: &Lua, status: String) -> LuaResult<Value> {
-    super::get_store().write().unwrap().network = status;
-    Ok(Value::Boolean(true))
+/// 设置网络状态（纯 Rust）
+pub fn set_network(status: &str) {
+    super::get_store().write().unwrap().network = status.to_string();
 }

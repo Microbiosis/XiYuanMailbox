@@ -1,7 +1,6 @@
-// config/mod.rs — TOML 配置管理 (Lua ext.config.*)
-// V3.5.2: 替换 Lua XiYuanConfig.lua 的纯 Lua 实现
+// config/mod.rs — TOML 配置管理
+// V3.5.2: 纯 Rust 配置管理
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -63,51 +62,6 @@ fn merge_values(base: toml::Value, override_val: toml::Value) -> toml::Value {
             toml::Value::Table(merged)
         }
         (_, override_val) => override_val,
-    }
-}
-
-/// TOML 值 → Lua 值
-fn toml_to_lua(lua: &Lua, value: &toml::Value) -> LuaResult<Value> {
-    match value {
-        toml::Value::String(s) => Ok(Value::String(lua.create_string(s)?)),
-        toml::Value::Integer(i) => Ok(Value::Integer(*i)),
-        toml::Value::Float(f) => Ok(Value::Number(*f)),
-        toml::Value::Boolean(b) => Ok(Value::Boolean(*b)),
-        toml::Value::Array(arr) => {
-            let table = lua.create_table()?;
-            for (i, item) in arr.iter().enumerate() {
-                table.set(i + 1, toml_to_lua(lua, item)?)?;
-            }
-            Ok(Value::Table(table))
-        }
-        toml::Value::Table(map) => {
-            let table = lua.create_table()?;
-            for (key, val) in map {
-                table.set(key.as_str(), toml_to_lua(lua, val)?)?;
-            }
-            Ok(Value::Table(table))
-        }
-        toml::Value::Datetime(dt) => Ok(Value::String(lua.create_string(dt.to_string())?)),
-    }
-}
-
-/// Lua 值 → TOML 值
-fn lua_to_toml(value: Value) -> LuaResult<toml::Value> {
-    match value {
-        Value::Nil => Ok(toml::Value::String("".into())),
-        Value::Boolean(b) => Ok(toml::Value::Boolean(b)),
-        Value::Integer(i) => Ok(toml::Value::Integer(i)),
-        Value::Number(n) => Ok(toml::Value::Float(n)),
-        Value::String(s) => Ok(toml::Value::String(s.to_str()?.to_string())),
-        Value::Table(table) => {
-            let mut map = toml::map::Map::new();
-            for pair in table.pairs::<String, Value>() {
-                let (key, val) = pair?;
-                map.insert(key, lua_to_toml(val)?);
-            }
-            Ok(toml::Value::Table(map))
-        }
-        _ => Err(mlua::Error::external("不支持的 Lua 值类型")),
     }
 }
 
@@ -270,10 +224,10 @@ fn get_manager() -> &'static Mutex<ConfigManager> {
 }
 
 // ═══════════════════════════════════════════════════════════
-// 纯 Rust API（无 Lua 依赖，供 api/mod.rs 直调）
+// 纯 Rust API（供 api/mod.rs 直调）
 // ═══════════════════════════════════════════════════════════
 
-/// 加载配置文件（纯 Rust，无 Lua 依赖）
+/// 加载配置文件（纯 Rust）
 ///
 /// 路径不存在时静默忽略（使用默认值），其他错误返回 Err。
 pub fn config_load_file(path: &str) -> Result<(), String> {
@@ -282,7 +236,7 @@ pub fn config_load_file(path: &str) -> Result<(), String> {
     m.load(path)
 }
 
-/// 按点分路径读取配置值（纯 Rust，无 Lua 依赖）
+/// 按点分路径读取配置值（纯 Rust）
 pub fn config_get_string(key: &str) -> Option<String> {
     let mgr = get_manager();
     let m = mgr.lock().ok()?;
@@ -321,65 +275,44 @@ pub fn config_get_bool(key: &str) -> Option<bool> {
     })
 }
 
-// ═══════════════════════════════════════════════════════════
-// Lua 绑定函数（全局单例模式）
-// ═══════════════════════════════════════════════════════════
-
-fn config_load(_lua: &Lua, path: String) -> LuaResult<Value> {
+/// 按点分路径设置配置值（纯 Rust）
+pub fn config_set_value(key: &str, value: toml::Value) -> Result<(), String> {
     let mgr = get_manager();
-    let mut m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    match m.load(&path) {
-        Ok(()) => Ok(Value::Boolean(true)),
-        Err(e) => Ok(Value::String(_lua.create_string(&e)?)),
-    }
-}
-
-fn config_save(_lua: &Lua, path: Option<String>) -> LuaResult<Value> {
-    let mgr = get_manager();
-    let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    match m.save(path.as_deref()) {
-        Ok(()) => Ok(Value::Boolean(true)),
-        Err(e) => Ok(Value::String(_lua.create_string(&e)?)),
-    }
-}
-
-fn config_get(lua: &Lua, (key, default): (String, Option<Value>)) -> LuaResult<Value> {
-    let mgr = get_manager();
-    let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    match get_by_path(&m.config, &key) {
-        Some(value) => toml_to_lua(lua, value),
-        None => Ok(default.unwrap_or(Value::Nil)),
-    }
-}
-
-fn config_set(_lua: &Lua, (key, value): (String, Value)) -> LuaResult<bool> {
-    let mgr = get_manager();
-    let mut m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    let toml_value = lua_to_toml(value)?;
-    set_by_path(&mut m.config, &key, toml_value);
+    let mut m = mgr.lock().map_err(|e| e.to_string())?;
+    set_by_path(&mut m.config, key, value);
     m.dirty = true;
-    Ok(true)
+    Ok(())
 }
 
-fn config_delete(_lua: &Lua, key: String) -> LuaResult<bool> {
+/// 按点分路径删除配置值（纯 Rust）
+pub fn config_delete_value(key: &str) -> Result<bool, String> {
     let mgr = get_manager();
-    let mut m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    let deleted = delete_by_path(&mut m.config, &key);
+    let mut m = mgr.lock().map_err(|e| e.to_string())?;
+    let deleted = delete_by_path(&mut m.config, key);
     if deleted {
         m.dirty = true;
     }
     Ok(deleted)
 }
 
-fn config_has(_lua: &Lua, key: String) -> LuaResult<bool> {
+/// 按点分路径检查配置是否存在（纯 Rust）
+pub fn config_has_value(key: &str) -> Result<bool, String> {
     let mgr = get_manager();
-    let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    Ok(get_by_path(&m.config, &key).is_some())
+    let m = mgr.lock().map_err(|e| e.to_string())?;
+    Ok(get_by_path(&m.config, key).is_some())
 }
 
-fn config_reset(_lua: &Lua, _: ()) -> LuaResult<bool> {
+/// 保存配置到文件（纯 Rust）
+pub fn config_save_file(path: Option<&str>) -> Result<(), String> {
     let mgr = get_manager();
-    let mut m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
+    let m = mgr.lock().map_err(|e| e.to_string())?;
+    m.save(path)
+}
+
+/// 重置为默认配置（纯 Rust）
+pub fn config_reset_defaults() -> Result<(), String> {
+    let mgr = get_manager();
+    let mut m = mgr.lock().map_err(|e| e.to_string())?;
     let defaults = default_config();
     let mut table = toml::map::Map::new();
     for (key, value) in defaults {
@@ -387,183 +320,27 @@ fn config_reset(_lua: &Lua, _: ()) -> LuaResult<bool> {
     }
     m.config = toml::Value::Table(table);
     m.dirty = true;
-    Ok(true)
+    Ok(())
 }
 
-fn config_all(lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 获取配置文件路径（纯 Rust）
+pub fn config_get_path() -> Option<PathBuf> {
     let mgr = get_manager();
-    let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    toml_to_lua(lua, &m.config)
+    let m = mgr.lock().ok()?;
+    m.path.clone()
 }
 
-fn config_is_dirty(_lua: &Lua, _: ()) -> LuaResult<bool> {
+/// 是否有未保存的更改（纯 Rust）
+pub fn config_is_dirty() -> Result<bool, String> {
     let mgr = get_manager();
-    let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
+    let m = mgr.lock().map_err(|e| e.to_string())?;
     Ok(m.dirty)
 }
 
-fn config_get_path(lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 重置脏标记（纯 Rust）
+pub fn config_clear_dirty() -> Result<(), String> {
     let mgr = get_manager();
-    let m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
-    match &m.path {
-        Some(path) => Ok(Value::String(lua.create_string(path.to_string_lossy().into_owned())?)),
-        None => Ok(Value::Nil),
-    }
-}
-
-/// 重置脏标记（测试辅助）
-fn config_clear_dirty(_lua: &Lua, _: ()) -> LuaResult<bool> {
-    let mgr = get_manager();
-    let mut m = mgr.lock().map_err(|e| mlua::Error::external(e.to_string()))?;
+    let mut m = mgr.lock().map_err(|e| e.to_string())?;
     m.dirty = false;
-    Ok(true)
-}
-
-// ═══════════════════════════════════════════════════════════
-// 模块注册
-// ═══════════════════════════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-
-    m.set("load", lua.create_function(config_load)?)?;
-    m.set("save", lua.create_function(config_save)?)?;
-    m.set("get", lua.create_function(config_get)?)?;
-    m.set("set", lua.create_function(config_set)?)?;
-    m.set("delete", lua.create_function(config_delete)?)?;
-    m.set("has", lua.create_function(config_has)?)?;
-    m.set("reset", lua.create_function(config_reset)?)?;
-    m.set("all", lua.create_function(config_all)?)?;
-    m.set("is_dirty", lua.create_function(config_is_dirty)?)?;
-    m.set("get_path", lua.create_function(config_get_path)?)?;
-    m.set("clear_dirty", lua.create_function(config_clear_dirty)?)?;
-
-    Ok(m)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use mlua::Lua;
-
-    // 全局单例需要串行化测试（避免状态泄漏）
-    static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    #[test]
-    fn test_config_get_default() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("config", m).unwrap();
-
-        lua.load(
-            r#"
-            config.reset()
-            config.clear_dirty()
-            local name = config.get("app.name", "unknown")
-            assert(name == "XiYuan Mailbox", "default app.name, got: " .. tostring(name))
-        "#,
-        )
-        .exec()
-        .unwrap();
-    }
-
-    #[test]
-    fn test_config_set_get() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("config", m).unwrap();
-
-        lua.load(
-            r#"
-            config.reset()
-            config.clear_dirty()
-            config.set("app.name", "Test App")
-            local name = config.get("app.name", "unknown")
-            assert(name == "Test App", "should return set value, got: " .. tostring(name))
-        "#,
-        )
-        .exec()
-        .unwrap();
-    }
-
-    #[test]
-    fn test_config_has() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("config", m).unwrap();
-
-        lua.load(
-            r#"
-            config.reset()
-            config.clear_dirty()
-            assert(config.has("app.name"), "should have app.name")
-            assert(not config.has("nonexistent.key"), "should not have nonexistent key")
-        "#,
-        )
-        .exec()
-        .unwrap();
-    }
-
-    #[test]
-    fn test_config_delete() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("config", m).unwrap();
-
-        lua.load(
-            r#"
-            config.reset()
-            config.clear_dirty()
-            assert(config.has("app.name"), "should have app.name before delete")
-            local deleted = config.delete("app.name")
-            assert(deleted, "delete should return true")
-            assert(not config.has("app.name"), "should not have app.name after delete")
-        "#,
-        )
-        .exec()
-        .unwrap();
-    }
-
-    #[test]
-    fn test_config_dirty() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("config", m).unwrap();
-
-        lua.load(
-            r#"
-            config.reset()
-            config.clear_dirty()
-            assert(not config.is_dirty(), "should not be dirty initially")
-            config.set("app.name", "Test")
-            assert(config.is_dirty(), "should be dirty after set")
-        "#,
-        )
-        .exec()
-        .unwrap();
-    }
-
-    #[test]
-    fn test_config_reset() {
-        let _guard = TEST_LOCK.lock().unwrap();
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("config", m).unwrap();
-
-        lua.load(
-            r#"
-            config.set("app.name", "Modified")
-            config.reset()
-            local name = config.get("app.name", "unknown")
-            assert(name == "XiYuan Mailbox", "should reset to default, got: " .. tostring(name))
-        "#,
-        )
-        .exec()
-        .unwrap();
-    }
+    Ok(())
 }

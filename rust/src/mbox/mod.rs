@@ -1,30 +1,40 @@
-// mbox/mod.rs — Unix MBOX 格式解析器 (Lua ext.mbox.*)
-// V3.5.2: 替代 Lua XiYuanMboxParser.lua (605行)
+// mbox/mod.rs — Unix MBOX 格式解析器
+// 纯 Rust MBOX 解析。
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
+// ═══════════════════════════════════════
+// 纯 Rust API
+// ═══════════════════════════════════════
+
+/// 邮件解析结果
+pub struct MboxMail {
+    pub from: String,
+    pub to: String,
+    pub subject: String,
+    pub date: String,
+    pub message_id: String,
+    pub cc: String,
+    pub body: String,
+    pub raw: String,
+}
 
 /// 解析 MBOX 文件内容，返回邮件数组
-fn parse(lua: &Lua, source: String) -> LuaResult<Value> {
-    let mails = lua.create_table()?;
-    let mut idx = 1i64;
+pub fn parse(source: &str) -> Vec<MboxMail> {
+    let mut mails = Vec::new();
     let mut current: Vec<String> = Vec::new();
     let mut in_message = false;
 
     for line in source.lines() {
-        // Unix MBOX: 以 "From " 开头的行作为消息边界
         if line.starts_with("From ") && is_mbox_separator(line) {
             if in_message && !current.is_empty() {
                 let raw = current.join("\n");
-                if let Ok(mail) = parse_mail(lua, &raw) {
-                    mails.set(idx, mail)?;
-                    idx += 1;
+                if let Some(mail) = parse_mail(&raw) {
+                    mails.push(mail);
                 }
                 current.clear();
             }
             in_message = true;
         }
         if in_message {
-            // UUCP 风格转义：>From → From
             if line.starts_with(">From ") {
                 current.push(line[1..].to_string());
             } else {
@@ -32,32 +42,25 @@ fn parse(lua: &Lua, source: String) -> LuaResult<Value> {
             }
         }
     }
-    // 处理最后一条消息
     if in_message && !current.is_empty() {
         let raw = current.join("\n");
-        if let Ok(mail) = parse_mail(lua, &raw) {
-            mails.set(idx, mail)?;
+        if let Some(mail) = parse_mail(&raw) {
+            mails.push(mail);
         }
     }
 
-    Ok(Value::Table(mails))
+    mails
 }
 
-fn is_mbox_separator(line: &str) -> bool {
-    // From_ 行格式: "From user@host date"
+pub fn is_mbox_separator(line: &str) -> bool {
     let after_from = &line[5..];
     after_from.contains('@') && after_from.contains(' ')
 }
 
-fn parse_mail(lua: &Lua, raw: &str) -> LuaResult<Table> {
-    let mail = lua.create_table()?;
-
+fn parse_mail(raw: &str) -> Option<MboxMail> {
     let (headers_raw, body) = split_headers_body(raw);
-    mail.set("raw", raw)?;
-    mail.set("body", body.as_str())?;
 
-    // 解析关键头部
-    let headers = lua.create_table()?;
+    let mut headers = std::collections::HashMap::new();
     let mut current_key = String::new();
     let mut current_value = String::new();
 
@@ -67,7 +70,7 @@ fn parse_mail(lua: &Lua, raw: &str) -> LuaResult<Table> {
             current_value.push_str(line.trim());
         } else {
             if !current_key.is_empty() {
-                headers.set(current_key.to_lowercase(), current_value.as_str())?;
+                headers.insert(current_key.to_lowercase(), current_value.clone());
             }
             if let Some((k, v)) = line.split_once(':') {
                 current_key = k.trim().to_string();
@@ -76,39 +79,22 @@ fn parse_mail(lua: &Lua, raw: &str) -> LuaResult<Table> {
         }
     }
     if !current_key.is_empty() {
-        headers.set(current_key.to_lowercase(), current_value.as_str())?;
+        headers.insert(current_key.to_lowercase(), current_value);
     }
 
-    mail.set("headers", headers.clone())?;
-
-    // 提取常用字段
-    extract_header(&headers, "from", "from", &mail, lua)?;
-    extract_header(&headers, "to", "to", &mail, lua)?;
-    extract_header(&headers, "subject", "subject", &mail, lua)?;
-    extract_header(&headers, "date", "date", &mail, lua)?;
-    extract_header(&headers, "message-id", "message_id", &mail, lua)?;
-    extract_header(&headers, "cc", "cc", &mail, lua)?;
-
-    mail.set("attachments", lua.create_table()?)?;
-    Ok(mail)
+    Some(MboxMail {
+        from: headers.get("from").cloned().unwrap_or_default(),
+        to: headers.get("to").cloned().unwrap_or_default(),
+        subject: headers.get("subject").cloned().unwrap_or_default(),
+        date: headers.get("date").cloned().unwrap_or_default(),
+        message_id: headers.get("message-id").cloned().unwrap_or_default(),
+        cc: headers.get("cc").cloned().unwrap_or_default(),
+        body,
+        raw: raw.to_string(),
+    })
 }
 
-fn extract_header(
-    headers: &Table,
-    header_key: &str,
-    field_name: &str,
-    mail: &Table,
-    _lua: &Lua,
-) -> LuaResult<()> {
-    if let Ok(val) = headers.get::<String>(header_key) {
-        mail.set(field_name, val.as_str())?;
-    } else {
-        mail.set(field_name, Value::Nil)?;
-    }
-    Ok(())
-}
-
-fn split_headers_body(raw: &str) -> (String, String) {
+pub fn split_headers_body(raw: &str) -> (String, String) {
     if let Some(pos) = raw.find("\r\n\r\n") {
         (raw[..pos].to_string(), raw[pos + 4..].to_string())
     } else if let Some(pos) = raw.find("\n\n") {
@@ -119,35 +105,31 @@ fn split_headers_body(raw: &str) -> (String, String) {
 }
 
 /// 从文件路径解析 MBOX
-fn parse_file(lua: &Lua, path: String) -> LuaResult<Value> {
-    let content = std::fs::read_to_string(&path)
-        .map_err(|e| mlua::Error::external(format!("cannot read {path}: {e}")))?;
-    parse(lua, content)
+pub fn parse_file(path: &str) -> Result<Vec<MboxMail>, String> {
+    let content = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read {path}: {e}"))?;
+    Ok(parse(&content))
 }
 
 /// 检测是否为 MBOX 文件（检查 From_ 行）
-fn is_mbox(_lua: &Lua, source: String) -> LuaResult<Value> {
+pub fn is_mbox(source: &str) -> bool {
     let first_line = source.lines().next().unwrap_or("");
-    Ok(Value::Boolean(
-        first_line.starts_with("From ") && first_line.contains('@'),
-    ))
+    first_line.starts_with("From ") && first_line.contains('@')
 }
 
 /// 提取 MBOX 发件人地址
-fn extract_address(lua: &Lua, from_line: String) -> LuaResult<Value> {
-    let addr = from_line
+pub fn extract_address(from_line: &str) -> &str {
+    from_line
         .strip_prefix("From ")
-        .unwrap_or(&from_line)
+        .unwrap_or(from_line)
         .split_whitespace()
         .next()
-        .unwrap_or("");
-    Ok(Value::String(lua.create_string(addr)?))
+        .unwrap_or("")
 }
 
 /// 清理邮件正文（去除 >From 转义）
-fn clean_body(lua: &Lua, body: String) -> LuaResult<Value> {
-    let cleaned: String = body
-        .lines()
+pub fn clean_body(body: &str) -> String {
+    body.lines()
         .map(|line| {
             if line.starts_with(">From ") {
                 &line[1..]
@@ -156,135 +138,68 @@ fn clean_body(lua: &Lua, body: String) -> LuaResult<Value> {
             }
         })
         .collect::<Vec<&str>>()
-        .join("\n");
-    Ok(Value::String(lua.create_string(&cleaned)?))
+        .join("\n")
 }
 
 /// 统计 MBOX 中的邮件数量
-fn count_mails(_lua: &Lua, source: String) -> LuaResult<Value> {
-    let count = source.lines().filter(|line| {
+pub fn count_mails(source: &str) -> usize {
+    source.lines().filter(|line| {
         line.starts_with("From ") && is_mbox_separator(line)
-    }).count();
-    Ok(Value::Integer(count as i64))
+    }).count()
 }
 
-// ═══════════════════════════════════════
-// 模块注册
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-    m.set("parse", lua.create_function(parse)?)?;
-    m.set("parse_file", lua.create_function(parse_file)?)?;
-    m.set("is_mbox", lua.create_function(is_mbox)?)?;
-    m.set("extract_address", lua.create_function(extract_address)?)?;
-    m.set("clean_body", lua.create_function(clean_body)?)?;
-    m.set("count_mails", lua.create_function(count_mails)?)?;
-    Ok(m)
-}
+// ═══════════════════════════════════════════════════════════
+// 测试
+// ═══════════════════════════════════════════════════════════
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mlua::Lua;
 
-    fn _sample_mbox() -> String {
-        concat!(
+    #[test]
+    fn parse_two_mails() {
+        let source = concat!(
             "From alice@example.com Mon Jan 01 10:00:00 2024\n",
             "From: alice@example.com\n",
             "To: bob@example.com\n",
             "Subject: Hello\n",
-            "Date: Mon, 01 Jan 2024 10:00:00 +0000\n",
             "\n",
-            "Hello Bob!\n",
+            "Hello from Alice!\n",
             "\n",
             "From bob@example.com Tue Jan 02 11:00:00 2024\n",
             "From: bob@example.com\n",
             "To: alice@example.com\n",
             "Subject: Re: Hello\n",
-            "Date: Tue, 02 Jan 2024 11:00:00 +0000\n",
             "\n",
-            "Hi Alice!\n",
-            "\n",
-        ).to_string()
-    }
-
-    #[test]
-    fn parse_two_mails() {
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("mbox", m).unwrap();
-        lua.load(
-            r#"
-            local source = [[From alice@example.com Mon Jan 01 10:00:00 2024
-From: alice@example.com
-To: bob@example.com
-Subject: Hello
-
-Hello from Alice!
-
-From bob@example.com Tue Jan 02 11:00:00 2024
-From: bob@example.com
-To: alice@example.com
-Subject: Re: Hello
-
-Hello from Bob!
-]]
-            local mails = mbox.parse(source)
-            assert(#mails == 2, "expected 2 mails, got " .. #mails)
-            assert(mails[1].from == "alice@example.com")
-            assert(mails[1].subject == "Hello")
-            assert(mails[2].from == "bob@example.com")
-            assert(mails[2].subject == "Re: Hello")
-        "#,
-        )
-        .exec()
-        .unwrap();
+            "Hello from Bob!\n",
+        );
+        let mails = parse(source);
+        assert_eq!(mails.len(), 2);
+        assert_eq!(mails[0].from, "alice@example.com");
+        assert_eq!(mails[0].subject, "Hello");
+        assert_eq!(mails[1].from, "bob@example.com");
+        assert_eq!(mails[1].subject, "Re: Hello");
     }
 
     #[test]
     fn is_mbox_detection() {
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("mbox", m).unwrap();
-        lua.load(r#"assert(mbox.is_mbox("From user@host date\nContent..."))"#)
-            .exec()
-            .unwrap();
-        lua.load(r#"assert(not mbox.is_mbox("From: sender@test.com\nSubject: Hi"))"#)
-            .exec()
-            .unwrap();
+        assert!(is_mbox("From user@host date\nContent..."));
+        assert!(!is_mbox("From: sender@test.com\nSubject: Hi"));
     }
 
     #[test]
     fn extract_address_from_from_line() {
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("mbox", m).unwrap();
-        lua.load(r#"assert(mbox.extract_address("From sender@test.com Mon Jan 01") == "sender@test.com")"#)
-            .exec()
-            .unwrap();
+        assert_eq!(extract_address("From sender@test.com Mon Jan 01"), "sender@test.com");
     }
 
     #[test]
-    fn count_mails() {
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("mbox", m).unwrap();
-        lua.load(
-            r#"local src = "From a@b.com 1\nbody1\n\nFrom c@d.com 2\nbody2\n"
-            assert(mbox.count_mails(src) == 2)"#,
-        )
-        .exec()
-        .unwrap();
+    fn count_mails_test() {
+        let src = "From a@b.com 1\nbody1\n\nFrom c@d.com 2\nbody2\n";
+        assert_eq!(count_mails(src), 2);
     }
 
     #[test]
     fn clean_body_unstashes_from() {
-        let lua = Lua::new();
-        let m = create_module(&lua).unwrap();
-        lua.globals().set("mbox", m).unwrap();
-        lua.load(r#"assert(mbox.clean_body(">From escaped\nnormal") == "From escaped\nnormal")"#)
-            .exec()
-            .unwrap();
+        assert_eq!(clean_body(">From escaped\nnormal"), "From escaped\nnormal");
     }
 }

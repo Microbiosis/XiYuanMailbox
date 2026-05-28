@@ -1,4 +1,5 @@
 // rule/mod.rs — 规则引擎模块组入口
+// 纯 Rust 数据结构和子模块。
 
 pub mod engine;
 pub mod matcher;
@@ -64,30 +65,4 @@ pub(crate) fn get_store() -> &'static RwLock<RuleStore> {
             sorted_cache: Vec::new(),
         })
     })
-}
-
-use mlua::{Lua, Result as LuaResult, Table};
-
-/// 注册 ext.rule 子表
-pub fn register(lua: &Lua) -> LuaResult<()> {
-    let rule = lua.create_table()?;
-    rule.set("add_rule", lua.create_function(engine::add_rule)?)?;
-    rule.set("remove_rule", lua.create_function(engine::remove_rule)?)?;
-    rule.set("get_rule", lua.create_function(engine::get_rule)?)?;
-    rule.set("get_rules", lua.create_function(engine::get_rules)?)?;
-    rule.set("evaluate", lua.create_function(engine::evaluate)?)?;
-    rule.set("execute", lua.create_function(engine::execute)?)?;
-    rule.set("set_enabled", lua.create_function(engine::set_enabled)?)?;
-    rule.set("clear_rules", lua.create_function(engine::clear_rules)?)?;
-    rule.set("evaluate_smart_folder", lua.create_function(engine::evaluate_smart_folder)?)?;
-    rule.set("update_rule", lua.create_function(engine::update_rule)?)?;
-    rule.set("duplicate_rule", lua.create_function(engine::duplicate_rule)?)?;
-    rule.set("export_rules", lua.create_function(engine::export_rules)?)?;
-    rule.set("import_rules", lua.create_function(engine::import_rules)?)?;
-    rule.set("get_stats", lua.create_function(engine::get_stats)?)?;
-
-    let ext: Table = lua.globals().get("ext")?;
-    ext.set("rule", rule)?;
-    lua.globals().set("ext", ext)?;
-    Ok(())
 }

@@ -1,9 +1,8 @@
 // string.rs — 字符串工具 (V3.5.2: 扩展 HTML/邮件/URL/UUID)
-// Rust stdlib + 手写替代 Lua XiYuanStrings.lua 复杂实现
+// Rust stdlib + 手写字符串工具函数
 //
-// V3.5.2 阶段 C: 纯 Rust 核心函数为 pub(crate)，Lua 绑定为薄委托。
+// V3.5.2: 纯 Rust 核心函数为 pub(crate)。
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::buffer::Buffer;
@@ -237,60 +236,6 @@ pub fn random_alphanumeric(len: usize, charset: Option<&str>) -> String {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     }
     result
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托层）
-// ═══════════════════════════════════════
-
-pub fn register(lua: &Lua, parent: &Table) -> LuaResult<()> {
-    let m = lua.create_table()?;
-
-    // 基础
-    m.set("strendswith", lua.create_function(|_, (s, suffix): (String, String)| Ok(strendswith(&s, &suffix)))?)?;
-    m.set("strstartswith", lua.create_function(|_, (s, prefix): (String, String)| Ok(strstartswith(&s, &prefix)))?)?;
-    m.set("trim", lua.create_function(|_, s: String| Ok(strtrim(&s).to_string()))?)?;
-    m.set("ltrim", lua.create_function(|_, s: String| Ok(strltrim(&s).to_string()))?)?;
-    m.set("rtrim", lua.create_function(|_, s: String| Ok(strrtrim(&s).to_string()))?)?;
-    m.set("join", lua.create_function(|_, (sep, args): (String, Vec<String>)| {
-        let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
-        Ok(strjoin(&sep, &refs))
-    })?)?;
-
-    // HTML
-    m.set("html_escape", lua.create_function(|lua, s: String| lua.create_string(escape_html(&s)))?)?;
-    m.set("html_unescape", lua.create_function(|lua, s: String| lua.create_string(unescape_html(&s)))?)?;
-    m.set("strip_tags", lua.create_function(|lua, s: String| lua.create_string(strip_html_tags(&s)))?)?;
-
-    // 邮箱
-    m.set("is_valid_email", lua.create_function(|_, email: String| Ok(validate_email(&email)))?)?;
-    m.set("extract_email_domain", lua.create_function(|lua, email: String| -> LuaResult<Value> {
-        match email_domain(&email) {
-            Some(d) => Ok(Value::String(lua.create_string(d)?)),
-            None => Ok(Value::Nil),
-        }
-    })?)?;
-    m.set("mask_email", lua.create_function(|lua, (email, visible): (String, Option<usize>)| lua.create_string(mask_email_address(&email, visible.unwrap_or(3))))?)?;
-    m.set("extract_display_name", lua.create_function(|lua, address: String| -> LuaResult<Value> {
-        match display_name_from_address(&address) {
-            Some(name) => Ok(Value::String(lua.create_string(name)?)),
-            None => Ok(Value::Nil),
-        }
-    })?)?;
-
-    // URL
-    m.set("url_encode", lua.create_function(|lua, (s, component): (String, Option<bool>)| lua.create_string(percent_encode(&s, component.unwrap_or(false))))?)?;
-    m.set("url_decode", lua.create_function(|lua, s: String| lua.create_string(percent_decode(&s)))?)?;
-
-    // UUID / 随机
-    m.set("uuid", lua.create_function(|lua, (): ()| lua.create_string(generate_uuid_v4()))?)?;
-    m.set("random", lua.create_function(|lua, (len, charset): (Option<usize>, Option<String>)| lua.create_string(random_alphanumeric(len.unwrap_or(16), charset.as_deref())))?)?;
-
-    // 转换
-    m.set("to_boolean", lua.create_function(|_, (s, default): (Option<String>, Option<bool>)| Ok(parse_bool(s.as_deref(), default.unwrap_or(false))))?)?;
-
-    parent.set("string", m)?;
-    Ok(())
 }
 
 #[cfg(test)]

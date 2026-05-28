@@ -1,4 +1,5 @@
 // offline/mod.rs — 离线队列
+// 纯 Rust 数据结构和子模块。
 
 pub mod queue;
 
@@ -33,22 +34,4 @@ pub(crate) fn get_store() -> &'static RwLock<OfflineQueue> {
             max_size: 1000,
         })
     })
-}
-
-use mlua::{Lua, Result as LuaResult, Table};
-
-pub fn register(lua: &Lua) -> LuaResult<()> {
-    let o = lua.create_table()?;
-    o.set("enqueue", lua.create_function(queue::enqueue)?)?;
-    o.set("dequeue", lua.create_function(queue::dequeue)?)?;
-    o.set("peek", lua.create_function(queue::peek)?)?;
-    o.set("sync", lua.create_function(queue::sync_ops)?)?;
-    o.set("retry", lua.create_function(queue::retry)?)?;
-    o.set("size", lua.create_function(queue::size)?)?;
-    o.set("clear", lua.create_function(queue::clear)?)?;
-    o.set("set_network", lua.create_function(queue::set_network)?)?;
-    let ext: Table = lua.globals().get("ext")?;
-    ext.set("offline", o)?;
-    lua.globals().set("ext", ext)?;
-    Ok(())
 }

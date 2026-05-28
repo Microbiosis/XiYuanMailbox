@@ -1,11 +1,9 @@
 // main.rs — XiYuan Mailbox 独立二进制入口
 //
 // v5 架构（无向后兼容包袱）：
-//   1. 瞬态 Lua VM：每次会话创建全新 VM，用完即弃，零状态泄漏
-//   2. Write Actor redb：单写线程 + Arc<Database> MVCC 读事务
-//   3. 所有 I/O 带超时：connect 30s, send/recv 60s
-//   4. Panic 后自动清理 + 指数退避热重启
-//   5. 双轨制插件：核心嵌入二进制 + 第三方文件系统动态加载
+//   1. Write Actor redb：单写线程 + Arc<Database> MVCC 读事务
+//   2. 所有 I/O 带超时：connect 30s, send/recv 60s
+//   3. Panic 后自动清理 + 指数退避热重启
 
 use clap::Parser;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -43,8 +41,6 @@ struct Args {
     verbose: bool,
     #[arg(long)]
     config: Option<String>,
-    #[arg(long)]
-    lua_path: Option<String>,
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -152,7 +148,7 @@ fn main() -> anyhow::Result<()> {
 }
 
 // ═══════════════════════════════════════════════════════════
-// 会话（每次热重启在此创建全新 Lua VM）
+// 会话
 // ═══════════════════════════════════════════════════════════
 
 fn session(
@@ -162,43 +158,8 @@ fn session(
 ) -> anyhow::Result<()> {
     let mode = resolve_mode(args);
 
-    // 创建全新 Lua VM（瞬态，零状态泄漏）
-    let lua = xiyuan_core::new_vm().map_err(|e| anyhow::anyhow!("创建 Lua VM 失败: {e}"))?;
-
-    // ── 注册 ext.db ──
-    let searcher = Arc::new(
-        xiyuan_core::storage::Searcher::open(
-            &std::path::Path::new("data").join("xiyuan_index"),
-            store.redb().clone(),
-            store.schema.clone(),
-        )
-        .map_err(|e| anyhow::anyhow!("搜索引擎: {e}"))?,
-    );
-    xiyuan_core::storage::lua_api::register(&lua, store.clone(), searcher)
-        .map_err(|e| anyhow::anyhow!("ext.db 注册失败: {e}"))?;
-    info!("ext.db 已注册到 Lua VM");
-
-    // 注入构建信息
-    let g = lua.globals();
-    g.set("_XIYUAN_BUILD_TYPE", "standalone")?;
-    g.set("_XIYUAN_VERSION", env!("CARGO_PKG_VERSION"))?;
-    g.set("_XIYUAN_RUNTIME", "Rust")?;
-
-    // 开发模式：允许文件系统加载
-    if let Some(ref p) = args.lua_path {
-        let package: mlua::Table = g.get("package")?;
-        let cur: String = package.get("path")?;
-        package.set("path", format!("{p};{cur}"))?;
-        info!("Lua 路径: {p}");
-    }
-
-    // 核心 Lua 模块已在 xiyuan_core::new_vm() 中自动嵌入
-
-    // 注册事件总线 Lua 绑定（仅会话 VM，VmPool VM 不需要）
-    xiyuan_core::event_lua::register(&lua).map_err(|e| anyhow::anyhow!("事件总线注册失败: {e}"))?;
-
     // ═══════════════════════════════════════════════════════
-    // 从 settings 表恢复持久化状态
+    // 从 settings 表恢复持久化状态（纯 Rust）
     // ═══════════════════════════════════════════════════════
 
     // 恢复贝叶斯模型（如果有历史训练数据）
@@ -219,73 +180,9 @@ fn session(
             }
         }
 
-    // 动态加载文件系统插件（双轨制第二轨）
-    for dir in xiyuan_core::plugin_loader::default_plugin_dirs() {
-        if dir.exists() {
-            let results = xiyuan_core::plugin_loader::load_plugins_from_dir(&lua, &dir);
-            let ok = results.iter().filter(|r| r.is_ok()).count();
-            if ok > 0 {
-                info!("从 '{}' 加载 {ok} 个插件", dir.display());
-            }
-        }
-    }
-
-    // 注册看门狗心跳
-    let wd = Arc::clone(watchdog);
-    g.set(
-        "xiyuan_heartbeat",
-        lua.create_function(move |_, (): ()| {
-            wd.heartbeat();
-            Ok(())
-        })?,
-    )?;
-
-    // 注册持久化保存函数（供 Lua 侧调用以保存 Bayes/Vault 状态）
-    {
-        let store_save = store.clone();
-        g.set(
-            "xiyuan_save_state",
-            lua.create_function(move |_, (): ()| {
-                let bayes_json = xiyuan_core::bayes::global_classifier().serialize_model();
-                let vault_json = xiyuan_core::vault::global_vault().export_encrypted();
-                let _ = store_save.set_setting("bayes_model", &bayes_json);
-                let _ = store_save.set_setting("vault_encrypted", &vault_json);
-                Ok(true)
-            })?,
-        )?;
-    }
-
+    info!("纯 Rust 模式: mode={mode}");
     watchdog.heartbeat();
 
-    // 启动 Lua 入口
-    g.set("_XIYUAN_MODE", mode)?;
-    if let Some(cfg) = &args.config {
-        g.set("_XIYUAN_CONFIG", cfg.as_str())?;
-    }
-    g.set("_XIYUAN_DEBUG", args.debug)?;
-
-    let script = format!(
-        r#"
-        local beat = 0
-        debug.sethook(function()
-            beat = beat + 1
-            if beat % 2000 == 0 then pcall(xiyuan_heartbeat) end
-        end, "l")
-
-        local app = require("xiyan.init").new()
-        local ok, err = app:init({{ mode = "{mode}", debug = {debug}, config_file = "{config}" }})
-        if not ok then error("init: " .. tostring(err)) end
-        app:run()
-    "#,
-        mode = mode,
-        debug = args.debug,
-        config = args.config.as_deref().unwrap_or("config/default.toml"),
-    );
-
-    info!("启动 Lua 应用: mode={mode}");
-    lua.load(&script).exec()?;
-
-    watchdog.heartbeat();
     Ok(())
 }
 
@@ -355,7 +252,7 @@ fn panic_msg(payload: &Box<dyn std::any::Any + Send>) -> String {
 
 fn print_banner(mode: &str, verbose: bool) {
     info!("====== XiYuan Mailbox v{} 'Pearl' ======", env!("CARGO_PKG_VERSION"));
-    info!("  mode={mode}  runtime=Rust+Lua5.5  watchdog=60s  max_restarts={MAX_RESTARTS}");
+    info!("  mode={mode}  runtime=Rust  watchdog=60s  max_restarts={MAX_RESTARTS}");
     if verbose {
         info!("  build=standalone, plugins=dual-track");
     }

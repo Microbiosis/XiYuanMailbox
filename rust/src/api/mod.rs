@@ -6,12 +6,7 @@
 //   直通轨 (已迁移): Dart → FRB → api/storage.rs → storage/store.rs (redb)
 //     - fetch_inbox, fetch_mail, toggle_read, toggle_star, delete, search, search_query
 //     - account_info (从 ACTIVE_ACCOUNT 全局解析)
-//   直通轨 (已迁移): 所有函数均走 Rust 直调，无 Lua 中转
-//
-// 安全模型:
-//   - 瞬态 VM: API 调用从 VmPool 借独立 VM，用完归还（零状态泄漏）。
-//   - 无注入: 参数通过 mlua 类型系统传递，不拼接 Lua 脚本。
-//   - 线程安全: 每线程独立 VM，无共享可变状态。
+//   直通轨: 所有函数均走 Rust 直调
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -21,8 +16,8 @@ use std::sync::{Arc, OnceLock};
 use crate::storage::{Searcher, Store};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
-/// 活跃账户配置 JSON — init_app 从 config 注入, with_vm 注入到每个瞬态 VM
-/// V3.5.2: 纯 Rust 初始化，不再依赖 init.lua
+/// 活跃账户配置 JSON — init_app 从 config 注入
+/// V3.5.2: 纯 Rust 初始化
 pub(crate) static ACTIVE_ACCOUNT: OnceLock<String> = OnceLock::new();
 
 /// 双核存储引擎全局句柄（首次访问时惰性初始化，Flutter/CLI 共享）
@@ -33,35 +28,6 @@ static STORAGE_INIT: std::sync::Mutex<()> = std::sync::Mutex::new(());
 // frb_generated.rs 生成代码需要此类型在 api 模块作用域内
 #[doc(hidden)]
 pub use serde_json::Value;
-
-// ═══════════════════════════════════════════════════════════
-// 瞬态 VM 获取（VmPool 优先，未初始化时降级创建）
-// ═══════════════════════════════════════════════════════════
-
-fn with_vm<R>(f: impl FnOnce(&mlua::Lua) -> anyhow::Result<R>) -> anyhow::Result<R> {
-    // VmPool 已初始化 → 借用瞬态 VM（零状态泄漏）
-    if let Some(pool) = crate::vm_pool::try_global() {
-        let guard = pool.acquire();
-        let lua = guard.lua();
-        // 注入全局状态（每个 VM 共享的 Rust 侧数据）
-        if let Some(root) = DATA_ROOT.get() {
-            let _ = lua.globals().set("_XIYUAN_DATA_ROOT", root.as_str());
-        }
-        if let Some(acct) = ACTIVE_ACCOUNT.get() {
-            let _ = lua.globals().set("_XIYUAN_ACTIVE_ACCOUNT", acct.as_str());
-        }
-        return f(lua);
-    }
-    // 降级：VmPool 未初始化（例如 api_init 尚未调用）
-    let vm = crate::new_vm()?;
-    if let Some(root) = DATA_ROOT.get() {
-        let _ = vm.globals().set("_XIYUAN_DATA_ROOT", root.as_str());
-    }
-    if let Some(acct) = ACTIVE_ACCOUNT.get() {
-        let _ = vm.globals().set("_XIYUAN_ACTIVE_ACCOUNT", acct.as_str());
-    }
-    f(&vm)
-}
 
 // ═══════════════════════════════════════════════════════════
 // 数据模型
@@ -130,7 +96,7 @@ pub fn api_init() -> anyhow::Result<String> {
     api_init_with_root(".".to_string())
 }
 
-/// 设置活跃账户（存入 Rust 全局 → 所有 VM 可见）
+/// 设置活跃账户（存入 Rust 全局）
 ///
 /// V3.5.2: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
 pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
@@ -140,15 +106,22 @@ pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
 
 /// 初始化后端并设置数据根路径
 ///
-/// V3.5.2: 纯 Rust 初始化（跳过 init.lua）。
+/// V3.5.2: 纯 Rust 初始化。
 /// 设置全局数据根路径，从 config 加载账户配置注入 ACTIVE_ACCOUNT。
 pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
-    // 存储数据根路径（供 VmPool VM 自动注入）
+    // 存储数据根路径
     let _ = DATA_ROOT.set(root_path.clone());
 
-    // 触发 LuaHost 初始化 → 同时初始化 VmPool + 注入账户
-    let host = crate::lua_host::LuaHost::global();
-    host.init_app(&root_path)?;
+    // 纯 Rust 配置加载
+    let config_path = format!("{}/config/default.toml", root_path);
+    if let Err(e) = crate::config::config_load_file(&config_path) {
+        tracing::warn!("配置加载失败: {e}");
+    }
+
+    // 注入账户信息到 ACTIVE_ACCOUNT
+    if let Some(account_json) = crate::config::config_get_string("accounts") {
+        let _ = ACTIVE_ACCOUNT.set(account_json);
+    }
 
     Ok(format!("Pearl {}", env!("CARGO_PKG_VERSION")))
 }
@@ -219,7 +192,7 @@ pub fn api_send_mail(
     }
 }
 
-/// 获取账户信息（直通轨，从 Rust 全局 ACTIVE_ACCOUNT 解析，免 Lua 中转）
+/// 获取账户信息（直通轨，从 Rust 全局 ACTIVE_ACCOUNT 解析）
 pub fn api_account_info() -> anyhow::Result<AccountInfo> {
     match ACTIVE_ACCOUNT.get() {
         Some(json_str) => {
@@ -306,13 +279,11 @@ pub fn api_plugin_inspect(source_code: String) -> anyhow::Result<PluginInspectRe
     })
 }
 
-/// 安装已审查通过的插件（使用瞬态沙箱 VM）
-pub fn api_plugin_install(source_code: String) -> anyhow::Result<bool> {
-    with_vm(|lua| {
-        crate::plugin_loader::install_plugin_source(lua, &source_code)
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
-        Ok(true)
-    })
+/// 安装插件（WASM 插件系统尚未实现，返回错误）
+///
+/// TODO: 迁移到 wasmtime WASM 沙箱后实现
+pub fn api_plugin_install(_source_code: String) -> anyhow::Result<PluginInspectResult> {
+    Err(anyhow::anyhow!("WASM 插件安装尚未实现，请等待后续版本"))
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -558,7 +529,7 @@ pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo
     storage::api_storage_fetch_mail(mail_id)
 }
 
-/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+/// 按文件夹获取邮件列表（直通轨）
 pub fn api_storage_fetch_inbox(
     folder: String,
     limit: u32,

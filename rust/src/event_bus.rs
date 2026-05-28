@@ -2,12 +2,12 @@
 //
 // 基于 tokio::sync::broadcast 的多消费者事件广播系统。
 // 支持两类订阅者:
-//   1. Lua 订阅者 — 通过 ext.event.on() 注册回调
+//   1. Rust 内部订阅者 — 通过 subscribe() 获取 broadcast::Receiver
 //   2. Flutter 订阅者 — 通过 frb Stream 推送到 Dart 层
 //
 // 数据流:
 //   IMAP/SMTP → Rust → EventBus.publish()
-//                         ├─ broadcast::Receiver → Lua 回调线程 → ext.event 回调
+//                         ├─ broadcast::Receiver → Rust 内部回调
 //                         └─ broadcast::Receiver → Flutter Stream (frb)
 
 use serde::{Deserialize, Serialize};
@@ -79,7 +79,6 @@ pub enum Event {
 }
 
 impl Event {
-    /// 返回事件类型字符串，用于 Lua 回调匹配
     /// 校验事件类型名称是否合法（防注入，仅允许白名单类型）
     pub fn is_valid_event_type(name: &str) -> bool {
         matches!(

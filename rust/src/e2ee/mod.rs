@@ -1,4 +1,5 @@
 // e2ee/mod.rs — E2EE 协议层
+// 纯 Rust 数据结构和子模块。
 
 pub mod protocol;
 
@@ -40,29 +41,4 @@ pub(crate) fn get_store() -> &'static RwLock<E2EEState> {
             tickets: HashMap::new(),
         })
     })
-}
-
-use mlua::{Lua, Result as LuaResult, Table};
-
-pub fn register(lua: &Lua) -> LuaResult<()> {
-    let e = lua.create_table()?;
-    e.set(
-        "create_session",
-        lua.create_function(protocol::create_session)?,
-    )?;
-    e.set(
-        "close_session",
-        lua.create_function(protocol::close_session)?,
-    )?;
-    e.set("encrypt", lua.create_function(protocol::encrypt)?)?;
-    e.set("decrypt", lua.create_function(protocol::decrypt)?)?;
-    e.set("issue_ticket", lua.create_function(protocol::issue_ticket)?)?;
-    e.set(
-        "verify_ticket",
-        lua.create_function(protocol::verify_ticket)?,
-    )?;
-    let ext: Table = lua.globals().get("ext")?;
-    ext.set("e2ee", e)?;
-    lua.globals().set("ext", ext)?;
-    Ok(())
 }

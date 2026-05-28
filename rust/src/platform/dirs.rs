@@ -1,9 +1,6 @@
 // dirs.rs — 跨平台系统目录 (遵循 XDG / Win32 / macOS 规范)
-// 暴露为 ext.platform.dirs.*
-//
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
+// 纯 Rust 系统目录。
 
-use mlua::{Lua, Result as LuaResult, Table};
 use std::path::PathBuf;
 
 // ═══════════════════════════════════════
@@ -81,19 +78,4 @@ pub fn log_dir() -> String {
         }
     };
     base.to_string_lossy().into_owned()
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-    m.set("home", lua.create_function(|lua, (): ()| lua.create_string(home_dir()))?)?;
-    m.set("data", lua.create_function(|lua, (): ()| lua.create_string(data_dir()))?)?;
-    m.set("config", lua.create_function(|lua, (): ()| lua.create_string(config_dir()))?)?;
-    m.set("cache", lua.create_function(|lua, (): ()| lua.create_string(cache_dir()))?)?;
-    m.set("temp", lua.create_function(|lua, (): ()| lua.create_string(temp_dir()))?)?;
-    m.set("log", lua.create_function(|lua, (): ()| lua.create_string(log_dir()))?)?;
-    Ok(m)
 }

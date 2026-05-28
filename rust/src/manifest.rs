@@ -1,6 +1,6 @@
 // manifest.rs — 插件元数据解析器
 //
-// 从 Lua 源码注释中提取插件的身份、权限和签名信息。
+// 从插件源码注释中提取身份、权限和签名信息。
 // 解析格式：--@field: value
 //
 // 示例：
@@ -131,7 +131,7 @@ impl Manifest {
     }
 }
 
-/// 解析 Lua 源码中的 @field: value 注释，返回
+/// 解析源码中的 @field: value 注释，返回
 ///  - 提取出的 Manifest
 ///  - 剥离注释后的纯代码（用于后续沙箱执行）
 pub fn parse(source: &str) -> (Manifest, String) {

@@ -1,6 +1,5 @@
 // check.rs — 单词提取、标准化、拼写检查
-
-use mlua::{Lua, Result as LuaResult, Value};
+// 纯 Rust 拼写检查。
 
 struct WordInfo {
     word: String,
@@ -78,24 +77,38 @@ pub fn should_skip(word: &str, patterns: &[String], min_word_length: usize) -> b
     false
 }
 
-/// ext.spell.check_word(word) → true | false, "err msg"
-pub fn check_word(lua: &Lua, word: String) -> LuaResult<Value> {
+/// 检查单个单词（纯 Rust）
+pub fn check_word(word: &str) -> bool {
     let state = super::get_state();
     let s = state.read().unwrap();
     let lower = word.to_lowercase();
     if s.dictionary.contains(&lower) {
-        return Ok(Value::Boolean(true));
+        return true;
     }
-    if matches_ignore_pattern(&word, &s.ignore_patterns) {
-        return Ok(Value::Boolean(true));
+    if matches_ignore_pattern(word, &s.ignore_patterns) {
+        return true;
     }
-    Ok(Value::String(
-        lua.create_string("Word not found in dictionary")?,
-    ))
+    false
 }
 
-/// ext.spell.check_text(text) → {errors = {...}, stats = {...}}
-pub fn check_text(lua: &Lua, text: String) -> LuaResult<Value> {
+/// 拼写检查结果
+pub struct SpellError {
+    pub word: String,
+    pub line: i64,
+    pub column: usize,
+    pub offset: usize,
+    pub suggestions: Vec<String>,
+}
+
+/// 拼写检查统计
+pub struct SpellStats {
+    pub words_checked: i64,
+    pub errors_found: i64,
+    pub words_skipped: i64,
+}
+
+/// 检查文本（纯 Rust）
+pub fn check_text(text: &str) -> (Vec<SpellError>, SpellStats) {
     let state = super::get_state();
     let s = state.read().unwrap();
     let min_word_length = 2usize;
@@ -103,9 +116,8 @@ pub fn check_text(lua: &Lua, text: String) -> LuaResult<Value> {
     let mut errors_found = 0i64;
     let mut words_skipped = 0i64;
 
-    let words = extract_words(&text);
-    let errors_table = lua.create_table()?;
-    let mut err_idx = 1i64;
+    let words = extract_words(text);
+    let mut errors = Vec::new();
 
     for wi in &words {
         words_checked += 1;
@@ -116,14 +128,6 @@ pub fn check_text(lua: &Lua, text: String) -> LuaResult<Value> {
         let lower = wi.word.to_lowercase();
         if !s.dictionary.contains(&lower) {
             errors_found += 1;
-            let err = lua.create_table()?;
-            err.set("word", wi.word.as_str())?;
-            err.set("line", wi.line)?;
-            err.set("column", wi.column)?;
-            err.set("offset", wi.offset)?;
-
-            // 生成建议
-            let suggestions = lua.create_table()?;
             let mut candidates: Vec<(usize, String)> = s
                 .dictionary
                 .iter()
@@ -137,38 +141,35 @@ pub fn check_text(lua: &Lua, text: String) -> LuaResult<Value> {
                 })
                 .collect();
             candidates.sort_by_key(|(d, _)| *d);
-            for (i, (_, w)) in candidates.iter().take(3).enumerate() {
-                suggestions.set(i + 1, w.as_str())?;
-            }
-            err.set("suggestions", suggestions)?;
-            errors_table.set(err_idx, err)?;
-            err_idx += 1;
+            let suggestions: Vec<String> = candidates.iter().take(3).map(|(_, w)| w.clone()).collect();
+            errors.push(SpellError {
+                word: wi.word.clone(),
+                line: wi.line,
+                column: wi.column,
+                offset: wi.offset,
+                suggestions,
+            });
         }
     }
 
-    let stats = lua.create_table()?;
-    stats.set("words_checked", words_checked)?;
-    stats.set("errors_found", errors_found)?;
-    stats.set("words_skipped", words_skipped)?;
-
-    let result = lua.create_table()?;
-    result.set("errors", errors_table)?;
-    result.set("stats", stats)?;
-    Ok(Value::Table(result))
+    let stats = SpellStats {
+        words_checked,
+        errors_found,
+        words_skipped,
+    };
+    (errors, stats)
 }
 
-/// ext.spell.add_ignore(pattern)
-pub fn add_ignore(_lua: &Lua, pattern: String) -> LuaResult<Value> {
+/// 添加忽略模式（纯 Rust）
+pub fn add_ignore(pattern: &str) {
     let state = super::get_state();
     let mut s = state.write().unwrap();
-    s.ignore_patterns.push(pattern);
-    Ok(Value::Boolean(true))
+    s.ignore_patterns.push(pattern.to_string());
 }
 
-/// ext.spell.clear_ignores()
-pub fn clear_ignores(_lua: &Lua, _: ()) -> LuaResult<Value> {
+/// 清空忽略模式（纯 Rust）
+pub fn clear_ignores() {
     let state = super::get_state();
     let mut s = state.write().unwrap();
     s.ignore_patterns.clear();
-    Ok(Value::Boolean(true))
 }

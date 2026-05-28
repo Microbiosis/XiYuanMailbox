@@ -14,11 +14,10 @@
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
 | 版本 | V3.5.2 "Pearl" |
-| 架构 | Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI |
+| 架构 | Rust 宿主 → Flutter UI |
 | Rust 源文件 | 94 |
-| Lua 源文件 | 6（薄垫片） |
 | Flutter 源文件 | 29 |
-| Rust 测试 | 291 (285 lib + 6 integration) |
+| Rust 测试 | 180 (174 lib + 6 integration) |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 | TLS 后端 | rustls + RustCrypto (纯 Rust，无 native-tls) |
 
@@ -30,7 +29,7 @@ XiYuanMailbox/
 │   ├── Cargo.toml     # xiyuan-core 3.5.2
 │   └── src/
 │       ├── main.rs    # 二进制入口
-│       ├── lib.rs     # 库入口 (VM 池 + 模块注册)
+│       ├── lib.rs     # 库入口
 │       ├── protocol/  # IMAP/SMTP/POP3
 │       ├── mime/      # MIME 编解码
 │       ├── crypto/    # E2EE 密钥
@@ -42,20 +41,9 @@ XiYuanMailbox/
 │       ├── platform/  # 跨平台抽象
 │       ├── storage/   # redb + tantivy
 │       ├── webdav/    # WebDAV 同步
+│       ├── wasm/      # WASM 插件运行时
 │       └── ...        # 共 22 个子模块
-├── src/xiyan/         # Lua 垫片层 (6 .lua 文件, 238 行)
-│   ├── init.lua       # 入口垫片
-│   ├── core/          # 核心聚合 (1)
-│   ├── crypto/        # 加密聚合 (1)
-│   ├── service/       # 服务聚合 (1)
-│   ├── storage/       # 存储聚合 (1)
-│   ├── test/          # 测试框架 (1)
-│   ├── service/       # 服务模块 (7)
-│   ├── storage/       # 存储模块 (2)
-│   ├── template/      # 模板模块 (2)
-│   └── test/          # 测试框架 (1)
 ├── flutter/           # Flutter UI (Dart)
-├── tests/             # Lua 测试 (20 文件)
 ├── themes/            # 主题 (7 套)
 ├── config/            # 运行时配置
 ├── docs/              # 文档
@@ -64,15 +52,14 @@ XiYuanMailbox/
 └── assets/            # 资源目录
 ```
 
-### 1.3 三层架构
+### 1.3 双层架构
 
 ```
-Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►  Lua 5.5 逻辑层
+Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 ```
 
-- **Flutter 永远不直连 Lua** — 必经 Rust
-- **Lua VM 不跨线程共享** — 通过 VmPool 管理
-- **入口是 Rust main.rs** — 不是 Lua，不是 Flutter
+- **Flutter 永远不直连外部** — 必经 Rust
+- **入口是 Rust main.rs** — 不是 Flutter
 
 ---
 
@@ -82,9 +69,8 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 
 | 约束 | 说明 |
 |------|------|
-| Flutter → Rust → Lua | Flutter 永远不直连 Lua，必经 flutter_rust_bridge |
-| VM 不跨线程 | Lua VM 通过 VmPool 管理，不跨线程共享 |
-| 入口是 Rust | main.rs 是唯一入口，不是 Lua 也不是 Flutter |
+| Flutter → Rust | Flutter 永远不直连外部，必经 flutter_rust_bridge |
+| 入口是 Rust | main.rs 是唯一入口，不是 Flutter |
 | Rust 1.95 | 工具链锁定在 rust-toolchain.toml |
 | 纯 Rust TLS | 使用 rustls + RustCrypto，禁止 native-tls/ring |
 
@@ -92,21 +78,18 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 
 | 约束 | 说明 |
 |------|------|
-| 禁止裸 os.execute | 文件系统操作必须通过 XiYuanPaths 或 Rust platform/ |
-| 禁止裸 io.popen("uname") | OS 检测必须委托 XiYuanPlatform |
-| 禁止硬编码平台路径 | 系统路径必须通过 XiYuanPaths 或 Rust platform/ 获取 |
+| 禁止硬编码平台路径 | 系统路径必须通过 Rust `platform/` 获取 |
 
 ### 2.3 模块约束
 
 | 约束 | 说明 |
 |------|------|
-| 模块名唯一 | Lua basename 不能重复，Rust 模块同理 |
+| 模块名唯一 | Rust 模块名不能重复 |
 | 禁止空占位 | 不能存在空模块或 10 行以内的简化版 |
-| 禁止编译产物 | *.luac, *.out 等不得提交 |
 
 ---
 
-## 第三章：已迁移至 Rust 的模块
+## 第三章：Rust 模块一览
 
 | 模块 | Rust 路径 | 说明 |
 |------|-----------|------|
@@ -124,13 +107,14 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 | 日志系统 | `rust/src/log/` | tracing + 文件轮转 |
 | MBOX 解析 | `rust/src/mbox/` | Unix MBOX 格式 |
 | Maildir 存储 | `rust/src/maildir/` | Maildir 格式 |
-| 搜索引擎 | `rust/src/storage/` | tantivy FTS |
-
-Lua 侧通过 `require("ext.*")` 访问 Rust 原生功能。
+| 搜索引擎 | `rust/src/storage/` | redb KV + Tantivy FTS |
+| WASM 插件 | `rust/src/wasm/` | wasmtime 运行时 |
+| 事件总线 | `rust/src/event_bus/` | broadcast 多消费者 |
+| AI 客户端 | `rust/src/ai/` | Ollama/OpenAI |
 
 ---
 
-## 第四章：已迁移至 Flutter 的模块
+## 第四章：Flutter 模块
 
 | 模块 | Flutter 位置 | 说明 |
 |------|-------------|------|
@@ -146,27 +130,11 @@ Lua 侧通过 `require("ext.*")` 访问 Rust 原生功能。
 
 | 类型 | 规范 | 示例 |
 |------|------|------|
-| Lua 模块 | XiYuan 前缀, PascalCase | `XiYuanConfig.lua` |
-| Lua 变量 | snake_case | `local mail_count = 0` |
-| Rust 模块 | snake_case | `lua_host.rs` |
+| Rust 模块 | snake_case | `config.rs` |
 | Rust 函数 | snake_case | `pub fn load_config()` |
-| 测试文件 | test_ 前缀 | `test_config.lua` |
+| 测试函数 | test_ 前缀 | `test_parse_date` |
 
-### 5.2 代码注释规范
-
-> 详见 [docs/CODE_COMMENT_SPEC.md](./docs/CODE_COMMENT_SPEC.md)
-
-| 位置 | 语言要求 | 格式 |
-|------|----------|------|
-| 模块头部 | 中英双语 | `--[[ 模块描述 @en description ]]` |
-| 函数声明 | 中英双语 | `--- 描述 @en description` |
-| 函数参数 | 中英双语 | `@param name type 描述 @en description` |
-| 复杂逻辑 | 中文优先 | `-- 业务逻辑说明` |
-| TODO/FIX | 中英双语 | `-- TODO: 描述 @en description` |
-
-注释覆盖率目标: 100%（当前已达成）。
-
-### 5.3 提交信息格式
+### 5.2 提交信息格式
 
 ```
 <类型>(<范围>): <描述>
@@ -192,12 +160,9 @@ Lua 侧通过 `require("ext.*")` 访问 Rust 原生功能。
 
 ```bash
 cd rust
-cargo test           # Rust 测试 (291)
+cargo test           # Rust 测试 (180)
 cargo clippy         # Lint
 cargo fmt --check    # 格式检查
-
-make test            # Lua 测试
-make benchmark       # 性能基准测试
 ```
 
 ### 6.2 测试覆盖率要求
@@ -230,12 +195,10 @@ make benchmark       # 性能基准测试
 |------|------|
 | [README.md](./README.md) | 项目概览 |
 | [CONTEXT.md](./CONTEXT.md) | 领域术语表 (81 个术语) |
-| [MIGRATION_PLAN.md](./MIGRATION_PLAN.md) | V3.5.2 Lua→Rust/Flutter 迁移计划 |
 | [CHANGELOG.md](./CHANGELOG.md) | 完整版本变更历史 |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 架构详解 |
-| [docs/API.md](./docs/API.md) | Lua + Rust API 参考 |
+| [docs/API.md](./docs/API.md) | Rust API 参考 |
 | [docs/COMPONENT_SPECS.md](./docs/COMPONENT_SPECS.md) | 组件规格 |
-| [docs/CODE_COMMENT_SPEC.md](./docs/CODE_COMMENT_SPEC.md) | 代码注释规范 |
 | [docs/adr/](./docs/adr/) | 架构决策记录 |
 
 ---
@@ -256,4 +219,4 @@ make benchmark       # 性能基准测试
 
 ---
 
-**最后更新**: 2026-05-26 CST
+**最后更新**: 2026-05-28 CST

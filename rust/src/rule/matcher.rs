@@ -1,10 +1,12 @@
 // matcher.rs — 条件评估
+// 纯 Rust 条件评估。
 
 use super::Condition;
-use mlua::Table;
+use std::collections::HashMap;
 
-pub fn evaluate_condition(cond: &Condition, mail: &Table) -> bool {
-    let value = get_field_value(mail, &cond.field, cond.header.as_deref());
+/// 评估条件是否匹配（纯 Rust，接受字段值 map）
+pub fn evaluate_condition(cond: &Condition, fields: &HashMap<String, String>) -> bool {
+    let value = fields.get(&cond.field).cloned().unwrap_or_default();
     match cond.operator.as_str() {
         "contains" => value.to_lowercase().contains(&cond.value.to_lowercase()),
         "not_contains" => !value.to_lowercase().contains(&cond.value.to_lowercase()),
@@ -32,44 +34,6 @@ pub fn evaluate_condition(cond: &Condition, mail: &Table) -> bool {
         "exists" => !value.is_empty(),
         "not_exists" => value.is_empty(),
         _ => false,
-    }
-}
-
-fn get_field_value(mail: &Table, field: &str, header: Option<&str>) -> String {
-    match field {
-        "from" | "to" | "cc" | "bcc" | "subject" | "body" | "body_plain" | "body_html"
-        | "folder" | "priority" | "label" => mail.get::<String>(field).unwrap_or_default(),
-        "size" | "attachment_count" => mail
-            .get::<i64>(field)
-            .map(|n| n.to_string())
-            .unwrap_or_default(),
-        "has_attachment" => {
-            let b: bool = mail.get(field).unwrap_or(false);
-            b.to_string()
-        }
-        "flags" | "attachment_names" => {
-            if let Ok(tbl) = mail.get::<Table>(field) {
-                let mut parts = Vec::new();
-                for i in 1i64.. {
-                    if let Ok(v) = tbl.get::<String>(i) {
-                        parts.push(v);
-                    } else {
-                        break;
-                    }
-                }
-                parts.join(",")
-            } else {
-                String::new()
-            }
-        }
-        "header" => header
-            .map(|h| mail.get::<String>(h).unwrap_or_default())
-            .unwrap_or_default(),
-        "date" | "date_received" => mail
-            .get::<i64>(field)
-            .map(|n| n.to_string())
-            .unwrap_or_default(),
-        _ => mail.get::<String>(field).unwrap_or_default(),
     }
 }
 

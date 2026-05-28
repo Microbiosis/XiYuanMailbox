@@ -1,7 +1,7 @@
 // canvas.rs — 双缓冲像素画板 (Rust 侧)
 //
 // 前端缓冲区：Flutter Texture 读取（GPU 纹理，零拷贝）
-// 后端缓冲区：Lua 通过 mlua 绘图 API 写入
+// 后端缓冲区：Rust 绘图 API 写入
 // flush() 原子交换前后缓冲区，消除撕裂
 
 use std::collections::HashMap;
@@ -35,7 +35,7 @@ pub struct PixelBuffer {
     height: u32,
     /// 前端缓冲 (Flutter 读取)
     front: Vec<u8>,
-    /// 后端缓冲 (Lua 写入)
+    /// 后端缓冲 (Rust 写入)
     back: Vec<u8>,
     /// 是否脏（后端有未同步的写入）
     dirty: AtomicBool,
@@ -53,7 +53,7 @@ impl PixelBuffer {
         }
     }
 
-    /// 在后端缓冲区设置像素 (Lua 调用)
+    /// 在后端缓冲区设置像素
     pub fn set_pixel(&mut self, x: u32, y: u32, pixel: Pixel) {
         if x >= self.width || y >= self.height {
             return;
@@ -66,12 +66,12 @@ impl PixelBuffer {
         self.dirty.store(true, Ordering::Release);
     }
 
-    /// 在后端缓冲区设置像素 (RGB 分量, Lua 便捷调用)
+    /// 在后端缓冲区设置像素 (RGB 分量)
     pub fn set_pixel_rgb(&mut self, x: u32, y: u32, r: u8, g: u8, b: u8) {
         self.set_pixel(x, y, Pixel::new(r, g, b, 255));
     }
 
-    /// 填充矩形 (Lua 调用)
+    /// 填充矩形
     pub fn fill_rect(&mut self, x: u32, y: u32, w: u32, h: u32, pixel: Pixel) {
         let x_end = (x + w).min(self.width);
         let y_end = (y + h).min(self.height);

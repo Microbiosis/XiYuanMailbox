@@ -1,5 +1,5 @@
 // wasm/manifest.rs — WASM 插件 TOML 清单解析
-// 替代 Lua --@ 注释清单格式
+// WASM 插件 TOML 清单解析
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -34,7 +34,6 @@ pub struct EntryConfig {
     /// WASM 入口文件 (如 "plugin.wasm")
     #[serde(default)]
     pub wasm: Option<String>,
-    /// 过渡期 Lua 入口 (废弃警告，将在后续版本移除)
     #[serde(default)]
     pub lua: Option<String>,
 }

@@ -1,8 +1,8 @@
 // keygen.rs — 安全随机数、PBKDF2-SHA256、密钥 ID/指纹生成
+// 纯 Rust 密钥生成。
 
 use crate::{now, random_bytes};
 use hmac::{KeyInit, Mac};
-use mlua::{Lua, Result as LuaResult, Table, Value};
 
 const KDF_ITERATIONS: u32 = 100_000;
 
@@ -26,12 +26,10 @@ pub fn pbkdf2_sha256(password: &[u8], salt: &[u8], iterations: u32, key_len: usi
         if written >= key_len {
             break;
         }
-        // U1 = HMAC-SHA256(password, salt || block_idx)
         let mut data = salt.to_vec();
         data.extend_from_slice(&block_idx.to_be_bytes());
         let mut prev = hmac_sha256(password, &data);
         block.copy_from_slice(&prev);
-        // U2..Uc
         for _ in 1..iterations {
             prev = hmac_sha256(password, &prev);
             for (b, p) in block.iter_mut().zip(prev.iter()) {
@@ -55,132 +53,107 @@ pub fn key_size_for_algo(algo: &str) -> usize {
     }
 }
 
-fn default_expiry(opts: &Table) -> i64 {
-    let days: Option<i64> = opts.get("expires_days").ok();
-    now() + days.unwrap_or(365) * 86400
-}
-
-/// ext.crypto.gen_symmetric(algorithm, opts?) → key_info
-pub(crate) fn gen_symmetric(
-    lua: &Lua,
-    (algorithm, opts): (Option<String>, Option<Table>),
-) -> LuaResult<Value> {
-    let algo = algorithm.unwrap_or_else(|| "AES-256".to_string());
-    let size = key_size_for_algo(&algo);
+/// 生成对称密钥信息（纯 Rust）
+pub fn gen_symmetric(algorithm: Option<&str>, expires_days: Option<i64>) -> super::KeyInfo {
+    let algo = algorithm.unwrap_or("AES-256");
+    let size = key_size_for_algo(algo);
     let key = random_bytes(size);
-    let opts = opts.unwrap_or_else(|| lua.create_table().unwrap());
-    let info = lua.create_table()?;
-    info.set("key_id", random_hex(8))?;
-    info.set("type", "symmetric")?;
-    info.set("algorithm", algo.as_str())?;
-    info.set("key", Value::String(lua.create_string(&key)?))?;
-    let usage = lua.create_table()?;
-    usage.set(1, "encrypt")?;
-    usage.set(2, "decrypt")?;
-    info.set("usage", usage)?;
     let created = now();
-    info.set("created", created)?;
-    info.set("expires", default_expiry(&opts))?;
-    info.set("fingerprint", random_hex(20))?;
-    info.set("status", "active")?;
-    Ok(Value::Table(info))
+    super::KeyInfo {
+        key_id: random_hex(8),
+        key_type: "symmetric".to_string(),
+        algorithm: algo.to_string(),
+        key: Some(key),
+        usage: vec!["encrypt".to_string(), "decrypt".to_string()],
+        created,
+        expires: created + expires_days.unwrap_or(365) * 86400,
+        metadata: std::collections::HashMap::new(),
+        fingerprint: random_hex(20),
+        status: "active".to_string(),
+    }
 }
 
-/// ext.crypto.gen_keypair(algorithm, opts?) → {pub_info, priv_info}
-pub(crate) fn gen_keypair(
-    lua: &Lua,
-    (algorithm, opts): (Option<String>, Option<Table>),
-) -> LuaResult<Value> {
-    let algo = algorithm.unwrap_or_else(|| "RSA-2048".to_string());
+/// 生成密钥对信息（纯 Rust）
+pub fn gen_keypair(algorithm: Option<&str>, expires_days: Option<i64>) -> (super::KeyInfo, super::KeyInfo) {
+    let algo = algorithm.unwrap_or("RSA-2048");
     let bits: usize = if algo.contains("4096") { 4096 } else { 2048 };
-    let opts = opts.unwrap_or_else(|| lua.create_table().unwrap());
     let created = now();
-    let expiry = default_expiry(&opts);
+    let expiry = created + expires_days.unwrap_or(365) * 86400;
+    let algo_str = format!("RSA-{bits}");
 
-    let pub_key = lua.create_table()?;
-    let pub_id = random_hex(8);
-    pub_key.set("key_id", pub_id.as_str())?;
-    pub_key.set("algorithm", format!("RSA-{}", bits).as_str())?;
-    pub_key.set("bits", bits)?;
-    pub_key.set("type", "asymmetric")?;
-    pub_key.set("created", created)?;
-    pub_key.set("expires", expiry)?;
-    pub_key.set("fingerprint", random_hex(20))?;
-    pub_key.set("status", "active")?;
+    let pub_key = super::KeyInfo {
+        key_id: random_hex(8),
+        key_type: "asymmetric".to_string(),
+        algorithm: algo_str.clone(),
+        key: None,
+        usage: vec!["encrypt".to_string(), "verify".to_string()],
+        created,
+        expires: expiry,
+        metadata: std::collections::HashMap::new(),
+        fingerprint: random_hex(20),
+        status: "active".to_string(),
+    };
 
-    let priv_key = lua.create_table()?;
-    let priv_id = random_hex(8);
-    priv_key.set("key_id", priv_id.as_str())?;
-    priv_key.set("algorithm", format!("RSA-{}", bits).as_str())?;
-    priv_key.set("bits", bits)?;
-    priv_key.set("type", "asymmetric")?;
-    priv_key.set("created", created)?;
-    priv_key.set("expires", expiry)?;
-    priv_key.set("encrypted", true)?;
-    priv_key.set("status", "active")?;
+    let priv_key = super::KeyInfo {
+        key_id: random_hex(8),
+        key_type: "asymmetric".to_string(),
+        algorithm: algo_str,
+        key: None,
+        usage: vec!["decrypt".to_string(), "sign".to_string()],
+        created,
+        expires: expiry,
+        metadata: std::collections::HashMap::new(),
+        fingerprint: random_hex(20),
+        status: "active".to_string(),
+    };
 
-    let result = lua.create_table()?;
-    result.set(1, pub_key)?;
-    result.set(2, priv_key)?;
-    Ok(Value::Table(result))
+    (pub_key, priv_key)
 }
 
-/// ext.crypto.gen_session(opts?) → key_info
-pub(crate) fn gen_session(lua: &Lua, opts: Option<Table>) -> LuaResult<Value> {
-    let opts = opts.unwrap_or_else(|| lua.create_table().unwrap());
-    let ttl: Option<i64> = opts.get("ttl").ok();
+/// 生成会话密钥（纯 Rust）
+pub fn gen_session(ttl: Option<i64>) -> super::KeyInfo {
     let key = random_bytes(32);
-    let info = lua.create_table()?;
-    info.set("key_id", random_hex(8))?;
-    info.set("algorithm", "AES-256")?;
-    info.set("type", "session")?;
-    info.set("key", Value::String(lua.create_string(&key)?))?;
     let created = now();
-    info.set("created", created)?;
-    info.set("expires", created + ttl.unwrap_or(3600))?;
-    info.set("status", "active")?;
-    Ok(Value::Table(info))
+    super::KeyInfo {
+        key_id: random_hex(8),
+        key_type: "session".to_string(),
+        algorithm: "AES-256".to_string(),
+        key: Some(key),
+        usage: vec!["encrypt".to_string(), "decrypt".to_string()],
+        created,
+        expires: created + ttl.unwrap_or(3600),
+        metadata: std::collections::HashMap::new(),
+        fingerprint: String::new(),
+        status: "active".to_string(),
+    }
 }
 
-/// ext.crypto.derive_key(password, salt?, algorithm?, opts?) → key_info
-pub(crate) fn derive_key(
-    lua: &Lua,
-    (password, salt, algorithm, opts): (String, Option<String>, Option<String>, Option<Table>),
-) -> LuaResult<Value> {
-    let algo = algorithm.unwrap_or_else(|| "AES-256".to_string());
-    let key_size = key_size_for_algo(&algo);
+/// 从密码派生密钥（纯 Rust）
+pub fn derive_key(password: &str, salt: Option<&str>, algorithm: Option<&str>, expires_days: Option<i64>) -> super::KeyInfo {
+    let algo = algorithm.unwrap_or("AES-256");
+    let key_size = key_size_for_algo(algo);
     let salt_bytes = match salt {
-        Some(ref s) => s.as_bytes().to_vec(),
+        Some(s) => s.as_bytes().to_vec(),
         None => random_bytes(32),
     };
     let derived = pbkdf2_sha256(password.as_bytes(), &salt_bytes, KDF_ITERATIONS, key_size);
-    let opts = opts.unwrap_or_else(|| lua.create_table().unwrap());
-
+    let created = now();
     let salt_hex: String = salt_bytes.iter().map(|b| format!("{:02x}", b)).collect();
 
-    let info = lua.create_table()?;
-    info.set("key_id", random_hex(8))?;
-    info.set("type", "symmetric")?;
-    info.set("algorithm", algo.as_str())?;
-    info.set("key", Value::String(lua.create_string(&derived)?))?;
-    let usage = lua.create_table()?;
-    usage.set(1, "encrypt")?;
-    usage.set(2, "decrypt")?;
-    usage.set(3, "derive")?;
-    info.set("usage", usage)?;
-    let created = now();
-    info.set("created", created)?;
-    info.set("expires", default_expiry(&opts))?;
-    let meta = lua.create_table()?;
-    meta.set("salt", salt_hex.as_str())?;
-    meta.set("iterations", KDF_ITERATIONS)?;
-    info.set("metadata", meta)?;
-    info.set("status", "active")?;
-    Ok(Value::Table(info))
-}
+    let mut metadata = std::collections::HashMap::new();
+    metadata.insert("salt".to_string(), salt_hex);
+    metadata.insert("iterations".to_string(), KDF_ITERATIONS.to_string());
 
-/// ext.crypto.random_bytes(size?) → hex string
-pub(crate) fn random_bytes_lua(_lua: &Lua, size: Option<usize>) -> LuaResult<Value> {
-    let hex = random_hex(size.unwrap_or(32));
-    Ok(Value::String(_lua.create_string(&hex)?))
+    super::KeyInfo {
+        key_id: random_hex(8),
+        key_type: "symmetric".to_string(),
+        algorithm: algo.to_string(),
+        key: Some(derived),
+        usage: vec!["encrypt".to_string(), "decrypt".to_string(), "derive".to_string()],
+        created,
+        expires: created + expires_days.unwrap_or(365) * 86400,
+        metadata,
+        fingerprint: String::new(),
+        status: "active".to_string(),
+    }
 }

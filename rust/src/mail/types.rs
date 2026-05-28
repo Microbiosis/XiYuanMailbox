@@ -1,4 +1,4 @@
-// mail/types.rs — 邮件数据结构 (纯 Rust, 无 Lua 依赖)
+// mail/types.rs — 邮件数据结构 (纯 Rust)
 
 use std::collections::HashMap;
 

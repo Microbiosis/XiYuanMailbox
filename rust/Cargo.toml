@@ -2,9 +2,9 @@
 name = "xiyuan-core"
 version = "3.5.2"
 edition = "2024"
-description = "XiYuan Mailbox — Rust 宿主机运行时 (内嵌 Lua 5.5)"
+description = "XiYuan Mailbox — Rust 宿主机运行时"
 
-# 库模式（可选：仍可编译为 Lua 可加载的 .so/.dll）
+# 库模式（flutter_rust_bridge 需要 cdylib）
 [lib]
 name = "xiyuan_core"
 crate-type = ["cdylib", "lib"]
@@ -15,16 +15,11 @@ name = "xiyuan"
 path = "src/main.rs"
 
 [features]
-default = ["bundled"]
-# 独立二进制：内嵌 Lua 5.5 源码，编译成单个 .exe
-bundled = ["mlua/vendored"]
-# 模块模式：作为 Lua 动态库，由宿主机 Lua 加载
-module = ["mlua/module"]
+default = []
 # Flutter 桥接：flutter_rust_bridge 生成 Dart 类型绑定
 flutter = []
 
 [dependencies]
-mlua = { version = "0.11.6", features = ["lua55", "send"] }
 
 # 异步运行时
 tokio = { version = "1", features = ["full"] }
@@ -80,7 +75,7 @@ anyhow = "1"
 # 启动参数解析
 clap = { version = "4", features = ["derive"] }
 
-# 编译期嵌入 Lua 源码目录 → 130+ 模块直接塞进 .exe 数据段
+# 编译期嵌入资源目录
 include_dir = "0.7"
 
 # LRU 内存缓存（最近阅读邮件解析结果）
@@ -111,7 +106,6 @@ aes-gcm = "0.10"
 flutter_rust_bridge = "=2.12.0"
 
 [build-dependencies]
-pkg-config = "0.3"
 
 [profile.release]
 opt-level = 3

@@ -1,9 +1,6 @@
 // system.rs — 跨平台系统信息 (OS/架构/CPU/内存/主机名/用户/PID)
-// 暴露为 ext.platform.system.*
-//
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
+// 纯 Rust 系统信息。
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::process::Command;
 
 // ═══════════════════════════════════════
@@ -159,44 +156,4 @@ pub fn terminal_size() -> Option<(i64, i64)> {
 
 pub fn locale() -> Option<String> {
     sys_locale::get_locale()
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-    m.set("os_name", lua.create_function(|lua, (): ()| lua.create_string(os_name()))?)?;
-    m.set("arch", lua.create_function(|lua, (): ()| lua.create_string(arch()))?)?;
-    m.set("is_64bit", lua.create_function(|_, (): ()| Ok(is_64bit()))?)?;
-    m.set("arch_family", lua.create_function(|lua, (): ()| lua.create_string(arch_family()))?)?;
-    m.set("arch_bits", lua.create_function(|_, (): ()| Ok(arch_bits()))?)?;
-    m.set("target_triple", lua.create_function(|lua, (): ()| lua.create_string(target_triple()))?)?;
-    m.set("cpu_count", lua.create_function(|_, (): ()| Ok(cpu_count()))?)?;
-    m.set("total_memory", lua.create_function(|_, (): ()| Ok(total_memory()))?)?;
-    m.set("username", lua.create_function(|lua, (): ()| lua.create_string(username()))?)?;
-    m.set("hostname", lua.create_function(|lua, (): ()| lua.create_string(hostname()))?)?;
-    m.set("pid", lua.create_function(|_, (): ()| Ok(pid()))?)?;
-    m.set("os_version", lua.create_function(|lua, (): ()| lua.create_string(os_version()))?)?;
-    m.set("identifier", lua.create_function(|lua, (): ()| lua.create_string(identifier()))?)?;
-    m.set("display_name", lua.create_function(|lua, (): ()| lua.create_string(display_name()))?)?;
-    m.set("terminal_size", lua.create_function(|lua, (): ()| -> LuaResult<Value> {
-        match terminal_size() {
-            Some((cols, rows)) => {
-                let t = lua.create_table_with_capacity(0, 2)?;
-                t.set("cols", cols)?;
-                t.set("rows", rows)?;
-                Ok(Value::Table(t))
-            }
-            None => Ok(Value::Nil),
-        }
-    })?)?;
-    m.set("locale", lua.create_function(|lua, (): ()| -> LuaResult<Value> {
-        match locale() {
-            Some(loc) => Ok(Value::String(lua.create_string(&loc)?)),
-            None => Ok(Value::Nil),
-        }
-    })?)?;
-    Ok(m)
 }

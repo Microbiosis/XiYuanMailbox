@@ -7,15 +7,12 @@
 //   - http.rs:    HTTP/1.1 微型实现
 //   - client.rs:  WebDavClient 结构体 + 操作方法
 //   - propfind.rs: PROPFIND XML 响应解析
-//   - lua.rs:     Lua 绑定 (ext.webdav.*)
 
 mod client;
 mod http;
-mod lua;
 mod propfind;
 
 pub use client::WebDavClient;
-pub use lua::create_module;
 pub use propfind::WebDavEntry;
 
 // ═══════════════════════════════════════════════════════════

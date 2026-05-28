@@ -1,20 +1,20 @@
 // dict.rs — 词典存储与加载
+// 纯 Rust 词典存储与加载。
 // 全局状态通过 super::get_state() 访问
 
-use mlua::{Lua, Result as LuaResult, Value};
 use std::fs;
 
-/// ext.spell.init(dict_dir, language) → bool
-pub fn init(_lua: &Lua, (dict_dir, language): (String, String)) -> LuaResult<Value> {
+/// 初始化词典（纯 Rust）
+pub fn init(dict_dir: &str, language: &str) {
     let state = super::get_state();
     let mut s = state.write().unwrap();
-    s.dict_dir = dict_dir.clone();
-    s.language = language.clone();
+    s.dict_dir = dict_dir.to_string();
+    s.language = language.to_string();
     s.dictionary.clear();
     s.user_words.clear();
 
     // 1. 加载内置基础词表
-    let basic = get_builtin_words(&language);
+    let basic = get_builtin_words(language);
     s.dictionary.extend(basic);
 
     // 2. 尝试加载 .dic 文件
@@ -40,8 +40,6 @@ pub fn init(_lua: &Lua, (dict_dir, language): (String, String)) -> LuaResult<Val
             }
         }
     }
-
-    Ok(Value::Boolean(true))
 }
 
 pub fn get_builtin_words(language: &str) -> Vec<String> {
@@ -470,37 +468,34 @@ pub fn get_builtin_words(language: &str) -> Vec<String> {
     common.into_iter().map(|s| s.to_string()).collect()
 }
 
-/// ext.spell.has_word(word) → bool
-pub fn has_word(_lua: &Lua, word: String) -> LuaResult<Value> {
+/// 检查词典中是否包含某词（纯 Rust）
+pub fn has_word(word: &str) -> bool {
     let state = super::get_state();
     let s = state.read().unwrap();
-    Ok(Value::Boolean(s.dictionary.contains(&word.to_lowercase())))
+    s.dictionary.contains(&word.to_lowercase())
 }
 
-/// ext.spell.add_word(word)
-pub fn add_word(_lua: &Lua, word: String) -> LuaResult<Value> {
+/// 添加单词到词典（纯 Rust）
+pub fn add_word(word: &str) {
     let state = super::get_state();
     let mut s = state.write().unwrap();
     let w = word.to_lowercase();
     s.user_words.insert(w.clone());
     s.dictionary.insert(w);
-    Ok(Value::Boolean(true))
 }
 
-/// ext.spell.remove_word(word)
-pub fn remove_word(_lua: &Lua, word: String) -> LuaResult<Value> {
+/// 从词典移除单词（纯 Rust）
+pub fn remove_word(word: &str) {
     let state = super::get_state();
     let mut s = state.write().unwrap();
     let w = word.to_lowercase();
     s.user_words.remove(&w);
     s.dictionary.remove(&w);
-    Ok(Value::Boolean(true))
 }
 
-/// ext.spell.set_language(lang)
-pub fn set_language(_lua: &Lua, lang: String) -> LuaResult<Value> {
+/// 设置语言（纯 Rust）
+pub fn set_language(lang: &str) {
     let state = super::get_state();
     let mut s = state.write().unwrap();
-    s.language = lang;
-    Ok(Value::Boolean(true))
+    s.language = lang.to_string();
 }

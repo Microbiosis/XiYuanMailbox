@@ -1,9 +1,5 @@
 // mime/encode.rs — Base64 / Quoted-Printable 编解码
-// 暴露为 ext.mime.*
-//
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
-
-use mlua::{Lua, Result as LuaResult, Value};
+// 纯 Rust 编解码。
 
 use crate::encoding;
 
@@ -102,32 +98,4 @@ pub fn mime_decode_filename(filename: &str) -> Vec<u8> {
                     return bytes;
                 }
     filename.as_bytes().to_vec()
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<mlua::Table> {
-    let m = lua.create_table()?;
-    m.set("base64_encode", lua.create_function(|lua, (data, ll): (mlua::String, Option<usize>)| {
-        Ok(Value::String(lua.create_string(mime_base64_encode(&data.as_bytes(), ll))?))
-    })?)?;
-    m.set("base64_decode", lua.create_function(|lua, s: String| {
-        let bytes = mime_base64_decode(&s).map_err(mlua::Error::external)?;
-        Ok(Value::String(lua.create_string(&bytes)?))
-    })?)?;
-    m.set("qp_encode", lua.create_function(|lua, (data, ll): (mlua::String, Option<usize>)| {
-        Ok(Value::String(lua.create_string(mime_qp_encode(&data.as_bytes(), ll))?))
-    })?)?;
-    m.set("qp_decode", lua.create_function(|lua, s: String| {
-        Ok(Value::String(lua.create_string(mime_qp_decode(&s))?))
-    })?)?;
-    m.set("encode_filename", lua.create_function(|lua, (fn_, cs): (String, Option<String>)| {
-        Ok(Value::String(lua.create_string(mime_encode_filename(&fn_, cs.as_deref()))?))
-    })?)?;
-    m.set("decode_filename", lua.create_function(|lua, fn_: String| {
-        Ok(Value::String(lua.create_string(mime_decode_filename(&fn_))?))
-    })?)?;
-    Ok(m)
 }

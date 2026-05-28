@@ -1,11 +1,9 @@
 // feed.rs — 去中心化订阅源引擎 + URL 安装
 //
-// 实现文档第 4 章的"统一导入台"和"订阅聚合引擎"。
-//
 // 支持三种安装方式：
-//   1. 直链 URL 安装：ext.feed.install("https://github.com/.../plugin.lua")
-//   2. 订阅源聚合：ext.feed.subscribe("https://example.com/xiyuan-feed.json")
-//   3. 本地文件导入：plugin_loader::load_plugin_from_file()（已实现）
+//   1. 直链 URL 安装
+//   2. 订阅源聚合
+//   3. 本地文件导入
 //
 // 订阅源格式 (JSON)：
 //   {
@@ -24,7 +22,6 @@
 //   }
 
 use crate::manifest::{self, Manifest, Permission};
-use mlua::{Lua, Result as LuaResult, Table};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -174,7 +171,7 @@ fn parse_http_body(raw: &[u8]) -> Result<String, String> {
 
 pub struct PluginRegistry {
     /// 已安装的插件：id → (本地路径, manifest)
-    installed: RwLock<HashMap<String, (PathBuf, Manifest)>>,
+    pub installed: RwLock<HashMap<String, (PathBuf, Manifest)>>,
     /// 已订阅的源：url → SubscriptionFeed
     subscriptions: RwLock<HashMap<String, SubscriptionFeed>>,
     /// 插件目录
@@ -199,7 +196,7 @@ impl PluginRegistry {
         debug!("下载完成: {} 字节", source.len());
 
         // 2. 解析 manifest
-        let (manifest, clean_code) = manifest::parse(&source);
+        let (manifest, _clean_code) = manifest::parse(&source);
 
         let plugin_id = manifest.id_or("unknown");
         let plugin_name = manifest.name_or(&plugin_id);
@@ -216,7 +213,7 @@ impl PluginRegistry {
                     success: false,
                     plugin_id: id.clone(),
                     message: format!(
-                        "⚠️ 高危拦截：声明域名 '{declared}' 与下载域名 '{actual}' 不匹配"
+                        "高危拦截：声明域名 '{declared}' 与下载域名 '{actual}' 不匹配"
                     ),
                     risk_level: Some(10),
                     permissions: permissions_as_strings(&manifest.permissions),
@@ -242,27 +239,14 @@ impl PluginRegistry {
             });
         }
 
-        // 5. 静态语法检查（用临时 VM load 但不执行）
-        let probe = Lua::new();
-        if let Err(e) = probe.load(&clean_code).exec() {
-            return Ok(InstallResult {
-                success: false,
-                plugin_id,
-                message: format!("语法错误: {e}"),
-                risk_level: Some(risk),
-                permissions: perms,
-            });
-        }
-        drop(probe);
-
-        // 6. 写入本地文件
+        // 5. 写入本地文件
         let plugin_path = self.plugin_dir.join(format!("{plugin_id}.lua"));
         if let Some(parent) = plugin_path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("创建目录: {e}"))?;
         }
-        std::fs::write(&plugin_path, &clean_code).map_err(|e| format!("写入文件: {e}"))?;
+        std::fs::write(&plugin_path, &_clean_code).map_err(|e| format!("写入文件: {e}"))?;
 
-        // 7. 注册
+        // 6. 注册
         self.installed
             .write()
             .unwrap()
@@ -355,128 +339,6 @@ pub fn global_registry() -> &'static PluginRegistry {
 }
 
 // ═══════════════════════════════════════════════════════════
-// Lua 绑定：ext.feed.*
-// ═══════════════════════════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table_with_capacity(0, 6)?;
-    let reg = global_registry();
-
-    // feed.install(url) → { success, plugin_id, message, risk_level, permissions }
-    m.set(
-        "install",
-        lua.create_function(move |lua, url: String| {
-            let result = reg.install_from_url(&url);
-            let t = lua.create_table_with_capacity(0, 5)?;
-            match result {
-                Ok(r) => {
-                    t.set("success", r.success)?;
-                    t.set("plugin_id", r.plugin_id.as_str())?;
-                    t.set("message", r.message.as_str())?;
-                    t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
-                    let perms = lua.create_table_with_capacity(r.permissions.len(), 0)?;
-                    for (i, p) in r.permissions.iter().enumerate() {
-                        perms.set(i + 1, p.as_str())?;
-                    }
-                    t.set("permissions", perms)?;
-                }
-                Err(e) => {
-                    t.set("success", false)?;
-                    t.set("message", e.as_str())?;
-                }
-            }
-            Ok(t)
-        })?,
-    )?;
-
-    // feed.subscribe(feed_url) → true / nil, err
-    m.set(
-        "subscribe",
-        lua.create_function(move |_, url: String| {
-            reg.subscribe(&url).map_err(mlua::Error::external)
-        })?,
-    )?;
-
-    // feed.list_installed() → { {id, name, version, ...}, ... }
-    m.set(
-        "list_installed",
-        lua.create_function(move |lua, (): ()| {
-            let installed = reg.list_installed();
-            let t = lua.create_table_with_capacity(installed.len(), 0)?;
-            for (i, (id, m)) in installed.iter().enumerate() {
-                let row = lua.create_table()?;
-                row.set("id", id.as_str())?;
-                row.set("name", m.name.as_deref().unwrap_or(""))?;
-                row.set("version", m.version.as_deref().unwrap_or(""))?;
-                row.set("description", m.description.as_deref().unwrap_or(""))?;
-                t.set(i + 1, row)?;
-            }
-            Ok(t)
-        })?,
-    )?;
-
-    // feed.list_feeds() → { url1, url2, ... }
-    m.set(
-        "list_feeds",
-        lua.create_function(move |lua, (): ()| {
-            let feeds = reg.list_feeds();
-            let t = lua.create_table_with_capacity(feeds.len(), 0)?;
-            for (i, url) in feeds.iter().enumerate() {
-                t.set(i + 1, url.as_str())?;
-            }
-            Ok(t)
-        })?,
-    )?;
-
-    // feed.list_available(feed_url) → { {id, name, version, desc}, ... }
-    m.set(
-        "list_available",
-        lua.create_function(move |lua, feed_url: String| {
-            let entries = reg
-                .list_available(&feed_url)
-                .map_err(mlua::Error::external)?;
-            let t = lua.create_table_with_capacity(entries.len(), 0)?;
-            for (i, e) in entries.iter().enumerate() {
-                let row = lua.create_table()?;
-                row.set("id", e.id.as_str())?;
-                row.set("name", e.name.as_str())?;
-                row.set("version", e.version.as_str())?;
-                row.set("description", e.description.as_deref().unwrap_or(""))?;
-                row.set("download_url", e.download_url.as_str())?;
-                t.set(i as i32 + 1, row)?;
-            }
-            Ok(t)
-        })?,
-    )?;
-
-    // feed.install_from_feed(feed_url, plugin_id) → 同 install
-    m.set(
-        "install_from_feed",
-        lua.create_function(move |lua, (feed_url, plugin_id): (String, String)| {
-            let result = reg.install_from_feed(&feed_url, &plugin_id);
-            let t = lua.create_table_with_capacity(0, 5)?;
-            match result {
-                Ok(r) => {
-                    t.set("success", r.success)?;
-                    t.set("plugin_id", r.plugin_id.as_str())?;
-                    t.set("message", r.message.as_str())?;
-                    t.set("risk_level", r.risk_level.unwrap_or(0) as i64)?;
-                }
-                Err(e) => {
-                    t.set("success", false)?;
-                    t.set("message", e.as_str())?;
-                }
-            }
-            Ok(t)
-        })?,
-    )?;
-
-    Ok(m)
-}
-
-// ═══════════════════════════════════════════════════════════
-// WebDAV TLS 配置导出（供 http_get_text 复用）
-// ═══════════════════════════════════════════════════════════
 // 测试
 // ═══════════════════════════════════════════════════════════
 
@@ -535,7 +397,7 @@ return {}
         let path = dir.join("com.test.p.lua");
         std::fs::write(&path, source).unwrap();
 
-        // 手动注册（模拟 install 流程的步骤 7）
+        // 手动注册（模拟 install 流程的步骤 6）
         let (m, _) = crate::manifest::parse(source);
         reg.installed
             .write()

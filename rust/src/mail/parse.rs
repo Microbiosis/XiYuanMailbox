@@ -1,4 +1,4 @@
-// mail/parse.rs — 纯 Rust MIME 解析器（产出 MailPart 树，无 Lua 依赖）
+// mail/parse.rs — 纯 Rust MIME 解析器（产出 MailPart 树）
 //
 // 供 protocol/imap 在 fetch 时提取附件，替代之前硬编码的 Vec::new()。
 // 复用 mime/parse.rs 中的公开工具函数做底层解码，

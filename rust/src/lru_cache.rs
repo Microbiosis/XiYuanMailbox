@@ -3,7 +3,7 @@
 // 基于 LRU 淘汰策略，缓存最近阅读的 N 封邮件的解析后文本。
 // 避免每次点击邮件都从 Maildir 读文件、过 MIME 解析器。
 //
-// 线程安全：Mutex<LruCache>，多线程 Flutter/Lua 并发访问。
+// 线程安全：Mutex<LruCache>，多线程并发访问。
 
 use lru::LruCache;
 use std::num::NonZeroUsize;

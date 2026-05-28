@@ -1,9 +1,6 @@
 // fs.rs — 跨平台文件系统操作 (Rust stdlib, 零 shell 命令)
-// 暴露为 ext.platform.fs.*
-//
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
+// 纯 Rust 文件系统操作。
 
-use mlua::{Lua, Result as LuaResult, Table, Value};
 use std::path::Path;
 
 // ═══════════════════════════════════════
@@ -56,38 +53,4 @@ pub fn fs_cwd() -> Result<String, String> {
     std::env::current_dir()
         .map(|p| p.to_string_lossy().into_owned())
         .map_err(|e| format!("cwd failed: {e}"))
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-    m.set("exists", lua.create_function(|_, path: String| Ok(fs_exists(&path)))?)?;
-    m.set("is_dir", lua.create_function(|_, path: String| Ok(fs_is_dir(&path)))?)?;
-    m.set("is_file", lua.create_function(|_, path: String| Ok(fs_is_file(&path)))?)?;
-    m.set("mkdir", lua.create_function(|_, path: String| fs_mkdir(&path).map_err(mlua::Error::external))?)?;
-    m.set("remove", lua.create_function(|_, path: String| fs_remove(&path).map_err(mlua::Error::external))?)?;
-    m.set("list_dir", lua.create_function(|lua, path: String| -> LuaResult<Value> {
-        match fs_list_dir(&path) {
-            Ok(names) => {
-                let tbl = lua.create_table()?;
-                for (i, name) in names.iter().enumerate() {
-                    tbl.set(i as i64 + 1, name.as_str())?;
-                }
-                Ok(Value::Table(tbl))
-            }
-            Err(e) => Err(mlua::Error::external(e)),
-        }
-    })?)?;
-    m.set("file_size", lua.create_function(|_, path: String| Ok(fs_file_size(&path)))?)?;
-    m.set("file_mtime", lua.create_function(|_, path: String| Ok(fs_file_mtime(&path)))?)?;
-    m.set("cwd", lua.create_function(|lua, (): ()| -> LuaResult<Value> {
-        match fs_cwd() {
-            Ok(s) => Ok(Value::String(lua.create_string(&s)?)),
-            Err(e) => Err(mlua::Error::external(e)),
-        }
-    })?)?;
-    Ok(m)
 }

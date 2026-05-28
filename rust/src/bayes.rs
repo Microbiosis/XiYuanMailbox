@@ -6,16 +6,15 @@
 // 性能：~0.1ms/封，<2MB 内存
 // 准确率基线：~98%（标准邮件数据集）
 //
-// 与 Lua 规则引擎集成：
-//   ext.bayes.classify(subject, body) → { spam_prob: 0.97, is_spam: true }
-//   ext.bayes.train(subject, body, is_spam) → true
-//   ext.bayes.stats() → { spam_count, ham_count, word_count, accuracy }
+// API:
+//   classify(subject, body) → { spam_prob, is_spam }
+//   train(subject, body, is_spam) → ()
+//   stats() → { spam_count, ham_count, word_count, accuracy }
 
-use mlua::{Lua, Result as LuaResult, Table};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::RwLock;
-use tracing::{debug, info};
+use tracing::info;
 
 // ═══════════════════════════════════════════════════════════
 // 分类器核心
@@ -339,76 +338,6 @@ static CLASSIFIER: OnceLock<BayesClassifier> = OnceLock::new();
 
 pub fn global_classifier() -> &'static BayesClassifier {
     CLASSIFIER.get_or_init(|| BayesClassifier::new(0.9))
-}
-
-// ═══════════════════════════════════════════════════════════
-// Lua 绑定：ext.bayes.*
-// ═══════════════════════════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table_with_capacity(0, 4)?;
-
-    let c = global_classifier();
-
-    // bayes.classify(subject, body) → { spam_prob, is_spam, top_tokens }
-    m.set(
-        "classify",
-        lua.create_function(move |lua, (subject, body): (String, String)| {
-            let text = format!("{subject} {subject} {body}"); // 主题加权 ×2
-            let result = c.classify(&text);
-            let tokens: Vec<String> = result.top_tokens.iter().map(|(t, _)| t.clone()).collect();
-            let t = lua.create_table_with_capacity(0, 3)?;
-            t.set("spam_prob", result.spam_prob)?;
-            t.set("is_spam", result.is_spam)?;
-            t.set("top_tokens", tokens)?;
-            Ok(t)
-        })?,
-    )?;
-
-    // bayes.train(subject, body, is_spam) → true
-    m.set(
-        "train",
-        lua.create_function(move |_, (subject, body, is_spam): (String, String, bool)| {
-            let text = format!("{subject} {body}");
-            c.train(&text, is_spam);
-            debug!("bayes trained: spam={is_spam}");
-            Ok(true)
-        })?,
-    )?;
-
-    // bayes.stats() → { spam_count, ham_count, word_count, threshold }
-    m.set(
-        "stats",
-        lua.create_function(move |lua, (): ()| {
-            let s = c.stats();
-            let t = lua.create_table_with_capacity(0, 4)?;
-            t.set("spam_count", s.spam_count)?;
-            t.set("ham_count", s.ham_count)?;
-            t.set("word_count", s.word_count)?;
-            t.set("threshold", s.threshold)?;
-            Ok(t)
-        })?,
-    )?;
-
-    // bayes.export() → JSON 字符串，用于 redb 持久化
-    m.set(
-        "export",
-        lua.create_function(move |_, (): ()| Ok(c.serialize_model()))?,
-    )?;
-
-    // bayes.import(json) → true/false
-    m.set(
-        "import",
-        lua.create_function(move |_, json: String| match c.deserialize_model(&json) {
-            Ok(()) => Ok(true),
-            Err(e) => {
-                tracing::warn!("bayes.import failed: {e}");
-                Ok(false)
-            }
-        })?,
-    )?;
-
-    Ok(m)
 }
 
 // ═══════════════════════════════════════════════════════════

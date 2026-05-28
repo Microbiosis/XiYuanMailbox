@@ -11,11 +11,10 @@
 //   - AI 只处理复杂语义：摘要、翻译、情绪分析、辅助写作
 //   - 如果不填 API Key 且没有本地 Ollama，不启用（优雅降级）
 
-use mlua::{Lua, Result as LuaResult, Table};
 use serde::{Deserialize, Serialize};
 use std::sync::RwLock;
 use std::time::Duration;
-use tracing::info;
+
 
 // ═══════════════════════════════════════════════════════════
 // 配置
@@ -281,91 +280,6 @@ static AI_CONFIG: OnceLock<AiConfig> = OnceLock::new();
 
 pub fn global_config() -> &'static AiConfig {
     AI_CONFIG.get_or_init(AiConfig::default)
-}
-
-// ═══════════════════════════════════════════════════════════
-// Lua 绑定：ext.ai.*
-// ═══════════════════════════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table_with_capacity(0, 6)?;
-    let config = global_config();
-
-    // ai.setup_ollama(host) → true
-    m.set(
-        "setup_ollama",
-        lua.create_function(move |_, host: Option<String>| {
-            let h = host.unwrap_or_else(|| "http://localhost:11434".into());
-            *config.backend.write().unwrap() = Some(AiBackend::Ollama { host: h.clone() });
-            info!("AI 后端: Ollama @ {h}");
-            Ok(true)
-        })?,
-    )?;
-
-    // ai.setup_openai(endpoint, api_key, model) → true
-    m.set(
-        "setup_openai",
-        lua.create_function(
-            move |_, (endpoint, api_key, model): (String, String, Option<String>)| {
-                let m = model.unwrap_or_else(|| "gpt-4o-mini".into());
-                *config.backend.write().unwrap() = Some(AiBackend::OpenAi {
-                    endpoint: endpoint.clone(),
-                    api_key,
-                    model: m.clone(),
-                });
-                info!("AI 后端: OpenAI @ {endpoint} (model={m})");
-                Ok(true)
-            },
-        )?,
-    )?;
-
-    // ai.ask(prompt, system?, model?) → response_text
-    m.set(
-        "ask",
-        lua.create_function(
-            move |_, (prompt, system_prompt, model): (String, Option<String>, Option<String>)| {
-                AiClient::chat(&prompt, system_prompt.as_deref(), model.as_deref())
-                    .map_err(mlua::Error::external)
-            },
-        )?,
-    )?;
-
-    // ai.summarize(text) → 3 条核心结论
-    m.set("summarize", lua.create_function(move |_, text: String| {
-        let sys = "你是一个专业的邮件摘要助手。请用中文总结以下邮件线程的核心内容，输出 3 条要点，每条不超过 50 字。";
-        AiClient::chat(&text, Some(sys), None)
-            .map_err(mlua::Error::external)
-    })?)?;
-
-    // ai.translate(text, target_lang?) → translated_text
-    m.set(
-        "translate",
-        lua.create_function(move |_, (text, target): (String, Option<String>)| {
-            let lang = target.unwrap_or_else(|| "Chinese".into());
-            let sys = format!(
-                "你是一个专业翻译。请将以下内容翻译为{lang}，保持原文格式和专业术语准确性。"
-            );
-            AiClient::chat(&text, Some(&sys), None).map_err(mlua::Error::external)
-        })?,
-    )?;
-
-    // ai.reply_draft(original_email) → suggested_reply
-    m.set(
-        "reply_draft",
-        lua.create_function(move |_, email: String| {
-            let sys =
-                "你是一个邮件助手。根据以下邮件内容，起草一封礼貌、专业的回复。直接输出回复内容。";
-            AiClient::chat(&email, Some(sys), None).map_err(mlua::Error::external)
-        })?,
-    )?;
-
-    // ai.is_available() → bool
-    m.set(
-        "is_available",
-        lua.create_function(move |_, (): ()| Ok(config.backend.read().unwrap().is_some()))?,
-    )?;
-
-    Ok(m)
 }
 
 // ═══════════════════════════════════════════════════════════

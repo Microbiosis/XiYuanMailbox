@@ -1,6 +1,6 @@
 // suggest.rs — Levenshtein 距离、建议生成、常见错词映射
+// 纯 Rust 建议生成。
 
-use mlua::{Lua, Result as LuaResult, Value};
 use std::collections::HashMap;
 
 /// 常见英语拼写错误 → 正确拼写
@@ -82,22 +82,20 @@ pub fn levenshtein(s1: &str, s2: &str) -> usize {
     prev[len2]
 }
 
-/// pub(crate): 供 check.rs 直接调用（无需通过 Lua 序列化）
+/// pub(crate): 供 check.rs 直接调用
 pub(crate) fn levenshtein_direct(s1: &str, s2: &str) -> usize {
     levenshtein(s1, s2)
 }
 
-/// ext.spell.suggest(word, limit) → {word1, word2, ...}
-pub fn suggest(lua: &Lua, (word, limit): (String, Option<usize>)) -> LuaResult<Value> {
+/// 生成拼写建议（纯 Rust）
+pub fn suggest(word: &str, limit: Option<usize>) -> Vec<String> {
     let limit = limit.unwrap_or(5);
     let word_lower = word.to_lowercase();
 
     // 1. 先检查常见错词映射
     let misspellings = common_misspellings();
     if let Some(correct) = misspellings.get(word_lower.as_str()) {
-        let tbl = lua.create_table_with_capacity(1, 0)?;
-        tbl.set(1, *correct)?;
-        return Ok(Value::Table(tbl));
+        return vec![correct.to_string()];
     }
 
     // 2. 遍历词典计算编辑距离
@@ -118,10 +116,5 @@ pub fn suggest(lua: &Lua, (word, limit): (String, Option<usize>)) -> LuaResult<V
 
     // 3. 按距离排序，取前 limit 个
     candidates.sort_by_key(|(d, _)| *d);
-    let count = candidates.len().min(limit);
-    let tbl = lua.create_table_with_capacity(count, 0)?;
-    for (i, (_, w)) in candidates.iter().take(count).enumerate() {
-        tbl.set(i + 1, w.as_str())?;
-    }
-    Ok(Value::Table(tbl))
+    candidates.into_iter().take(limit).map(|(_, w)| w).collect()
 }

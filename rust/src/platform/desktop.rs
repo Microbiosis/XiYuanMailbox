@@ -1,10 +1,7 @@
 // desktop.rs — 跨平台桌面交互 (URL/文件管理器/终端)
-// 暴露为 ext.platform.desktop.*
 // 使用 std::process::Command 参数数组，无命令注入风险
-//
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub，Lua 绑定为薄委托。
+// 纯 Rust 跨平台桌面交互。
 
-use mlua::{Lua, Result as LuaResult, Table};
 use std::process::Command;
 
 // ═══════════════════════════════════════
@@ -69,16 +66,4 @@ pub fn open_terminal(cwd: Option<&str>) -> bool {
         if let Some(dir) = cwd { c.current_dir(dir); }
         c.spawn().is_ok()
     }
-}
-
-// ═══════════════════════════════════════
-// Lua 绑定（薄委托）
-// ═══════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table()?;
-    m.set("open_url", lua.create_function(|_, url: String| Ok(open_url(&url)))?)?;
-    m.set("open_file_manager", lua.create_function(|_, path: String| Ok(open_file_manager(&path)))?)?;
-    m.set("open_terminal", lua.create_function(|_, cwd: Option<String>| Ok(open_terminal(cwd.as_deref())))?)?;
-    Ok(m)
 }

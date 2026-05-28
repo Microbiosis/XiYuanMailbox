@@ -12,7 +12,6 @@
 //     如需升级，aes-gcm crate 已作为依赖就绪。
 
 use hmac::{Hmac, KeyInit, Mac};
-use mlua::{Lua, Result as LuaResult, Table};
 use sha2::Sha256;
 use std::collections::HashMap;
 use std::sync::RwLock;
@@ -309,89 +308,6 @@ static VAULT: OnceLock<Vault> = OnceLock::new();
 
 pub fn global_vault() -> &'static Vault {
     VAULT.get_or_init(Vault::new)
-}
-
-// ═══════════════════════════════════════════════════════════
-// Lua 绑定：ext.vault.*
-// ═══════════════════════════════════════════════════════════
-
-pub fn create_module(lua: &Lua) -> LuaResult<Table> {
-    let m = lua.create_table_with_capacity(0, 6)?;
-    let v = global_vault();
-
-    // vault.init(master_password) → true
-    m.set(
-        "init",
-        lua.create_function(move |_, password: String| {
-            v.init(&password);
-            Ok(true)
-        })?,
-    )?;
-
-    // vault.store(name, value) → true / nil, err
-    m.set(
-        "store",
-        lua.create_function(move |_, (name, value): (String, String)| {
-            match v.store(&name, &value) {
-                Ok(()) => Ok(true),
-                Err(e) => {
-                    tracing::warn!("vault.store({name}): {e}");
-                    Ok(false)
-                }
-            }
-        })?,
-    )?;
-
-    // vault.get(name) → value / nil, err
-    m.set(
-        "get",
-        lua.create_function(move |_, name: String| v.get(&name).map_err(mlua::Error::external))?,
-    )?;
-
-    // vault.delete(name) → true/false
-    m.set(
-        "delete",
-        lua.create_function(move |_, name: String| Ok(v.delete(&name)))?,
-    )?;
-
-    // vault.list() → { name1, name2, ... }
-    m.set(
-        "list",
-        lua.create_function(move |lua, (): ()| {
-            let list = v.list();
-            let t = lua.create_table_with_capacity(list.len(), 0)?;
-            for (i, name) in list.iter().enumerate() {
-                t.set(i as i32 + 1, name.as_str())?;
-            }
-            Ok(t)
-        })?,
-    )?;
-
-    // vault.export() → JSON base64 字符串（用于 redb 持久化）
-    m.set(
-        "export",
-        lua.create_function(move |_, (): ()| Ok(v.export_encrypted()))?,
-    )?;
-
-    // vault.import(data) → true/false
-    m.set(
-        "import",
-        lua.create_function(move |_, data: String| match v.import_encrypted(&data) {
-            Ok(()) => Ok(true),
-            Err(e) => {
-                tracing::warn!("vault.import: {e}");
-                Ok(false)
-            }
-        })?,
-    )?;
-
-    // vault.is_initialized() → bool
-    m.set(
-        "is_initialized",
-        lua.create_function(move |_, (): ()| Ok(v.is_initialized()))?,
-    )?;
-
-    Ok(m)
 }
 
 // ═══════════════════════════════════════════════════════════

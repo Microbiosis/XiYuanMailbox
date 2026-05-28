@@ -1,6 +1,6 @@
-// watchdog.rs — Lua VM 心跳监控
+// watchdog.rs — 进程心跳监控
 //
-// 独立线程定时检测 Lua 宿主是否存活。
+// 独立线程定时检测宿主是否存活。
 // 超时后发出重启信号，由 main.rs 的崩溃恢复循环接管。
 //
 // 架构：
@@ -9,7 +9,7 @@
 //     │── watchdog.start() ──────► │ 启动定时器
 //     │                            │
 //     │── watchdog.heartbeat() ──► │ 更新最后心跳时间
-//     │   (Lua 每帧调用)            │
+//     │   (每帧/每命令调用)         │
 //     │                            │
 //     │                    [定时检查循环]
 //     │                         │
@@ -17,13 +17,13 @@
 //     │◄───────────────────────────│
 //     │                            │
 //     │ 检查 restart_needed()      │
-//     │ 是 → 回收 VM，重建启动      │
+//     │ 是 → 回收资源，重建启动     │
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// Lua VM 看门狗
+/// 进程看门狗
 pub struct Watchdog {
     /// 最后一次心跳时间
     last_heartbeat: Arc<Mutex<Instant>>,
@@ -50,13 +50,13 @@ impl Watchdog {
         }
     }
 
-    /// 记录一次心跳（Lua 宿主每帧或每次命令执行时调用）
+    /// 记录一次心跳（每帧或每次命令执行时调用）
     /// Panic 后 Mutex 可能被毒化；使用 recover_with 自动解毒
     pub fn heartbeat(&self) {
         match self.last_heartbeat.lock() {
             Ok(mut last) => *last = Instant::now(),
             Err(poisoned) => {
-                // Mutex 被毒化 — 自动恢复（爆雷点⑤缓解）
+                // Mutex 被毒化 — 自动恢复
                 tracing::warn!("Watchdog: Mutex 已毒化，自动恢复");
                 let mut last = poisoned.into_inner();
                 *last = Instant::now();
@@ -124,7 +124,7 @@ impl Watchdog {
                     if !was_set {
                         timeout_count.fetch_add(1, Ordering::SeqCst);
                         tracing::warn!(
-                            "Watchdog: Lua 心跳超时 {:.1}s > {:.1}s，发出重启信号 (#{})",
+                            "Watchdog: 心跳超时 {:.1}s > {:.1}s，发出重启信号 (#{})",
                             elapsed.as_secs_f64(),
                             timeout.as_secs_f64(),
                             timeout_count.load(Ordering::SeqCst)

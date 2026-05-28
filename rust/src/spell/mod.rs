@@ -1,5 +1,5 @@
 // spell/mod.rs — 拼写检查模块组入口
-// OnceLock<RwLock<SpellState>> 全局状态 + ext.spell.* 注册
+// 纯 Rust 数据结构和子模块。
 
 pub mod check;
 pub mod dict;
@@ -35,27 +35,4 @@ pub(crate) fn get_state() -> &'static RwLock<SpellState> {
             dict_dir: String::new(),
         })
     })
-}
-
-use mlua::{Lua, Result as LuaResult, Table};
-
-/// 注册 ext.spell 子表
-pub fn register(lua: &Lua) -> LuaResult<()> {
-    let spell = lua.create_table()?;
-    spell.set("init", lua.create_function(dict::init)?)?;
-    spell.set("has_word", lua.create_function(dict::has_word)?)?;
-    spell.set("add_word", lua.create_function(dict::add_word)?)?;
-    spell.set("remove_word", lua.create_function(dict::remove_word)?)?;
-    spell.set("set_language", lua.create_function(dict::set_language)?)?;
-    spell.set("check_word", lua.create_function(check::check_word)?)?;
-    spell.set("check_text", lua.create_function(check::check_text)?)?;
-    spell.set("add_ignore", lua.create_function(check::add_ignore)?)?;
-    spell.set("clear_ignores", lua.create_function(check::clear_ignores)?)?;
-    spell.set("suggest", lua.create_function(suggest::suggest)?)?;
-
-    let ext: Table = lua.globals().get("ext")?;
-    ext.set("spell", spell)?;
-    lua.globals().set("ext", ext)?;
-
-    Ok(())
 }

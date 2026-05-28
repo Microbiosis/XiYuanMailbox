@@ -1,43 +1,41 @@
 # XiYuan Mailbox V3.5.2 "Pearl"
 
 > 汐源邮箱 — 跨平台原生桌面邮件客户端
-> **架构**: Rust 宿主 → Lua 5.5 逻辑层 → Flutter UI
+> **架构**: Rust 宿主 → Flutter UI
 
 ## 项目状态
 
 | 指标 | 值 |
 |------|-----|
 | Rust 源文件 | 94 |
-| Lua 源文件 | 6（薄垫片） |
 | Flutter 源文件 | 29 |
-| Rust 测试 | 291 通过（285 lib + 6 integration） |
+| Rust 测试 | 180 通过（174 lib + 6 integration） |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 
 ## 架构
 
-三层架构，严格单向依赖：
+双层架构，严格单向依赖：
 
 ```
-Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►  Lua 5.5 逻辑层
+Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 ```
 
-- **Flutter 永远不直连 Lua** — 必经 Rust
-- **Lua VM 不跨线程共享** — 通过 VmPool 管理
-- **入口是 Rust main.rs** — 不是 Lua，不是 Flutter
+- **Flutter 永远不直连外部** — 必经 Rust
+- **入口是 Rust main.rs** — 不是 Flutter
+- **插件系统** — WASM 沙箱 (wasmtime) + 权限校验
 
 ## 技术栈
 
 | 层 | 技术 |
 |----|------|
-| 宿主 | Rust 1.95, Tokio, mlua 0.11 |
-| 逻辑 | Lua 5.5 (内嵌, 6 个薄垫片) |
+| 宿主 | Rust 1.95, Tokio, wasmtime |
 | UI | Flutter (flutter_rust_bridge 2.12) |
 | 数据库 | redb (KV) + tantivy (全文检索) |
 | TLS | rustls 0.23 + RustCrypto (纯 Rust, 无 native-tls/ring) |
 | 邮件协议 | IMAP/SMTP/POP3 (Rust), WebDAV (Rust) |
 | 加密 | AES-256-GCM, SHA2, HMAC, OpenPGP, E2EE |
 
-## 已迁移至 Rust 的模块
+## Rust 模块
 
 | 模块 | Rust 路径 | 说明 |
 |------|-----------|------|
@@ -55,23 +53,8 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主  ──mlua──►
 | 日志系统 | `rust/src/log/` | tracing + 文件轮转 |
 | MBOX 解析 | `rust/src/mbox/` | Unix MBOX 格式 |
 | Maildir 存储 | `rust/src/maildir/` | Maildir 格式 |
-| 搜索引擎 | `rust/src/storage/` | tantivy FTS |
-
-## Lua 垫片层 (6 文件, 238 行)
-
-Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rust/Flutter。
-
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `init.lua` | 15 | 入口垫片 |
-| `core/init.lua` | 89 | 核心聚合 → ext.* |
-| `crypto/init.lua` | 24 | 加密聚合 |
-| `service/init.lua` | 12 | 服务聚合 |
-| `storage/init.lua` | 6 | 存储聚合 |
-| `test/XiYuanTest.lua` | 92 | 纯 Lua 测试框架 |
-| `test/` | 1 | 测试框架 |
-
-所有 Lua 模块通过 `require("ext.*")` 访问 Rust 原生功能，`package.preloaded` 注册消除文件系统依赖。
+| 搜索引擎 | `rust/src/storage/` | redb KV + Tantivy FTS |
+| WASM 插件 | `rust/src/wasm/` | wasmtime 运行时 |
 
 ## 构建
 
@@ -80,8 +63,7 @@ Lua 层已收缩为纯 require 转发垫片，所有业务逻辑已迁移至 Rus
 cd rust && cargo build --release
 
 # 测试
-cargo test           # Rust 测试 (291)
-make test            # Lua 测试
+cargo test           # Rust 测试 (180)
 
 # 代码检查
 cargo clippy
@@ -92,11 +74,11 @@ cargo fmt --check
 
 ```
 XiYuanMailbox/
-├── rust/              # Rust 宿主 (89 .rs 文件)
+├── rust/              # Rust 宿主 (94 .rs 文件)
 │   ├── Cargo.toml     # xiyuan-core 3.5.2
 │   └── src/
 │       ├── main.rs    # 二进制入口
-│       ├── lib.rs     # 库入口 (VM 池 + 模块注册)
+│       ├── lib.rs     # 库入口
 │       ├── protocol/  # IMAP/SMTP/POP3
 │       ├── mime/      # MIME 编解码
 │       ├── crypto/    # E2EE 密钥
@@ -105,10 +87,10 @@ XiYuanMailbox/
 │       ├── rule/      # 规则引擎
 │       ├── config/    # 配置管理
 │       ├── log/       # 日志系统
-│       └── ...        # 14 个子模块
-├── src/xiyan/         # Lua 逻辑层 (32 .lua 文件)
+│       ├── storage/   # redb + tantivy
+│       ├── wasm/      # WASM 插件运行时
+│       └── ...        # 共 22 个子模块
 ├── flutter/           # Flutter UI (Dart)
-├── tests/             # 测试
 ├── themes/            # 主题 (7 套)
 ├── config/            # 运行时配置
 ├── docs/              # 文档
@@ -122,8 +104,8 @@ XiYuanMailbox/
 - **跨平台** — Linux / macOS / Windows / Android
 - **离线支持** — 操作暂存 + 自动重试
 - **导入导出** — CSV/VCF/ICS/EML/Mbox
-- **全文搜索** — tantivy FTS 引擎
-- **插件系统** — Lua 沙箱 + manifest 权限控制
+- **全文搜索** — Tantivy FTS 引擎
+- **插件系统** — WASM 沙箱 + 权限控制
 - **AI 集成** — Ollama / OpenAI 兼容 API
 
 ## 相关文档

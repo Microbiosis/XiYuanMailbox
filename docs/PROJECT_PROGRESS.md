@@ -11,18 +11,16 @@
 |------|------|
 | Rust 源文件 | 94 |
 | Rust 代码行数 | ~18,800 |
-| Lua 垫片文件 | 6 |
-| Lua 代码行数 | 238 |
 | Flutter 源文件 | 29 |
 | Flutter 代码行数 | ~7,950 |
-| Rust 测试 | 291 (285 lib + 6 integration) |
+| Rust 测试 | 180 (174 lib + 6 integration) |
 
 ---
 
-## 三层架构
+## 双层架构
 
 ```
-Flutter UI (29 .dart)  ──flutter_rust_bridge──►  Rust 宿主 (94 .rs)  ──mlua──►  Lua 5.5 垫片 (6 .lua)
+Flutter UI (29 .dart)  ──flutter_rust_bridge──►  Rust 宿主 (94 .rs)
 ```
 
 ---
@@ -52,21 +50,10 @@ Flutter UI (29 .dart)  ──flutter_rust_bridge──►  Rust 宿主 (94 .rs) 
 | AI/LLM | `rust/src/ai.rs` | Ollama/OpenAI 客户端 |
 | Canvas | `rust/src/canvas.rs` | 双缓冲像素画布 |
 | 事件总线 | `rust/src/event_bus.rs` | 10 种事件类型 |
-| Watchdog | `rust/src/watchdog.rs` | Lua VM 心跳监控 |
-| VM 池 | `rust/src/vm_pool.rs` | 预热 VM 管理 |
+| Watchdog | `rust/src/watchdog.rs` | 进程心跳监控 |
+| WASM 插件 | `rust/src/wasm/` | wasmtime 运行时 |
 
 ---
-
-## Lua 垫片层 (6 文件, 238 行)
-
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `init.lua` | 15 | 入口垫片 |
-| `core/init.lua` | 89 | 核心聚合 → ext.* |
-| `crypto/init.lua` | 24 | 加密聚合 |
-| `service/init.lua` | 12 | 服务聚合 |
-| `storage/init.lua` | 6 | 存储聚合 |
-| `test/XiYuanTest.lua` | 92 | 纯 Lua 测试框架 |
 
 ---
 
@@ -90,7 +77,7 @@ Flutter UI (29 .dart)  ──flutter_rust_bridge──►  Rust 宿主 (94 .rs) 
 
 | 指标 | 数值 |
 |------|------|
-| Rust 测试 | 291 通过 |
+| Rust 测试 | 180 通过 |
 | 测试通过率 | 100% |
 
 ---

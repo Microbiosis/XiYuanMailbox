@@ -35,23 +35,22 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 
 ### V3.5.2 "Pearl" 珍珠 (2026-05-23)
 
-**主题**: 归流统一 — Lua→Rust/Flutter 大规模迁移 + 三层设计令牌
+**主题**: 归流统一 — Lua 完全移除 + WASM 插件体系 + 三层设计令牌
 
 **核心变更**:
-- Phase 1: 9 个 Lua 模块转为 Rust 薄封装（config/log/mbox/maildir/search*），消除 ~5,000 行
-- Phase 2: 新建 Rust 模块 config/log/cryptoutils，修复不安全的纯 Lua 密码学实现
-- Phase 3: 4 个 UI 模块迁移到 Flutter（i18n/plugin_store/template），消除 ~1,800 行
+- Lua 逻辑层完全移除（~60,000 行 Lua 代码），切换为纯 Rust 双层架构
+- WASM 插件运行时实现（wasmtime + 沙箱 + 10 个宿主函数）
+- 所有模块注释、文档全面更新，去除 Lua 引用
 - 三层设计令牌架构: AppColors → SemanticTokens → ComponentTokens
 - 新增 docs/COMPONENT_SPECS.md（15 组件 + 4 状态模式）
-- XiYuanGC 删除，protocol/index.lua stub 删除
+- 存储引擎: redb KV + Tantivy 全文搜索（替代 SQLite）
 
 **项目指标**:
-- Lua 侧: 6 个 .lua 文件（薄垫片, 238 行, 核心已全部转为 Rust）
 - Rust 侧: 94 个 .rs 模块 (~18,800 行)
 - Flutter 侧: 29 个 .dart 文件 (~7,950 行)
-- 消除纯 Lua 代码: ~60,000 行
+- Rust 测试: 180 个 (174 lib + 6 integration)
 
-详见: [MIGRATION_PLAN.md](../MIGRATION_PLAN.md), [CHANGELOG.md](../CHANGELOG.md)
+详见: [CHANGELOG.md](../CHANGELOG.md)
 
 ---
 
@@ -90,17 +89,17 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 **主题**: Rust 宿主 - Rust 替代 C 扩展 + Flutter 桥接
 
 **核心变更**:
-- Rust 宿主机取代 C/C++ 扩展层（mlua + tokio）
+- Rust 宿主机取代 C/C++ 扩展层
 - flutter_rust_bridge V2 类型安全桥接
-- EventBus 双向事件系统（Rust ↔ Lua ↔ Flutter）
-- 插件安全沙箱四级验证管线
+- EventBus 双向事件系统（Rust ↔ Flutter）
+- 插件安全沙箱（WASM 沙箱 + 权限校验）
 - 跨架构编译扩展至 7 目标（含 RISC-V、ARM64）
 - Android 移动端适配
 - Watchdog 健康监控 + Tokio Timeout 超时控制
 - 零拷贝像素渲染 (PixelCanvas ↔ TextureRegistry)
 - 数据库写入 Actor（消除 WAL 写锁冲突）
 
-**架构影响**: 入口从 Lua 改为 Rust main.rs，Lua 逻辑层保持不变（140 模块无循环依赖）
+**架构影响**: 入口从 Lua 改为 Rust main.rs，后续 V3.5.x 完成 Lua 全量移除
 
 详见: [PLAN.md](../PLAN.md), [CHANGELOG.md](../CHANGELOG.md)
 

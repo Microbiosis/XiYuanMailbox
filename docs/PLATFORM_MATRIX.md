@@ -71,8 +71,8 @@
 
 | 功能 | Linux | macOS | Windows | Android |
 |------|-------|-------|---------|---------|
-| SQLite 数据库 | ✅ | ✅ | ✅ | ✅ |
-| 全文索引 (FTS5) | ✅ | ✅ | ✅ | ✅ |
+| redb KV 存储 | ✅ | ✅ | ✅ | ✅ |
+| Tantivy 全文索引 | ✅ | ✅ | ✅ | ✅ |
 | Maildir 创建 | ✅ | ✅ | ✅ | ✅ |
 | Maildir 删除 | ✅ | ✅ | ✅ | ✅ |
 | 文件同步 | ✅ | ✅ | ✅ | ✅ |
@@ -102,7 +102,7 @@
 | POP3 | ✅ | ✅ | ✅ | ✅ |
 | MIME 编解码 | ✅ | ✅ | ✅ | ✅ |
 
-> 协议基类已接入 XiYuanNetClient (ext.socket)，使用真实 TCP/SSL 网络通信。
+> 协议基类使用 Rust tokio + rustls 实现真实 TCP/SSL 网络通信。
 > IMAP: RFC 3501 命令集完整，含 CAPABILITY/LOGIN/SELECT/FETCH/STORE/SEARCH/EXPUNGE 等。
 > SMTP: RFC 5321 命令集完整，含 EHLO/STARTTLS/AUTH/DATA/QUIT 等。
 > POP3: RFC 1939 命令集完整，含 USER/PASS/STAT/LIST/RETR/DELE/QUIT 等。
@@ -132,7 +132,7 @@
 | TUI (XiYuanTUI) | ✅ | ✅ | ✅ | ⚠️ |
 | CLI | ✅ | ✅ | ✅ | ⚠️ |
 
-> GUI: 自动检测 lgi(GTK)/lqt(Qt)/cocoa 后端，不可用时回退 TUI。
+> GUI: Flutter 跨平台渲染，不可用时回退 TUI。
 > TUI: 基于 XiYuanTUI 框架，支持终端检测、彩色渲染、键盘事件循环。
 > CLI: 基于 XiYuanCLI，支持命令注册、交互模式、批量执行、自动补全。
 > Android: TUI/CLI 在 Termux 环境下可用。
@@ -167,7 +167,7 @@
 
 ## Rust 宿主模块
 
-> C 扩展已在 V3.4.0 中被 Rust 宿主完全替代。以下模块通过 `ext.*` 暴露给 Lua。
+> V3.5.2: Lua 逻辑层已完全移除，以下模块通过 flutter_rust_bridge 暴露给 Flutter。
 
 | 模块 | Linux | macOS | Windows | Android |
 |------|-------|-------|---------|---------|
@@ -182,7 +182,7 @@
 
 ## 已知限制
 
-1. **GUI 原生后端**: 需要安装对应 Lua 绑定（lgi/lqt/cocoa），默认回退到 TUI 模式
+1. **GUI 原生后端**: Flutter 跨平台渲染，CLI/TUI 模式仍可用
 2. **TUI 终端兼容**: 依赖 ANSI 转义序列，Windows cmd.exe 需 Windows Terminal 或 ConPTY
 3. **Android 原生**: TUI/CLI 仅在 Termux 环境下可用，原生 APK 需额外 Java/Kotlin 封装
 4. **RISC-V 32-bit**: 实验性支持，主要功能在 QEMU 中验证

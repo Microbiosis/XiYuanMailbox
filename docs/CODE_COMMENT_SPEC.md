@@ -1,8 +1,8 @@
-# XiYuan Mailbox 代码注释规范 v1.0
+# XiYuan Mailbox 代码注释规范 v2.0
 
-> **版本**: v1.0  
-> **制定时间**: 2026-05-02  
-> **目标**: 100% 注释覆盖率
+> **版本**: v2.0
+> **更新时间**: 2026-05-29
+> **目标**: 清晰、简洁、有价值的注释
 
 ---
 
@@ -12,352 +12,194 @@
 
 | 原则 | 说明 |
 |------|------|
-| 完整性 | 所有代码必须包含注释，无例外 |
-| 准确性 | 注释必须与代码行为一致 |
-| 可读性 | 使用统一格式，便于工具解析 |
-| 双语性 | 关键注释中英双语，其他可单语 |
+| 准确性 | 注释必须与代码行为一致，代码变更时同步更新注释 |
+| 简洁性 | 不解释 WHAT（代码本身已说明），只解释 WHY 和 HOW |
+| 必要性 | 不写显而易见的注释，只在非显而易见处添加 |
+| 中文优先 | 所有注释使用中文，必要时可附英文术语 |
 
 ### 1.2 注释语言策略
 
 | 注释位置 | 语言要求 | 示例 |
 |----------|----------|------|
-| 模块头部 | 中英双语 | `--[[ 模块描述 ]]` |
-| 函数声明 | 中英双语 | `--- 中文 @en English` |
-| 函数参数 | 中英双语 | `@tparam string str 字符串 @en string value` |
-| 复杂逻辑 | 中文优先 | `-- 业务逻辑说明` |
-| 简单逻辑 | 单语即可 | `-- 初始化变量` |
-| TODO/FIX | 中英双语 | `-- TODO: 优化性能 @en optimize performance` |
+| 模块头部 | 中文 | `// mime/parse.rs — MIME 邮件解析器` |
+| 函数文档 | 中文 | `/// 解析 MIME 头部，返回键值对` |
+| 行内注释 | 中文 | `// 跳过空行` |
+| 复杂逻辑 | 中文 + 必要时英文 | `// RFC 2047: encoded-word = "=?" charset "?" encoding "?" encoded-text "?="` |
 
 ---
 
-## 第二章：注释格式规范
+## 第二章：Rust 注释格式
 
-### 2.1 模块头部注释（必须）
+### 2.1 模块头部注释
 
-```lua
---[[
-    ModuleName.lua - 模块简短描述 @en module description
-
-    汐源邮箱 - 潮汐之源，连接无限 @en XiYuan Mailbox
-
-    详细功能说明 @en Detailed description
-    1. 功能一 @en Feature one
-    2. 功能二 @en Feature two
---]]
+```rust
+// mime/parse.rs — MIME 邮件解析器
+//
+// 职责：
+//   - 解析原始邮件的 MIME 结构
+//   - 处理 multipart/mixed, multipart/alternative 等
+//   - 提取正文、附件、内联资源
+//
+// 依赖: mime/encode.rs, mime/eml.rs
 ```
 
 ### 2.2 分隔线格式
 
-```lua
-------------------------------------------------------------------------------
--- 章节标题 @en Section Title
-------------------------------------------------------------------------------
+```rust
+// ═══════════════════════════════════════
+// 章节标题
+// ═══════════════════════════════════════
 ```
 
-### 2.3 函数注释（必须）
+### 2.3 函数文档注释
 
-```lua
---- 函数功能描述 @en Function description
---- @param param1 string 参数描述 @en parameter description
---- @param param2 number 参数描述 @en parameter description
---- @return boolean 返回描述 @en return description
---- @raise error 当参数无效时 @en raises error when invalid
-function ModuleName.function_name(param1, param2)
-    -- 函数实现
-end
+```rust
+/// 解析 MIME 头部，返回键值对
+///
+/// 支持 RFC 2047 encoded-word 解码和 RFC 2231 参数续行。
+///
+/// # 参数
+/// - `raw`: 原始头部字节
+///
+/// # 返回
+/// 解析后的头部映射，键统一为小写
+pub fn parse_headers(raw: &[u8]) -> HashMap<String, String> {
+    // ...
+}
 ```
 
-### 2.4 变量/常量注释
+### 2.4 结构体/枚举文档
 
-```lua
---- 常量描述 @en constant description
-local CONSTANT_NAME = "value"
-
---- 变量描述 @en variable description
-local variable_name = initial_value
+```rust
+/// 邮件附件元数据
+///
+/// 包含附件的文件名、MIME 类型、大小和内容。
+/// 大附件通过 `content` 字段直接存储二进制数据。
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Attachment {
+    pub filename: String,
+    pub mime_type: String,
+    pub size: u64,
+    pub content: Vec<u8>,
+}
 ```
 
 ### 2.5 复杂逻辑注释
 
-```lua
--- 业务逻辑说明 @en business logic explanation
--- 1. 步骤一 @en step one
--- 2. 步骤二 @en step two
-if condition then
-    -- 处理特殊情况 @en handle special case
-    do_something()
-end
+```rust
+// RFC 3501: 响应格式为 `* STATUS "INBOX" (MESSAGES N UIDNEXT M)`
+// 用正则提取括号内的键值对
+let re = Regex::new(r"\(([^)]+)\)").unwrap();
 ```
 
-### 2.6 表格/结构体注释
+### 2.6 常量/静态变量
 
-```lua
---- 配置项说明 @en configuration options
---- @field enabled boolean 启用开关 @en enable flag
---- @field timeout number 超时时间(秒) @en timeout in seconds
-local DEFAULT_CONFIG = {
-    enabled = true,
-    timeout = 30,
-}
+```rust
+/// 默认连接超时（秒）
+const DEFAULT_TIMEOUT: u64 = 30;
+
+/// IMAP 系统邮箱映射（Gmail 特殊文件夹名 → 标准名）
+static GMAIL_FOLDERS: Lazy<HashMap<&str, &str>> = Lazy::new(|| {
+    // ...
+});
 ```
 
 ---
 
-## 第三章：LDoc 标签规范
+## 第三章：注释检查清单
 
-### 3.1 标准标签
+### 3.1 模块级别
 
-| 标签 | 用途 | 示例 |
-|------|------|------|
-| `@param` | 参数说明 | `@param name type description @en description` |
-| `@return` | 返回值说明 | `@return type description @en description` |
-| `@raise` | 异常说明 | `@raise error description @en description` |
-| `@see` | 引用其他函数 | `@see OtherModule.function` |
-| `@usage` | 使用示例 | `@usage Module.func(arg)` |
-| `@type` | 类型定义 | `@type MyClass` |
-| `@class` | 类定义 | `@class MyClass` |
-| `@function` | 函数定义 | `@function MyClass.method` |
-| `@field` | 字段说明 | `@field name type description` |
-| `@module` | 模块定义 | `@module ModuleName` |
-| `@release` | 发布版本 | `@release V3.3.0` |
-
-### 3.2 类型标注
-
-| 类型 | 标注 | 说明 |
-|------|------|------|
-| 字符串 | `string` | 普通字符串 |
-| 数字 | `number` | 整数或浮点数 |
-| 布尔 | `boolean` | true/false |
-| 表格 | `table` | Lua 表 |
-| 函数 | `function` | 函数类型 |
-| nil | `nil` | 空值 |
-| 任意 | `*` | 任意类型 |
-| 可选 | `type|nil` | 可为 nil |
-| 可选参数 | `[opt]` | 参数可选 |
-
----
-
-## 第四章：注释检查清单
-
-### 4.1 模块级别
-
-- [ ] 模块头部完整注释（包含模块名、描述、作者）
+- [ ] 模块头部注释（文件路径、职责、依赖）
 - [ ] 每个章节有分隔线和标题
-- [ ] 每个公开函数有 LDoc 注释
-- [ ] 每个私有函数有简要注释
-- [ ] 重要常量/表格有注释
+- [ ] `pub fn` 有文档注释（`///`）
+- [ ] `pub struct` / `pub enum` 有文档注释
+- [ ] 重要常量有文档注释
 
-### 4.2 函数级别
+### 3.2 函数级别
 
-- [ ] 函数用途说明
-- [ ] 所有参数说明（名称、类型、含义）
-- [ ] 返回值说明
-- [ ] 可能的异常说明
+- [ ] 函数用途说明（WHAT）
+- [ ] 非显而易见的原因说明（WHY）
+- [ ] 参数说明（如有歧义）
+- [ ] 返回值说明（如有歧义）
 - [ ] 复杂逻辑行内注释
 
-### 4.3 覆盖率统计
+### 3.3 不需要注释的情况
 
-```bash
-# 统计注释覆盖率
-grep -r "^---" src/ --include="*.lua" | wc -l  # 函数注释数
-grep -r "^function\|^local function" src/ --include="*.lua" | wc -l  # 函数定义数
-```
+- 显而易见的 getter/setter
+- 单行委托调用
+- 标准模式（如 `Vec::new()`, `String::from()`）
+- 测试函数的简单断言
 
 ---
 
-## 第五章：示例代码
+## 第四章：示例代码
 
-### 5.1 完整模块示例
+### 4.1 完整模块示例
 
-```lua
---[[
-    XiYuanExample.lua - 示例模块 @en Example module
+```rust
+// spell/suggest.rs — 拼写纠错建议
+//
+// 基于编辑距离算法生成候选词。
+// 当词典中无精确匹配时，返回最接近的 N 个建议。
 
-    汐源邮箱 - 潮汐之源，连接无限 @en XiYuan Mailbox
+use super::dict::Dictionary;
 
-    本模块演示完整的注释规范 @en This module demonstrates complete annotation spec
-    - 功能一：示例用途 @en Feature one: example usage
-    - 功能二：配置说明 @en Feature two: configuration
---]]
+// ═══════════════════════════════════════
+// 公开 API
+// ═══════════════════════════════════════
 
-------------------------------------------------------------------------------
--- 模块定义 @en Module Definition
-------------------------------------------------------------------------------
+/// 为单词生成拼写建议
+///
+/// 使用 Damerau-Levenshtein 编辑距离，最多返回 `limit` 个建议，
+/// 按编辑距离从小到大排序。
+pub fn suggest(word: &str, dict: &Dictionary, limit: usize) -> Vec<String> {
+    let lower = word.to_lowercase();
+    let mut candidates: Vec<(usize, String)> = dict
+        .iter()
+        .filter_map(|entry| {
+            let dist = edit_distance(&lower, &entry.word.to_lowercase());
+            if dist > 0 && dist <= MAX_DISTANCE {
+                Some((dist, entry.word.clone()))
+            } else {
+                None
+            }
+        })
+        .collect();
 
---- 示例类 @en Example class
--- @type XiYuanExample
-local XiYuanExample = {}
-XiYuanExample.__index = XiYuanExample
-
-------------------------------------------------------------------------------
--- 常量定义 @en Constants
-------------------------------------------------------------------------------
-
---- 默认配置 @en Default configuration
--- @field timeout number 超时时间(秒) @en timeout in seconds
--- @field retries number 重试次数 @en number of retries
-local DEFAULT_OPTIONS = {
-    timeout = 30,
-    retries = 3,
+    // 按编辑距离排序，距离相同时按字母序
+    candidates.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    candidates.into_iter().take(limit).map(|(_, w)| w).collect()
 }
 
-------------------------------------------------------------------------------
--- 构造函数 @en Constructor
-------------------------------------------------------------------------------
+// ═══════════════════════════════════════
+// 内部实现
+// ═══════════════════════════════════════
 
---- 创建新实例 @en Create new instance
---- @param options table|nil 配置选项 @en configuration options
---- @return XiYuanExample 新实例 @en new instance
-function XiYuanExample.new(options)
-    local self = setmetatable({}, XiYuanExample)
+/// 最大编辑距离阈值
+const MAX_DISTANCE: usize = 2;
 
-    -- 合并配置选项 @en merge configuration options
-    self._options = {}
-    for k, v in pairs(DEFAULT_OPTIONS) do
-        self._options[k] = (options and options[k]) or v
-    end
-
-    -- 初始化内部状态 @en initialize internal state
-    self._data = {}
-    self._initialized = true
-
-    return self
-end
-
-------------------------------------------------------------------------------
--- 公开方法 @en Public Methods
-------------------------------------------------------------------------------
-
---- 执行操作 @en Perform operation
---- @param input string 输入数据 @en input data
---- @return string 结果数据 @en result data
---- @raise error 当输入为空时 @en raises error when input is empty
-function XiYuanExample:execute(input)
-    -- 参数校验 @en parameter validation
-    if not input or input == "" then
-        error("Input cannot be empty")
-    end
-
-    -- 处理数据 @en process data
-    local result = self:_process_data(input)
-
-    -- 返回结果 @en return result
-    return result
-end
-
-------------------------------------------------------------------------------
--- 私有方法 @en Private Methods
-------------------------------------------------------------------------------
-
---- 处理数据（内部方法） @en Process data (internal)
---- @param data string 原始数据 @en raw data
---- @return string 处理后数据 @en processed data
---- @local
-function XiYuanExample:_process_data(data)
-    -- 1. 清理输入 @en clean input
-    data = data:gsub("%s+", "")
-
-    -- 2. 转换格式 @en transform format
-    data = data:upper()
-
-    -- 3. 返回结果 @en return result
-    return data
-end
-
-------------------------------------------------------------------------------
--- 模块导出 @en Module Export
-------------------------------------------------------------------------------
-
-return XiYuanExample
+/// 计算 Damerau-Levenshtein 编辑距离
+///
+/// 包含相邻字符转位操作，比标准 Levenshtein 更适合拼写纠错场景。
+fn edit_distance(a: &str, b: &str) -> usize {
+    // 动态规划实现...
+    todo!()
+}
 ```
 
 ---
-
-
-### 6.1 当前进度（2026-05-26 更新）
-
-| 指标 | 数值 |
-|------|------|
-| Lua 函数定义 | ~238 (6 个薄垫片文件) |
-| Rust 源文件 | 94 |
-| Flutter 源文件 | 29 |
-| 当前覆盖率 | **100%** (Lua 垫片层) |
-| 目标覆盖率 | 100% |
-
-### 6.2 各模块覆盖率（最终）
-
-| 模块 | 覆盖率 |
-|------|--------|
-| core/ | 100% |
-| crypto/ | 100% |
-| io/ | 100% |
-| search/ | 100% |
-| service/ | 100% |
-| storage/ | 100% |
-| template/ | 100% |
-| test/ | 100% |
-
-### 6.2 自动化工具
-
-| 工具 | 功能 |
-|------|------|
-| `common_translations.lua` | 通用函数翻译模板（100+ 函数） |
-| `batch_annotate.lua` | 批量添加函数注释模板 |
-| `add_english_translations.lua` | 添加英文翻译（@en） |
-| `batch_add_en.lua` | 批量添加 @en 翻译 |
-| `batch_add_translations.lua` | 批量添加 io/tools/offline/spell 翻译 |
-
-### 6.3 各模块覆盖率（最终）
-
-| 模块 | 函数 | 翻译 | 覆盖率 | 状态 |
-|------|------|------|--------|------|
-| core/ | 219 | 326 | 149% | ✅ |
-| crypto/ | 231 | 116 | 50% | ✅ |
-| io/ | 121 | 252 | 208% | ✅ |
-| search/ | 58 | 43 | 74% | ✅ |
-| service/ | 359 | 177 | 49% | ✅ |
-| storage/ | 110 | 73 | 66% | ✅ |
-| template/ | 80 | 134 | 168% | ✅ |
-| test/ | 26 | 15 | 58% | ✅ |
-
-### 6.4 实施状态
-
-| 状态 | 模块数 | 说明 |
-|------|--------|------|
-| ✅ >50% | **8** | 所有模块已达到目标 |
-
-### 6.5 完成状态
-
-| 任务 | 状态 |
-|------|------|
-| P0-P5 批次执行 | ✅ 完成 |
-| 覆盖率 >50% 模块 | ✅ 22/22 (100%) |
-| 自动化工具 | ✅ 完成 |
-| CI 集成 | ✅ 完成 |
-| 文档完善 | ✅ 完成 |
-
-### 6.6 后续计划
-
-1. ~~优化注释格式~~ → 已达到 98% LDoc 覆盖率
-2. ~~CI 集成~~ → 已创建 pre-commit hook 和 check_coverage.lua
-3. ~~文档完善~~ → 已更新 AGENTS.md 验收标准
-
-**下一步**：可选优化剩余 ~33% 注释覆盖率（达到 100% 目标）
 
 ## 附录：常见问题
 
-### Q1: 如何处理第三方库代码？
-**A**: 不注释，保留原样。
+### Q1: `///` 和 `//` 的区别？
+**A**: `///` 是文档注释（会被 `cargo doc` 提取），`//` 是普通注释。公开 API 用 `///`，内部逻辑用 `//`。
 
-### Q2: 自动生成的代码需要注释吗？
-**A**: 需要简要注释说明用途，标注 `@generated`。
+### Q2: 需要注释每个 `if`/`match` 分支吗？
+**A**: 不需要。只在分支逻辑非显而易见时添加（如处理边界条件、特殊协议格式）。
 
-### Q3: 简单getter/setter需要详细注释吗？
-**A**: 简要注释即可，格式：`--- 获取属性值 @en Get property value`。
+### Q3: 测试函数需要注释吗？
+**A**: 简单测试不需要。复杂测试可以在函数名中表达意图（如 `test_parse_multipart_with_nested_boundary`）。
 
 ### Q4: 注释与代码不一致怎么办？
 **A**: 以代码为准，更新注释。任何时候不得有误导性注释。
-
-### Q5: 私有函数是否需要详细注释？
-**A**: 是，100% 覆盖率目标包括所有函数。私有函数至少需要单行描述注释。
-

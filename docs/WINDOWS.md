@@ -66,8 +66,7 @@ XiYuanMailbox\
 |   |-- rust-toolchain.toml
 |   \-- src\
 |       |-- main.rs     # Binary entry point
-|       \-- lib.rs      # Library entry (VM pool + module registration)
-|-- src\xiyan\          # Lua shim layer (6 files, 238 lines)
+|       \-- lib.rs      # Library entry (module registration)
 |-- flutter\            # Flutter UI (Dart)
 |-- tests\              # Tests
 |-- config\             # Runtime config
@@ -84,7 +83,7 @@ XiYuanMailbox\
 ```batch
 cd rust
 cargo build --release    # Build release binary
-cargo test               # Run Rust tests (291)
+cargo test               # Run Rust tests (180)
 cargo clippy             # Lint
 cargo fmt --check        # Format check
 ```

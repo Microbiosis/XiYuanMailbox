@@ -9,9 +9,8 @@
 | File | Description |
 |------|-------------|
 | `rust\src\main.rs` | Rust binary entry point |
-| `rust\src\lib.rs` | Library entry (VM pool + module registration) |
+| `rust\src\lib.rs` | Library entry (module registration) |
 | `flutter\lib\main.dart` | Flutter UI entry |
-| `tests\run.lua` | Lua test entry |
 
 ---
 

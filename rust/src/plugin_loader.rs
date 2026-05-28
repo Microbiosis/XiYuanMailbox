@@ -121,13 +121,13 @@ pub fn default_plugin_dirs() -> Vec<std::path::PathBuf> {
 mod tests {
     use super::*;
 
-    fn temp_test_dir(name: &str) -> std::path::PathBuf {
+    fn _temp_test_dir(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("xiyuan_test_{}", name));
         let _ = std::fs::create_dir_all(&dir);
         dir
     }
 
-    fn cleanup_test_dir(dir: &std::path::Path) {
+    fn _cleanup_test_dir(dir: &std::path::Path) {
         let _ = std::fs::remove_dir_all(dir);
     }
 

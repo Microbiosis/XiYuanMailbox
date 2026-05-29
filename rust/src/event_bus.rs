@@ -76,6 +76,29 @@ pub enum Event {
     SystemShutdown,
     /// 健康心跳（Watchdog 定期发送）
     HealthPing,
+    /// PGP 密钥对已生成
+    KeyGenerated {
+        fingerprint: String,
+        user_id: String,
+    },
+    /// PGP 公钥已导入
+    KeyImported {
+        fingerprint: String,
+        user_id: String,
+    },
+    /// 邮件已加密
+    MailEncrypted { recipient: String },
+    /// 邮件已解密
+    MailDecrypted {
+        sender: Option<String>,
+        verified: bool,
+    },
+    /// 离线操作已重放
+    OfflineOpReplayed {
+        op_id: String,
+        op_type: String,
+        success: bool,
+    },
 }
 
 impl Event {
@@ -93,6 +116,11 @@ impl Event {
                 | "FullResync"
                 | "SystemShutdown"
                 | "HealthPing"
+                | "KeyGenerated"
+                | "KeyImported"
+                | "MailEncrypted"
+                | "MailDecrypted"
+                | "OfflineOpReplayed"
         )
     }
 
@@ -108,6 +136,11 @@ impl Event {
             Event::FullResync { .. } => "FullResync",
             Event::SystemShutdown => "SystemShutdown",
             Event::HealthPing => "HealthPing",
+            Event::KeyGenerated { .. } => "KeyGenerated",
+            Event::KeyImported { .. } => "KeyImported",
+            Event::MailEncrypted { .. } => "MailEncrypted",
+            Event::MailDecrypted { .. } => "MailDecrypted",
+            Event::OfflineOpReplayed { .. } => "OfflineOpReplayed",
         }
     }
 }

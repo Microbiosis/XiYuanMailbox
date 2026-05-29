@@ -3,78 +3,55 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import 'api/account.dart';
+import 'api/cleanup.dart';
+import 'api/e2ee.dart';
+import 'api/offline.dart';
+import 'api/rule.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `call_ext`, `call_mail_bool`, `init_default_contacts`, `is_error_response`, `parse_or_default`, `parse_or_error`, `with_vm`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// 初始化后端
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
 
-/// 设置活跃账户（init.lua 初始化账户后调用, 存入 Rust 全局 → 所有 VM 可见）
+/// 设置活跃账户（存入 Rust 全局）
+///
+/// V3.5.2: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
 Future<bool> apiSetActiveAccount({required String accountJson}) =>
     RustLib.instance.api.crateApiApiSetActiveAccount(accountJson: accountJson);
 
 /// 初始化后端并设置数据根路径
 ///
-/// 设置全局数据根路径，初始化 LuaHost 单例和 VmPool。
-/// 当前走 Lua 轨 (with_vm → call_ext)，直通轨 (api/storage.rs) 待接入。
+/// V3.5.2: 纯 Rust 初始化。
+/// 设置全局数据根路径，从 config 加载账户配置注入 ACTIVE_ACCOUNT。
 Future<String> apiInitWithRoot({required String rootPath}) =>
     RustLib.instance.api.crateApiApiInitWithRoot(rootPath: rootPath);
 
 /// 获取数据根路径
 Future<String> apiDataRoot() => RustLib.instance.api.crateApiApiDataRoot();
 
-/// 获取收件箱
-Future<List<MailInfo>> apiFetchInbox({
-  required String folder,
-  required int limit,
-  required int offset,
-}) => RustLib.instance.api.crateApiApiFetchInbox(
-  folder: folder,
-  limit: limit,
-  offset: offset,
-);
-
-/// 获取单封邮件
-Future<MailInfo> apiFetchMail({required String mailId}) =>
-    RustLib.instance.api.crateApiApiFetchMail(mailId: mailId);
-
-/// 发送邮件 — 当前走 Lua 轨 (with_vm → call_ext → ext.mail_send)
+/// 发送邮件（直通轨，通过 Rust SmtpSession 直连 SMTP 服务器）
 Future<SendResult> apiSendMail({
   required String to,
   required String subject,
   required String body,
   String? cc,
+  bool? encrypt,
 }) => RustLib.instance.api.crateApiApiSendMail(
   to: to,
   subject: subject,
   body: body,
   cc: cc,
+  encrypt: encrypt,
 );
 
-/// 删除邮件
-Future<bool> apiDeleteMail({required String mailId}) =>
-    RustLib.instance.api.crateApiApiDeleteMail(mailId: mailId);
-
-/// 搜索邮件
-Future<SearchResult> apiSearchMails({required String query}) =>
-    RustLib.instance.api.crateApiApiSearchMails(query: query);
-
-/// 获取账户信息
+/// 获取账户信息（直通轨，从 Rust 全局 ACTIVE_ACCOUNT 解析）
 Future<AccountInfo> apiAccountInfo() =>
     RustLib.instance.api.crateApiApiAccountInfo();
 
-/// 切换星标
-Future<bool> apiToggleStar({required String mailId}) =>
-    RustLib.instance.api.crateApiApiToggleStar(mailId: mailId);
-
-/// 切换已读
-Future<bool> apiToggleRead({required String mailId}) =>
-    RustLib.instance.api.crateApiApiToggleRead(mailId: mailId);
-
-/// 下载附件 — 返回 MIME 解码后的原始字节
+/// 下载附件（直通轨，从 storage 读取附件内容，返回 JSON 含 base64）
 Future<Uint8List> apiDownloadAttachment({
   required String mailId,
   required String filename,
@@ -91,8 +68,16 @@ Future<String> apiHealthCheck() =>
 Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInspect(sourceCode: sourceCode);
 
-/// 安装已审查通过的插件（使用瞬态沙箱 VM）
-Future<bool> apiPluginInstall({required String sourceCode}) =>
+/// 安装 WASM 插件
+///
+/// source_code 为 plugin.toml 清单内容。
+/// WASM 二进制文件需已存在于清单同目录下（由 Flutter 下载后传入路径）。
+///
+/// 流程：
+///   1. 解析清单，校验权限
+///   2. 扫描插件目录找到对应 WASM 文件
+///   3. 加载到 WASM 运行时
+Future<PluginInspectResult> apiPluginInstall({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
 
 /// 事件推送流 — frb 将此 StreamSink 映射为 Dart `Stream<Uint8List>`。
@@ -189,7 +174,7 @@ bool apiStorageDelete({required String mailId}) =>
 MailInfo? apiStorageFetchMail({required String mailId}) =>
     RustLib.instance.api.crateApiApiStorageFetchMail(mailId: mailId);
 
-/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+/// 按文件夹获取邮件列表（直通轨）
 Future<List<MailInfo>> apiStorageFetchInbox({
   required String folder,
   required int limit,
@@ -203,6 +188,256 @@ Future<List<MailInfo>> apiStorageFetchInbox({
 /// IMAP 风格查询字符串搜索（直通轨）
 Future<SearchResult> apiStorageSearchQuery({required String query}) =>
     RustLib.instance.api.crateApiApiStorageSearchQuery(query: query);
+
+/// 获取收件箱（兼容旧名，委托 storage 直通轨）
+Future<List<MailInfo>> apiFetchInbox({
+  required String folder,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiApiFetchInbox(
+  folder: folder,
+  limit: limit,
+  offset: offset,
+);
+
+/// 获取单封邮件（兼容旧名，委托 storage 直通轨）
+Future<MailInfo> apiFetchMail({required String mailId}) =>
+    RustLib.instance.api.crateApiApiFetchMail(mailId: mailId);
+
+/// 删除邮件（兼容旧名，委托 storage 直通轨）
+Future<bool> apiDeleteMail({required String mailId}) =>
+    RustLib.instance.api.crateApiApiDeleteMail(mailId: mailId);
+
+/// 搜索邮件（兼容旧名，委托 storage 直通轨）
+Future<SearchResult> apiSearchMails({required String query}) =>
+    RustLib.instance.api.crateApiApiSearchMails(query: query);
+
+/// 切换星标（兼容旧名，委托 storage 直通轨）
+Future<bool> apiToggleStar({required String mailId}) =>
+    RustLib.instance.api.crateApiApiToggleStar(mailId: mailId);
+
+/// 切换已读（兼容旧名，委托 storage 直通轨）
+Future<bool> apiToggleRead({required String mailId}) =>
+    RustLib.instance.api.crateApiApiToggleRead(mailId: mailId);
+
+/// 保存账户（直通轨）
+Future<AccountListItem> apiAccountSave({
+  required String name,
+  required String email,
+  required String password,
+  required String imapHost,
+  required int imapPort,
+  required String smtpHost,
+  required int smtpPort,
+  required String authType,
+}) => RustLib.instance.api.crateApiApiAccountSave(
+  name: name,
+  email: email,
+  password: password,
+  imapHost: imapHost,
+  imapPort: imapPort,
+  smtpHost: smtpHost,
+  smtpPort: smtpPort,
+  authType: authType,
+);
+
+/// 列出所有账户（直通轨）
+Future<List<AccountListItem>> apiAccountList() =>
+    RustLib.instance.api.crateApiApiAccountList();
+
+/// 删除账户（直通轨）
+Future<bool> apiAccountDelete({required String id}) =>
+    RustLib.instance.api.crateApiApiAccountDelete(id: id);
+
+/// 测试账户连接（直通轨）
+Future<ConnectionTestResult> apiAccountTestConnection({required String id}) =>
+    RustLib.instance.api.crateApiApiAccountTestConnection(id: id);
+
+/// 切换活跃账户（直通轨）
+Future<bool> apiAccountSetActive({required String id}) =>
+    RustLib.instance.api.crateApiApiAccountSetActive(id: id);
+
+/// 生成 PGP 密钥对
+Future<E2EEKeyInfo> apiE2EeGenerateKeypair({
+  required String userId,
+  required String passphrase,
+}) => RustLib.instance.api.crateApiApiE2EeGenerateKeypair(
+  userId: userId,
+  passphrase: passphrase,
+);
+
+/// 导出公钥
+Future<String> apiE2EeExportPublicKey({required String fingerprint}) => RustLib
+    .instance
+    .api
+    .crateApiApiE2EeExportPublicKey(fingerprint: fingerprint);
+
+/// 导入公钥
+Future<E2EEKeyInfo> apiE2EeImportPublicKey({required String armoredKey}) =>
+    RustLib.instance.api.crateApiApiE2EeImportPublicKey(armoredKey: armoredKey);
+
+/// 加载私钥
+Future<E2EEOperationResult> apiE2EeLoadPrivateKey({
+  required String fingerprint,
+  required String passphrase,
+}) => RustLib.instance.api.crateApiApiE2EeLoadPrivateKey(
+  fingerprint: fingerprint,
+  passphrase: passphrase,
+);
+
+/// 列出密钥
+Future<List<E2EEKeyInfo>> apiE2EeListKeys() =>
+    RustLib.instance.api.crateApiApiE2EeListKeys();
+
+/// 删除密钥
+Future<E2EEOperationResult> apiE2EeDeleteKey({required String fingerprint}) =>
+    RustLib.instance.api.crateApiApiE2EeDeleteKey(fingerprint: fingerprint);
+
+/// 加密邮件
+Future<String> apiE2EeEncryptMail({
+  required String plaintext,
+  required String recipientEmail,
+}) => RustLib.instance.api.crateApiApiE2EeEncryptMail(
+  plaintext: plaintext,
+  recipientEmail: recipientEmail,
+);
+
+/// 解密邮件
+Future<String> apiE2EeDecryptMail({required String ciphertext}) =>
+    RustLib.instance.api.crateApiApiE2EeDecryptMail(ciphertext: ciphertext);
+
+/// 入队离线操作
+Future<bool> apiOfflineEnqueue({
+  required String opType,
+  required Map<String, String> params,
+  int? priority,
+}) => RustLib.instance.api.crateApiApiOfflineEnqueue(
+  opType: opType,
+  params: params,
+  priority: priority,
+);
+
+/// 列出所有离线操作
+Future<List<OfflineOpInfo>> apiOfflineList() =>
+    RustLib.instance.api.crateApiApiOfflineList();
+
+/// 获取队列大小
+Future<int> apiOfflineSize() => RustLib.instance.api.crateApiApiOfflineSize();
+
+/// 清空队列
+Future<bool> apiOfflineClear() =>
+    RustLib.instance.api.crateApiApiOfflineClear();
+
+/// 设置网络状态
+Future<bool> apiOfflineSetNetwork({required String status}) =>
+    RustLib.instance.api.crateApiApiOfflineSetNetwork(status: status);
+
+/// 手动触发重放
+Future<int> apiOfflineReplay() =>
+    RustLib.instance.api.crateApiApiOfflineReplay();
+
+/// 添加规则
+Future<String> apiRuleAdd({required RuleInfo ruleInfo}) =>
+    RustLib.instance.api.crateApiApiRuleAdd(ruleInfo: ruleInfo);
+
+/// 获取规则
+Future<RuleInfo?> apiRuleGet({required String id}) =>
+    RustLib.instance.api.crateApiApiRuleGet(id: id);
+
+/// 列出规则 ID
+Future<List<String>> apiRuleList() =>
+    RustLib.instance.api.crateApiApiRuleList();
+
+/// 删除规则
+Future<bool> apiRuleDelete({required String id}) =>
+    RustLib.instance.api.crateApiApiRuleDelete(id: id);
+
+/// 更新规则
+Future<bool> apiRuleUpdate({
+  required String id,
+  required Map<String, String> patch,
+}) => RustLib.instance.api.crateApiApiRuleUpdate(id: id, patch: patch);
+
+/// 设置启用状态
+Future<bool> apiRuleSetEnabled({required String id, required bool enabled}) =>
+    RustLib.instance.api.crateApiApiRuleSetEnabled(id: id, enabled: enabled);
+
+/// 复制规则
+Future<String?> apiRuleDuplicate({required String id, String? newName}) =>
+    RustLib.instance.api.crateApiApiRuleDuplicate(id: id, newName: newName);
+
+/// 执行规则匹配 + 动作
+Future<RuleExecuteResult> apiRuleExecute({
+  required Map<String, String> fields,
+  String? folder,
+  String? mode,
+  required String mailId,
+}) => RustLib.instance.api.crateApiApiRuleExecute(
+  fields: fields,
+  folder: folder,
+  mode: mode,
+  mailId: mailId,
+);
+
+/// 规则统计
+Future<Map<String, int>> apiRuleStats() =>
+    RustLib.instance.api.crateApiApiRuleStats();
+
+/// 导出规则 JSON
+Future<String> apiRuleExport() => RustLib.instance.api.crateApiApiRuleExport();
+
+/// 导入规则 JSON
+Future<int> apiRuleImport({required String json}) =>
+    RustLib.instance.api.crateApiApiRuleImport(json: json);
+
+/// 清空规则
+Future<bool> apiRuleClear() => RustLib.instance.api.crateApiApiRuleClear();
+
+/// 导出邮件为 CSV
+Future<String> apiExportMailsCsv({String? folder, int? limit}) => RustLib
+    .instance
+    .api
+    .crateApiApiExportMailsCsv(folder: folder, limit: limit);
+
+/// 导出邮件为 HTML
+Future<String> apiExportMailsHtml({String? folder, int? limit}) => RustLib
+    .instance
+    .api
+    .crateApiApiExportMailsHtml(folder: folder, limit: limit);
+
+/// 导出邮件为 JSON
+Future<String> apiExportMailsJson({String? folder, int? limit}) => RustLib
+    .instance
+    .api
+    .crateApiApiExportMailsJson(folder: folder, limit: limit);
+
+/// 导出联系人为 vCard
+Future<String> apiExportContactsVcf() =>
+    RustLib.instance.api.crateApiApiExportContactsVcf();
+
+/// 导出联系人为 CSV
+Future<String> apiExportContactsCsv() =>
+    RustLib.instance.api.crateApiApiExportContactsCsv();
+
+/// 导出联系人为 JSON
+Future<String> apiExportContactsJson() =>
+    RustLib.instance.api.crateApiApiExportContactsJson();
+
+/// 获取清理预设列表
+Future<List<CleanupPresetInfo>> apiCleanupPresets() =>
+    RustLib.instance.api.crateApiApiCleanupPresets();
+
+/// 分析存储
+Future<CleanupAnalysisResult> apiCleanupAnalyze({required String presetName}) =>
+    RustLib.instance.api.crateApiApiCleanupAnalyze(presetName: presetName);
+
+/// 执行清理
+Future<int> apiCleanupExecute({required String presetName}) =>
+    RustLib.instance.api.crateApiApiCleanupExecute(presetName: presetName);
+
+/// 估算可释放空间
+Future<int> apiCleanupEstimate({required String presetName}) =>
+    RustLib.instance.api.crateApiApiCleanupEstimate(presetName: presetName);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner< Value>>
 abstract class Value implements RustOpaqueInterface {}
@@ -318,6 +553,8 @@ class MailInfo {
   final bool isStarred;
   final List<String> tags;
   final List<AttachmentInfo> attachments;
+  final bool isEncrypted;
+  final bool isSigned;
 
   const MailInfo({
     required this.id,
@@ -332,6 +569,8 @@ class MailInfo {
     required this.isStarred,
     required this.tags,
     required this.attachments,
+    required this.isEncrypted,
+    required this.isSigned,
   });
 
   @override
@@ -347,7 +586,9 @@ class MailInfo {
       isRead.hashCode ^
       isStarred.hashCode ^
       tags.hashCode ^
-      attachments.hashCode;
+      attachments.hashCode ^
+      isEncrypted.hashCode ^
+      isSigned.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -365,7 +606,9 @@ class MailInfo {
           isRead == other.isRead &&
           isStarred == other.isStarred &&
           tags == other.tags &&
-          attachments == other.attachments;
+          attachments == other.attachments &&
+          isEncrypted == other.isEncrypted &&
+          isSigned == other.isSigned;
 }
 
 class PluginInspectResult {

@@ -1,44 +1,52 @@
-// engine.rs — 规则执行引擎
-// 纯 Rust 规则执行引擎。
+// engine.rs — 规则执行引擎 (redb 持久化)
+//
+// CRUD + 条件评估 + 动作执行 + 导入导出 + 统计。
 
-use crate::now;
 use std::collections::HashMap;
 
-/// 添加规则（纯 Rust）
+use crate::now;
+
+/// 添加规则（内存 + redb 双写）
 pub fn add_rule(rule: super::Rule) {
     let store = super::get_store();
     let mut s = store.write().unwrap();
+    if let Ok(db) = crate::api::storage::ensure_store() {
+        let _ = db.put_rule(&rule);
+    }
     let id = rule.id.clone();
     s.rules.insert(id, rule);
     s.rebuild_cache();
 }
 
-/// 删除规则（纯 Rust）
+/// 删除规则（内存 + redb 双删）
 pub fn remove_rule(id: &str) -> bool {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     let removed = s.rules.remove(id).is_some();
     if removed {
+        if let Ok(db) = crate::api::storage::ensure_store() {
+            let _ = db.delete_rule(id);
+        }
         s.rebuild_cache();
     }
     removed
 }
 
-/// 获取规则（纯 Rust）
+/// 获取规则
 pub fn get_rule(id: &str) -> Option<super::Rule> {
     let store = super::get_store();
     let s = store.read().unwrap();
     s.rules.get(id).cloned()
 }
 
-/// 获取规则列表（纯 Rust）
+/// 获取规则 ID 列表（按优先级排序）
 pub fn get_rules() -> Vec<String> {
     let store = super::get_store();
     let s = store.read().unwrap();
     s.sorted_cache.clone()
 }
 
-/// 评估规则是否匹配（纯 Rust）
+/// 评估单条规则是否匹配
 pub fn evaluate(rule_id: &str, fields: &HashMap<String, String>, folder: Option<&str>) -> bool {
     let store = super::get_store();
     let s = store.read().unwrap();
@@ -54,21 +62,20 @@ pub fn evaluate(rule_id: &str, fields: &HashMap<String, String>, folder: Option<
             return false;
         }
     }
-    match rule.logic.as_str() {
-        "all" => rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, fields)),
-        "any" => rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, fields)),
-        "none" => !rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, fields)),
-        "not_all" => !rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, fields)),
-        _ => false,
-    }
+    eval_logic(rule, fields)
 }
 
-/// 执行规则匹配（纯 Rust）
-pub fn execute(fields: &HashMap<String, String>, folder: Option<&str>, mode: Option<&str>) -> Vec<String> {
+/// 执行规则匹配，返回 (匹配的规则 ID 列表, 合并后的动作列表)
+pub fn execute(
+    fields: &HashMap<String, String>,
+    folder: Option<&str>,
+    mode: Option<&str>,
+) -> (Vec<String>, Vec<super::Action>) {
     let exec_mode = mode.unwrap_or("first_match");
     let store = super::get_store();
     let s = store.read().unwrap();
     let mut matched_ids = Vec::new();
+    let mut all_actions = Vec::new();
 
     for id in &s.sorted_cache {
         let rule = match s.rules.get(id) {
@@ -83,29 +90,172 @@ pub fn execute(fields: &HashMap<String, String>, folder: Option<&str>, mode: Opt
                 continue;
             }
         }
-        let matched = match rule.logic.as_str() {
-            "all" => rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, fields)),
-            "any" => rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, fields)),
-            "none" => !rule.conditions.iter().any(|c| super::matcher::evaluate_condition(c, fields)),
-            "not_all" => !rule.conditions.iter().all(|c| super::matcher::evaluate_condition(c, fields)),
-            _ => false,
-        };
-        if matched {
+        if eval_logic(rule, fields) {
             matched_ids.push(rule.id.clone());
+            all_actions.extend(rule.actions.clone());
             if rule.stop_on_match && exec_mode == "first_match" {
                 break;
             }
         }
     }
-    matched_ids
+    (matched_ids, all_actions)
 }
 
-/// 设置规则启用状态（纯 Rust）
+/// 执行动作列表，返回执行结果
+pub fn execute_actions(
+    actions: &[super::Action],
+    mail_id: &str,
+) -> Vec<(String, bool)> {
+    let mut results = Vec::new();
+    for action in actions {
+        let ok = execute_single_action(action, mail_id);
+        results.push((action.action_type.clone(), ok));
+    }
+    results
+}
+
+fn execute_single_action(action: &super::Action, mail_id: &str) -> bool {
+    match action.action_type.as_str() {
+        "move_to_folder" => {
+            let folder = action.params.get("folder").cloned().unwrap_or_default();
+            if folder.is_empty() { return false; }
+            let store = crate::api::storage::ensure_store();
+            match store {
+                Ok(db) => {
+                    let patch = crate::storage::MailPatch {
+                        id: mail_id.to_string(),
+                        is_read: None,
+                        is_starred: None,
+                        imap_flags: None,
+                        folder: Some(folder),
+                        tags: None,
+                    };
+                    db.patch_mail_meta(patch).is_ok()
+                }
+                Err(_) => false,
+            }
+        }
+        "mark_read" => {
+            let store = crate::api::storage::ensure_store();
+            match store {
+                Ok(db) => {
+                    let patch = crate::storage::MailPatch {
+                        id: mail_id.to_string(),
+                        is_read: Some(true),
+                        is_starred: None,
+                        imap_flags: None,
+                        folder: None,
+                        tags: None,
+                    };
+                    db.patch_mail_meta(patch).is_ok()
+                }
+                Err(_) => false,
+            }
+        }
+        "mark_unread" => {
+            let store = crate::api::storage::ensure_store();
+            match store {
+                Ok(db) => {
+                    let patch = crate::storage::MailPatch {
+                        id: mail_id.to_string(),
+                        is_read: Some(false),
+                        is_starred: None,
+                        imap_flags: None,
+                        folder: None,
+                        tags: None,
+                    };
+                    db.patch_mail_meta(patch).is_ok()
+                }
+                Err(_) => false,
+            }
+        }
+        "star" => {
+            let store = crate::api::storage::ensure_store();
+            match store {
+                Ok(db) => {
+                    let patch = crate::storage::MailPatch {
+                        id: mail_id.to_string(),
+                        is_read: None,
+                        is_starred: Some(true),
+                        imap_flags: None,
+                        folder: None,
+                        tags: None,
+                    };
+                    db.patch_mail_meta(patch).is_ok()
+                }
+                Err(_) => false,
+            }
+        }
+        "add_tag" => {
+            let tag = action.params.get("tag").cloned().unwrap_or_default();
+            if tag.is_empty() { return false; }
+            // 读取当前 tags，追加
+            let store = crate::api::storage::ensure_store();
+            match store {
+                Ok(db) => {
+                    if let Ok(Some(mail)) = db.get_mail(mail_id) {
+                        let mut tags = mail.tags;
+                        if !tags.contains(&tag) {
+                            tags.push(tag);
+                        }
+                        let patch = crate::storage::MailPatch {
+                            id: mail_id.to_string(),
+                            is_read: None,
+                            is_starred: None,
+                            imap_flags: None,
+                            folder: None,
+                            tags: Some(tags),
+                        };
+                        db.patch_mail_meta(patch).is_ok()
+                    } else {
+                        false
+                    }
+                }
+                Err(_) => false,
+            }
+        }
+        "delete" => {
+            let store = crate::api::storage::ensure_store();
+            match store {
+                Ok(db) => db.delete_mail(mail_id.to_string()).is_ok(),
+                Err(_) => false,
+            }
+        }
+        _ => false,
+    }
+}
+
+fn eval_logic(rule: &super::Rule, fields: &HashMap<String, String>) -> bool {
+    match rule.logic.as_str() {
+        "all" => rule
+            .conditions
+            .iter()
+            .all(|c| super::matcher::evaluate_condition(c, fields)),
+        "any" => rule
+            .conditions
+            .iter()
+            .any(|c| super::matcher::evaluate_condition(c, fields)),
+        "none" => !rule
+            .conditions
+            .iter()
+            .any(|c| super::matcher::evaluate_condition(c, fields)),
+        "not_all" => !rule
+            .conditions
+            .iter()
+            .all(|c| super::matcher::evaluate_condition(c, fields)),
+        _ => false,
+    }
+}
+
+/// 设置规则启用状态（内存 + redb 双写）
 pub fn set_enabled(id: &str, enabled: bool) -> bool {
     let store = super::get_store();
     let mut s = store.write().unwrap();
     if let Some(r) = s.rules.get_mut(id) {
         r.enabled = enabled;
+        if let Ok(db) = crate::api::storage::ensure_store() {
+            let _ = db.put_rule(r);
+        }
         s.rebuild_cache();
         true
     } else {
@@ -113,15 +263,21 @@ pub fn set_enabled(id: &str, enabled: bool) -> bool {
     }
 }
 
-/// 清空规则（纯 Rust）
+/// 清空规则（内存 + redb 双清）
 pub fn clear_rules() {
     let store = super::get_store();
     let mut s = store.write().unwrap();
+    // 从 redb 中删除所有规则
+    if let Ok(db) = crate::api::storage::ensure_store() {
+        for id in s.rules.keys() {
+            let _ = db.delete_rule(id);
+        }
+    }
     s.rules.clear();
     s.sorted_cache.clear();
 }
 
-/// 更新规则（纯 Rust）
+/// 更新规则（内存 + redb 双写）
 pub fn update_rule(id: &str, patch: &HashMap<String, String>) -> bool {
     let store = super::get_store();
     let mut s = store.write().unwrap();
@@ -129,18 +285,35 @@ pub fn update_rule(id: &str, patch: &HashMap<String, String>) -> bool {
         Some(r) => r,
         None => return false,
     };
-    if let Some(name) = patch.get("name") { rule.name = name.clone(); }
-    if let Some(t) = patch.get("type") { rule.rule_type = t.clone(); }
-    if let Some(st) = patch.get("status") { rule.status = st.clone(); }
-    if let Some(p) = patch.get("priority") { rule.priority = p.parse().unwrap_or(5); }
-    if let Some(logic) = patch.get("logic") { rule.logic = logic.clone(); }
-    if let Some(en) = patch.get("enabled") { rule.enabled = en == "true"; }
-    if let Some(som) = patch.get("stop_on_match") { rule.stop_on_match = som == "true"; }
+    if let Some(name) = patch.get("name") {
+        rule.name = name.clone();
+    }
+    if let Some(t) = patch.get("type") {
+        rule.rule_type = t.clone();
+    }
+    if let Some(st) = patch.get("status") {
+        rule.status = st.clone();
+    }
+    if let Some(p) = patch.get("priority") {
+        rule.priority = p.parse().unwrap_or(5);
+    }
+    if let Some(logic) = patch.get("logic") {
+        rule.logic = logic.clone();
+    }
+    if let Some(en) = patch.get("enabled") {
+        rule.enabled = en == "true";
+    }
+    if let Some(som) = patch.get("stop_on_match") {
+        rule.stop_on_match = som == "true";
+    }
+    if let Ok(db) = crate::api::storage::ensure_store() {
+        let _ = db.put_rule(rule);
+    }
     s.rebuild_cache();
     true
 }
 
-/// 复制规则（纯 Rust）
+/// 复制规则
 pub fn duplicate_rule(id: &str, new_name: Option<&str>) -> Option<String> {
     let store = super::get_store();
     let mut s = store.write().unwrap();
@@ -148,59 +321,63 @@ pub fn duplicate_rule(id: &str, new_name: Option<&str>) -> Option<String> {
     let new_id = format!("{:x}", now());
     let mut dup = source;
     dup.id = new_id.clone();
-    dup.name = new_name.map(|s| s.to_string()).unwrap_or_else(|| format!("{} (副本)", dup.name));
+    dup.name = new_name
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| format!("{} (副本)", dup.name));
     dup.created_at = now();
+    if let Ok(db) = crate::api::storage::ensure_store() {
+        let _ = db.put_rule(&dup);
+    }
     s.rules.insert(new_id.clone(), dup);
     s.rebuild_cache();
     Some(new_id)
 }
 
-/// 导出规则为 JSON（纯 Rust）
+/// 导出规则为 JSON（完整序列化，含 conditions/actions/folders）
 pub fn export_rules() -> Result<String, String> {
     let store = super::get_store();
     let s = store.read().map_err(|e| e.to_string())?;
-    let arr: Vec<serde_json::Value> = s.rules.values().map(|r| {
-        let mut obj = serde_json::Map::new();
-        obj.insert("id".into(), serde_json::Value::String(r.id.clone()));
-        obj.insert("name".into(), serde_json::Value::String(r.name.clone()));
-        obj.insert("type".into(), serde_json::Value::String(r.rule_type.clone()));
-        obj.insert("status".into(), serde_json::Value::String(r.status.clone()));
-        obj.insert("priority".into(), serde_json::Value::Number(r.priority.into()));
-        obj.insert("logic".into(), serde_json::Value::String(r.logic.clone()));
-        obj.insert("enabled".into(), serde_json::Value::Bool(r.enabled));
-        obj.insert("stop_on_match".into(), serde_json::Value::Bool(r.stop_on_match));
-        obj.insert("created_at".into(), serde_json::Value::Number(r.created_at.into()));
-        serde_json::Value::Object(obj)
-    }).collect();
+    let arr: Vec<serde_json::Value> = s
+        .rules
+        .values()
+        .map(|r| serde_json::to_value(r).unwrap_or_default())
+        .collect();
     serde_json::to_string(&arr).map_err(|e| format!("json: {e}"))
 }
 
-/// 从 JSON 导入规则（纯 Rust）
+/// 从 JSON 导入规则（完整解析，含 conditions/actions/folders）
 pub fn import_rules(json: &str) -> Result<usize, String> {
-    let arr: Vec<serde_json::Value> = serde_json::from_str(json).map_err(|e| format!("json parse: {e}"))?;
+    let arr: Vec<super::Rule> =
+        serde_json::from_str(json).map_err(|e| format!("json parse: {e}"))?;
     let store = super::get_store();
     let mut s = store.write().map_err(|e| e.to_string())?;
-    let mut count = 0usize;
-    for item in &arr {
-        let id = item.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
-        if id.is_empty() { continue; }
-        let rule = super::Rule {
-            id: id.clone(),
-            name: item.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            rule_type: item.get("type").and_then(|v| v.as_str()).unwrap_or("inbox").to_string(),
-            status: item.get("status").and_then(|v| v.as_str()).unwrap_or("enabled").to_string(),
-            priority: item.get("priority").and_then(|v| v.as_u64()).unwrap_or(5) as u8,
-            logic: item.get("logic").and_then(|v| v.as_str()).unwrap_or("all").to_string(),
-            conditions: Vec::new(),
-            actions: Vec::new(),
-            folders: Vec::new(),
-            stop_on_match: item.get("stop_on_match").and_then(|v| v.as_bool()).unwrap_or(true),
-            created_at: item.get("created_at").and_then(|v| v.as_i64()).unwrap_or_else(now),
-            enabled: item.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true),
-        };
-        s.rules.insert(id, rule);
-        count += 1;
+    let count = arr.len();
+    for rule in arr {
+        if let Ok(db) = crate::api::storage::ensure_store() {
+            let _ = db.put_rule(&rule);
+        }
+        s.rules.insert(rule.id.clone(), rule);
     }
     s.rebuild_cache();
     Ok(count)
+}
+
+/// 规则统计
+pub fn get_stats() -> HashMap<String, u32> {
+    let store = super::get_store();
+    let s = store.read().unwrap();
+    let mut stats = HashMap::new();
+    stats.insert("total".to_string(), s.rules.len() as u32);
+    let mut enabled = 0u32;
+    let mut disabled = 0u32;
+    for r in s.rules.values() {
+        if r.enabled {
+            enabled += 1;
+        } else {
+            disabled += 1;
+        }
+    }
+    stats.insert("enabled".to_string(), enabled);
+    stats.insert("disabled".to_string(), disabled);
+    stats
 }

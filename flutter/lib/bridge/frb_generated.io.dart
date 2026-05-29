@@ -4,7 +4,14 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/account.dart';
 import 'api/canvas.dart';
+import 'api/cleanup.dart';
+import 'api/contact.dart';
+import 'api/e2ee.dart';
+import 'api/export.dart';
+import 'api/offline.dart';
+import 'api/rule.dart';
 import 'api/storage.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -33,10 +40,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int dco_decode_CastedPrimitive_i_64(dynamic raw);
+
+  @protected
   int dco_decode_CastedPrimitive_u_64(dynamic raw);
 
   @protected
   int dco_decode_CastedPrimitive_usize(dynamic raw);
+
+  @protected
+  Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
+
+  @protected
+  Map<String, FolderStatsInfo> dco_decode_Map_String_folder_stats_info_None(
+    dynamic raw,
+  );
+
+  @protected
+  Map<String, int> dco_decode_Map_String_u_32_None(dynamic raw);
 
   @protected
   Value
@@ -56,6 +77,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountInfo dco_decode_account_info(dynamic raw);
 
   @protected
+  AccountListItem dco_decode_account_list_item(dynamic raw);
+
+  @protected
+  ActionInfo dco_decode_action_info(dynamic raw);
+
+  @protected
+  ActionResult dco_decode_action_result(dynamic raw);
+
+  @protected
   AttachmentInfo dco_decode_attachment_info(dynamic raw);
 
   @protected
@@ -68,7 +98,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailInfo dco_decode_box_autoadd_mail_info(dynamic raw);
 
   @protected
+  RuleInfo dco_decode_box_autoadd_rule_info(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  CleanupAnalysisResult dco_decode_cleanup_analysis_result(dynamic raw);
+
+  @protected
+  CleanupPresetInfo dco_decode_cleanup_preset_info(dynamic raw);
+
+  @protected
+  CleanupSuggestionInfo dco_decode_cleanup_suggestion_info(dynamic raw);
+
+  @protected
+  ConditionInfo dco_decode_condition_info(dynamic raw);
+
+  @protected
+  ConnectionTestResult dco_decode_connection_test_result(dynamic raw);
+
+  @protected
   ContactInfo dco_decode_contact_info(dynamic raw);
+
+  @protected
+  E2EEKeyInfo dco_decode_e_2_ee_key_info(dynamic raw);
+
+  @protected
+  E2EEOperationResult dco_decode_e_2_ee_operation_result(dynamic raw);
+
+  @protected
+  FolderStatsInfo dco_decode_folder_stats_info(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   List<Value>
@@ -80,19 +146,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<AccountListItem> dco_decode_list_account_list_item(dynamic raw);
+
+  @protected
+  List<ActionInfo> dco_decode_list_action_info(dynamic raw);
+
+  @protected
+  List<ActionResult> dco_decode_list_action_result(dynamic raw);
+
+  @protected
   List<AttachmentInfo> dco_decode_list_attachment_info(dynamic raw);
+
+  @protected
+  List<CleanupPresetInfo> dco_decode_list_cleanup_preset_info(dynamic raw);
+
+  @protected
+  List<CleanupSuggestionInfo> dco_decode_list_cleanup_suggestion_info(
+    dynamic raw,
+  );
+
+  @protected
+  List<ConditionInfo> dco_decode_list_condition_info(dynamic raw);
 
   @protected
   List<ContactInfo> dco_decode_list_contact_info(dynamic raw);
 
   @protected
+  List<E2EEKeyInfo> dco_decode_list_e_2_ee_key_info(dynamic raw);
+
+  @protected
   List<MailInfo> dco_decode_list_mail_info(dynamic raw);
+
+  @protected
+  List<OfflineOpInfo> dco_decode_list_offline_op_info(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<(String, FolderStatsInfo)>
+  dco_decode_list_record_string_folder_stats_info(dynamic raw);
+
+  @protected
+  List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
+
+  @protected
+  List<(String, int)> dco_decode_list_record_string_u_32(dynamic raw);
+
+  @protected
   MailInfo dco_decode_mail_info(dynamic raw);
+
+  @protected
+  OfflineOpInfo dco_decode_offline_op_info(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_CastedPrimitive_u_64(dynamic raw);
 
   @protected
   int? dco_decode_opt_CastedPrimitive_usize(dynamic raw);
@@ -107,13 +215,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailInfo? dco_decode_opt_box_autoadd_mail_info(dynamic raw);
 
   @protected
+  RuleInfo? dco_decode_opt_box_autoadd_rule_info(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
   PluginInspectResult dco_decode_plugin_inspect_result(dynamic raw);
+
+  @protected
+  (String, FolderStatsInfo) dco_decode_record_string_folder_stats_info(
+    dynamic raw,
+  );
+
+  @protected
+  (String, String) dco_decode_record_string_string(dynamic raw);
+
+  @protected
+  (String, int) dco_decode_record_string_u_32(dynamic raw);
+
+  @protected
+  RuleExecuteResult dco_decode_rule_execute_result(dynamic raw);
+
+  @protected
+  RuleInfo dco_decode_rule_info(dynamic raw);
 
   @protected
   SearchResult dco_decode_search_result(dynamic raw);
 
   @protected
   SendResult dco_decode_send_result(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -140,10 +277,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  int sse_decode_CastedPrimitive_i_64(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_CastedPrimitive_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_CastedPrimitive_usize(SseDeserializer deserializer);
+
+  @protected
+  Map<String, String> sse_decode_Map_String_String_None(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Map<String, FolderStatsInfo> sse_decode_Map_String_folder_stats_info_None(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Map<String, int> sse_decode_Map_String_u_32_None(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Value
@@ -163,6 +318,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AccountInfo sse_decode_account_info(SseDeserializer deserializer);
 
   @protected
+  AccountListItem sse_decode_account_list_item(SseDeserializer deserializer);
+
+  @protected
+  ActionInfo sse_decode_action_info(SseDeserializer deserializer);
+
+  @protected
+  ActionResult sse_decode_action_result(SseDeserializer deserializer);
+
+  @protected
   AttachmentInfo sse_decode_attachment_info(SseDeserializer deserializer);
 
   @protected
@@ -175,7 +339,53 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailInfo sse_decode_box_autoadd_mail_info(SseDeserializer deserializer);
 
   @protected
+  RuleInfo sse_decode_box_autoadd_rule_info(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  CleanupAnalysisResult sse_decode_cleanup_analysis_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CleanupPresetInfo sse_decode_cleanup_preset_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CleanupSuggestionInfo sse_decode_cleanup_suggestion_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ConditionInfo sse_decode_condition_info(SseDeserializer deserializer);
+
+  @protected
+  ConnectionTestResult sse_decode_connection_test_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ContactInfo sse_decode_contact_info(SseDeserializer deserializer);
+
+  @protected
+  E2EEKeyInfo sse_decode_e_2_ee_key_info(SseDeserializer deserializer);
+
+  @protected
+  E2EEOperationResult sse_decode_e_2_ee_operation_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FolderStatsInfo sse_decode_folder_stats_info(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   List<Value>
@@ -187,7 +397,35 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<AccountListItem> sse_decode_list_account_list_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ActionInfo> sse_decode_list_action_info(SseDeserializer deserializer);
+
+  @protected
+  List<ActionResult> sse_decode_list_action_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<AttachmentInfo> sse_decode_list_attachment_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CleanupPresetInfo> sse_decode_list_cleanup_preset_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CleanupSuggestionInfo> sse_decode_list_cleanup_suggestion_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ConditionInfo> sse_decode_list_condition_info(
     SseDeserializer deserializer,
   );
 
@@ -195,13 +433,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ContactInfo> sse_decode_list_contact_info(SseDeserializer deserializer);
 
   @protected
+  List<E2EEKeyInfo> sse_decode_list_e_2_ee_key_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<MailInfo> sse_decode_list_mail_info(SseDeserializer deserializer);
+
+  @protected
+  List<OfflineOpInfo> sse_decode_list_offline_op_info(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<(String, FolderStatsInfo)>
+  sse_decode_list_record_string_folder_stats_info(SseDeserializer deserializer);
+
+  @protected
+  List<(String, String)> sse_decode_list_record_string_string(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<(String, int)> sse_decode_list_record_string_u_32(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MailInfo sse_decode_mail_info(SseDeserializer deserializer);
+
+  @protected
+  OfflineOpInfo sse_decode_offline_op_info(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_CastedPrimitive_u_64(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_CastedPrimitive_usize(SseDeserializer deserializer);
@@ -216,15 +484,48 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailInfo? sse_decode_opt_box_autoadd_mail_info(SseDeserializer deserializer);
 
   @protected
+  RuleInfo? sse_decode_opt_box_autoadd_rule_info(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
   PluginInspectResult sse_decode_plugin_inspect_result(
     SseDeserializer deserializer,
   );
+
+  @protected
+  (String, FolderStatsInfo) sse_decode_record_string_folder_stats_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  (String, String) sse_decode_record_string_string(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  (String, int) sse_decode_record_string_u_32(SseDeserializer deserializer);
+
+  @protected
+  RuleExecuteResult sse_decode_rule_execute_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RuleInfo sse_decode_rule_info(SseDeserializer deserializer);
 
   @protected
   SearchResult sse_decode_search_result(SseDeserializer deserializer);
 
   @protected
   SendResult sse_decode_send_result(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -258,10 +559,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_CastedPrimitive_i_64(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_CastedPrimitive_u_64(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_CastedPrimitive_usize(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_Map_String_String_None(
+    Map<String, String> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Map_String_folder_stats_info_None(
+    Map<String, FolderStatsInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Map_String_u_32_None(
+    Map<String, int> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void
@@ -283,6 +605,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_account_info(AccountInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_account_list_item(
+    AccountListItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_action_info(ActionInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_action_result(ActionResult self, SseSerializer serializer);
+
+  @protected
   void sse_encode_attachment_info(
     AttachmentInfo self,
     SseSerializer serializer,
@@ -301,7 +635,64 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_rule_info(
+    RuleInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_cleanup_analysis_result(
+    CleanupAnalysisResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_cleanup_preset_info(
+    CleanupPresetInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_cleanup_suggestion_info(
+    CleanupSuggestionInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_condition_info(ConditionInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_connection_test_result(
+    ConnectionTestResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_contact_info(ContactInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_e_2_ee_key_info(E2EEKeyInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_e_2_ee_operation_result(
+    E2EEOperationResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_folder_stats_info(
+    FolderStatsInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void
@@ -314,8 +705,44 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_account_list_item(
+    List<AccountListItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_action_info(
+    List<ActionInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_action_result(
+    List<ActionResult> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_attachment_info(
     List<AttachmentInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_cleanup_preset_info(
+    List<CleanupPresetInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_cleanup_suggestion_info(
+    List<CleanupSuggestionInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_condition_info(
+    List<ConditionInfo> self,
     SseSerializer serializer,
   );
 
@@ -326,7 +753,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_e_2_ee_key_info(
+    List<E2EEKeyInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_mail_info(List<MailInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_offline_op_info(
+    List<OfflineOpInfo> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -335,7 +774,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_record_string_folder_stats_info(
+    List<(String, FolderStatsInfo)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_record_string_string(
+    List<(String, String)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_record_string_u_32(
+    List<(String, int)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mail_info(MailInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_offline_op_info(OfflineOpInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_CastedPrimitive_u_64(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_CastedPrimitive_usize(
@@ -356,16 +819,58 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_rule_info(
+    RuleInfo? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_plugin_inspect_result(
     PluginInspectResult self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_record_string_folder_stats_info(
+    (String, FolderStatsInfo) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_record_string_string(
+    (String, String) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_record_string_u_32(
+    (String, int) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rule_execute_result(
+    RuleExecuteResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rule_info(RuleInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_search_result(SearchResult self, SseSerializer serializer);
 
   @protected
   void sse_encode_send_result(SendResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

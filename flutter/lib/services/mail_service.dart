@@ -38,7 +38,15 @@ class MailService extends ChangeNotifier {
         case 'MailReceived':
           loadInbox();
           _showNewMailNotification(event.data);
+        case 'MailDecrypted':
+          loadInbox();
         case 'AccountStateChanged':
+          loadInbox();
+        case 'KeyGenerated':
+        case 'KeyImported':
+        case 'MailEncrypted':
+        case 'OfflineOpReplayed':
+          loadInbox();
         case 'FolderSyncStarted':
         case 'SystemShutdown':
         case 'HealthPing':
@@ -161,6 +169,8 @@ extension _MailInfoCopy on MailInfo {
         isStarred: isStarred,
         tags: tags,
         attachments: attachments,
+        isEncrypted: isEncrypted,
+        isSigned: isSigned,
       );
 
   MailInfo copyWithRead(bool isRead) => MailInfo(
@@ -176,5 +186,7 @@ extension _MailInfoCopy on MailInfo {
         isStarred: isStarred,
         tags: tags,
         attachments: attachments,
+        isEncrypted: isEncrypted,
+        isSigned: isSigned,
       );
 }

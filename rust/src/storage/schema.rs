@@ -186,6 +186,9 @@ fn parse_iso8601_to_ts(s: &str) -> i64 {
 
 pub const TABLE_MAILS: TableDefinition<&str, &[u8]> = TableDefinition::new("mails");
 pub const TABLE_ACCOUNTS: TableDefinition<&str, &[u8]> = TableDefinition::new("accounts");
+pub const TABLE_CONTACTS: TableDefinition<&str, &[u8]> = TableDefinition::new("contacts");
+pub const TABLE_OFFLINE: TableDefinition<&str, &[u8]> = TableDefinition::new("offline_ops");
+pub const TABLE_RULES: TableDefinition<&str, &[u8]> = TableDefinition::new("rules");
 pub const TABLE_SETTINGS: TableDefinition<&str, &str> = TableDefinition::new("settings");
 pub const TABLE_META: TableDefinition<&str, u32> = TableDefinition::new("_meta");
 pub const CURRENT_VERSION: u32 = 1;

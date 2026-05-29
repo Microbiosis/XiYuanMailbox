@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
+import '../services/account_service.dart';
 
 class AccountConfigPage extends StatefulWidget {
   const AccountConfigPage({super.key});
@@ -89,18 +90,76 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
     super.dispose();
   }
 
+  Future<void> _saveAccount() async {
+    if (_emailCtrl.text.isEmpty || _passwordCtrl.text.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('请填写邮箱地址和密码')),
+        );
+      }
+      return;
+    }
+    try {
+      final result = await AccountService.save(
+        name: _nameCtrl.text.isEmpty ? _emailCtrl.text.split('@').first : _nameCtrl.text,
+        email: _emailCtrl.text,
+        password: _passwordCtrl.text,
+        imapHost: _imapHostCtrl.text,
+        imapPort: int.tryParse(_imapPortCtrl.text) ?? 993,
+        smtpHost: _smtpHostCtrl.text,
+        smtpPort: int.tryParse(_smtpPortCtrl.text) ?? 465,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('账户 ${result.email} 已保存')),
+        );
+        Navigator.pop(context, result);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('保存失败: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _testConnection() async {
     setState(() {
       _testing = true;
       _testResult = null;
     });
-    // 模拟连接测试（后端 IMAP/SMTP 测试接口就绪后替换）
-    await Future<void>.delayed(const Duration(seconds: 2));
-    if (mounted) {
-      setState(() {
-        _testing = false;
-        _testResult = '连接测试功能将在后端 IMAP 验证接口就绪后启用';
-      });
+    try {
+      final account = await AccountService.save(
+        name: _nameCtrl.text.isEmpty ? _emailCtrl.text.split('@').first : _nameCtrl.text,
+        email: _emailCtrl.text,
+        password: _passwordCtrl.text,
+        imapHost: _imapHostCtrl.text,
+        imapPort: int.tryParse(_imapPortCtrl.text) ?? 993,
+        smtpHost: _smtpHostCtrl.text,
+        smtpPort: int.tryParse(_smtpPortCtrl.text) ?? 465,
+      );
+      final result = await AccountService.testConnection(account.id);
+      if (mounted) {
+        setState(() {
+          _testing = false;
+          if (result.imapOk && result.smtpOk) {
+            _testResult = 'IMAP 和 SMTP 连接均成功';
+          } else {
+            final parts = <String>[];
+            if (!result.imapOk) parts.add('IMAP: ${result.imapMessage}');
+            if (!result.smtpOk) parts.add('SMTP: ${result.smtpMessage}');
+            _testResult = parts.join('\n');
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _testing = false;
+          _testResult = '连接测试异常: $e';
+        });
+      }
     }
   }
 
@@ -113,7 +172,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
         title: const Text('添加账户'),
         actions: [
           TextButton(
-            onPressed: () {},
+            onPressed: _saveAccount,
             child: const Text('保存'),
           ),
         ],

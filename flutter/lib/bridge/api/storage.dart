@@ -42,7 +42,7 @@ bool apiStorageDelete({required String mailId}) =>
 MailInfo? apiStorageFetchMail({required String mailId}) =>
     RustLib.instance.api.crateApiStorageApiStorageFetchMail(mailId: mailId);
 
-/// 按文件夹获取邮件列表（直通轨，免 Lua 中转）
+/// 按文件夹获取邮件列表（直通轨）
 List<MailInfo> apiStorageFetchInbox({
   required String folder,
   required int limit,

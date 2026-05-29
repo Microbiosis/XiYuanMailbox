@@ -43,6 +43,8 @@ fn test_mail(id: &str, subject: &str, from: &str) -> Mail {
         is_read: false,
         is_starred: false,
         has_attachments: false,
+        is_encrypted: false,
+        is_signed: false,
         tags: vec![],
         attachments: vec![],
     }

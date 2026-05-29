@@ -1,25 +1,11 @@
-/// 联系人管理页面 (V3.5.1: Rust API 驱动，frb 生成后自动对接)
+/// 联系人管理页面 — redb 持久化，通过 frb 直通轨调用 Rust API
 library;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import '../bridge/api.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
-
-/// 联系人信息（bridge API 就绪后替换为 frb 生成的 ContactInfo）
-class ContactInfo {
-  final String id;
-  final String name;
-  final String email;
-  final String? groupName;
-
-  const ContactInfo({
-    required this.id,
-    required this.name,
-    required this.email,
-    this.groupName,
-  });
-}
 
 class ContactsPage extends StatefulWidget {
   const ContactsPage({super.key});
@@ -41,17 +27,11 @@ class _ContactsPageState extends State<ContactsPage> {
   Future<void> _loadContacts() async {
     setState(() => _loading = true);
     try {
-      // frb codegen 后自动生成的 API 函数:
-      // _contacts = await apiFetchContacts();
+      _contacts = await apiFetchContacts();
     } catch (_) {
-      // API 未就绪时使用默认数据
-      _contacts = [
-        const ContactInfo(id: 'c1', name: '张三', email: 'zhangsan@example.com', groupName: '工作'),
-        const ContactInfo(id: 'c2', name: '李四', email: 'lisi@example.com', groupName: '朋友'),
-        const ContactInfo(id: 'c3', name: '王五', email: 'wangwu@example.com'),
-      ];
+      _contacts = [];
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   final _searchCtrl = TextEditingController();
@@ -143,81 +123,227 @@ class _ContactsPageState extends State<ContactsPage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _filtered.isEmpty
-                ? const Center(
-                    child: Text('暂无联系人',
-                        style: TextStyle(color: AppColors.gray400, fontSize: 15)))
-                : ListView.builder(
-                    itemCount: _filtered.length,
-                    itemBuilder: (_, i) {
-                      final c = _filtered[i];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          child: Text(c.name.isNotEmpty ? c.name[0] : '?'),
-                        ),
-                        title: Text(c.name),
-                        subtitle: Text(c.email),
-                        trailing: (c.groupName ?? '').isNotEmpty
-                            ? Chip(
-                                label: Text(c.groupName ?? '',
-                                    style: const TextStyle(fontSize: 11)),
-                                visualDensity: VisualDensity.compact,
-                              )
-                            : null,
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text('已选择: ${c.name} <${c.email}>')),
+                    ? const Center(
+                        child: Text('暂无联系人',
+                            style: TextStyle(
+                                color: AppColors.gray400, fontSize: 15)))
+                    : ListView.builder(
+                        itemCount: _filtered.length,
+                        itemBuilder: (_, i) {
+                          final c = _filtered[i];
+                          return Dismissible(
+                            key: ValueKey(c.id),
+                            direction: DismissDirection.endToStart,
+                            background: Container(
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 20),
+                              color: AppColors.error,
+                              child: const Icon(LucideIcons.trash2,
+                                  color: AppColors.white),
+                            ),
+                            confirmDismiss: (_) async {
+                              return await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('删除联系人'),
+                                  content: Text('确定删除 ${c.name}？'),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, false),
+                                        child: const Text('取消')),
+                                    FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, true),
+                                        child: const Text('删除')),
+                                  ],
+                                ),
+                              );
+                            },
+                            onDismissed: (_) => _deleteContact(c.id),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                child: Text(
+                                    c.name.isNotEmpty ? c.name[0] : '?'),
+                              ),
+                              title: Text(c.name),
+                              subtitle: Text(c.email),
+                              trailing: (c.groupName ?? '').isNotEmpty
+                                  ? Chip(
+                                      label: Text(c.groupName ?? '',
+                                          style:
+                                              const TextStyle(fontSize: 11)),
+                                      visualDensity: VisualDensity.compact,
+                                    )
+                                  : null,
+                              onTap: () =>
+                                  _showEditDialog(context, c),
+                            ),
                           );
                         },
-                      );
-                    },
-                  ),
+                      ),
           ),
         ],
       ),
     );
   }
 
+  Future<void> _deleteContact(String id) async {
+    try {
+      await apiDeleteContact(id: id);
+      await _loadContacts();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('联系人已删除')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('删除失败: $e')),
+        );
+      }
+    }
+  }
+
   void _showAddDialog(BuildContext ctx) {
     final nameCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final groupCtrl = TextEditingController();
     showDialog<void>(
       context: ctx,
       builder: (ctx) => AlertDialog(
         title: const Text('添加联系人'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                  labelText: '姓名', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: emailCtrl,
-              decoration: const InputDecoration(
-                  labelText: '邮箱', border: OutlineInputBorder()),
-              keyboardType: TextInputType.emailAddress,
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                    labelText: '姓名', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailCtrl,
+                decoration: const InputDecoration(
+                    labelText: '邮箱', border: OutlineInputBorder()),
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneCtrl,
+                decoration: const InputDecoration(
+                    labelText: '电话（可选）', border: OutlineInputBorder()),
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: groupCtrl,
+                decoration: const InputDecoration(
+                    labelText: '分组（可选）', border: OutlineInputBorder()),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
           FilledButton(
-            onPressed: () {
-              if (nameCtrl.text.isNotEmpty && emailCtrl.text.isNotEmpty) {
-                setState(() {
-                  _contacts.add(ContactInfo(
-                      id: 'c-${DateTime.now().millisecondsSinceEpoch}',
-                      name: nameCtrl.text,
-                      email: emailCtrl.text));
-                });
-                Navigator.pop(ctx);
+            onPressed: () async {
+              if (nameCtrl.text.isEmpty || emailCtrl.text.isEmpty) return;
+              try {
+                await apiAddContact(
+                  name: nameCtrl.text,
+                  email: emailCtrl.text,
+                  phone: phoneCtrl.text.isEmpty ? null : phoneCtrl.text,
+                  groupName:
+                      groupCtrl.text.isEmpty ? null : groupCtrl.text,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                await _loadContacts();
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('添加失败: $e')),
+                  );
+                }
               }
             },
             child: const Text('添加'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditDialog(BuildContext ctx, ContactInfo contact) {
+    final nameCtrl = TextEditingController(text: contact.name);
+    final emailCtrl = TextEditingController(text: contact.email);
+    final phoneCtrl = TextEditingController(text: contact.phone ?? '');
+    final groupCtrl = TextEditingController(text: contact.groupName ?? '');
+    showDialog<void>(
+      context: ctx,
+      builder: (ctx) => AlertDialog(
+        title: const Text('编辑联系人'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                    labelText: '姓名', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailCtrl,
+                decoration: const InputDecoration(
+                    labelText: '邮箱', border: OutlineInputBorder()),
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneCtrl,
+                decoration: const InputDecoration(
+                    labelText: '电话', border: OutlineInputBorder()),
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: groupCtrl,
+                decoration: const InputDecoration(
+                    labelText: '分组', border: OutlineInputBorder()),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(
+            onPressed: () async {
+              try {
+                await apiUpdateContact(
+                  id: contact.id,
+                  name: nameCtrl.text,
+                  email: emailCtrl.text,
+                  phone: phoneCtrl.text.isEmpty ? null : phoneCtrl.text,
+                  groupName:
+                      groupCtrl.text.isEmpty ? null : groupCtrl.text,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                await _loadContacts();
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('更新失败: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('保存'),
           ),
         ],
       ),

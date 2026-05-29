@@ -49,6 +49,8 @@ const MailInfo _testMail = MailInfo(
           size: 1024,
         ),
       ],
+      isEncrypted: false,
+      isSigned: false,
     );
 
 void main() {
@@ -84,6 +86,8 @@ void main() {
         isStarred: false,
         tags: [],
         attachments: [],
+        isEncrypted: false,
+        isSigned: false,
       );
       await _navigateToDetail(tester, mail);
 

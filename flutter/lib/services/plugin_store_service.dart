@@ -166,15 +166,15 @@ class PluginStoreService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final ok = await apiPluginInstall(sourceCode: sourceCode);
-      if (ok) {
+      final result = await apiPluginInstall(sourceCode: sourceCode);
+      if (result.passed) {
         _inspectResult = null;
         await refreshInstalled();
       } else {
-        _error = '安装失败';
+        _error = result.error ?? '安装失败';
       }
       notifyListeners();
-      return ok;
+      return result.passed;
     } catch (e) {
       _error = e.toString();
       notifyListeners();

@@ -3,7 +3,7 @@
 // 红写 (redb):   同步落盘，立即 commit，断电不丢
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
-use redb::{Database, ReadableDatabase}; // redb 4.x: begin_read() 是 trait 方法, 须显式导入
+use redb::{Database, ReadableDatabase, ReadableTable}; // redb 4.x: begin_read() 是 trait 方法, 须显式导入
                                         // Source: https://docs.rs/redb/4.1.0/redb/trait.ReadableDatabase.html
 use std::path::Path;
 use std::sync::Arc;
@@ -13,9 +13,10 @@ use tokio::sync::{mpsc, oneshot};
 use tracing::info;
 
 use crate::storage::schema::{
-    MailSchema, CURRENT_VERSION, TABLE_ACCOUNTS, TABLE_MAILS, TABLE_META, TABLE_SETTINGS,
+    MailSchema, CURRENT_VERSION, TABLE_ACCOUNTS, TABLE_CONTACTS, TABLE_MAILS, TABLE_META,
+    TABLE_OFFLINE, TABLE_RULES, TABLE_SETTINGS,
 };
-use crate::storage::types::{Account, Mail, MailPatch};
+use crate::storage::types::{Account, Contact, Mail, MailPatch};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -73,6 +74,10 @@ pub enum WriteCmd {
     },
     PutAccount {
         account: Account,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
+    DeleteAccount {
+        id: String,
         reply: oneshot::Sender<StoreResult<()>>,
     },
     Shutdown {
@@ -204,6 +209,40 @@ impl Store {
         self.send_cmd(|reply| WriteCmd::PutAccount { account, reply })
     }
 
+    pub fn delete_account(&self, id: String) -> StoreResult<()> {
+        self.send_cmd(|reply| WriteCmd::DeleteAccount { id, reply })
+    }
+
+    pub fn get_account(&self, id: &str) -> StoreResult<Option<Account>> {
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_ACCOUNTS)?;
+        match table.get(id)? {
+            Some(blob) => {
+                bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                    .map(|(a, _)| Some(a))
+                    .map_err(|e| StoreError::Serialize(e.to_string()))
+            }
+            None => Ok(None),
+        }
+    }
+
+    pub fn list_accounts(&self) -> StoreResult<Vec<Account>> {
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_ACCOUNTS)?;
+        let mut accounts = Vec::new();
+        let iter = table.iter().map_err(|e| StoreError::Redb(e.to_string()))?;
+        for entry in iter {
+            let entry = entry.map_err(|e| StoreError::Redb(e.to_string()))?;
+            let blob = entry.1;
+            let account: Account =
+                bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                    .map(|(a, _)| a)
+                    .map_err(|e| StoreError::Serialize(e.to_string()))?;
+            accounts.push(account);
+        }
+        Ok(accounts)
+    }
+
     pub fn get_setting(&self, key: &str) -> StoreResult<Option<String>> {
         let txn = self.redb.begin_read()?;
         let table = txn.open_table(TABLE_SETTINGS)?;
@@ -213,6 +252,134 @@ impl Store {
     pub fn set_setting(&self, key: &str, value: &str) -> StoreResult<()> {
         let txn = self.redb.begin_write()?;
         txn.open_table(TABLE_SETTINGS)?.insert(key, value)?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    // ── 联系人 CRUD ──
+
+    pub fn get_contacts(&self) -> StoreResult<Vec<Contact>> {
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_CONTACTS)?;
+        let mut contacts = Vec::new();
+        let iter = table.iter().map_err(|e| StoreError::Redb(e.to_string()))?;
+        for entry in iter {
+            let entry = entry.map_err(|e| StoreError::Redb(e.to_string()))?;
+            let blob = entry.1;
+            let contact: Contact =
+                bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                    .map(|(c, _)| c)
+                    .map_err(|e| StoreError::Serialize(e.to_string()))?;
+            contacts.push(contact);
+        }
+        Ok(contacts)
+    }
+
+    pub fn put_contact(&self, contact: &Contact) -> StoreResult<()> {
+        let val = serialize(contact)?;
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_CONTACTS)?
+            .insert(contact.id.as_str(), val.as_slice())?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    pub fn delete_contact(&self, id: &str) -> StoreResult<()> {
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_CONTACTS)?.remove(id)?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    // ── 离线队列持久化 ──
+
+    pub fn get_offline_ops(&self) -> StoreResult<Vec<crate::offline::OfflineOp>> {
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_OFFLINE)?;
+        let mut ops = Vec::new();
+        let iter = table.iter().map_err(|e| StoreError::Redb(e.to_string()))?;
+        for entry in iter {
+            let entry = entry.map_err(|e| StoreError::Redb(e.to_string()))?;
+            let blob = entry.1;
+            let op: crate::offline::OfflineOp =
+                bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                    .map(|(o, _)| o)
+                    .map_err(|e| StoreError::Serialize(e.to_string()))?;
+            ops.push(op);
+        }
+        Ok(ops)
+    }
+
+    pub fn put_offline_op(&self, op: &crate::offline::OfflineOp) -> StoreResult<()> {
+        let val = serialize(op)?;
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_OFFLINE)?
+            .insert(op.id.as_str(), val.as_slice())?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    pub fn delete_offline_op(&self, id: &str) -> StoreResult<()> {
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_OFFLINE)?.remove(id)?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    pub fn clear_offline_ops(&self) -> StoreResult<()> {
+        let keys: Vec<String> = {
+            let txn = self.redb.begin_read()?;
+            let table = txn.open_table(TABLE_OFFLINE)?;
+            let mut k = Vec::new();
+            let iter = table.iter().map_err(|e| StoreError::Redb(e.to_string()))?;
+            for entry in iter {
+                let entry = entry.map_err(|e| StoreError::Redb(e.to_string()))?;
+                k.push(entry.0.value().to_string());
+            }
+            k
+        };
+        let txn = self.redb.begin_write()?;
+        {
+            let mut table = txn.open_table(TABLE_OFFLINE)?;
+            for key in &keys {
+                table.remove(key.as_str())?;
+            }
+        }
+        txn.commit()?;
+        Ok(())
+    }
+
+    // ── 规则引擎持久化 ──
+
+    pub fn get_rules(&self) -> StoreResult<Vec<crate::rule::Rule>> {
+        let txn = self.redb.begin_read()?;
+        let table = txn.open_table(TABLE_RULES)?;
+        let mut rules = Vec::new();
+        let iter = table.iter().map_err(|e| StoreError::Redb(e.to_string()))?;
+        for entry in iter {
+            let entry = entry.map_err(|e| StoreError::Redb(e.to_string()))?;
+            let blob = entry.1;
+            let rule: crate::rule::Rule =
+                bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                    .map(|(r, _)| r)
+                    .map_err(|e| StoreError::Serialize(e.to_string()))?;
+            rules.push(rule);
+        }
+        Ok(rules)
+    }
+
+    pub fn put_rule(&self, rule: &crate::rule::Rule) -> StoreResult<()> {
+        let val = serialize(rule)?;
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_RULES)?
+            .insert(rule.id.as_str(), val.as_slice())?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    pub fn delete_rule(&self, id: &str) -> StoreResult<()> {
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_RULES)?.remove(id)?;
         txn.commit()?;
         Ok(())
     }
@@ -252,6 +419,9 @@ impl WriteActor {
                 }
                 WriteCmd::PutAccount { account, reply } => {
                     let _ = reply.send(self.handle_put_account(account));
+                }
+                WriteCmd::DeleteAccount { id, reply } => {
+                    let _ = reply.send(self.handle_delete_account(&id));
                 }
                 WriteCmd::Shutdown { reply } => {
                     let _ = self.index_writer.commit();
@@ -351,6 +521,13 @@ impl WriteActor {
         let txn = self.redb.begin_write()?;
         txn.open_table(TABLE_ACCOUNTS)?
             .insert(key.as_str(), val.as_slice())?;
+        txn.commit()?;
+        Ok(())
+    }
+
+    fn handle_delete_account(&mut self, id: &str) -> StoreResult<()> {
+        let txn = self.redb.begin_write()?;
+        txn.open_table(TABLE_ACCOUNTS)?.remove(id)?;
         txn.commit()?;
         Ok(())
     }

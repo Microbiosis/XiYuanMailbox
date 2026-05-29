@@ -15,6 +15,7 @@ import 'pages/mail_detail.dart';
 import 'pages/plugin_manager.dart';
 import 'pages/contacts.dart';
 import 'pages/account_config.dart';
+import 'pages/e2ee_keys.dart';
 import 'services/theme_notifier.dart';
 import 'services/locale_notifier.dart';
 import 'tokens/design_tokens.dart';
@@ -199,6 +200,7 @@ class XiYuanApp extends StatelessWidget {
         '/compose': (_) => const ComposePage(),
         '/detail': (_) => const MailDetailPage(),
         '/account': (_) => const AccountConfigPage(),
+        '/e2ee': (_) => const E2EEKeysPage(),
       },
     );
   }

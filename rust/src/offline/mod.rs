@@ -1,12 +1,15 @@
 // offline/mod.rs — 离线队列
-// 纯 Rust 数据结构和子模块。
+//
+// 离线操作缓存 + redb 持久化 + 网络恢复后自动重放。
 
 pub mod queue;
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{OnceLock, RwLock};
 
-#[derive(Clone)]
+/// 离线操作
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct OfflineOp {
     pub id: String,
     pub op_type: String,
@@ -28,8 +31,15 @@ static STORE: OnceLock<RwLock<OfflineQueue>> = OnceLock::new();
 
 pub(crate) fn get_store() -> &'static RwLock<OfflineQueue> {
     STORE.get_or_init(|| {
+        let mut ops = Vec::with_capacity(1000);
+        // 启动时从 redb 恢复队列
+        if let Ok(store) = crate::api::storage::ensure_store() {
+            if let Ok(saved) = store.get_offline_ops() {
+                ops = saved;
+            }
+        }
         RwLock::new(OfflineQueue {
-            ops: Vec::with_capacity(1000),
+            ops,
             network: "online".into(),
             max_size: 1000,
         })

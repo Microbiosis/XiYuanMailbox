@@ -47,6 +47,8 @@ fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
                 },
             })
             .collect(),
+        is_encrypted: m.is_encrypted,
+        is_signed: m.is_signed,
     }
 }
 

@@ -1,105 +1,96 @@
-// protocol.rs — E2EE 会话与加密协议
-// 纯 Rust E2EE 协议实现。
+// protocol.rs — PGP/MIME 加密协议
+//
+// 用 PgpEngine 替换不安全的 XOR 流密码。
+// 邮件加解密、密钥查找、密码短语管理。
 
-use crate::{now, random_bytes};
-use rand08::RngCore;
+use crate::pgp::PgpEngine;
+use pgp::composed::Deserializable;
+use pgp::types::KeyDetails;
+use std::sync::OnceLock;
 
-/// 创建 E2EE 会话（纯 Rust）
-pub fn create_session(peer_id: &str, algorithm: Option<&str>) -> super::Session {
-    let algo = algorithm.unwrap_or("aes-256-gcm");
-    let id = format!("{:016x}", rand08::rngs::OsRng.next_u64());
-    let key = random_bytes(32);
-    super::Session {
-        id: id.clone(),
-        peer_id: peer_id.to_string(),
-        algorithm: algo.to_string(),
-        session_key: key,
-        nonce: 0,
-        state: "active".into(),
-        created_at: now(),
-        updated_at: now(),
+/// 全局 PgpEngine 单例
+static PGP: OnceLock<PgpEngine> = OnceLock::new();
+
+pub fn pgp_engine() -> &'static PgpEngine {
+    PGP.get_or_init(PgpEngine::new)
+}
+
+/// 检测文本是否为 PGP 加密消息
+pub fn is_pgp_encrypted(body: &str) -> bool {
+    body.contains("-----BEGIN PGP MESSAGE-----")
+}
+
+/// 检测文本是否为 PGP 签名消息
+pub fn is_pgp_signed(body: &str) -> bool {
+    body.contains("-----BEGIN PGP SIGNED MESSAGE-----")
+}
+
+/// 加密邮件正文（使用收件人公钥加密 + 发件人私钥签名）
+pub fn encrypt_mail_body(
+    plaintext: &str,
+    recipient_pubkey_armored: &str,
+    sender_passphrase: &str,
+) -> Result<String, String> {
+    let engine = pgp_engine();
+    let encrypted = engine.encrypt(plaintext, recipient_pubkey_armored)?;
+    // 签名失败不阻塞加密（私钥可能未加载）
+    let signed = engine.sign(&encrypted, sender_passphrase).unwrap_or(encrypted);
+    Ok(signed)
+}
+
+/// 解密邮件正文（使用自己私钥解密）
+pub fn decrypt_mail_body(ciphertext: &str, passphrase: &str) -> Result<String, String> {
+    let engine = pgp_engine();
+    engine.decrypt(ciphertext, passphrase)
+}
+
+/// 从收件人邮箱地址查找公钥
+pub fn find_recipient_pubkey(recipient_email: &str) -> Option<String> {
+    let store = super::get_store();
+    let guard = store.read().ok()?;
+    for (fp, meta) in &guard.key_meta {
+        if meta.key_type == "public" && meta.user_id.contains(recipient_email) {
+            let vault_key = format!("pgp:pub:{fp}");
+            if let Ok(armored) = crate::vault::global_vault().get(&vault_key) {
+                return Some(armored);
+            }
+        }
     }
+    None
 }
 
-/// 注册会话到全局存储（纯 Rust）
-pub fn register_session(session: super::Session) -> String {
-    let id = session.id.clone();
+/// 获取当前活跃私钥的密码短语
+pub fn get_active_passphrase() -> Result<String, String> {
     let store = super::get_store();
-    store.write().unwrap().sessions.insert(id.clone(), session);
-    id
+    let guard = store.read().map_err(|e| e.to_string())?;
+    let fp = guard
+        .active_secret_fingerprint
+        .as_ref()
+        .ok_or("未设置活跃私钥")?;
+    let vault_key = format!("pgp:passphrase:{fp}");
+    crate::vault::global_vault().get(&vault_key)
 }
 
-/// 关闭会话（纯 Rust）
-pub fn close_session(id: &str) {
-    super::get_store().write().unwrap().sessions.remove(id);
+/// 从 PGP 公钥 armored 文本提取指纹
+pub fn extract_fingerprint(armored: &str) -> Result<String, String> {
+    let (key, _) = pgp::composed::SignedPublicKey::from_string(armored)
+        .map_err(|e| format!("解析公钥失败: {e}"))?;
+    Ok(key
+        .fingerprint()
+        .as_bytes()
+        .iter()
+        .map(|b| format!("{:02X}", b))
+        .collect())
 }
 
-fn hex_encode(data: &[u8]) -> String {
-    data.iter().map(|b| format!("{:02x}", b)).collect()
-}
-
-fn hex_decode(hex: &str) -> Option<Vec<u8>> {
-    (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok())
-        .collect()
-}
-
-/// 加密数据（纯 Rust）
-pub fn encrypt(session_id: &str, plaintext: &str) -> Option<String> {
-    let store = super::get_store();
-    let s = store.read().unwrap();
-    s.sessions.get(session_id).map(|sess| {
-        let key = &sess.session_key;
-        let ct: Vec<u8> = plaintext
-            .as_bytes()
-            .iter()
-            .enumerate()
-            .map(|(i, b)| b ^ key[i % key.len()])
-            .collect();
-        hex_encode(&ct)
-    })
-}
-
-/// 解密数据（纯 Rust）
-pub fn decrypt(session_id: &str, ciphertext: &str) -> Option<Vec<u8>> {
-    let store = super::get_store();
-    let s = store.read().unwrap();
-    s.sessions.get(session_id).and_then(|sess| {
-        let ct = hex_decode(ciphertext)?;
-        let key = &sess.session_key;
-        let pt: Vec<u8> = ct
-            .iter()
-            .enumerate()
-            .map(|(i, b)| b ^ key[i % key.len()])
-            .collect();
-        Some(pt)
-    })
-}
-
-/// 签发票据（纯 Rust）
-pub fn issue_ticket(session_id: &str, ticket_type: Option<&str>) -> Option<super::Ticket> {
-    let tt = ticket_type.unwrap_or("session");
-    let store = super::get_store();
-    let s = store.read().unwrap();
-    if !s.sessions.contains_key(session_id) {
-        return None;
-    }
-    drop(s);
-    let ek = random_bytes(32);
-    let sig = random_bytes(32);
-    Some(super::Ticket {
-        ticket_type: tt.to_string(),
-        session_id: session_id.to_string(),
-        encrypted_key: ek,
-        signature: sig,
-        expires: now() + 3600,
-    })
-}
-
-/// 验证票据（纯 Rust）
-pub fn verify_ticket(ticket_id: &str) -> bool {
-    let store = super::get_store();
-    let s = store.read().unwrap();
-    s.tickets.contains_key(ticket_id)
+/// 从 PGP 私钥 armored 文本提取指纹
+pub fn extract_secret_fingerprint(armored: &str) -> Result<String, String> {
+    let (key, _) = pgp::composed::SignedSecretKey::from_string(armored)
+        .map_err(|e| format!("解析私钥失败: {e}"))?;
+    Ok(key
+        .fingerprint()
+        .as_bytes()
+        .iter()
+        .map(|b| format!("{:02X}", b))
+        .collect())
 }

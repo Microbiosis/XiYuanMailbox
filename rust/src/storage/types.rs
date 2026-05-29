@@ -37,6 +37,12 @@ pub struct Mail {
     pub is_starred: bool,
     pub has_attachments: bool,
 
+    // ── 加密状态 ──
+    #[serde(default)]
+    pub is_encrypted: bool,
+    #[serde(default)]
+    pub is_signed: bool,
+
     // ── 标签 / 附件 ──
     pub tags: Vec<String>,
     pub attachments: Vec<Attachment>,
@@ -63,6 +69,8 @@ impl Default for Mail {
             is_read: false,
             is_starred: false,
             has_attachments: false,
+            is_encrypted: false,
+            is_signed: false,
             tags: Vec::new(),
             attachments: Vec::new(),
         }
@@ -105,6 +113,20 @@ pub struct Account {
     pub auth_type: String, // "password" | "oauth2"
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+/// 联系人
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Contact {
+    pub id: String,
+    pub name: String,
+    pub email: String,
+    #[serde(default)]
+    pub phone: Option<String>,
+    #[serde(default)]
+    pub group_name: Option<String>,
+    #[serde(default)]
+    pub avatar_url: Option<String>,
 }
 
 /// 搜索查询

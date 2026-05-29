@@ -76,9 +76,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 ListTile(
                   leading: const Icon(LucideIcons.keyRound),
                   title: const Text('安全与加密'),
-                  subtitle: const Text('E2EE · PGP · TLS 1.2/1.3'),
+                  subtitle: const Text('PGP 密钥管理 · 加密邮件'),
                   trailing: const Icon(LucideIcons.chevronRight),
-                  onTap: () => _showSecurityInfo(context),
+                  onTap: () => Navigator.pushNamed(context, '/e2ee'),
                 ),
               ]),
               _section(compact, '外观与语言', [
@@ -148,34 +148,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  void _showSecurityInfo(BuildContext ctx) {
-    showDialog<void>(
-      context: ctx,
-      builder: (ctx) => AlertDialog(
-        title: const Text('安全与加密'),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _InfoRow('TLS', 'rustls 0.23 (ring) — TLS 1.2/1.3'),
-            SizedBox(height: 8),
-            _InfoRow('E2EE', 'PGP + 密码加密 + 密钥交换 (ECDH)'),
-            SizedBox(height: 8),
-            _InfoRow('存储', 'AES-256-GCM 加密密钥库'),
-            SizedBox(height: 8),
-            _InfoRow('插件', '四级安全管道 — 沙箱隔离'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showLanguagePicker(BuildContext ctx, LocaleNotifier localeNotifier) {
     final currentLocale = localeNotifier.locale;
     showDialog<void>(
@@ -237,27 +209,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         ...children,
         const Divider(),
-      ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-            width: 56,
-            child: Text(label,
-                style: const TextStyle(
-                    fontWeight: FontWeight.bold, color: AppColors.primary))),
-        Expanded(child: Text(value)),
       ],
     );
   }

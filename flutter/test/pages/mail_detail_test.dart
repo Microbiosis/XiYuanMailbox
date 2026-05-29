@@ -30,7 +30,7 @@ Future<void> _navigateToDetail(WidgetTester tester, MailInfo mail) async {
   await tester.pump();
 }
 
-MailInfo _testMail() => MailInfo(
+const MailInfo _testMail = MailInfo(
       id: 'test-id-001',
       messageId: '<msg@example.com>',
       from: 'sender@example.com',
@@ -54,20 +54,20 @@ MailInfo _testMail() => MailInfo(
 void main() {
   group('MailDetailPage', () {
     testWidgets('renders subject and sender', (tester) async {
-      await _navigateToDetail(tester, _testMail());
+      await _navigateToDetail(tester, _testMail);
 
       expect(find.text('Test Subject Line'), findsOneWidget);
       expect(find.text('sender@example.com'), findsOneWidget);
     });
 
     testWidgets('shows star icon for starred mail', (tester) async {
-      await _navigateToDetail(tester, _testMail());
+      await _navigateToDetail(tester, _testMail);
 
       expect(find.byIcon(LucideIcons.star), findsOneWidget);
     });
 
     testWidgets('shows attachment chip when attachments present', (tester) async {
-      await _navigateToDetail(tester, _testMail());
+      await _navigateToDetail(tester, _testMail);
 
       expect(find.text('doc.pdf'), findsOneWidget);
     });

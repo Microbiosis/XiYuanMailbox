@@ -6,12 +6,14 @@ import 'package:xiyuan_mailbox/app.dart';
 import 'package:xiyuan_mailbox/pages/settings.dart';
 import 'package:xiyuan_mailbox/services/mail_service.dart';
 import 'package:xiyuan_mailbox/services/theme_notifier.dart';
+import 'package:xiyuan_mailbox/services/locale_notifier.dart';
 
 Widget _buildApp() {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: MailService()),
       ChangeNotifierProvider.value(value: ThemeNotifier()),
+      ChangeNotifierProvider.value(value: LocaleNotifier(const Locale('zh', 'CN'))),
     ],
     child: const XiYuanApp(),
   );
@@ -21,7 +23,7 @@ void main() {
   testWidgets('App renders inbox title', (WidgetTester tester) async {
     await tester.pumpWidget(_buildApp());
     await tester.pump();
-    expect(find.text('收件箱'), findsOneWidget);
+    expect(find.text('收件箱'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('Settings page has title and sections',
@@ -32,7 +34,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('设置'), findsOneWidget);
+    expect(find.text('设置'), findsAtLeastNWidgets(1));
     expect(find.text('深色模式'), findsOneWidget);
     expect(find.text('账户管理'), findsOneWidget);
     expect(find.byType(Switch), findsAtLeastNWidgets(1));

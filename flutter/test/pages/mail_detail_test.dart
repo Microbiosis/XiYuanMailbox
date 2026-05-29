@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:xiyuan_mailbox/bridge/api.dart';
 import 'package:xiyuan_mailbox/pages/mail_detail.dart';
@@ -45,7 +46,7 @@ MailInfo _testMail() => MailInfo(
         AttachmentInfo(
           filename: 'doc.pdf',
           mimeType: 'application/pdf',
-          size: BigInt.from(1024),
+          size: 1024,
         ),
       ],
     );
@@ -62,7 +63,7 @@ void main() {
     testWidgets('shows star icon for starred mail', (tester) async {
       await _navigateToDetail(tester, _testMail());
 
-      expect(find.byIcon(Icons.star), findsOneWidget);
+      expect(find.byIcon(LucideIcons.star), findsOneWidget);
     });
 
     testWidgets('shows attachment chip when attachments present', (tester) async {

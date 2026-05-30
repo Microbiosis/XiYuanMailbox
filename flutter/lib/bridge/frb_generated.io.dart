@@ -188,6 +188,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<OfflineOpInfo> dco_decode_list_offline_op_info(dynamic raw);
 
   @protected
+  List<PluginActionInfo> dco_decode_list_plugin_action_info(dynamic raw);
+
+  @protected
+  List<PluginInstalledInfo> dco_decode_list_plugin_installed_info(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -231,7 +237,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
 
   @protected
+  PluginActionInfo dco_decode_plugin_action_info(dynamic raw);
+
+  @protected
   PluginInspectResult dco_decode_plugin_inspect_result(dynamic raw);
+
+  @protected
+  PluginInstalledInfo dco_decode_plugin_installed_info(dynamic raw);
 
   @protected
   (String, FolderStatsInfo) dco_decode_record_string_folder_stats_info(
@@ -459,6 +471,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PluginActionInfo> sse_decode_list_plugin_action_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PluginInstalledInfo> sse_decode_list_plugin_installed_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -506,7 +528,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
+  PluginActionInfo sse_decode_plugin_action_info(SseDeserializer deserializer);
+
+  @protected
   PluginInspectResult sse_decode_plugin_inspect_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PluginInstalledInfo sse_decode_plugin_installed_info(
     SseDeserializer deserializer,
   );
 
@@ -787,6 +817,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_plugin_action_info(
+    List<PluginActionInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plugin_installed_info(
+    List<PluginInstalledInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -850,8 +892,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_plugin_action_info(
+    PluginActionInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_plugin_inspect_result(
     PluginInspectResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_plugin_installed_info(
+    PluginInstalledInfo self,
     SseSerializer serializer,
   );
 

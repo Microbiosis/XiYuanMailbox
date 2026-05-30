@@ -684,30 +684,39 @@ void _showSearch(BuildContext context) {
 
 /// 源码安装对话框
 void _showInstallDialog(BuildContext context) {
-  final sourceCtrl = TextEditingController();
+  final tomlCtrl = TextEditingController();
 
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('从源码安装插件'),
+      title: const Text('安装 WASM 插件'),
       content: SizedBox(
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('粘贴 Lua 插件源码，系统将自动审查并安装。',
-                style: TextStyle(fontSize: 12, color: AppColors.gray400)),
+            const Text(
+              '粘贴 plugin.toml 清单内容。\n'
+              'WASM 文件需已放在 plugins/<id>/ 目录下。',
+              style: TextStyle(fontSize: 12, color: AppColors.gray400),
+            ),
             const SizedBox(height: 12),
             TextField(
-              controller: sourceCtrl,
+              controller: tomlCtrl,
               maxLines: 10,
               decoration: const InputDecoration(
                 hintText:
-                    '--@name: 邮件翻译\n--@id: com.github.user.translator\n--@permission: network\n\nreturn { run = function() end }',
+                    '[plugin]\nid = "com.github.user.my_plugin"\nname = "我的插件"\nversion = "1.0.0"\n\n[entry]\nwasm = "plugin.wasm"\n\n[[permissions]]\nname = "mail.read"',
                 border: OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
               style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '安装路径: plugins/<id>/plugin.toml + plugin.wasm',
+              style: TextStyle(fontSize: 11, color: AppColors.gray400),
             ),
           ],
         ),
@@ -721,9 +730,9 @@ void _showInstallDialog(BuildContext context) {
           onPressed: () async {
             Navigator.pop(ctx);
             final store = context.read<PluginStoreService>();
-            final ok = await store.inspectPlugin(sourceCtrl.text);
+            final ok = await store.inspectPlugin(tomlCtrl.text);
             if (ok && context.mounted) {
-              _showConfirmInstall(context, sourceCtrl.text);
+              _showConfirmInstall(context, tomlCtrl.text);
             } else if (context.mounted && store.error != null) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

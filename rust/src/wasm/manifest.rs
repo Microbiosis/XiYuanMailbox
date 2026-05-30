@@ -14,6 +14,44 @@ pub struct PluginManifest {
     pub permissions: Vec<PermissionEntry>,
     #[serde(default)]
     pub dependencies: Vec<DependencySpec>,
+    /// 插件声明的 UI 功能键
+    #[serde(default)]
+    pub actions: Vec<ActionDecl>,
+}
+
+/// 插件功能键声明 — 在 plugin.toml 中用 [[actions]] 定义
+///
+/// 告诉宿主「在哪里放一个按钮，点了调用哪个 WASM 函数」。
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ActionDecl {
+    /// 功能键唯一 ID（同一插件内不重复）
+    pub id: String,
+    /// 按钮显示文本
+    pub label: String,
+    /// Lucide 图标名（如 "languages", "sparkles", "shield"）
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// 按钮出现的位置
+    ///   "mail_detail" — 邮件详情页底部操作栏
+    ///   "compose"     — 撰写页工具栏
+    ///   "toolbar"     — 全局工具栏
+    #[serde(default = "default_location")]
+    pub location: String,
+    /// 用户点击后调用的 WASM 导出函数名
+    /// 函数签名: (ctx_ptr: i32, ctx_len: i32) → i32
+    ///   入口: JSON 上下文（如邮件 ID、主题、正文摘要）
+    ///   返回: 0 = 成功（结果通过 event_emit 回传），非 0 = 错误
+    pub func: String,
+    /// 是否需要用户确认后才执行（默认 false）
+    #[serde(default)]
+    pub confirm: bool,
+    /// 快捷键（可选，如 "Ctrl+Shift+T"）
+    #[serde(default)]
+    pub shortcut: Option<String>,
+}
+
+fn default_location() -> String {
+    "mail_detail".to_string()
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -205,6 +243,7 @@ name = "notification"
                 PermissionEntry { name: "mail.send".into() },
             ],
             dependencies: vec![],
+            actions: vec![],
         };
         let score = risk_assessment(&manifest);
         assert!(score <= 10);

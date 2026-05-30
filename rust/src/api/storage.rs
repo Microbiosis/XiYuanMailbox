@@ -25,6 +25,16 @@ fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
         } else {
             Some(m.body_html.clone())
         },
+        body_html: if m.body_html.is_empty() {
+            None
+        } else {
+            Some(m.body_html.clone())
+        },
+        body_text: if m.body_text.is_empty() {
+            None
+        } else {
+            Some(m.body_text.clone())
+        },
         date: if m.date.is_empty() {
             None
         } else {

@@ -12,7 +12,8 @@ import 'api/rule.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `disabled_config_path`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// 初始化后端
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
@@ -80,6 +81,47 @@ Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
 ///   3. 加载到 WASM 运行时
 Future<PluginInspectResult> apiPluginInstall({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
+
+/// 列出所有已安装插件
+///
+/// 扫描 plugins/ 目录，读取每个插件的 plugin.toml，
+/// 结合启用状态配置返回完整列表。
+Future<List<PluginInstalledInfo>> apiPluginList() =>
+    RustLib.instance.api.crateApiApiPluginList();
+
+/// 卸载插件（删除插件目录）
+Future<bool> apiPluginUninstall({required String pluginId}) =>
+    RustLib.instance.api.crateApiApiPluginUninstall(pluginId: pluginId);
+
+/// 启用插件
+Future<bool> apiPluginEnable({required String pluginId}) =>
+    RustLib.instance.api.crateApiApiPluginEnable(pluginId: pluginId);
+
+/// 禁用插件（不删除，仅停止运行）
+Future<bool> apiPluginDisable({required String pluginId}) =>
+    RustLib.instance.api.crateApiApiPluginDisable(pluginId: pluginId);
+
+/// 获取指定位置的所有插件功能键
+///
+/// location: "mail_detail" / "compose" / "toolbar"
+/// 返回所有已加载插件在该位置注册的功能键列表。
+Future<List<PluginActionInfo>> apiPluginActions({required String location}) =>
+    RustLib.instance.api.crateApiApiPluginActions(location: location);
+
+/// 调用插件功能键
+///
+/// plugin_id + action_id 定位具体功能键。
+/// context_json 为 JSON 上下文（如 {"mail_id":"...", "subject":"..."}）。
+/// 插件 WASM 函数通过 event_emit 发布结果，Flutter 通过 EventBus 接收。
+Future<bool> apiPluginCallAction({
+  required String pluginId,
+  required String actionId,
+  required String contextJson,
+}) => RustLib.instance.api.crateApiApiPluginCallAction(
+  pluginId: pluginId,
+  actionId: actionId,
+  contextJson: contextJson,
+);
 
 /// 事件推送流 — frb 将此 StreamSink 映射为 Dart `Stream<Uint8List>`。
 ///
@@ -504,6 +546,39 @@ Future<bool> apiAiSetupOpenai({
   model: model,
 );
 
+/// 启动 IMAP IDLE 推送监听
+///
+/// 从配置读取 IMAP 连接信息，启动后台 IDLE 线程。
+/// 新邮件到达时通过 EventBus 发布 MailReceived 事件。
+Future<bool> apiIdleStart({String? folder}) =>
+    RustLib.instance.api.crateApiApiIdleStart(folder: folder);
+
+/// 停止 IMAP IDLE 推送监听
+Future<bool> apiIdleStop() => RustLib.instance.api.crateApiApiIdleStop();
+
+/// 查询 IDLE 是否正在运行
+Future<bool> apiIdleIsRunning() =>
+    RustLib.instance.api.crateApiApiIdleIsRunning();
+
+/// 渲染模板
+///
+/// template: 模板字符串，支持 {{var}} {{#if}} {{#each}} {{>partial}} 语法
+/// context_json: 变量上下文 JSON 字符串（如 {"name":"Alice","items":["A","B"]}）
+/// partials_json: 局部模板注册表 JSON（如 {"header":"<h1>{{title}}</h1>"}）
+Future<String> apiTemplateRender({
+  required String template,
+  required String contextJson,
+  String? partialsJson,
+}) => RustLib.instance.api.crateApiApiTemplateRender(
+  template: template,
+  contextJson: contextJson,
+  partialsJson: partialsJson,
+);
+
+/// 验证模板语法（不执行渲染）
+Future<bool> apiTemplateValidate({required String template}) =>
+    RustLib.instance.api.crateApiApiTemplateValidate(template: template);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner< Value>>
 abstract class Value implements RustOpaqueInterface {}
 
@@ -613,6 +688,12 @@ class MailInfo {
   final String? cc;
   final String subject;
   final String? body;
+
+  /// HTML 正文（有 HTML 邮件时非空，供 WebView 渲染）
+  final String? bodyHtml;
+
+  /// 纯文本正文（始终可用，供 AI / 回复引用 / 搜索）
+  final String? bodyText;
   final String? date;
   final bool isRead;
   final bool isStarred;
@@ -629,6 +710,8 @@ class MailInfo {
     this.cc,
     required this.subject,
     this.body,
+    this.bodyHtml,
+    this.bodyText,
     this.date,
     required this.isRead,
     required this.isStarred,
@@ -647,6 +730,8 @@ class MailInfo {
       cc.hashCode ^
       subject.hashCode ^
       body.hashCode ^
+      bodyHtml.hashCode ^
+      bodyText.hashCode ^
       date.hashCode ^
       isRead.hashCode ^
       isStarred.hashCode ^
@@ -667,6 +752,8 @@ class MailInfo {
           cc == other.cc &&
           subject == other.subject &&
           body == other.body &&
+          bodyHtml == other.bodyHtml &&
+          bodyText == other.bodyText &&
           date == other.date &&
           isRead == other.isRead &&
           isStarred == other.isStarred &&
@@ -674,6 +761,69 @@ class MailInfo {
           attachments == other.attachments &&
           isEncrypted == other.isEncrypted &&
           isSigned == other.isSigned;
+}
+
+/// 插件功能键信息（传递给 Flutter 渲染按钮）
+class PluginActionInfo {
+  /// 所属插件 ID
+  final String pluginId;
+
+  /// 插件名称
+  final String pluginName;
+
+  /// 功能键 ID
+  final String actionId;
+
+  /// 按钮显示文本
+  final String label;
+
+  /// Lucide 图标名
+  final String? icon;
+
+  /// 出现位置
+  final String location;
+
+  /// 是否需要确认
+  final bool confirm;
+
+  /// 快捷键
+  final String? shortcut;
+
+  const PluginActionInfo({
+    required this.pluginId,
+    required this.pluginName,
+    required this.actionId,
+    required this.label,
+    this.icon,
+    required this.location,
+    required this.confirm,
+    this.shortcut,
+  });
+
+  @override
+  int get hashCode =>
+      pluginId.hashCode ^
+      pluginName.hashCode ^
+      actionId.hashCode ^
+      label.hashCode ^
+      icon.hashCode ^
+      location.hashCode ^
+      confirm.hashCode ^
+      shortcut.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginActionInfo &&
+          runtimeType == other.runtimeType &&
+          pluginId == other.pluginId &&
+          pluginName == other.pluginName &&
+          actionId == other.actionId &&
+          label == other.label &&
+          icon == other.icon &&
+          location == other.location &&
+          confirm == other.confirm &&
+          shortcut == other.shortcut;
 }
 
 class PluginInspectResult {
@@ -717,6 +867,64 @@ class PluginInspectResult {
           riskLevel == other.riskLevel &&
           passed == other.passed &&
           error == other.error;
+}
+
+/// 已安装插件信息（从 plugins/ 目录扫描）
+class PluginInstalledInfo {
+  final String id;
+  final String name;
+  final String version;
+  final String? description;
+  final String? author;
+  final List<String> permissions;
+  final int riskLevel;
+  final bool enabled;
+  final bool hasActions;
+
+  /// 插件目录绝对路径
+  final String path;
+
+  const PluginInstalledInfo({
+    required this.id,
+    required this.name,
+    required this.version,
+    this.description,
+    this.author,
+    required this.permissions,
+    required this.riskLevel,
+    required this.enabled,
+    required this.hasActions,
+    required this.path,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      version.hashCode ^
+      description.hashCode ^
+      author.hashCode ^
+      permissions.hashCode ^
+      riskLevel.hashCode ^
+      enabled.hashCode ^
+      hasActions.hashCode ^
+      path.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginInstalledInfo &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          version == other.version &&
+          description == other.description &&
+          author == other.author &&
+          permissions == other.permissions &&
+          riskLevel == other.riskLevel &&
+          enabled == other.enabled &&
+          hasActions == other.hasActions &&
+          path == other.path;
 }
 
 class SearchResult {

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import '../bridge/api.dart';
 import '../services/mail_service.dart';
 import '../services/ai_service.dart';
@@ -29,11 +30,25 @@ class _MailDetailPageState extends State<MailDetailPage> {
   String? _aiResult;
   bool _aiLoading = false;
   String? _aiAction;
+  List<PluginActionInfo> _pluginActions = [];
+  String? _pluginActionLoading; // 正在执行的插件功能键 ID
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchFullMail());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchFullMail();
+      _loadPluginActions();
+    });
+  }
+
+  Future<void> _loadPluginActions() async {
+    try {
+      final actions = await apiPluginActions(location: 'mail_detail');
+      if (mounted) setState(() => _pluginActions = actions);
+    } catch (_) {
+      // 插件系统未初始化时静默忽略
+    }
   }
 
   Future<void> _fetchFullMail() async {
@@ -243,9 +258,19 @@ class _MailDetailPageState extends State<MailDetailPage> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   )
+                else if (mail.bodyHtml != null && mail.bodyHtml!.isNotEmpty)
+                  HtmlWidget(
+                    mail.bodyHtml!,
+                    textStyle: const TextStyle(fontSize: 14, height: 1.6),
+                    onErrorBuilder: (context, element, error) =>
+                        SelectableText(
+                      mail.bodyText ?? mail.body ?? '(渲染失败)',
+                      style: const TextStyle(fontSize: 14, height: 1.6),
+                    ),
+                  )
                 else
                   SelectableText(
-                    mail.body ?? '(无正文)',
+                    mail.bodyText ?? mail.body ?? '(无正文)',
                     style: const TextStyle(fontSize: 14, height: 1.6),
                   ),
                 // AI 结果展示区
@@ -324,54 +349,69 @@ class _MailDetailPageState extends State<MailDetailPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              _ActionButton(
-                icon: LucideIcons.reply,
-                label: '回复',
-                onTap: () =>
-                    Navigator.pushNamed(context, '/compose', arguments: {
-                  'to': mail.from,
-                  'subject': 'Re: ${mail.subject}',
-                }),
-              ),
-              const SizedBox(width: 8),
-              _ActionButton(
-                icon: LucideIcons.replyAll,
-                label: '全部回复',
-                onTap: () =>
-                    Navigator.pushNamed(context, '/compose', arguments: {
-                  'to': mail.from,
-                  'cc': mail.cc,
-                  'subject': 'Re: ${mail.subject}',
-                }),
-              ),
-              const SizedBox(width: 8),
-              _ActionButton(
-                icon: LucideIcons.forward,
-                label: '转发',
-                onTap: () =>
-                    Navigator.pushNamed(context, '/compose', arguments: {
-                  'subject': 'Fwd: ${mail.subject}',
-                  'body': '\n\n---------- 转发邮件 ----------\n'
-                      '发件人: ${mail.from}\n'
-                      '时间: ${mail.date ?? ""}\n\n'
-                      '${mail.body ?? ""}',
-                }),
-              ),
-              const SizedBox(width: 8),
-              _ActionButton(
-                icon: LucideIcons.sparkles,
-                label: '摘要',
-                onTap: _aiLoading ? () {} : () => _aiSummarize(mail),
-              ),
-              const SizedBox(width: 8),
-              _ActionButton(
-                icon: LucideIcons.languages,
-                label: '翻译',
-                onTap: _aiLoading ? () {} : () => _aiTranslate(mail),
-              ),
-            ],
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _ActionButton(
+                  icon: LucideIcons.reply,
+                  label: '回复',
+                  onTap: () =>
+                      Navigator.pushNamed(context, '/compose', arguments: {
+                    'to': mail.from,
+                    'subject': 'Re: ${mail.subject}',
+                  }),
+                ),
+                const SizedBox(width: 8),
+                _ActionButton(
+                  icon: LucideIcons.replyAll,
+                  label: '全部回复',
+                  onTap: () =>
+                      Navigator.pushNamed(context, '/compose', arguments: {
+                    'to': mail.from,
+                    'cc': mail.cc,
+                    'subject': 'Re: ${mail.subject}',
+                  }),
+                ),
+                const SizedBox(width: 8),
+                _ActionButton(
+                  icon: LucideIcons.forward,
+                  label: '转发',
+                  onTap: () =>
+                      Navigator.pushNamed(context, '/compose', arguments: {
+                    'subject': 'Fwd: ${mail.subject}',
+                    'body': '\n\n---------- 转发邮件 ----------\n'
+                        '发件人: ${mail.from}\n'
+                        '时间: ${mail.date ?? ""}\n\n'
+                        '${mail.bodyText ?? mail.body ?? ""}',
+                  }),
+                ),
+                const SizedBox(width: 8),
+                _ActionButton(
+                  icon: LucideIcons.sparkles,
+                  label: '摘要',
+                  onTap: _aiLoading ? () {} : () => _aiSummarize(mail),
+                ),
+                const SizedBox(width: 8),
+                _ActionButton(
+                  icon: LucideIcons.languages,
+                  label: '翻译',
+                  onTap: _aiLoading ? () {} : () => _aiTranslate(mail),
+                ),
+                // 插件功能键（从已加载插件的 [[actions]] 动态渲染）
+                ..._pluginActions.map((action) => Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: _ActionButton(
+                    icon: _pluginIcon(action.icon),
+                    label: action.label,
+                    onTap: _pluginActionLoading != null
+                        ? () {}
+                        : () => _callPluginAction(action, mail),
+                    loading: _pluginActionLoading == '${action.pluginId}:${action.actionId}',
+                  ),
+                )),
+              ],
+            ),
           ),
         ),
       ),
@@ -424,7 +464,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
   Future<void> _aiSummarize(MailInfo mail) async {
     setState(() { _aiLoading = true; _aiAction = '摘要'; _aiResult = null; });
     try {
-      final text = '${mail.from}: ${mail.subject}\n\n${mail.body ?? ""}';
+      final text = '${mail.from}: ${mail.subject}\n\n${mail.bodyText ?? mail.body ?? ""}';
       final result = await AiService.summarize(text);
       if (mounted) setState(() { _aiResult = result; _aiLoading = false; });
     } catch (e) {
@@ -440,7 +480,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
   Future<void> _aiTranslate(MailInfo mail) async {
     setState(() { _aiLoading = true; _aiAction = '翻译'; _aiResult = null; });
     try {
-      final text = mail.body ?? mail.subject;
+      final text = mail.bodyText ?? mail.body ?? mail.subject;
       final result = await AiService.translate(text);
       if (mounted) setState(() { _aiResult = result; _aiLoading = false; });
     } catch (e) {
@@ -452,24 +492,98 @@ class _MailDetailPageState extends State<MailDetailPage> {
       }
     }
   }
+
+  Future<void> _callPluginAction(PluginActionInfo action, MailInfo mail) async {
+    // 需要确认的操作
+    if (action.confirm) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(action.label),
+          content: Text('确定要对这封邮件执行「${action.label}」吗？\n'
+              '来自插件: ${action.pluginName}'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('执行')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+
+    final actionKey = '${action.pluginId}:${action.actionId}';
+    setState(() => _pluginActionLoading = actionKey);
+    try {
+      final contextJson = '{"mail_id":"${mail.id}",'
+          '"subject":"${mail.subject}",'
+          '"from":"${mail.from}",'
+          '"to":"${mail.to}"}';
+      await apiPluginCallAction(
+        pluginId: action.pluginId,
+        actionId: action.actionId,
+        contextJson: contextJson,
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${action.label} 已提交')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${action.label} 失败: $e'), backgroundColor: AppColors.error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pluginActionLoading = null);
+    }
+  }
+}
+
+/// 插件图标名 → Lucide IconData 映射
+IconData _pluginIcon(String? iconName) {
+  if (iconName == null) return LucideIcons.puzzle;
+  const map = {
+    'languages': LucideIcons.languages,
+    'sparkles': LucideIcons.sparkles,
+    'shield': LucideIcons.shield,
+    'translate': LucideIcons.languages,
+    'summarize': LucideIcons.fileText,
+    'tag': LucideIcons.tag,
+    'archive': LucideIcons.archive,
+    'star': LucideIcons.star,
+    'bookmark': LucideIcons.bookmark,
+    'lock': LucideIcons.lock,
+    'search': LucideIcons.search,
+    'zap': LucideIcons.zap,
+  };
+  return map[iconName] ?? LucideIcons.puzzle;
 }
 
 class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool loading;
 
-  const _ActionButton(
-      {required this.icon, required this.label, required this.onTap});
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.loading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 18),
-        label: Text(label, style: const TextStyle(fontSize: 13)),
-      ),
+    return OutlinedButton.icon(
+      onPressed: loading ? null : onTap,
+      icon: loading
+          ? const SizedBox(
+              width: 16, height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(icon, size: 18),
+      label: Text(label, style: const TextStyle(fontSize: 13)),
     );
   }
 }

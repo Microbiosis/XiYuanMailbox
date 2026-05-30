@@ -1,4 +1,5 @@
 // protocol/imap/mod.rs — IMAP 协议会话（基于 imap v3 + rustls-connector）
+pub mod idle;
 pub mod types;
 
 use std::net::TcpStream;

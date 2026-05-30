@@ -32,6 +32,9 @@ dependencies:
   lucide_icons: ^0.257.0
   intl: ^0.20.2
 
+  # HTML 邮件渲染
+  flutter_widget_from_html_core: ^0.15.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

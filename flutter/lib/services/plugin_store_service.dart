@@ -1,5 +1,4 @@
 /// 插件商店状态管理
-/// 替代 Lua XiYuanPluginStore.lua (670行) 的 UI 控制器逻辑
 library;
 
 import 'package:flutter/foundation.dart';
@@ -14,7 +13,7 @@ enum PluginSort { popular, rating, newest, name }
 /// 插件过滤器
 enum PluginFilter { all, free, paid, popular, editorsChoice }
 
-/// 插件信息 (从 inspect 结果构建)
+/// 插件信息 (从 Rust API 构建)
 class PluginInfo {
   final String id;
   final String name;
@@ -25,6 +24,7 @@ class PluginInfo {
   final bool enabled;
   final String? description;
   final String? author;
+  final bool hasActions;
 
   const PluginInfo({
     required this.id,
@@ -36,6 +36,7 @@ class PluginInfo {
     this.enabled = true,
     this.description,
     this.author,
+    this.hasActions = false,
   });
 
   PluginInfo copyWith({
@@ -53,6 +54,7 @@ class PluginInfo {
         enabled: enabled ?? this.enabled,
         description: description,
         author: author,
+        hasActions: hasActions,
       );
 }
 
@@ -102,6 +104,11 @@ class PluginStoreService extends ChangeNotifier {
 
   String? _error;
   String? get error => _error;
+
+  PluginStoreService() {
+    // 构造时自动加载已安装插件
+    refreshInstalled();
+  }
 
   // ════════════════════════════════════════════════════════════
   // 视图管理
@@ -185,10 +192,27 @@ class PluginStoreService extends ChangeNotifier {
     }
   }
 
-  /// 刷新已安装插件列表
+  /// 刷新已安装插件列表（从 Rust plugins/ 目录扫描）
   Future<void> refreshInstalled() async {
-    // TODO: 当 Rust 桥接提供 apiPluginList() 时替换
-    // 目前从 inspect 结果中积累
+    try {
+      final list = await apiPluginList();
+      _installedPlugins
+        ..clear()
+        ..addAll(list.map((p) => PluginInfo(
+              id: p.id,
+              name: p.name,
+              version: p.version,
+              description: p.description,
+              author: p.author,
+              permissions: p.permissions,
+              riskLevel: p.riskLevel,
+              installed: true,
+              enabled: p.enabled,
+              hasActions: p.hasActions,
+            )));
+    } catch (_) {
+      // 插件系统未初始化时静默忽略
+    }
     notifyListeners();
   }
 
@@ -210,23 +234,43 @@ class PluginStoreService extends ChangeNotifier {
 
   /// 启用/禁用插件
   Future<bool> togglePlugin(String pluginId, bool enable) async {
-    // TODO: 当 Rust 桥接提供 apiPluginEnable/Disable 时实现
-    final idx = _installedPlugins.indexWhere((p) => p.id == pluginId);
-    if (idx >= 0) {
-      _installedPlugins[idx] = _installedPlugins[idx].copyWith(enabled: enable);
+    try {
+      if (enable) {
+        await apiPluginEnable(pluginId: pluginId);
+      } else {
+        await apiPluginDisable(pluginId: pluginId);
+      }
+      // 更新本地状态
+      final idx = _installedPlugins.indexWhere((p) => p.id == pluginId);
+      if (idx >= 0) {
+        _installedPlugins[idx] = _installedPlugins[idx].copyWith(enabled: enable);
+      }
+      // 同步选中状态
+      if (_selectedPluginId == pluginId) {
+        _selectedPlugin = _installedPlugins.where((p) => p.id == pluginId).firstOrNull;
+      }
       notifyListeners();
       return true;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
     }
-    return false;
   }
 
   /// 卸载插件
   Future<bool> uninstallPlugin(String pluginId) async {
-    // TODO: 当 Rust 桥接提供 apiPluginUninstall 时实现
-    _installedPlugins.removeWhere((p) => p.id == pluginId);
-    if (_selectedPluginId == pluginId) deselectPlugin();
-    notifyListeners();
-    return true;
+    try {
+      await apiPluginUninstall(pluginId: pluginId);
+      _installedPlugins.removeWhere((p) => p.id == pluginId);
+      if (_selectedPluginId == pluginId) deselectPlugin();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
+    }
   }
 
   // ════════════════════════════════════════════════════════════
@@ -237,12 +281,19 @@ class PluginStoreService extends ChangeNotifier {
     _searchQuery = query;
     _page = 1;
     _currentView = PluginView.search;
+    // 在已安装插件中本地搜索
+    _searchResults
+      ..clear()
+      ..addAll(_installedPlugins.where((p) =>
+          p.name.toLowerCase().contains(query.toLowerCase()) ||
+          p.id.toLowerCase().contains(query.toLowerCase())));
     notifyListeners();
   }
 
   void clearSearch() {
     _searchQuery = '';
     _page = 1;
+    _searchResults.clear();
     notifyListeners();
   }
 
@@ -294,8 +345,9 @@ class PluginStoreService extends ChangeNotifier {
 
   Map<String, int> get byCategory {
     final map = <String, int>{};
-    for (final _ in _installedPlugins) {
-      final cat = 'general'; // TODO: 从 plugin info 获取 category
+    for (final p in _installedPlugins) {
+      // 简单分类：按权限推断
+      final cat = p.permissions.isEmpty ? 'basic' : 'advanced';
       map[cat] = (map[cat] ?? 0) + 1;
     }
     return map;

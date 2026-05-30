@@ -74,28 +74,6 @@ fn extract_host(url: &str) -> String {
     host_port.split(':').next().unwrap_or(host_port).to_string()
 }
 
-fn is_private_ip(host: &str) -> bool {
-    // 10.x.x.x
-    if let Some(rest) = host.strip_prefix("10.") {
-        return rest.split('.').count() == 3;
-    }
-    // 172.16-31.x.x
-    if let Some(rest) = host.strip_prefix("172.") {
-        if let Some(second) = rest.split('.').next() {
-            if let Ok(n) = second.parse::<u8>() {
-                if (16..=31).contains(&n) {
-                    return true;
-                }
-            }
-        }
-    }
-    // 192.168.x.x
-    if host.starts_with("192.168.") {
-        return true;
-    }
-    false
-}
-
 // ═══════════════════════════════════════════════════════════
 // 传输协议 — 由探测响应自动识别
 // ═══════════════════════════════════════════════════════════

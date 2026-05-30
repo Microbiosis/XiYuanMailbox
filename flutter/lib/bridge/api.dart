@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'api/account.dart';
+import 'api/ai.dart';
 import 'api/cleanup.dart';
 import 'api/e2ee.dart';
 import 'api/offline.dart';
@@ -438,6 +439,70 @@ Future<int> apiCleanupExecute({required String presetName}) =>
 /// 估算可释放空间
 Future<int> apiCleanupEstimate({required String presetName}) =>
     RustLib.instance.api.crateApiApiCleanupEstimate(presetName: presetName);
+
+/// 配置 AI 后端（自动探测协议 + 自动判定信任等级）
+Future<AiBackendInfo> apiAiSetup({
+  required String endpoint,
+  String? apiKey,
+  String? model,
+}) => RustLib.instance.api.crateApiApiAiSetup(
+  endpoint: endpoint,
+  apiKey: apiKey,
+  model: model,
+);
+
+/// 确认隐私风险
+Future<bool> apiAiConfirmPrivacy() =>
+    RustLib.instance.api.crateApiApiAiConfirmPrivacy();
+
+/// 获取 AI 状态
+Future<AiStatus> apiAiStatus() => RustLib.instance.api.crateApiApiAiStatus();
+
+/// 检查 AI 是否可用
+Future<bool> apiAiIsAvailable() =>
+    RustLib.instance.api.crateApiApiAiIsAvailable();
+
+/// 通用 Chat 请求
+Future<String> apiAiChat({
+  required String prompt,
+  String? systemPrompt,
+  String? model,
+}) => RustLib.instance.api.crateApiApiAiChat(
+  prompt: prompt,
+  systemPrompt: systemPrompt,
+  model: model,
+);
+
+/// 邮件摘要
+Future<String> apiAiSummarize({required String text}) =>
+    RustLib.instance.api.crateApiApiAiSummarize(text: text);
+
+/// 邮件翻译
+Future<String> apiAiTranslate({required String text, String? targetLang}) =>
+    RustLib.instance.api.crateApiApiAiTranslate(
+      text: text,
+      targetLang: targetLang,
+    );
+
+/// AI 回复草稿
+Future<String> apiAiReplyDraft({required String originalEmail, String? tone}) =>
+    RustLib.instance.api.crateApiApiAiReplyDraft(
+      originalEmail: originalEmail,
+      tone: tone,
+    );
+
+Future<bool> apiAiSetupOllama({required String host}) =>
+    RustLib.instance.api.crateApiApiAiSetupOllama(host: host);
+
+Future<bool> apiAiSetupOpenai({
+  required String endpoint,
+  required String apiKey,
+  String? model,
+}) => RustLib.instance.api.crateApiApiAiSetupOpenai(
+  endpoint: endpoint,
+  apiKey: apiKey,
+  model: model,
+);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner< Value>>
 abstract class Value implements RustOpaqueInterface {}

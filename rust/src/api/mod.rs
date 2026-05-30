@@ -499,6 +499,7 @@ pub fn api_delete_contact(id: String) -> anyhow::Result<bool> {
 // ═══════════════════════════════════════════════════════════
 
 pub mod account;
+pub mod ai;
 pub mod canvas;
 pub mod cleanup;
 pub mod contact;
@@ -868,4 +869,71 @@ pub fn api_cleanup_execute(preset_name: String) -> anyhow::Result<u32> {
 /// 估算可释放空间
 pub fn api_cleanup_estimate(preset_name: String) -> anyhow::Result<u64> {
     cleanup::api_cleanup_estimate(preset_name)
+}
+
+// ═══════════════════════════════════════════════════════════
+// AI 集成直通轨 — FRB codegen 扫描入口
+// ═══════════════════════════════════════════════════════════
+
+/// 配置 AI 后端（自动探测协议 + 自动判定信任等级）
+pub fn api_ai_setup(
+    endpoint: String,
+    api_key: Option<String>,
+    model: Option<String>,
+) -> anyhow::Result<ai::AiBackendInfo> {
+    ai::api_ai_setup(endpoint, api_key, model)
+}
+
+/// 确认隐私风险
+pub fn api_ai_confirm_privacy() -> anyhow::Result<bool> {
+    ai::api_ai_confirm_privacy()
+}
+
+/// 获取 AI 状态
+pub fn api_ai_status() -> anyhow::Result<ai::AiStatus> {
+    ai::api_ai_status()
+}
+
+/// 检查 AI 是否可用
+pub fn api_ai_is_available() -> anyhow::Result<bool> {
+    ai::api_ai_is_available()
+}
+
+/// 通用 Chat 请求
+pub fn api_ai_chat(
+    prompt: String,
+    system_prompt: Option<String>,
+    model: Option<String>,
+) -> anyhow::Result<String> {
+    ai::api_ai_chat(prompt, system_prompt, model)
+}
+
+/// 邮件摘要
+pub fn api_ai_summarize(text: String) -> anyhow::Result<String> {
+    ai::api_ai_summarize(text)
+}
+
+/// 邮件翻译
+pub fn api_ai_translate(text: String, target_lang: Option<String>) -> anyhow::Result<String> {
+    ai::api_ai_translate(text, target_lang)
+}
+
+/// AI 回复草稿
+pub fn api_ai_reply_draft(
+    original_email: String,
+    tone: Option<String>,
+) -> anyhow::Result<String> {
+    ai::api_ai_reply_draft(original_email, tone)
+}
+
+// 向后兼容包装（frb_generated.rs 旧版引用，codegen 后删除）
+pub fn api_ai_setup_ollama(host: String) -> anyhow::Result<bool> {
+    ai::api_ai_setup(host, None, None).map(|_| true)
+}
+pub fn api_ai_setup_openai(
+    endpoint: String,
+    api_key: String,
+    model: Option<String>,
+) -> anyhow::Result<bool> {
+    ai::api_ai_setup(endpoint, Some(api_key), model).map(|_| true)
 }

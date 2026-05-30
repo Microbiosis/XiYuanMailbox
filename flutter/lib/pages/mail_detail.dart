@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import '../bridge/api.dart';
 import '../services/mail_service.dart';
+import '../services/ai_service.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 
@@ -25,6 +26,9 @@ class _MailDetailPageState extends State<MailDetailPage> {
   MailInfo? _fullMail;
   bool _loadingBody = false;
   String? _downloading; // 正在下载的附件文件名
+  String? _aiResult;
+  bool _aiLoading = false;
+  String? _aiAction;
 
   @override
   void initState() {
@@ -244,6 +248,72 @@ class _MailDetailPageState extends State<MailDetailPage> {
                     mail.body ?? '(无正文)',
                     style: const TextStyle(fontSize: 14, height: 1.6),
                   ),
+                // AI 结果展示区
+                if (_aiLoading) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          const SizedBox(
+                            width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 12),
+                          Text('AI 正在$_aiAction...'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (_aiResult != null && !_aiLoading) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(LucideIcons.sparkles,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.primary),
+                              const SizedBox(width: 6),
+                              Text('AI $_aiAction',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  )),
+                              const Spacer(),
+                              IconButton(
+                                icon: const Icon(LucideIcons.copy, size: 16),
+                                onPressed: () {
+                                  // Clipboard.setData(ClipboardData(text: _aiResult!));
+                                },
+                                tooltip: '复制',
+                              ),
+                              IconButton(
+                                icon: const Icon(LucideIcons.x, size: 16),
+                                onPressed: () => setState(() {
+                                  _aiResult = null;
+                                  _aiAction = null;
+                                }),
+                                tooltip: '关闭',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SelectableText(_aiResult!,
+                              style: const TextStyle(fontSize: 14, height: 1.6)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 const Divider(),
               ],
@@ -288,6 +358,18 @@ class _MailDetailPageState extends State<MailDetailPage> {
                       '时间: ${mail.date ?? ""}\n\n'
                       '${mail.body ?? ""}',
                 }),
+              ),
+              const SizedBox(width: 8),
+              _ActionButton(
+                icon: LucideIcons.sparkles,
+                label: '摘要',
+                onTap: _aiLoading ? () {} : () => _aiSummarize(mail),
+              ),
+              const SizedBox(width: 8),
+              _ActionButton(
+                icon: LucideIcons.languages,
+                label: '翻译',
+                onTap: _aiLoading ? () {} : () => _aiTranslate(mail),
               ),
             ],
           ),
@@ -337,6 +419,38 @@ class _MailDetailPageState extends State<MailDetailPage> {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Future<void> _aiSummarize(MailInfo mail) async {
+    setState(() { _aiLoading = true; _aiAction = '摘要'; _aiResult = null; });
+    try {
+      final text = '${mail.from}: ${mail.subject}\n\n${mail.body ?? ""}';
+      final result = await AiService.summarize(text);
+      if (mounted) setState(() { _aiResult = result; _aiLoading = false; });
+    } catch (e) {
+      if (mounted) {
+        setState(() { _aiLoading = false; });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('AI 摘要失败: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _aiTranslate(MailInfo mail) async {
+    setState(() { _aiLoading = true; _aiAction = '翻译'; _aiResult = null; });
+    try {
+      final text = mail.body ?? mail.subject;
+      final result = await AiService.translate(text);
+      if (mounted) setState(() { _aiResult = result; _aiLoading = false; });
+    } catch (e) {
+      if (mounted) {
+        setState(() { _aiLoading = false; });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('AI 翻译失败: $e')),
+        );
+      }
+    }
   }
 }
 

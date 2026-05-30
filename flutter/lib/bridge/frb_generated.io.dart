@@ -5,6 +5,7 @@
 
 import 'api.dart';
 import 'api/account.dart';
+import 'api/ai.dart';
 import 'api/canvas.dart';
 import 'api/cleanup.dart';
 import 'api/contact.dart';
@@ -84,6 +85,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ActionResult dco_decode_action_result(dynamic raw);
+
+  @protected
+  AiBackendInfo dco_decode_ai_backend_info(dynamic raw);
+
+  @protected
+  AiStatus dco_decode_ai_status(dynamic raw);
 
   @protected
   AttachmentInfo dco_decode_attachment_info(dynamic raw);
@@ -325,6 +332,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ActionResult sse_decode_action_result(SseDeserializer deserializer);
+
+  @protected
+  AiBackendInfo sse_decode_ai_backend_info(SseDeserializer deserializer);
+
+  @protected
+  AiStatus sse_decode_ai_status(SseDeserializer deserializer);
 
   @protected
   AttachmentInfo sse_decode_attachment_info(SseDeserializer deserializer);
@@ -615,6 +628,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_action_result(ActionResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_backend_info(AiBackendInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ai_status(AiStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_attachment_info(

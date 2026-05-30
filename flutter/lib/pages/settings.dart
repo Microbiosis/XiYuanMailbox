@@ -8,6 +8,7 @@ import '../services/theme_notifier.dart';
 import '../services/locale_notifier.dart';
 import '../tokens/design_tokens.dart';
 import '../bridge/api.dart';
+import '../services/ai_service.dart';
 import '../utils/breakpoints.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -81,6 +82,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: () => Navigator.pushNamed(context, '/e2ee'),
                 ),
               ]),
+              _section(compact, 'AI 助手', [
+                ListTile(
+                  leading: const Icon(LucideIcons.brain),
+                  title: const Text('AI 配置'),
+                  subtitle: const Text('Ollama / OpenAI / DeepSeek'),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  onTap: () => _showAiConfig(context),
+                ),
+              ]),
               _section(compact, '外观与语言', [
                 SwitchListTile(
                   secondary: const Icon(LucideIcons.moon),
@@ -144,6 +154,178 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _showAiConfig(BuildContext ctx) {
+    final endpointCtrl = TextEditingController(text: 'http://localhost:11434');
+    final apiKeyCtrl = TextEditingController();
+    final modelCtrl = TextEditingController();
+    String? privacyLevel;
+    bool saving = false;
+
+    showDialog<void>(
+      context: ctx,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('AI 配置'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '填写 AI 服务地址，协议自动识别，信任等级自动判定。',
+                  style: TextStyle(color: AppColors.gray500, fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: endpointCtrl,
+                  decoration: const InputDecoration(
+                    labelText: '服务地址',
+                    hintText: 'http://localhost:11434 或 https://api.openai.com',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(LucideIcons.brain),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: apiKeyCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'API Key（可选，本地服务不需要）',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(LucideIcons.keyRound),
+                  ),
+                  obscureText: true,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: modelCtrl,
+                  decoration: const InputDecoration(
+                    labelText: '模型（可选，留空用默认）',
+                    hintText: 'llama3 / gpt-4o-mini / deepseek-chat',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (privacyLevel != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: privacyLevel == 'Trusted'
+                          ? Colors.green.withValues(alpha: 0.1)
+                          : Colors.orange.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          privacyLevel == 'Trusted'
+                              ? LucideIcons.shieldCheck
+                              : LucideIcons.alertTriangle,
+                          size: 18,
+                          color: privacyLevel == 'Trusted'
+                              ? Colors.green
+                              : Colors.orange,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            privacyLevel == 'Trusted'
+                                ? '你的服务，数据安全'
+                                : '第三方服务，数据将发送到外部',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消')),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (endpointCtrl.text.isEmpty) return;
+                      setDialogState(() => saving = true);
+                      try {
+                        final result = await AiService.setup(
+                          endpoint: endpointCtrl.text,
+                          apiKey: apiKeyCtrl.text.isEmpty
+                              ? null
+                              : apiKeyCtrl.text,
+                          model: modelCtrl.text.isEmpty
+                              ? null
+                              : modelCtrl.text,
+                        );
+                        setDialogState(() {
+                          saving = false;
+                          privacyLevel = result.privacyLevel;
+                        });
+                        // 如果是 cloud 等级，需要用户确认
+                        if (result.privacyLevel == 'ThirdParty' &&
+                            !result.privacyConfirmed) {
+                          if (ctx.mounted) {
+                            final confirm = await showDialog<bool>(
+                              context: ctx,
+                              builder: (ctx2) => AlertDialog(
+                                title: const Text('隐私风险确认'),
+                                content: Text(
+                                    '邮件内容将发送到 ${result.endpoint}（${result.model}）。\n\n'
+                                    '建议：\n'
+                                    '• 仅对非敏感邮件使用 AI 功能\n'
+                                    '• 或使用本地 AI 服务（Ollama）\n'
+                                    '• 或使用你自己的服务器'),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx2, false),
+                                      child: const Text('取消')),
+                                  FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx2, true),
+                                      child: const Text('确认风险，继续使用')),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              await AiService.confirmPrivacy();
+                            }
+                          }
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(
+                                    'AI 配置已保存（${result.privacyLevel}）')),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => saving = false);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('配置失败: $e')),
+                          );
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('保存'),
+            ),
+          ],
+        ),
       ),
     );
   }

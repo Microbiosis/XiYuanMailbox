@@ -311,81 +311,24 @@ pub fn api_plugin_inspect(source_code: String) -> anyhow::Result<PluginInspectRe
     })
 }
 
-/// 安装 WASM 插件
+// ═══════════════════════════════════════════════════════════
+// 插件安装 — 统一管线
+//
+// 所有安装方式最终都归结为：拿到一个含 plugin.toml + plugin.wasm 的目录，
+// 然后走同一条管线：解析清单 → 校验 → 复制到 plugins/ → 加载运行时。
+//
+// 公开 API 按数据源分类：
+//   api_plugin_install             — TOML 内容（.wasm 已在 plugins/ 目录）
+//   api_plugin_install_from_path   — 本地路径（目录 / .zip 文件）
+//   api_plugin_install_from_url    — HTTP URL（.toml / .zip / 目录）
+// ═══════════════════════════════════════════════════════════
+
+/// 核心安装管线 — 从已准备好的插件目录完成安装
 ///
-/// source_code 为 plugin.toml 清单内容。
-/// WASM 二进制文件需已存在于清单同目录下（由 Flutter 下载后传入路径）。
-///
-/// 流程：
-///   1. 解析清单，校验权限
-///   2. 扫描插件目录找到对应 WASM 文件
-///   3. 加载到 WASM 运行时
-pub fn api_plugin_install(source_code: String) -> anyhow::Result<PluginInspectResult> {
-    // 1. 解析清单
-    let manifest = crate::wasm::manifest::parse_manifest(&source_code)
-        .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
-
-    // 2. 校验 ID 格式
-    if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
-        return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
-    }
-
-    // 3. 计算风险评分
-    let risk = crate::wasm::manifest::risk_assessment(&manifest);
-
-    // 4. 提取权限列表
-    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
-
-    // 5. 查找 WASM 文件
-    let plugin_dirs = crate::plugin_loader::default_plugin_dirs();
-    let mut wasm_path = None;
-    for dir in &plugin_dirs {
-        let candidate = dir.join(&manifest.plugin.id).join(
-            manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm"),
-        );
-        if candidate.exists() {
-            wasm_path = Some(candidate);
-            break;
-        }
-    }
-
-    let wasm_file = wasm_path.ok_or_else(|| {
-        anyhow::anyhow!("未找到 WASM 文件，请先下载插件包到 plugins/ 目录")
-    })?;
-
-    // 6. 加载到运行时
-    let data_dir = format!("data/plugins/{}", manifest.plugin.id);
-    let rt = crate::wasm::get_wasm_runtime();
-    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
-    guard
-        .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
-        .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
-
-    Ok(PluginInspectResult {
-        name: manifest.plugin.name,
-        id: manifest.plugin.id,
-        version: Some(manifest.plugin.version),
-        permissions,
-        risk_level: risk,
-        passed: true,
-        error: None,
-    })
-}
-
-/// 从本地目录安装插件（目录内须含 plugin.toml + plugin.wasm）
-///
-/// 用户通过文件选择器选中一个插件目录，Rust 自动：
-///   1. 读取 plugin.toml
-///   2. 校验 ID、风险评估
-///   3. 复制到 plugins/<id>/（如果不在默认目录内）
-///   4. 加载到 WASM 运行时
-pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginInspectResult> {
-    let dir = std::path::Path::new(&dir_path);
-    if !dir.is_dir() {
-        return Err(anyhow::anyhow!("路径不是一个目录: {dir_path}"));
-    }
-
-    // 1. 读取 plugin.toml
+/// 目录内须含 plugin.toml 和 .wasm 文件。
+/// 这是所有安装路径的最终汇聚点。
+fn install_from_prepared_dir(dir: &std::path::Path) -> anyhow::Result<PluginInspectResult> {
+    // 1. 读取并解析清单
     let toml_path = dir.join("plugin.toml");
     if !toml_path.exists() {
         return Err(anyhow::anyhow!("目录内未找到 plugin.toml"));
@@ -393,25 +336,22 @@ pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginIns
     let toml_content = std::fs::read_to_string(&toml_path)
         .map_err(|e| anyhow::anyhow!("读取 plugin.toml 失败: {e}"))?;
 
-    // 2. 解析清单
     let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
         .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
 
+    // 2. 校验 ID
     if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
         return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
     }
 
-    let risk = crate::wasm::manifest::risk_assessment(&manifest);
-    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
-
-    // 3. 查找 WASM 文件
+    // 3. 检查 .wasm 文件存在
     let wasm_filename = manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm");
     let src_wasm = dir.join(wasm_filename);
     if !src_wasm.exists() {
         return Err(anyhow::anyhow!("目录内未找到 {wasm_filename}"));
     }
 
-    // 4. 复制到 plugins/<id>/（如果需要）
+    // 4. 复制到 plugins/<id>/（如果不是已经在目标位置）
     let target_dir = std::path::Path::new("plugins").join(&manifest.plugin.id);
     if dir != target_dir {
         std::fs::create_dir_all(&target_dir)
@@ -420,11 +360,9 @@ pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginIns
             .map_err(|e| anyhow::anyhow!("复制 plugin.toml 失败: {e}"))?;
         std::fs::copy(&src_wasm, target_dir.join(wasm_filename))
             .map_err(|e| anyhow::anyhow!("复制 {wasm_filename} 失败: {e}"))?;
-        // 复制 data/ 目录（如果存在）
         let src_data = dir.join("data");
         if src_data.is_dir() {
-            let dst_data = target_dir.join("data");
-            copy_dir_recursive(&src_data, &dst_data)
+            copy_dir_recursive(&src_data, &target_dir.join("data"))
                 .map_err(|e| anyhow::anyhow!("复制 data 目录失败: {e}"))?;
         }
     }
@@ -438,6 +376,9 @@ pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginIns
         .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
         .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
 
+    let risk = crate::wasm::manifest::risk_assessment(&manifest);
+    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+
     Ok(PluginInspectResult {
         name: manifest.plugin.name,
         id: manifest.plugin.id,
@@ -449,113 +390,86 @@ pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginIns
     })
 }
 
-/// 从 URL 安装插件
-///
-/// 支持三种 URL 格式：
-///   - 指向 plugin.toml: 自动下载同目录的 .wasm 文件
-///   - 指向 .zip 压缩包: 下载后解压安装
-///   - 指向目录 URL: 尝试下载 plugin.toml + .wasm
-pub fn api_plugin_install_from_url(url: String) -> anyhow::Result<PluginInspectResult> {
-    // 如果 URL 指向 .zip 压缩包，走压缩包安装流程
-    if url.ends_with(".zip") {
-        return install_from_url_zip(&url);
-    }
-
-    // 1. 下载 plugin.toml
-    let toml_content = http_get_text(&url)
-        .map_err(|e| anyhow::anyhow!("下载 plugin.toml 失败: {e}"))?;
-
-    // 2. 解析清单
-    let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
+/// 从 TOML 内容安装（.wasm 文件需已在 plugins/<id>/ 目录）
+pub fn api_plugin_install(source_code: String) -> anyhow::Result<PluginInspectResult> {
+    let manifest = crate::wasm::manifest::parse_manifest(&source_code)
         .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
 
     if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
         return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
     }
 
-    let risk = crate::wasm::manifest::risk_assessment(&manifest);
-    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
-
-    // 3. 构建 WASM 下载 URL（与 plugin.toml 同目录）
+    // 在 plugins/ 目录中查找 .wasm
     let wasm_filename = manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm");
-    let wasm_url = if url.ends_with("plugin.toml") {
-        url.replace("plugin.toml", wasm_filename)
-    } else {
-        format!("{}/{}", url.trim_end_matches('/'), wasm_filename)
-    };
-
-    // 4. 下载 .wasm 文件
-    let wasm_bytes = http_get_bytes(&wasm_url)
-        .map_err(|e| anyhow::anyhow!("下载 {wasm_filename} 失败: {e}"))?;
-
-    // 5. 写入 plugins/<id>/
-    let target_dir = std::path::Path::new("plugins").join(&manifest.plugin.id);
-    std::fs::create_dir_all(&target_dir)
-        .map_err(|e| anyhow::anyhow!("创建插件目录失败: {e}"))?;
-    std::fs::write(target_dir.join("plugin.toml"), &toml_content)
-        .map_err(|e| anyhow::anyhow!("写入 plugin.toml 失败: {e}"))?;
-    std::fs::write(target_dir.join(wasm_filename), &wasm_bytes)
-        .map_err(|e| anyhow::anyhow!("写入 {wasm_filename} 失败: {e}"))?;
-
-    // 6. 加载到运行时
-    let wasm_file = target_dir.join(wasm_filename);
-    let data_dir = target_dir.join("data").to_string_lossy().to_string();
-    let rt = crate::wasm::get_wasm_runtime();
-    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
-    guard
-        .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
-        .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
-
-    Ok(PluginInspectResult {
-        name: manifest.plugin.name,
-        id: manifest.plugin.id,
-        version: Some(manifest.plugin.version),
-        permissions,
-        risk_level: risk,
-        passed: true,
-        error: None,
-    })
-}
-
-/// 从 URL 下载 .zip 压缩包并安装
-fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
-    let bytes = http_get_bytes(url)
-        .map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
-
-    // 写入临时文件
-    let temp_path = std::env::temp_dir().join(format!("xiyuan_dl_{}.zip", std::process::id()));
-    std::fs::write(&temp_path, &bytes)
-        .map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
-
-    let result = api_plugin_install_from_archive(temp_path.to_string_lossy().to_string());
-
-    let _ = std::fs::remove_file(&temp_path);
-    result
-}
-
-/// 从 ZIP 压缩包安装插件
-///
-/// archive_path 指向 .zip 文件路径。压缩包内须含 plugin.toml，
-/// 可以放在根目录或唯一子目录内（如 `my-plugin/plugin.toml`）。
-///
-/// 流程：
-///   1. 解压到临时目录
-///   2. 自动定位 plugin.toml（根目录或一级子目录）
-///   3. 委托 api_plugin_install_from_dir 完成安装
-pub fn api_plugin_install_from_archive(archive_path: String) -> anyhow::Result<PluginInspectResult> {
-    let path = std::path::Path::new(&archive_path);
-    if !path.exists() {
-        return Err(anyhow::anyhow!("文件不存在: {archive_path}"));
+    let plugin_dir = std::path::Path::new("plugins").join(&manifest.plugin.id);
+    if !plugin_dir.join(wasm_filename).exists() {
+        return Err(anyhow::anyhow!(
+            "未找到 {wasm_filename}，请先将 .wasm 放入 plugins/{}/",
+            manifest.plugin.id
+        ));
     }
 
-    // 1. 解压到临时目录
-    let file = std::fs::File::open(path)
+    install_from_prepared_dir(&plugin_dir)
+}
+
+/// 从本地路径安装（自动识别目录或 .zip 文件）
+pub fn api_plugin_install_from_path(path: String) -> anyhow::Result<PluginInspectResult> {
+    let p = std::path::Path::new(&path);
+
+    if p.is_dir() {
+        // 目录：直接委托核心管线
+        return install_from_prepared_dir(p);
+    }
+
+    if p.is_file() {
+        let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+        match ext {
+            "zip" => return install_from_zip(p),
+            "toml" => {
+                // 单个 TOML 文件：读取后走 api_plugin_install
+                let content = std::fs::read_to_string(p)
+                    .map_err(|e| anyhow::anyhow!("读取文件失败: {e}"))?;
+                return api_plugin_install(content);
+            }
+            _ => {}
+        }
+    }
+
+    Err(anyhow::anyhow!(
+        "不支持的路径类型: {path}（需要目录、.zip 或 .toml 文件）"
+    ))
+}
+
+/// 从 URL 安装（自动识别 .zip / .toml / 目录 URL）
+pub fn api_plugin_install_from_url(url: String) -> anyhow::Result<PluginInspectResult> {
+    if url.ends_with(".zip") {
+        return install_from_url_zip(&url);
+    }
+
+    // 默认当作 .toml URL：下载 toml → 下载同目录 .wasm → 安装
+    install_from_url_toml(&url)
+}
+
+/// 向后兼容：api_plugin_install_from_dir → api_plugin_install_from_path
+pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginInspectResult> {
+    api_plugin_install_from_path(dir_path)
+}
+
+/// 向后兼容：api_plugin_install_from_archive → api_plugin_install_from_path
+pub fn api_plugin_install_from_archive(archive_path: String) -> anyhow::Result<PluginInspectResult> {
+    api_plugin_install_from_path(archive_path)
+}
+
+// ── 内部实现 ──
+
+/// 从 .zip 文件安装：解压到临时目录 → 定位 plugin.toml → 核心管线
+fn install_from_zip(zip_path: &std::path::Path) -> anyhow::Result<PluginInspectResult> {
+    let file = std::fs::File::open(zip_path)
         .map_err(|e| anyhow::anyhow!("打开压缩包失败: {e}"))?;
     let mut archive = zip::ZipArchive::new(file)
         .map_err(|e| anyhow::anyhow!("ZIP 解析失败: {e}"))?;
 
     let temp_dir = std::env::temp_dir().join(format!("xiyuan_plugin_{}", std::process::id()));
-    // 清理旧临时目录
     let _ = std::fs::remove_dir_all(&temp_dir);
     std::fs::create_dir_all(&temp_dir)
         .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
@@ -563,44 +477,93 @@ pub fn api_plugin_install_from_archive(archive_path: String) -> anyhow::Result<P
     archive.extract(&temp_dir)
         .map_err(|e| anyhow::anyhow!("ZIP 解压失败: {e}"))?;
 
-    // 2. 定位 plugin.toml（根目录或一级子目录）
-    let plugin_dir = if temp_dir.join("plugin.toml").exists() {
-        temp_dir.clone()
-    } else {
-        // 查找唯一子目录
-        let mut found = None;
-        if let Ok(entries) = std::fs::read_dir(&temp_dir) {
-            for entry in entries.flatten() {
-                let sub = entry.path();
-                if sub.is_dir() && sub.join("plugin.toml").exists() {
-                    if found.is_some() {
-                        return Err(anyhow::anyhow!(
-                            "压缩包内多个目录都含有 plugin.toml，请确保只有一个插件"
-                        ));
-                    }
-                    found = Some(sub);
-                }
-            }
-        }
-        found.ok_or_else(|| anyhow::anyhow!("压缩包内未找到 plugin.toml"))?
-    };
+    // 定位 plugin.toml（根目录或唯一子目录）
+    let plugin_dir = find_plugin_in_dir(&temp_dir)?;
 
-    // 3. 委托目录安装
-    let result = api_plugin_install_from_dir(plugin_dir.to_string_lossy().to_string());
-
-    // 4. 清理临时目录
+    let result = install_from_prepared_dir(&plugin_dir);
     let _ = std::fs::remove_dir_all(&temp_dir);
-
     result
 }
 
-/// HTTP GET 返回文本（同步阻塞）
+/// 从 URL 下载 .zip 并安装
+fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
+    let bytes = http_get_bytes(url)
+        .map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
+
+    let temp_path = std::env::temp_dir().join(format!("xiyuan_dl_{}.zip", std::process::id()));
+    std::fs::write(&temp_path, &bytes)
+        .map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
+
+    let result = install_from_zip(&temp_path);
+    let _ = std::fs::remove_file(&temp_path);
+    result
+}
+
+/// 从 URL 下载 plugin.toml + 同目录 .wasm 并安装
+fn install_from_url_toml(url: &str) -> anyhow::Result<PluginInspectResult> {
+    let toml_content = http_get_text(url)
+        .map_err(|e| anyhow::anyhow!("下载 plugin.toml 失败: {e}"))?;
+
+    let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
+        .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
+
+    if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
+        return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
+    }
+
+    // 下载同目录的 .wasm
+    let wasm_filename = manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm");
+    let wasm_url = if url.ends_with("plugin.toml") {
+        url.replace("plugin.toml", wasm_filename)
+    } else {
+        format!("{}/{}", url.trim_end_matches('/'), wasm_filename)
+    };
+    let wasm_bytes = http_get_bytes(&wasm_url)
+        .map_err(|e| anyhow::anyhow!("下载 {wasm_filename} 失败: {e}"))?;
+
+    // 写入临时目录，委托核心管线
+    let temp_dir = std::env::temp_dir().join(format!("xiyuan_dl_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&temp_dir);
+    std::fs::create_dir_all(&temp_dir)
+        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    std::fs::write(temp_dir.join("plugin.toml"), &toml_content)?;
+    std::fs::write(temp_dir.join(wasm_filename), &wasm_bytes)?;
+
+    let result = install_from_prepared_dir(&temp_dir);
+    let _ = std::fs::remove_dir_all(&temp_dir);
+    result
+}
+
+/// 在目录中查找含 plugin.toml 的插件目录（根目录或唯一子目录）
+fn find_plugin_in_dir(dir: &std::path::Path) -> anyhow::Result<std::path::PathBuf> {
+    if dir.join("plugin.toml").exists() {
+        return Ok(dir.to_path_buf());
+    }
+
+    let mut found = None;
+    for entry in std::fs::read_dir(dir).map_err(|e| anyhow::anyhow!("读取目录: {e}"))? {
+        let entry = entry?;
+        let sub = entry.path();
+        if sub.is_dir() && sub.join("plugin.toml").exists() {
+            if found.is_some() {
+                return Err(anyhow::anyhow!(
+                    "多个目录都含有 plugin.toml，请确保只有一个插件"
+                ));
+            }
+            found = Some(sub);
+        }
+    }
+
+    found.ok_or_else(|| anyhow::anyhow!("未找到 plugin.toml"))
+}
+
+/// HTTP GET 文本
 fn http_get_text(url: &str) -> Result<String, String> {
     let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP 请求失败: {e}"))?;
     resp.text().map_err(|e| format!("读取响应失败: {e}"))
 }
 
-/// HTTP GET 返回字节（同步阻塞）
+/// HTTP GET 字节
 fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
     let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP 请求失败: {e}"))?;
     resp.bytes().map(|b| b.to_vec()).map_err(|e| format!("读取响应失败: {e}"))

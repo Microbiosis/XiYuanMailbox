@@ -166,103 +166,38 @@ class PluginStoreService extends ChangeNotifier {
     }
   }
 
-  /// 安装插件（粘贴 TOML）
-  Future<bool> installPlugin(String sourceCode) async {
+  // ════════════════════════════════════════════════════════════
+  // 插件安装 — 统一入口
+  // ════════════════════════════════════════════════════════════
+
+  /// 从 URL 安装（.toml / .zip / 目录 URL）
+  Future<bool> installFromUrl(String url) =>
+      _runInstall(() => apiPluginInstallFromUrl(url: url));
+
+  /// 从本地路径安装（自动识别目录 / .zip / .toml）
+  Future<bool> installFromPath(String path) =>
+      _runInstall(() => apiPluginInstallFromPath(path: path));
+
+  /// 从粘贴的 TOML 内容安装（.wasm 需已在 plugins/ 目录）
+  Future<bool> installFromToml(String tomlContent) =>
+      _runInstall(() => apiPluginInstall(sourceCode: tomlContent));
+
+  /// 安装管线：执行 → 刷新列表 → 返回成功/失败
+  Future<bool> _runInstall(Future<PluginInspectResult> Function() action) async {
     _loading = true;
     _error = null;
     notifyListeners();
-
     try {
-      final result = await apiPluginInstall(sourceCode: sourceCode);
-      if (result.passed) {
-        _inspectResult = null;
-        await refreshInstalled();
-      } else {
-        _error = result.error ?? '安装失败';
-      }
-      notifyListeners();
-      return result.passed;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return false;
-    } finally {
-      _loading = false;
-      notifyListeners();
-    }
-  }
-
-  /// 从 URL 安装插件（下载 plugin.toml + plugin.wasm）
-  Future<bool> installFromUrl(String url) async {
-    _loading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      final result = await apiPluginInstallFromUrl(url: url);
+      final result = await action();
       if (result.passed) {
         _inspectResult = null;
         await refreshInstalled();
         return true;
-      } else {
-        _error = result.error ?? '安装失败';
-        return false;
       }
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
+      _error = result.error ?? '安装失败';
       return false;
-    } finally {
-      _loading = false;
-      notifyListeners();
-    }
-  }
-
-  /// 从本地目录安装插件（自动复制到 plugins/）
-  Future<bool> installFromDir(String dirPath) async {
-    _loading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      final result = await apiPluginInstallFromDir(dirPath: dirPath);
-      if (result.passed) {
-        _inspectResult = null;
-        await refreshInstalled();
-        return true;
-      } else {
-        _error = result.error ?? '安装失败';
-        return false;
-      }
     } catch (e) {
       _error = e.toString();
-      notifyListeners();
-      return false;
-    } finally {
-      _loading = false;
-      notifyListeners();
-    }
-  }
-
-  /// 从 ZIP 压缩包安装插件（自动解压 + 安装）
-  Future<bool> installFromArchive(String archivePath) async {
-    _loading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      final result = await apiPluginInstallFromArchive(archivePath: archivePath);
-      if (result.passed) {
-        _inspectResult = null;
-        await refreshInstalled();
-        return true;
-      } else {
-        _error = result.error ?? '安装失败';
-        return false;
-      }
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
       return false;
     } finally {
       _loading = false;

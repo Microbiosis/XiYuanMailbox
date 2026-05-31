@@ -693,66 +693,45 @@ void _showInstallDialog(BuildContext context) {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('选择安装方式', style: TextStyle(color: AppColors.gray400, fontSize: 13)),
-            const SizedBox(height: 16),
-            // 方式 1：从 URL 安装
-            ListTile(
-              leading: const Icon(LucideIcons.link, color: AppColors.primary),
-              title: const Text('从 URL 安装'),
-              subtitle: const Text('输入插件仓库地址，自动下载 plugin.toml + plugin.wasm',
-                  style: TextStyle(fontSize: 12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                side: const BorderSide(color: AppColors.gray200),
-              ),
+            _InstallOption(
+              icon: LucideIcons.link,
+              color: AppColors.primary,
+              title: '从 URL 安装',
+              subtitle: '输入 .toml / .zip / 目录的 URL，自动下载安装',
               onTap: () {
                 Navigator.pop(ctx);
-                _showUrlInstall(context);
+                _showInputInstall(
+                  context,
+                  title: '从 URL 安装',
+                  hint: 'https://example.com/plugins/my-plugin/plugin.toml',
+                  icon: LucideIcons.link,
+                  description: '支持 .toml URL（自动下载 .wasm）、.zip URL、目录 URL。',
+                  onSubmit: (url) => context.read<PluginStoreService>().installFromUrl(url),
+                );
               },
             ),
-            const SizedBox(height: 8),
-            // 方式 2：从本地目录安装
-            ListTile(
-              leading: const Icon(LucideIcons.folderOpen, color: AppColors.success),
-              title: const Text('从本地目录安装'),
-              subtitle: const Text('选择包含 plugin.toml + plugin.wasm 的文件夹',
-                  style: TextStyle(fontSize: 12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                side: const BorderSide(color: AppColors.gray200),
-              ),
+            _InstallOption(
+              icon: LucideIcons.folderOpen,
+              color: AppColors.success,
+              title: '从本地安装',
+              subtitle: '输入目录 / .zip / .toml 文件路径',
               onTap: () {
                 Navigator.pop(ctx);
-                _showDirInstall(context);
+                _showInputInstall(
+                  context,
+                  title: '从本地安装',
+                  hint: r'C:\Downloads\my-plugin.zip',
+                  icon: LucideIcons.folderOpen,
+                  description: '支持目录（含 plugin.toml + plugin.wasm）、.zip 压缩包、.toml 文件。',
+                  onSubmit: (path) => context.read<PluginStoreService>().installFromPath(path),
+                );
               },
             ),
-            const SizedBox(height: 8),
-            // 方式 3：从压缩包安装
-            ListTile(
-              leading: const Icon(LucideIcons.package, color: AppColors.warning),
-              title: const Text('从压缩包安装'),
-              subtitle: const Text('选择 .zip 文件（内含 plugin.toml + plugin.wasm）',
-                  style: TextStyle(fontSize: 12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                side: const BorderSide(color: AppColors.gray200),
-              ),
-              onTap: () {
-                Navigator.pop(ctx);
-                _showArchiveInstall(context);
-              },
-            ),
-            const SizedBox(height: 8),
-            // 方式 4：粘贴 TOML
-            ListTile(
-              leading: const Icon(LucideIcons.code, color: AppColors.gray500),
-              title: const Text('粘贴 plugin.toml'),
-              subtitle: const Text('手动粘贴清单内容（WASM 文件需已在 plugins/ 目录）',
-                  style: TextStyle(fontSize: 12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                side: const BorderSide(color: AppColors.gray200),
-              ),
+            _InstallOption(
+              icon: LucideIcons.code,
+              color: AppColors.gray500,
+              title: '粘贴 plugin.toml',
+              subtitle: '手动粘贴清单（.wasm 需已在 plugins/ 目录）',
               onTap: () {
                 Navigator.pop(ctx);
                 _showTomlInstall(context);
@@ -768,32 +747,69 @@ void _showInstallDialog(BuildContext context) {
   );
 }
 
-/// 方式 1：从 URL 安装
-void _showUrlInstall(BuildContext context) {
-  final urlCtrl = TextEditingController();
+/// 安装方式选项组件
+class _InstallOption extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _InstallOption({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Icon(icon, color: color),
+        title: Text(title),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          side: const BorderSide(color: AppColors.gray200),
+        ),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// 通用输入安装对话框（URL / 路径共用）
+void _showInputInstall(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required IconData icon,
+  required String description,
+  required Future<bool> Function(String input) onSubmit,
+}) {
+  final ctrl = TextEditingController();
 
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('从 URL 安装'),
+      title: Text(title),
       content: SizedBox(
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '输入 plugin.toml 的下载地址。\n'
-              '系统将自动下载 plugin.toml 和同目录下的 .wasm 文件。',
-              style: TextStyle(fontSize: 12, color: AppColors.gray400),
-            ),
+            Text(description, style: const TextStyle(fontSize: 12, color: AppColors.gray400)),
             const SizedBox(height: 12),
             TextField(
-              controller: urlCtrl,
-              decoration: const InputDecoration(
-                hintText: 'https://example.com/plugins/my-plugin/plugin.toml',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(LucideIcons.link),
+              controller: ctrl,
+              decoration: InputDecoration(
+                hintText: hint,
+                border: const OutlineInputBorder(),
+                prefixIcon: Icon(icon),
               ),
               style: const TextStyle(fontSize: 13),
             ),
@@ -804,75 +820,16 @@ void _showUrlInstall(BuildContext context) {
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
         FilledButton.icon(
           icon: const Icon(LucideIcons.download),
-          label: const Text('下载并安装'),
-          onPressed: () async {
-            final url = urlCtrl.text.trim();
-            if (url.isEmpty) return;
-            Navigator.pop(ctx);
-            final store = context.read<PluginStoreService>();
-            final ok = await store.installFromUrl(url);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
-                  backgroundColor: ok ? AppColors.success : AppColors.error,
-                ),
-              );
-            }
-          },
-        ),
-      ],
-    ),
-  );
-}
-
-/// 方式 2：从本地目录安装
-void _showDirInstall(BuildContext context) {
-  final dirCtrl = TextEditingController();
-
-  showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('从本地目录安装'),
-      content: SizedBox(
-        width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '输入包含 plugin.toml 和 plugin.wasm 的目录路径。\n'
-              '文件将自动复制到 plugins/ 目录并加载。',
-              style: TextStyle(fontSize: 12, color: AppColors.gray400),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: dirCtrl,
-              decoration: const InputDecoration(
-                hintText: r'C:\Users\me\Downloads\my-plugin',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(LucideIcons.folderOpen),
-              ),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton.icon(
-          icon: const Icon(LucideIcons.folderPlus),
           label: const Text('安装'),
           onPressed: () async {
-            final dir = dirCtrl.text.trim();
-            if (dir.isEmpty) return;
+            final input = ctrl.text.trim();
+            if (input.isEmpty) return;
             Navigator.pop(ctx);
-            final store = context.read<PluginStoreService>();
-            final ok = await store.installFromDir(dir);
+            final ok = await onSubmit(input);
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
+                  content: Text(ok ? '插件已安装' : '安装失败: ${context.read<PluginStoreService>().error}'),
                   backgroundColor: ok ? AppColors.success : AppColors.error,
                 ),
               );
@@ -884,65 +841,7 @@ void _showDirInstall(BuildContext context) {
   );
 }
 
-/// 方式 3：从 ZIP 压缩包安装
-void _showArchiveInstall(BuildContext context) {
-  final pathCtrl = TextEditingController();
-
-  showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('从压缩包安装'),
-      content: SizedBox(
-        width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '输入 .zip 文件路径。压缩包内须含 plugin.toml，\n'
-              '可放在根目录或唯一子目录内。',
-              style: TextStyle(fontSize: 12, color: AppColors.gray400),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: pathCtrl,
-              decoration: const InputDecoration(
-                hintText: r'C:\Downloads\my-plugin.zip',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(LucideIcons.package),
-              ),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton.icon(
-          icon: const Icon(LucideIcons.packagePlus),
-          label: const Text('解压并安装'),
-          onPressed: () async {
-            final path = pathCtrl.text.trim();
-            if (path.isEmpty) return;
-            Navigator.pop(ctx);
-            final store = context.read<PluginStoreService>();
-            final ok = await store.installFromArchive(path);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
-                  backgroundColor: ok ? AppColors.success : AppColors.error,
-                ),
-              );
-            }
-          },
-        ),
-      ],
-    ),
-  );
-}
-
-/// 方式 4：粘贴 TOML（原有方式）
+/// 粘贴 TOML 安装（审查 → 确认 → 安装）
 void _showTomlInstall(BuildContext context) {
   final tomlCtrl = TextEditingController();
 
@@ -957,8 +856,7 @@ void _showTomlInstall(BuildContext context) {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              '粘贴 plugin.toml 清单内容。\n'
-              'WASM 文件需已放在 plugins/<id>/ 目录下。',
+              '粘贴 plugin.toml 清单内容。WASM 文件需已在 plugins/<id>/ 目录。',
               style: TextStyle(fontSize: 12, color: AppColors.gray400),
             ),
             const SizedBox(height: 12),
@@ -966,8 +864,7 @@ void _showTomlInstall(BuildContext context) {
               controller: tomlCtrl,
               maxLines: 10,
               decoration: const InputDecoration(
-                hintText:
-                    '[plugin]\nid = "com.github.user.my_plugin"\nname = "我的插件"\nversion = "1.0.0"\n\n[entry]\nwasm = "plugin.wasm"\n\n[[permissions]]\nname = "mail.read"',
+                hintText: '[plugin]\nid = "com.example.plugin"\nname = "我的插件"\nversion = "1.0.0"',
                 border: OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
@@ -989,9 +886,7 @@ void _showTomlInstall(BuildContext context) {
               _showConfirmInstall(context, tomlCtrl.text);
             } else if (context.mounted && store.error != null) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                    content: Text(store.error!),
-                    backgroundColor: AppColors.error),
+                SnackBar(content: Text(store.error!), backgroundColor: AppColors.error),
               );
             }
           },
@@ -1055,7 +950,7 @@ void _showConfirmInstall(BuildContext context, String sourceCode) {
         FilledButton(
           onPressed: () async {
             Navigator.pop(ctx);
-            final ok = await store.installPlugin(sourceCode);
+            final ok = await store.installFromToml(sourceCode);
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(

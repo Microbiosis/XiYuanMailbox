@@ -101,16 +101,17 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 | 离线队列 | `rust/src/offline/` | 离线操作暂存 |
 | 清理向导 | `rust/src/cleanup/` | 数据清理 |
 | WebDAV | `rust/src/webdav/` | 多端配置同步 |
-| 邮件协议 | `rust/src/protocol/` | IMAP/SMTP/POP3 |
+| 邮件协议 | `rust/src/protocol/` | IMAP/SMTP/POP3 + IDLE 推送 |
 | 平台抽象 | `rust/src/platform/` | FS/路径/桌面/环境 |
 | 配置管理 | `rust/src/config/` | TOML 配置 |
 | 日志系统 | `rust/src/log/` | tracing + 文件轮转 |
 | MBOX 解析 | `rust/src/mbox/` | Unix MBOX 格式 |
 | Maildir 存储 | `rust/src/maildir/` | Maildir 格式 |
 | 搜索引擎 | `rust/src/storage/` | redb KV + Tantivy FTS |
-| WASM 插件 | `rust/src/wasm/` | wasmtime 运行时 |
+| WASM 插件 | `rust/src/wasm/` | wasmtime 运行时 + 权限沙箱 + 功能键 |
 | 事件总线 | `rust/src/event_bus/` | broadcast 多消费者 |
 | AI 客户端 | `rust/src/ai/` | Ollama/OpenAI |
+| 模板引擎 | `rust/src/template/` | Mustache-like（变量/条件/迭代/局部模板） |
 
 ---
 
@@ -120,7 +121,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 |------|-------------|------|
 | 国际化 | `flutter/lib/i18n/` | AppLocalizations + 11 ARB 文件 |
 | 插件商店 | `flutter/lib/services/plugin_store_service.dart` | 插件商店状态管理 |
-| 模板引擎 | `flutter/lib/template/` | TemplateEngine + Widget |
+| 模板引擎 | `flutter/lib/template/` | TemplateEditorWidget（实时预览） |
 
 ---
 

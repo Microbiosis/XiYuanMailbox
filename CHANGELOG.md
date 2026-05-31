@@ -2,6 +2,27 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
+## [V3.5.3] "Pearl" 珍珠 - 2026-05-31
+
+### 新功能
+- **IMAP IDLE 推送** — `protocol/imap/idle.rs`，后台独立线程长连接，RFC 2177 合规（29 分钟超时），新邮件通过 EventBus 广播 `MailReceived` 事件
+- **HTML 邮件渲染** — `MailInfo` 新增 `body_html`/`body_text` 双字段，Flutter 用 `HtmlWidget` 安全渲染 HTML，AI/回复/转发使用纯文本
+- **模板引擎** — `rust/src/template/mod.rs` 完整 Mustache-like 引擎，支持 `{{var}}`/`{{{raw}}}`/`{{#if}}`/`{{#each}}`/`{{else}}`/`{{>partial}}`/`{{!-- comment --}}`，16 个测试
+- **插件功能键** — `manifest.rs` 新增 `ActionDecl`（`[[actions]]` 声明），插件可在邮件详情页/撰写页/工具栏注册自定义按钮
+- **插件生命周期 API** — `api_plugin_list`/`api_plugin_uninstall`/`api_plugin_enable`/`api_plugin_disable`，Flutter 插件商店接通真实 API
+
+### WASM 安全加固
+- **写缓冲区溢出修复** — 所有主机函数新增 `out_capacity` 参数，`write_bytes_safe()` 双层校验（线性内存 + 容量）
+- **Fuel 盲区修复** — `host_call_elapsed_ms` 累计超时（2000ms）+ Epoch 中断，防止慢查询阻塞宿主
+- **主机函数权限校验** — `check_permission()` 运行时强制检查 `mail.read`/`notification` 等权限，从 `PluginState.granted_permissions` 读取
+- **内部键过滤** — `is_internal_key()` 阻止插件读写 `__*__` 配置键
+- **`api_plugin_call_action` 五层安全链** — ID 格式校验/启用状态/清单校验/JSON 大小限制/审计日志
+
+### 其他
+- 删除 `ai.rs` 未使用的 `is_private_ip` 函数
+- FRB codegen 重新生成全部 Dart 绑定
+- 测试数：180 → 205（+16 模板 +2 IDLE +7 其他）
+
 ## [V3.5.2] "Pearl" 珍珠 - 2026-05-23
 
 ### Lua → Rust 薄封装迁移 (Phase 1-2)

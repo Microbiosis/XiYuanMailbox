@@ -17,12 +17,15 @@
 
 | 术语 | 英文 | 定义 | 状态 |
 |---|---|---|---|
-| **收件** | Receive | 通过 IMAP 拉取邮件 | ✅ |
+| **收件** | Receive | 通过 IMAP 拉取邮件，支持 IDLE 推送（新邮件实时通知） | ✅ |
+| **IDLE 推送** | IMAP IDLE | 后台独立 IMAP 长连接，RFC 2177 合规，服务器有新邮件时实时推送 `MailReceived` 事件 | ✅ |
 | **发件** | Send | 通过 SMTP 发送邮件 | ✅ |
 | **写邮件** | Compose | 撰写并发送新邮件 | ✅ |
 | **联系人** | Contact | 发件人/收件人的地址簿，存储姓名和邮箱 | ⚠️ 基础实现 |
 | **标签** | Tag | 用户自定义的邮件分类标记，可多个标签同时附加 | ⚠️ 基础实现 |
 | **搜索** | Search | 全文搜索邮件正文 + 高级查询语法（`from:`、`subject:`、`has_attachment:`、`before:` 等），底层使用 tantivy 全文检索 | ✅ |
+| **HTML 渲染** | HTML Rendering | 邮件详情页用 `HtmlWidget` 安全渲染 HTML 正文（`body_html`），纯文本正文（`body_text`）用于 AI/回复/转发 | ✅ |
+| **模板引擎** | Template Engine | Mustache-like 模板系统：`{{var}}` 变量、`{{#if}}` 条件、`{{#each}}` 迭代、`{{{raw}}}` 原始 HTML、`{{>partial}}` 局部模板、`{{!-- --}}` 注释 | ✅ |
 | **星标** | Star | 标记重要邮件 | ✅ |
 | **已读** | Read | 标记邮件已读/未读 | ✅ |
 
@@ -32,7 +35,8 @@
 |---|---|---|
 | **内置模块** | Built-in Module | 编译期嵌入二进制的核心 Rust 模块（`rust/src/`），提供邮件、AI、事件等基础能力，拥有完整权限 |
 | **插件** | Plugin | 第三方 WASM 模块，从 `plugins/` 目录或订阅源动态加载，通过 manifest 声明权限，在 WASM 沙箱中运行 |
-| **清单** | Manifest | 插件元数据：名称、ID（反转域名）、版本、权限列表 |
+| **清单** | Manifest | 插件元数据：名称、ID（反转域名）、版本、权限列表、功能键声明 |
+| **功能键** | Action | 插件在 UI 上注册的自定义按钮，通过 `[[actions]]` 在清单中声明 `id`/`label`/`icon`/`location`/`func`/`confirm`/`shortcut`，用户点击时调用 WASM 函数 |
 | **沙箱** | Sandbox | WASM 线性内存隔离 + 权限白名单，仅供第三方插件使用 |
 | **审查** | Inspect | 插件安装前的静态分析：语法扫描 + Manifest 权限解析，返回风险评级，不执行任何代码 |
 | **安装** | Install | 用户授权后执行：将插件加载到 WASM 运行时，在沙箱中运行 |
@@ -47,6 +51,7 @@
 | **看门狗** | Watchdog | 插件执行超时监控，超时后强制终止 |
 | **贝叶斯过滤** | Bayes | 基于朴素贝叶斯的垃圾邮件检测 |
 | **事件总线** | EventBus | 跨模块发布/订阅事件系统 |
+| **WASM 运行时** | Wasm Runtime | wasmtime 插件运行时，管理 WASM 模块加载、权限沙箱（`check_permission`）、燃料计量、Epoch 中断、宿主函数注入（5 组 10 个函数） |
 | **事件** | Event | 系统状态变化的通知。支持以下类型： |
 
 ### 事件类型
@@ -63,7 +68,6 @@
 | **账户状态变更** | AccountStateChanged | 账户连接/断开 |
 | **系统关闭** | SystemShutdown | 应用退出前的清理通知 |
 | **心跳** | HealthPing | 看门狗健康检查 |
-| **WASM 运行时** | WasmRuntime | wasmtime 插件运行时，管理 WASM 模块加载、沙箱隔离和宿主函数注入 |
 | **写线程** | Write Actor | 单一 redb 写线程，消息通道排队写入 |
 | **画布** | Canvas | 像素级渲染画布，通过 C FFI 零拷贝传输给 Flutter |
 | **本地 AI** | Ollama | 接入本地 Ollama 服务，离线运行，数据不外传 |

@@ -279,17 +279,18 @@ WASM 插件通过 `wasmtime` 运行时在沙箱中执行。插件通过 `env` �
 ### 2.3 配置读写函数
 
 ```wasm
-;; 读取配置值
+;; 读取配置值（带容量检查）
 ;; key_ptr / key_len: 键名
-;; out_ptr: 输出缓冲区
-;; 返回值: 写入 out_ptr 的字节数，0 表示键不存在
+;; out_ptr / out_capacity: 输出缓冲区及其容量
+;; 返回值: >0 写入字节数, <0 |返回值| 为所需容量, 0 键不存在
+;; 注意: __*__ 键为宿主内部使用，插件读写均被拒绝
 (import "env" "config_get"
   (func $config_get
-    (param $key_ptr i32) (param $key_len i32) (param $out_ptr i32)
+    (param $key_ptr i32) (param $key_len i32) (param $out_ptr i32) (param $out_capacity i32)
     (result i32)))
 
 ;; 写入配置值
-;; key_ptr / key_len: 键名
+;; key_ptr / key_len: 键名（不可为 __*__ 内部键）
 ;; val_ptr / val_len: 值
 (import "env" "config_set"
   (func $config_set
@@ -299,7 +300,7 @@ WASM 插件通过 `wasmtime` 运行时在沙箱中执行。插件通过 `env` �
 ### 2.4 事件发布函数
 
 ```wasm
-;; 发布事件到事件总线
+;; 发布事件到事件总线（需要 notification 权限）
 ;; type_ptr / type_len: 事件类型（需在白名单内）
 ;; payload_ptr / payload_len: JSON 格式的负载数据
 (import "env" "event_emit"
@@ -308,39 +309,39 @@ WASM 插件通过 `wasmtime` 运行时在沙箱中执行。插件通过 `env` �
     (param $payload_ptr i32) (param $payload_len i32)))
 ```
 
-### 2.5 邮件查询函数
+### 2.5 邮件查询函数（需要 mail.read 权限）
 
 ```wasm
-;; 获取邮件列表
+;; 获取邮件列表（带容量检查 + 超时保护）
 ;; folder_ptr / folder_len: 文件夹名称
 ;; limit / offset: 分页参数
-;; out_ptr: 输出缓冲区（JSON 序列化的 Vec<MailInfo>）
-;; 返回值: JSON 字节长度
+;; out_ptr / out_capacity: 输出缓冲区及其容量
+;; 返回值: >0 JSON 字节数, <0 缓冲区不足, 0 错误, -1 超时
 (import "env" "mail_list"
   (func $mail_list
     (param $folder_ptr i32) (param $folder_len i32)
     (param $limit i32) (param $offset i32)
-    (param $out_ptr i32)
+    (param $out_ptr i32) (param $out_capacity i32)
     (result i32)))
 
-;; 获取单封邮件
+;; 获取单封邮件（带容量检查 + 超时保护，需要 mail.read 权限）
 ;; id_ptr / id_len: 邮件 ID
-;; out_ptr: 输出缓冲区（JSON 序列化的 MailInfo）
-;; 返回值: JSON 字节长度
+;; out_ptr / out_capacity: 输出缓冲区及其容量
+;; 返回值: >0 JSON 字节数, 0 错误/未找到
 (import "env" "mail_get"
   (func $mail_get
     (param $id_ptr i32) (param $id_len i32)
-    (param $out_ptr i32)
+    (param $out_ptr i32) (param $out_capacity i32)
     (result i32)))
 
-;; 搜索邮件
+;; 搜索邮件（带容量检查 + 超时保护，需要 mail.read 权限）
 ;; query_ptr / query_len: IMAP 风格查询字符串
-;; out_ptr: 输出缓冲区（JSON 序列化的 SearchResult）
-;; 返回值: JSON 字节长度
+;; out_ptr / out_capacity: 输出缓冲区及其容量
+;; 返回值: >0 JSON 字节数, <0 缓冲区不足, 0 错误, -1 超时
 (import "env" "mail_search"
   (func $mail_search
     (param $query_ptr i32) (param $query_len i32)
-    (param $out_ptr i32)
+    (param $out_ptr i32) (param $out_capacity i32)
     (result i32)))
 ```
 

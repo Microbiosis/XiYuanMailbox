@@ -335,7 +335,7 @@ AppColors (原始)  →  AppSemanticColors / Theme.of(context).colorScheme (语�
 
 ## 14. 模板编辑器 (TemplateEditorWidget)
 
-位于 `template/template_widget.dart`，当前未集成到页面中。
+位于 `template/template_widget.dart`，已实现。后端由 `rust/src/template/mod.rs`（Mustache-like 引擎）驱动。
 
 | 区域 | 属性 | 值 |
 |------|------|-----|
@@ -509,7 +509,7 @@ AppColors (原始)  →  AppSemanticColors / Theme.of(context).colorScheme (语�
 | 组件 | 状态 | 位置 |
 |------|------|------|
 | NavigationBar | 令牌已定义, 页面未使用 | `app.dart` 主题配置已就绪 |
-| TemplateEditorWidget | Widget 已实现, 未集成到页面 | `template/template_widget.dart` |
+| TemplateEditorWidget | Widget 已实现, Rust 后端已实现 | `template/template_widget.dart` + `rust/src/template/mod.rs` |
 | TerminalView | Widget 已实现, 未集成到页面 | `widgets/terminal_view.dart` |
 | PaginationBar | 逻辑已实现, UI 为简单文本 | `plugin_manager.dart` `_PaginationBar` |
 | PluginStore 后端操作 | stub (toggle/enable/disable/uninstall) | `services/plugin_store_service.dart` |

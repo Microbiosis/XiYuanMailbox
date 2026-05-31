@@ -666,59 +666,84 @@ focus_ring_width = 2
 
 ### 10.1 插件安全沙箱管线
 
-7 步安全验证管道（`plugin_loader.rs` + `manifest.rs` + `feed.rs`）：
+**安装阶段**（`plugin_loader.rs` + `manifest.rs`）：
 
 ```
-用户粘贴插件 URL
+用户粘贴 plugin.toml
   │
   ▼
-[1] 下载源码 ───────── http get 插件 .wasm 文件
+[1] Manifest 解析 ──── parse_manifest() → PluginManifest { plugin, entry, permissions[], actions[] }
   │
   ▼
-[2] Manifest 解析 ──── 提取元数据: name, version, permissions[]
-  │                   parse() → Manifest { name, version, permissions[], ... }
+[2] ID 校验 ────────── validate_plugin_id() → 反转域名 ≥3 段
   │
   ▼
-[3] 域名验证 ───────── 反转域名 ID (com.github.user.plugin) 必须匹配下载域名
-  │                   verify_domain_id()
+[3] 风险评估 ────────── risk_assessment() → 0-10 分（ID 异常 +3~5，权限危险等级累加，上限 10）
   │
   ▼
-[4] 风险评估 ───────── 0-10 分 (权限数量 + 域名匹配度)
-  │                   risk_assessment() → RiskLevel
+[4] WASM 模块编译 ──── Module::from_binary() 验证合法性
   │
   ▼
-[5] WASM 模块校验 ──── wasmtime 编译验证，检查导入/导出表
-  │                   无效模块 → 拒绝安装
+[5] UI 拦截授权 ────── Flutter 弹窗显示权限列表 + 风险等级 → 用户确认/拒绝
   │
   ▼
-[6] UI 拦截授权 ───── Rust 暂停 → Flutter 弹窗显示权限列表
-  │                   用户确认 / 拒绝
+[6] 实例化 ──────────── 创建 Store<PluginState>，注入 granted_permissions，注册主机函数
+  │                     调用 _initialize()（如果导出）
+  ▼
+[7] 功能键注册 ──────── 解析 [[actions]]，Flutter 在对应 location 渲染按钮
+```
+
+**运行时阶段**（`imports.rs`）：
+
+```
+插件调用主机函数
   │
   ▼
-[7] WASM 沙箱封存 ──── 写入本地文件 + 注册到插件管理器
-                      创建受限 WASM 实例 (wasmtime)
-                      → 仅授权的系统调用可用
+[1] 权限校验 ────── check_permission(caller, "mail.read")
+  │                  缺少权限 → 返回 0 + 警告日志
+  ▼
+[2] 内部键过滤 ──── is_internal_key("__action_context__") → 拒绝读写
+  │
+  ▼
+[3] 超时保护 ────── timed_host_op() → 累计 host_call_elapsed_ms ≥ 2000ms → 拒绝执行
+  │
+  ▼
+[4] 容量检查 ────── write_bytes_safe(out_ptr, out_capacity, data)
+  │                  数据 > out_capacity → 返回负数（所需容量），不写入
+  ▼
+[5] Fuel 计量 ───── 每次调用设 100M fuel，防止纯 WASM 指令无限循环
+  │
+  ▼
+[6] Epoch 中断 ──── set_epoch_deadline()，超时后强制终止回到 WASM 代码
 ```
 
 ### 10.2 权限类型 (11 种)
 
-| 权限 | 说明 | 风险 |
-|------|------|------|
-| `Network` | 网络访问 | 中 |
-| `VaultRead` / `VaultWrite` | 加密保险库读写 | 高 |
-| `MailRead` / `MailWrite` / `MailSend` | 邮件数据访问 | 高 |
-| `FileRead` / `FileWrite` | 文件系统访问 | 高 |
-| `Notification` | 桌面通知 | 低 |
-| `BayesClassify` / `BayesTrain` | 垃圾过滤 | 低 |
+| 权限 | 说明 | 危险等级 |
+|------|------|----------|
+| `network` | 网络访问 | 3 |
+| `mail.read` | 邮件读取 | 2 |
+| `mail.write` | 邮件写入 | 2 |
+| `mail.send` | 邮件发送 | 3 |
+| `vault.read` | 保险库读取 | 3 |
+| `vault.write` | 保险库写入 | 4 |
+| `file.read` | 文件读取 | 2 |
+| `file.write` | 文件写入 | 2 |
+| `notification` | 桌面通知 | 1 |
+| `bayes.classify` | 垃圾分类 | 1 |
+| `bayes.train` | 垃圾训练 | 1 |
 
 ### 10.3 WASM 沙箱隔离
 
 第三方插件在 wasmtime 提供的 WASM 沙箱中运行，具备以下安全特性：
 
-- **内存隔离**：每个插件拥有独立的线性内存空间，无法访问宿主进程内存
-- **系统调用受限**：通过 WASI 接口白名单控制，仅暴露授权的系统能力
-- **资源限制**：CPU 时间、内存使用、网络访问均可配置上限
-- **能力模型**：插件声明所需权限，用户授权后才注入对应的能力接口
+- **内存隔离**：每个插件拥有独立的线性内存空间，`write_bytes_safe()` 双层校验（线性内存 + out_capacity）
+- **主机函数权限**：`check_permission()` 运行时强制校验，缺少权限的函数返回 0
+- **内部键过滤**：`is_internal_key()` 阻止插件读写 `__*__` 宿主内部配置键
+- **Fuel 计量**：每次调用 100M fuel 上限，防止纯 WASM 指令无限循环
+- **Epoch 中断**：`set_epoch_deadline()` 超时强制终止
+- **累计超时**：`host_call_elapsed_ms` ≥ 2000ms 后拒绝新的主机操作
+- **Per-instance 状态**：每个插件独立 `Store<PluginState>`，含 `granted_permissions` + `config` + `fuel_limit`
 
 ### 10.4 保险库加密 (BYOK)
 
@@ -749,36 +774,62 @@ focus_ring_width = 2
 ### 11.2 插件清单格式
 
 ```toml
-# plugin.toml
 [plugin]
-name = "MyPlugin"
+id = "com.github.user.my_plugin"     # 反向域名，≥3 段
+name = "AI 邮件翻译"
 version = "1.0.0"
-author = "username"
-description = "邮件自动分类插件"
+description = "一键翻译邮件正文"       # 可选
+author = "开发者名"                    # 可选
+url = "https://example.com"          # 可选
 
-[permissions]
-requires = ["MailRead", "MailWrite", "Network"]
+[entry]
+wasm = "plugin.wasm"                 # WASM 入口文件（默认 plugin.wasm）
+
+[[permissions]]
+name = "mail.read"                   # 权限声明（11 种之一）
+
+[[permissions]]
+name = "network"
+
+[[dependencies]]                     # 可选
+id = "com.github.other.lib"
+version = ">=1.0.0"
+
+[[actions]]                          # 可选：UI 功能键
+id = "translate"                     # 功能键 ID
+label = "AI 翻译"                    # 按钮文字
+icon = "languages"                   # Lucide 图标名
+location = "mail_detail"             # 出现位置（mail_detail/compose/toolbar）
+func = "on_translate"                # WASM 导出函数名
+confirm = false                      # 是否需用户确认
+shortcut = "Ctrl+Shift+T"            # 快捷键（可选）
 ```
 
 ### 11.3 插件管理
 
 | 模块 | 职责 |
 |------|------|
-| `plugin_loader.rs` | 插件加载器（WASM 模块编译、实例化、沙箱管理） |
-| `manifest.rs` | 插件清单解析（TOML 格式） |
-| `wasm/` | WASM 运行时（wasmtime 引擎、WASI 接口、能力注入） |
+| `plugin_loader.rs` | 插件目录扫描、审查、默认路径 |
+| `manifest.rs` | 清单解析（TOML）、ID 校验、风险评估、`ActionDecl`、`PluginPermission` |
+| `wasm/runtime.rs` | wasmtime 引擎、`PluginState`（含 `granted_permissions`）、加载/卸载/调用 |
+| `wasm/imports.rs` | 5 组 10 个主机函数（logging/config/events/mail/utils），权限校验 + 超时 + 容量检查 |
 
-### 11.4 插件 API 层
+### 11.4 插件 API 层（5 组 10 个主机函数）
 
-Rust 宿主通过 wasmtime 的宿主函数机制向插件暴露 API：
+Rust 宿主通过 wasmtime 的 `Linker::func_wrap` 向插件暴露 `env` 命名空间函数：
 
-| API 模块 | 提供的能力 |
-|----------|-----------|
-| `mail` | 邮件读写、标记、移动 |
-| `account` | 账户信息查询 |
-| `folder` | 文件夹操作 |
-| `ai` | AI 分类/摘要 |
-| `permissions` | 权限声明和检查 |
+| 命名空间 | 函数 | 签名 | 权限 |
+|----------|------|------|------|
+| `env` | `plugin_log` | `(msg_ptr, msg_len)` | 无 |
+| `env` | `config_get` | `(key_ptr, key_len, out_ptr, out_capacity) → i32` | 无（`__*__` 被过滤） |
+| `env` | `config_set` | `(key_ptr, key_len, val_ptr, val_len)` | 无（`__*__` 被过滤） |
+| `env` | `event_emit` | `(type_ptr, type_len, payload_ptr, payload_len)` | `notification` |
+| `env` | `mail_list` | `(folder_ptr, folder_len, limit, offset, out_ptr, out_capacity) → i32` | `mail.read` |
+| `env` | `mail_get` | `(id_ptr, id_len, out_ptr, out_capacity) → i32` | `mail.read` |
+| `env` | `mail_search` | `(query_ptr, query_len, out_ptr, out_capacity) → i32` | `mail.read` |
+| `env` | `util_hash_sha256` | `(data_ptr, data_len, out_ptr)` | 无 |
+| `env` | `util_now_ms` | `() → i64` | 无 |
+| `env` | `util_log` | `(level, msg_ptr, msg_len)` | 无 |
 
 ---
 

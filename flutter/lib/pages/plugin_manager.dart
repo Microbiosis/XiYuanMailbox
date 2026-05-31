@@ -727,7 +727,23 @@ void _showInstallDialog(BuildContext context) {
               },
             ),
             const SizedBox(height: 8),
-            // 方式 3：粘贴 TOML
+            // 方式 3：从压缩包安装
+            ListTile(
+              leading: const Icon(LucideIcons.package, color: AppColors.warning),
+              title: const Text('从压缩包安装'),
+              subtitle: const Text('选择 .zip 文件（内含 plugin.toml + plugin.wasm）',
+                  style: TextStyle(fontSize: 12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                side: const BorderSide(color: AppColors.gray200),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showArchiveInstall(context);
+              },
+            ),
+            const SizedBox(height: 8),
+            // 方式 4：粘贴 TOML
             ListTile(
               leading: const Icon(LucideIcons.code, color: AppColors.gray500),
               title: const Text('粘贴 plugin.toml'),
@@ -868,7 +884,65 @@ void _showDirInstall(BuildContext context) {
   );
 }
 
-/// 方式 3：粘贴 TOML（原有方式）
+/// 方式 3：从 ZIP 压缩包安装
+void _showArchiveInstall(BuildContext context) {
+  final pathCtrl = TextEditingController();
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('从压缩包安装'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '输入 .zip 文件路径。压缩包内须含 plugin.toml，\n'
+              '可放在根目录或唯一子目录内。',
+              style: TextStyle(fontSize: 12, color: AppColors.gray400),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: pathCtrl,
+              decoration: const InputDecoration(
+                hintText: r'C:\Downloads\my-plugin.zip',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(LucideIcons.package),
+              ),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+        FilledButton.icon(
+          icon: const Icon(LucideIcons.packagePlus),
+          label: const Text('解压并安装'),
+          onPressed: () async {
+            final path = pathCtrl.text.trim();
+            if (path.isEmpty) return;
+            Navigator.pop(ctx);
+            final store = context.read<PluginStoreService>();
+            final ok = await store.installFromArchive(path);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
+                  backgroundColor: ok ? AppColors.success : AppColors.error,
+                ),
+              );
+            }
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+/// 方式 4：粘贴 TOML（原有方式）
 void _showTomlInstall(BuildContext context) {
   final tomlCtrl = TextEditingController();
 

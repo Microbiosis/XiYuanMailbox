@@ -12,7 +12,7 @@ import 'api/rule.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `copy_dir_recursive`, `disabled_config_path`, `http_get_bytes`, `http_get_text`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
+// These functions are ignored because they are not marked as `pub`: `copy_dir_recursive`, `disabled_config_path`, `http_get_bytes`, `http_get_text`, `install_from_url_zip`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// 初始化后端
@@ -93,12 +93,29 @@ Future<PluginInspectResult> apiPluginInstallFromDir({
   required String dirPath,
 }) => RustLib.instance.api.crateApiApiPluginInstallFromDir(dirPath: dirPath);
 
-/// 从 URL 安装插件（下载 .wasm + 自动解析清单）
+/// 从 URL 安装插件
 ///
-/// url 指向 plugin.toml 或插件目录的 HTTP(S) 地址。
-/// 下载 plugin.toml 后自动下载同目录下的 .wasm 文件。
+/// 支持三种 URL 格式：
+///   - 指向 plugin.toml: 自动下载同目录的 .wasm 文件
+///   - 指向 .zip 压缩包: 下载后解压安装
+///   - 指向目录 URL: 尝试下载 plugin.toml + .wasm
 Future<PluginInspectResult> apiPluginInstallFromUrl({required String url}) =>
     RustLib.instance.api.crateApiApiPluginInstallFromUrl(url: url);
+
+/// 从 ZIP 压缩包安装插件
+///
+/// archive_path 指向 .zip 文件路径。压缩包内须含 plugin.toml，
+/// 可以放在根目录或唯一子目录内（如 `my-plugin/plugin.toml`）。
+///
+/// 流程：
+///   1. 解压到临时目录
+///   2. 自动定位 plugin.toml（根目录或一级子目录）
+///   3. 委托 api_plugin_install_from_dir 完成安装
+Future<PluginInspectResult> apiPluginInstallFromArchive({
+  required String archivePath,
+}) => RustLib.instance.api.crateApiApiPluginInstallFromArchive(
+  archivePath: archivePath,
+);
 
 /// 列出所有已安装插件
 ///

@@ -449,11 +449,18 @@ pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginIns
     })
 }
 
-/// 从 URL 安装插件（下载 .wasm + 自动解析清单）
+/// 从 URL 安装插件
 ///
-/// url 指向 plugin.toml 或插件目录的 HTTP(S) 地址。
-/// 下载 plugin.toml 后自动下载同目录下的 .wasm 文件。
+/// 支持三种 URL 格式：
+///   - 指向 plugin.toml: 自动下载同目录的 .wasm 文件
+///   - 指向 .zip 压缩包: 下载后解压安装
+///   - 指向目录 URL: 尝试下载 plugin.toml + .wasm
 pub fn api_plugin_install_from_url(url: String) -> anyhow::Result<PluginInspectResult> {
+    // 如果 URL 指向 .zip 压缩包，走压缩包安装流程
+    if url.ends_with(".zip") {
+        return install_from_url_zip(&url);
+    }
+
     // 1. 下载 plugin.toml
     let toml_content = http_get_text(&url)
         .map_err(|e| anyhow::anyhow!("下载 plugin.toml 失败: {e}"))?;
@@ -508,6 +515,83 @@ pub fn api_plugin_install_from_url(url: String) -> anyhow::Result<PluginInspectR
         passed: true,
         error: None,
     })
+}
+
+/// 从 URL 下载 .zip 压缩包并安装
+fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
+    let bytes = http_get_bytes(url)
+        .map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
+
+    // 写入临时文件
+    let temp_path = std::env::temp_dir().join(format!("xiyuan_dl_{}.zip", std::process::id()));
+    std::fs::write(&temp_path, &bytes)
+        .map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
+
+    let result = api_plugin_install_from_archive(temp_path.to_string_lossy().to_string());
+
+    let _ = std::fs::remove_file(&temp_path);
+    result
+}
+
+/// 从 ZIP 压缩包安装插件
+///
+/// archive_path 指向 .zip 文件路径。压缩包内须含 plugin.toml，
+/// 可以放在根目录或唯一子目录内（如 `my-plugin/plugin.toml`）。
+///
+/// 流程：
+///   1. 解压到临时目录
+///   2. 自动定位 plugin.toml（根目录或一级子目录）
+///   3. 委托 api_plugin_install_from_dir 完成安装
+pub fn api_plugin_install_from_archive(archive_path: String) -> anyhow::Result<PluginInspectResult> {
+    let path = std::path::Path::new(&archive_path);
+    if !path.exists() {
+        return Err(anyhow::anyhow!("文件不存在: {archive_path}"));
+    }
+
+    // 1. 解压到临时目录
+    let file = std::fs::File::open(path)
+        .map_err(|e| anyhow::anyhow!("打开压缩包失败: {e}"))?;
+    let mut archive = zip::ZipArchive::new(file)
+        .map_err(|e| anyhow::anyhow!("ZIP 解析失败: {e}"))?;
+
+    let temp_dir = std::env::temp_dir().join(format!("xiyuan_plugin_{}", std::process::id()));
+    // 清理旧临时目录
+    let _ = std::fs::remove_dir_all(&temp_dir);
+    std::fs::create_dir_all(&temp_dir)
+        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+
+    archive.extract(&temp_dir)
+        .map_err(|e| anyhow::anyhow!("ZIP 解压失败: {e}"))?;
+
+    // 2. 定位 plugin.toml（根目录或一级子目录）
+    let plugin_dir = if temp_dir.join("plugin.toml").exists() {
+        temp_dir.clone()
+    } else {
+        // 查找唯一子目录
+        let mut found = None;
+        if let Ok(entries) = std::fs::read_dir(&temp_dir) {
+            for entry in entries.flatten() {
+                let sub = entry.path();
+                if sub.is_dir() && sub.join("plugin.toml").exists() {
+                    if found.is_some() {
+                        return Err(anyhow::anyhow!(
+                            "压缩包内多个目录都含有 plugin.toml，请确保只有一个插件"
+                        ));
+                    }
+                    found = Some(sub);
+                }
+            }
+        }
+        found.ok_or_else(|| anyhow::anyhow!("压缩包内未找到 plugin.toml"))?
+    };
+
+    // 3. 委托目录安装
+    let result = api_plugin_install_from_dir(plugin_dir.to_string_lossy().to_string());
+
+    // 4. 清理临时目录
+    let _ = std::fs::remove_dir_all(&temp_dir);
+
+    result
 }
 
 /// HTTP GET 返回文本（同步阻塞）

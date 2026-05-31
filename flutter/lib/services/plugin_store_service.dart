@@ -244,6 +244,32 @@ class PluginStoreService extends ChangeNotifier {
     }
   }
 
+  /// 从 ZIP 压缩包安装插件（自动解压 + 安装）
+  Future<bool> installFromArchive(String archivePath) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await apiPluginInstallFromArchive(archivePath: archivePath);
+      if (result.passed) {
+        _inspectResult = null;
+        await refreshInstalled();
+        return true;
+      } else {
+        _error = result.error ?? '安装失败';
+        return false;
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
   /// 刷新已安装插件列表（从 Rust plugins/ 目录扫描）
   Future<void> refreshInstalled() async {
     try {

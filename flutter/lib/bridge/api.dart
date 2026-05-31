@@ -12,8 +12,9 @@ import 'api/rule.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `copy_dir_recursive`, `disabled_config_path`, `http_get_bytes`, `http_get_text`, `install_from_url_zip`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `disabled_config_path`, `find_plugin_in_dir`, `http_get_bytes`, `http_get_text`, `install_from_prepared_dir`, `install_from_url_toml`, `install_from_url_zip`, `install_from_zip`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `copy_dir_recursive_api`
 
 /// 初始化后端
 Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
@@ -70,47 +71,24 @@ Future<String> apiHealthCheck() =>
 Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInspect(sourceCode: sourceCode);
 
-/// 安装 WASM 插件
-///
-/// source_code 为 plugin.toml 清单内容。
-/// WASM 二进制文件需已存在于清单同目录下（由 Flutter 下载后传入路径）。
-///
-/// 流程：
-///   1. 解析清单，校验权限
-///   2. 扫描插件目录找到对应 WASM 文件
-///   3. 加载到 WASM 运行时
+/// 从 TOML 内容安装（.wasm 文件需已在 plugins/<id>/ 目录）
 Future<PluginInspectResult> apiPluginInstall({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
 
-/// 从本地目录安装插件（目录内须含 plugin.toml + plugin.wasm）
-///
-/// 用户通过文件选择器选中一个插件目录，Rust 自动：
-///   1. 读取 plugin.toml
-///   2. 校验 ID、风险评估
-///   3. 复制到 plugins/<id>/（如果不在默认目录内）
-///   4. 加载到 WASM 运行时
+/// 从本地路径安装（自动识别目录或 .zip 文件）
+Future<PluginInspectResult> apiPluginInstallFromPath({required String path}) =>
+    RustLib.instance.api.crateApiApiPluginInstallFromPath(path: path);
+
+/// 从 URL 安装（自动识别 .zip / .toml / 目录 URL）
+Future<PluginInspectResult> apiPluginInstallFromUrl({required String url}) =>
+    RustLib.instance.api.crateApiApiPluginInstallFromUrl(url: url);
+
+/// 向后兼容：api_plugin_install_from_dir → api_plugin_install_from_path
 Future<PluginInspectResult> apiPluginInstallFromDir({
   required String dirPath,
 }) => RustLib.instance.api.crateApiApiPluginInstallFromDir(dirPath: dirPath);
 
-/// 从 URL 安装插件
-///
-/// 支持三种 URL 格式：
-///   - 指向 plugin.toml: 自动下载同目录的 .wasm 文件
-///   - 指向 .zip 压缩包: 下载后解压安装
-///   - 指向目录 URL: 尝试下载 plugin.toml + .wasm
-Future<PluginInspectResult> apiPluginInstallFromUrl({required String url}) =>
-    RustLib.instance.api.crateApiApiPluginInstallFromUrl(url: url);
-
-/// 从 ZIP 压缩包安装插件
-///
-/// archive_path 指向 .zip 文件路径。压缩包内须含 plugin.toml，
-/// 可以放在根目录或唯一子目录内（如 `my-plugin/plugin.toml`）。
-///
-/// 流程：
-///   1. 解压到临时目录
-///   2. 自动定位 plugin.toml（根目录或一级子目录）
-///   3. 委托 api_plugin_install_from_dir 完成安装
+/// 向后兼容：api_plugin_install_from_archive → api_plugin_install_from_path
 Future<PluginInspectResult> apiPluginInstallFromArchive({
   required String archivePath,
 }) => RustLib.instance.api.crateApiApiPluginInstallFromArchive(
@@ -135,6 +113,64 @@ Future<bool> apiPluginEnable({required String pluginId}) =>
 /// 禁用插件（不删除，仅停止运行）
 Future<bool> apiPluginDisable({required String pluginId}) =>
     RustLib.instance.api.crateApiApiPluginDisable(pluginId: pluginId);
+
+/// 列出已配置的仓库
+Future<List<RepoInfo>> apiPluginRepoList() =>
+    RustLib.instance.api.crateApiApiPluginRepoList();
+
+/// 添加仓库
+Future<bool> apiPluginRepoAdd({
+  required String owner,
+  required String name,
+  String? branch,
+}) => RustLib.instance.api.crateApiApiPluginRepoAdd(
+  owner: owner,
+  name: name,
+  branch: branch,
+);
+
+/// 删除仓库
+Future<bool> apiPluginRepoRemove({
+  required String owner,
+  required String name,
+}) =>
+    RustLib.instance.api.crateApiApiPluginRepoRemove(owner: owner, name: name);
+
+/// 切换仓库启用状态
+Future<bool> apiPluginRepoToggle({
+  required String owner,
+  required String name,
+  required bool enabled,
+}) => RustLib.instance.api.crateApiApiPluginRepoToggle(
+  owner: owner,
+  name: name,
+  enabled: enabled,
+);
+
+/// 发现所有仓库中的可用插件
+Future<List<DiscoverablePluginInfo>> apiPluginDiscover() =>
+    RustLib.instance.api.crateApiApiPluginDiscover();
+
+/// 从仓库安装插件
+Future<bool> apiPluginInstallFromRepo({
+  required String owner,
+  required String name,
+  required String branch,
+  required String pluginId,
+}) => RustLib.instance.api.crateApiApiPluginInstallFromRepo(
+  owner: owner,
+  name: name,
+  branch: branch,
+  pluginId: pluginId,
+);
+
+/// 检查可用更新
+Future<List<PluginUpdateInfoResult>> apiPluginCheckUpdates() =>
+    RustLib.instance.api.crateApiApiPluginCheckUpdates();
+
+/// 更新插件
+Future<bool> apiPluginUpdate({required String pluginId}) =>
+    RustLib.instance.api.crateApiApiPluginUpdate(pluginId: pluginId);
 
 /// 获取指定位置的所有插件功能键
 ///
@@ -718,6 +754,58 @@ class ContactInfo {
           avatarUrl == other.avatarUrl;
 }
 
+/// 可发现的插件信息
+class DiscoverablePluginInfo {
+  final String repoOwner;
+  final String repoName;
+  final String pluginId;
+  final String name;
+  final String version;
+  final String? description;
+  final String? author;
+  final List<String> permissions;
+  final bool installed;
+
+  const DiscoverablePluginInfo({
+    required this.repoOwner,
+    required this.repoName,
+    required this.pluginId,
+    required this.name,
+    required this.version,
+    this.description,
+    this.author,
+    required this.permissions,
+    required this.installed,
+  });
+
+  @override
+  int get hashCode =>
+      repoOwner.hashCode ^
+      repoName.hashCode ^
+      pluginId.hashCode ^
+      name.hashCode ^
+      version.hashCode ^
+      description.hashCode ^
+      author.hashCode ^
+      permissions.hashCode ^
+      installed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiscoverablePluginInfo &&
+          runtimeType == other.runtimeType &&
+          repoOwner == other.repoOwner &&
+          repoName == other.repoName &&
+          pluginId == other.pluginId &&
+          name == other.name &&
+          version == other.version &&
+          description == other.description &&
+          author == other.author &&
+          permissions == other.permissions &&
+          installed == other.installed;
+}
+
 class MailInfo {
   final String id;
   final String? messageId;
@@ -963,6 +1051,71 @@ class PluginInstalledInfo {
           enabled == other.enabled &&
           hasActions == other.hasActions &&
           path == other.path;
+}
+
+/// 更新信息
+class PluginUpdateInfoResult {
+  final String pluginId;
+  final String currentVersion;
+  final String latestVersion;
+  final String repoOwner;
+  final String repoName;
+
+  const PluginUpdateInfoResult({
+    required this.pluginId,
+    required this.currentVersion,
+    required this.latestVersion,
+    required this.repoOwner,
+    required this.repoName,
+  });
+
+  @override
+  int get hashCode =>
+      pluginId.hashCode ^
+      currentVersion.hashCode ^
+      latestVersion.hashCode ^
+      repoOwner.hashCode ^
+      repoName.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PluginUpdateInfoResult &&
+          runtimeType == other.runtimeType &&
+          pluginId == other.pluginId &&
+          currentVersion == other.currentVersion &&
+          latestVersion == other.latestVersion &&
+          repoOwner == other.repoOwner &&
+          repoName == other.repoName;
+}
+
+/// 仓库信息
+class RepoInfo {
+  final String owner;
+  final String name;
+  final String branch;
+  final bool enabled;
+
+  const RepoInfo({
+    required this.owner,
+    required this.name,
+    required this.branch,
+    required this.enabled,
+  });
+
+  @override
+  int get hashCode =>
+      owner.hashCode ^ name.hashCode ^ branch.hashCode ^ enabled.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RepoInfo &&
+          runtimeType == other.runtimeType &&
+          owner == other.owner &&
+          name == other.name &&
+          branch == other.branch &&
+          enabled == other.enabled;
 }
 
 class SearchResult {

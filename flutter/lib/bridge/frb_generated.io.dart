@@ -132,6 +132,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ContactInfo dco_decode_contact_info(dynamic raw);
 
   @protected
+  DiscoverablePluginInfo dco_decode_discoverable_plugin_info(dynamic raw);
+
+  @protected
   E2EEKeyInfo dco_decode_e_2_ee_key_info(dynamic raw);
 
   @protected
@@ -179,6 +182,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ContactInfo> dco_decode_list_contact_info(dynamic raw);
 
   @protected
+  List<DiscoverablePluginInfo> dco_decode_list_discoverable_plugin_info(
+    dynamic raw,
+  );
+
+  @protected
   List<E2EEKeyInfo> dco_decode_list_e_2_ee_key_info(dynamic raw);
 
   @protected
@@ -194,6 +202,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginInstalledInfo> dco_decode_list_plugin_installed_info(dynamic raw);
 
   @protected
+  List<PluginUpdateInfoResult> dco_decode_list_plugin_update_info_result(
+    dynamic raw,
+  );
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -205,6 +218,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, int)> dco_decode_list_record_string_u_32(dynamic raw);
+
+  @protected
+  List<RepoInfo> dco_decode_list_repo_info(dynamic raw);
 
   @protected
   MailInfo dco_decode_mail_info(dynamic raw);
@@ -246,6 +262,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PluginInstalledInfo dco_decode_plugin_installed_info(dynamic raw);
 
   @protected
+  PluginUpdateInfoResult dco_decode_plugin_update_info_result(dynamic raw);
+
+  @protected
   (String, FolderStatsInfo) dco_decode_record_string_folder_stats_info(
     dynamic raw,
   );
@@ -255,6 +274,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, int) dco_decode_record_string_u_32(dynamic raw);
+
+  @protected
+  RepoInfo dco_decode_repo_info(dynamic raw);
 
   @protected
   RuleExecuteResult dco_decode_rule_execute_result(dynamic raw);
@@ -399,6 +421,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ContactInfo sse_decode_contact_info(SseDeserializer deserializer);
 
   @protected
+  DiscoverablePluginInfo sse_decode_discoverable_plugin_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   E2EEKeyInfo sse_decode_e_2_ee_key_info(SseDeserializer deserializer);
 
   @protected
@@ -458,6 +485,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ContactInfo> sse_decode_list_contact_info(SseDeserializer deserializer);
 
   @protected
+  List<DiscoverablePluginInfo> sse_decode_list_discoverable_plugin_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<E2EEKeyInfo> sse_decode_list_e_2_ee_key_info(
     SseDeserializer deserializer,
   );
@@ -481,6 +513,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PluginUpdateInfoResult> sse_decode_list_plugin_update_info_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -496,6 +533,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, int)> sse_decode_list_record_string_u_32(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<RepoInfo> sse_decode_list_repo_info(SseDeserializer deserializer);
 
   @protected
   MailInfo sse_decode_mail_info(SseDeserializer deserializer);
@@ -541,6 +581,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PluginUpdateInfoResult sse_decode_plugin_update_info_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   (String, FolderStatsInfo) sse_decode_record_string_folder_stats_info(
     SseDeserializer deserializer,
   );
@@ -552,6 +597,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, int) sse_decode_record_string_u_32(SseDeserializer deserializer);
+
+  @protected
+  RepoInfo sse_decode_repo_info(SseDeserializer deserializer);
 
   @protected
   RuleExecuteResult sse_decode_rule_execute_result(
@@ -726,6 +774,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_contact_info(ContactInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_discoverable_plugin_info(
+    DiscoverablePluginInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_e_2_ee_key_info(E2EEKeyInfo self, SseSerializer serializer);
 
   @protected
@@ -802,6 +856,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_discoverable_plugin_info(
+    List<DiscoverablePluginInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_e_2_ee_key_info(
     List<E2EEKeyInfo> self,
     SseSerializer serializer,
@@ -829,6 +889,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_plugin_update_info_result(
+    List<PluginUpdateInfoResult> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -851,6 +917,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<(String, int)> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_repo_info(List<RepoInfo> self, SseSerializer serializer);
 
   @protected
   void sse_encode_mail_info(MailInfo self, SseSerializer serializer);
@@ -910,6 +979,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_plugin_update_info_result(
+    PluginUpdateInfoResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_record_string_folder_stats_info(
     (String, FolderStatsInfo) self,
     SseSerializer serializer,
@@ -926,6 +1001,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     (String, int) self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_repo_info(RepoInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_rule_execute_result(

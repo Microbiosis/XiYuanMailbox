@@ -362,7 +362,7 @@ fn install_from_prepared_dir(dir: &std::path::Path) -> anyhow::Result<PluginInsp
             .map_err(|e| anyhow::anyhow!("复制 {wasm_filename} 失败: {e}"))?;
         let src_data = dir.join("data");
         if src_data.is_dir() {
-            copy_dir_recursive(&src_data, &target_dir.join("data"))
+            copy_dir_recursive_api(&src_data, &target_dir.join("data"))
                 .map_err(|e| anyhow::anyhow!("复制 data 目录失败: {e}"))?;
         }
     }
@@ -569,14 +569,15 @@ fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
     resp.bytes().map(|b| b.to_vec()).map_err(|e| format!("读取响应失败: {e}"))
 }
 
-/// 递归复制目录
-fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+/// 递归复制目录（公开，供 plugin_registry 使用）
+#[cfg_attr(feature = "flutter", frb(ignore))]
+pub fn copy_dir_recursive_api(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for entry in std::fs::read_dir(src)? {
         let entry = entry?;
         let target = dst.join(entry.file_name());
         if entry.path().is_dir() {
-            copy_dir_recursive(&entry.path(), &target)?;
+            copy_dir_recursive_api(&entry.path(), &target)?;
         } else {
             std::fs::copy(entry.path(), &target)?;
         }
@@ -752,6 +753,160 @@ fn load_plugin_to_runtime(plugin_id: &str) {
         }
         return;
     }
+}
+
+// ═══════════════════════════════════════════════════════════
+// 插件仓库管理 API — FRB codegen 扫描入口
+// ═══════════════════════════════════════════════════════════
+
+/// 仓库信息
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RepoInfo {
+    pub owner: String,
+    pub name: String,
+    pub branch: String,
+    pub enabled: bool,
+}
+
+/// 可发现的插件信息
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DiscoverablePluginInfo {
+    pub repo_owner: String,
+    pub repo_name: String,
+    pub plugin_id: String,
+    pub name: String,
+    pub version: String,
+    pub description: Option<String>,
+    pub author: Option<String>,
+    pub permissions: Vec<String>,
+    pub installed: bool,
+}
+
+/// 更新信息
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PluginUpdateInfoResult {
+    pub plugin_id: String,
+    pub current_version: String,
+    pub latest_version: String,
+    pub repo_owner: String,
+    pub repo_name: String,
+}
+
+/// 列出已配置的仓库
+pub fn api_plugin_repo_list() -> anyhow::Result<Vec<RepoInfo>> {
+    let registry = crate::plugin_registry::load_registry();
+    Ok(registry
+        .repos
+        .iter()
+        .map(|r| RepoInfo {
+            owner: r.owner.clone(),
+            name: r.name.clone(),
+            branch: r.branch.clone(),
+            enabled: r.enabled,
+        })
+        .collect())
+}
+
+/// 添加仓库
+pub fn api_plugin_repo_add(
+    owner: String,
+    name: String,
+    branch: Option<String>,
+) -> anyhow::Result<bool> {
+    let mut registry = crate::plugin_registry::load_registry();
+    // 检查重复
+    if registry.repos.iter().any(|r| r.owner == owner && r.name == name) {
+        return Err(anyhow::anyhow!("仓库 {owner}/{name} 已存在"));
+    }
+    registry.repos.push(crate::plugin_registry::PluginRepo {
+        owner,
+        name,
+        branch: branch.unwrap_or_else(|| "main".into()),
+        enabled: true,
+    });
+    crate::plugin_registry::save_registry(&registry);
+    Ok(true)
+}
+
+/// 删除仓库
+pub fn api_plugin_repo_remove(owner: String, name: String) -> anyhow::Result<bool> {
+    let mut registry = crate::plugin_registry::load_registry();
+    registry.repos.retain(|r| !(r.owner == owner && r.name == name));
+    crate::plugin_registry::save_registry(&registry);
+    Ok(true)
+}
+
+/// 切换仓库启用状态
+pub fn api_plugin_repo_toggle(owner: String, name: String, enabled: bool) -> anyhow::Result<bool> {
+    let mut registry = crate::plugin_registry::load_registry();
+    if let Some(repo) = registry.repos.iter_mut().find(|r| r.owner == owner && r.name == name) {
+        repo.enabled = enabled;
+        crate::plugin_registry::save_registry(&registry);
+        Ok(true)
+    } else {
+        Err(anyhow::anyhow!("仓库 {owner}/{name} 未找到"))
+    }
+}
+
+/// 发现所有仓库中的可用插件
+pub fn api_plugin_discover() -> anyhow::Result<Vec<DiscoverablePluginInfo>> {
+    let plugins = crate::plugin_registry::discover_available()
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(plugins
+        .into_iter()
+        .map(|p| DiscoverablePluginInfo {
+            repo_owner: p.repo_owner,
+            repo_name: p.repo_name,
+            plugin_id: p.plugin_id,
+            name: p.name,
+            version: p.version,
+            description: p.description,
+            author: p.author,
+            permissions: p.permissions,
+            installed: p.installed,
+        })
+        .collect())
+}
+
+/// 从仓库安装插件
+pub fn api_plugin_install_from_repo(
+    owner: String,
+    name: String,
+    branch: String,
+    plugin_id: String,
+) -> anyhow::Result<bool> {
+    crate::plugin_registry::install_from_repo(&owner, &name, &branch, &plugin_id)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+
+    // 加载到运行时
+    load_plugin_to_runtime(&plugin_id);
+    Ok(true)
+}
+
+/// 检查可用更新
+pub fn api_plugin_check_updates() -> anyhow::Result<Vec<PluginUpdateInfoResult>> {
+    let updates = crate::plugin_registry::check_updates()
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    Ok(updates
+        .into_iter()
+        .map(|u| PluginUpdateInfoResult {
+            plugin_id: u.plugin_id,
+            current_version: u.current_version,
+            latest_version: u.latest_version,
+            repo_owner: u.repo_owner,
+            repo_name: u.repo_name,
+        })
+        .collect())
+}
+
+/// 更新插件
+pub fn api_plugin_update(plugin_id: String) -> anyhow::Result<bool> {
+    crate::plugin_registry::update_plugin(&plugin_id)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+
+    // 重新加载到运行时
+    load_plugin_to_runtime(&plugin_id);
+    Ok(true)
 }
 
 // ═══════════════════════════════════════════════════════════

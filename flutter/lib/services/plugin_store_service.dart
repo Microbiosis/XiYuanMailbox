@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../bridge/api.dart';
 
 /// 插件视图类型
-enum PluginView { browse, installed, updates, search, detail }
+enum PluginView { discover, installed, updates, local, search, detail }
 
 /// 插件排序方式
 enum PluginSort { popular, rating, newest, name }
@@ -92,6 +92,12 @@ class PluginStoreService extends ChangeNotifier {
   final List<PluginInfo> _searchResults = [];
   List<PluginInfo> get searchResults => _searchResults;
 
+  final List<DiscoverablePluginInfo> _discoverResults = [];
+  List<DiscoverablePluginInfo> get discoverResults => _discoverResults;
+
+  final List<RepoInfo> _repos = [];
+  List<RepoInfo> get repos => _repos;
+
   PluginInfo? _selectedPlugin;
   PluginInfo? get selectedPlugin => _selectedPlugin;
 
@@ -106,8 +112,8 @@ class PluginStoreService extends ChangeNotifier {
   String? get error => _error;
 
   PluginStoreService() {
-    // 构造时自动加载已安装插件
     refreshInstalled();
+    refreshRepos();
   }
 
   // ════════════════════════════════════════════════════════════
@@ -125,12 +131,14 @@ class PluginStoreService extends ChangeNotifier {
 
   String get viewTitle {
     switch (_currentView) {
-      case PluginView.browse:
-        return '插件市场';
+      case PluginView.discover:
+        return '发现插件';
       case PluginView.installed:
         return '已安装';
       case PluginView.updates:
         return '可用更新';
+      case PluginView.local:
+        return '本地安装';
       case PluginView.search:
         return '搜索结果';
       case PluginView.detail:
@@ -203,6 +211,116 @@ class PluginStoreService extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 插件发现（从仓库扫描）
+  // ════════════════════════════════════════════════════════════
+
+  /// 扫描所有仓库，发现可用插件
+  Future<void> discoverPlugins() async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _discoverResults
+        ..clear()
+        ..addAll(await apiPluginDiscover());
+    } catch (e) {
+      _error = '发现插件失败: $e';
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// 从仓库安装插件
+  Future<bool> installFromRepo(
+      String owner, String name, String branch, String pluginId) async {
+    return _runInstall(() async {
+      await apiPluginInstallFromRepo(
+        owner: owner, name: name, branch: branch, pluginId: pluginId);
+      // 返回一个通过的 PluginInspectResult
+      return PluginInspectResult(
+        name: pluginId, id: pluginId, permissions: [],
+        riskLevel: 0, passed: true,
+      );
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 仓库管理
+  // ════════════════════════════════════════════════════════════
+
+  /// 刷新仓库列表
+  Future<void> refreshRepos() async {
+    try {
+      _repos
+        ..clear()
+        ..addAll(await apiPluginRepoList());
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  /// 添加仓库
+  Future<bool> addRepo(String owner, String name, {String? branch}) async {
+    try {
+      await apiPluginRepoAdd(owner: owner, name: name, branch: branch);
+      await refreshRepos();
+      return true;
+    } catch (e) {
+      _error = '添加仓库失败: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// 删除仓库
+  Future<bool> removeRepo(String owner, String name) async {
+    try {
+      await apiPluginRepoRemove(owner: owner, name: name);
+      await refreshRepos();
+      return true;
+    } catch (e) {
+      _error = '删除仓库失败: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// 切换仓库启用状态
+  Future<void> toggleRepo(String owner, String name, bool enabled) async {
+    try {
+      await apiPluginRepoToggle(owner: owner, name: name, enabled: enabled);
+      await refreshRepos();
+    } catch (e) {
+      _error = '切换仓库状态失败: $e';
+      notifyListeners();
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // 更新检测
+  // ════════════════════════════════════════════════════════════
+
+  /// 检查可用更新
+  Future<List<PluginUpdateInfoResult>> checkUpdates() async {
+    try {
+      return await apiPluginCheckUpdates();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// 更新单个插件
+  Future<bool> updatePlugin(String pluginId) async {
+    return _runInstall(() async {
+      await apiPluginUpdate(pluginId: pluginId);
+      return PluginInspectResult(
+        name: pluginId, id: pluginId, permissions: [],
+        riskLevel: 0, passed: true,
+      );
+    });
   }
 
   /// 刷新已安装插件列表（从 Rust plugins/ 目录扫描）

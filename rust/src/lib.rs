@@ -33,6 +33,7 @@ pub mod offline;
 pub mod pgp;
 pub mod platform;
 pub mod plugin_loader;
+pub mod plugin_registry;
 pub mod protocol;
 pub mod rule;
 pub mod socket;

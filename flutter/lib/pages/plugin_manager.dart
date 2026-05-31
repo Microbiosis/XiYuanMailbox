@@ -39,6 +39,12 @@ class _PluginStoreShell extends StatelessWidget {
         actions: [
           if (store.currentView != PluginView.detail)
             IconButton(
+              icon: const Icon(LucideIcons.gitBranch),
+              tooltip: '管理仓库',
+              onPressed: () => _showRepoManager(context),
+            ),
+          if (store.currentView != PluginView.detail)
+            IconButton(
               icon: const Icon(LucideIcons.search),
               tooltip: '搜索插件',
               onPressed: () => _showSearch(context),
@@ -54,15 +60,16 @@ class _PluginStoreShell extends StatelessWidget {
             ? null
             : TabBar(
                 controller: TabController(
-                  length: 3,
+                  length: 4,
                   vsync: Scaffold.of(context),
                   initialIndex: _tabIndex(store.currentView),
                 ),
                 onTap: (i) => _onTabTap(context, i),
                 tabs: const [
-                  Tab(text: '浏览', icon: Icon(LucideIcons.store)),
+                  Tab(text: '发现', icon: Icon(LucideIcons.compass)),
                   Tab(text: '已安装', icon: Icon(LucideIcons.puzzle)),
                   Tab(text: '更新', icon: Icon(LucideIcons.refreshCw)),
+                  Tab(text: '本地', icon: Icon(LucideIcons.folderOpen)),
                 ],
               ),
       ),
@@ -77,13 +84,15 @@ class _PluginStoreShell extends StatelessWidget {
 
   int _tabIndex(PluginView view) {
     switch (view) {
-      case PluginView.browse:
+      case PluginView.discover:
       case PluginView.search:
         return 0;
       case PluginView.installed:
         return 1;
       case PluginView.updates:
         return 2;
+      case PluginView.local:
+        return 3;
       case PluginView.detail:
         return 0;
     }
@@ -93,13 +102,17 @@ class _PluginStoreShell extends StatelessWidget {
     final store = context.read<PluginStoreService>();
     switch (index) {
       case 0:
-        store.setView(PluginView.browse);
+        store.setView(PluginView.discover);
+        store.discoverPlugins();
         break;
       case 1:
         store.setView(PluginView.installed);
         break;
       case 2:
         store.setView(PluginView.updates);
+        break;
+      case 3:
+        store.setView(PluginView.local);
         break;
     }
   }
@@ -118,7 +131,9 @@ class _PluginStoreShell extends StatelessWidget {
         return _InstalledView();
       case PluginView.updates:
         return _UpdatesView();
-      case PluginView.browse:
+      case PluginView.discover:
+        return _DiscoverView();
+      case PluginView.local:
         return _BrowseView();
     }
   }
@@ -161,6 +176,108 @@ class _BrowseView extends StatelessWidget {
           ),
         ),
         _PaginationBar(),
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// 发现视图（从仓库扫描可用插件）
+// ════════════════════════════════════════════════════════════
+
+class _DiscoverView extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<PluginStoreService>();
+    final plugins = store.discoverResults;
+
+    if (store.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (plugins.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(LucideIcons.compass, size: 64, color: AppColors.gray200),
+            const SizedBox(height: 16),
+            const Text('正在扫描仓库...', style: TextStyle(color: AppColors.gray400)),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              icon: const Icon(LucideIcons.refreshCw),
+              label: const Text('扫描仓库'),
+              onPressed: () => store.discoverPlugins(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Text('${plugins.length} 个可用插件',
+                  style: const TextStyle(color: AppColors.gray500)),
+              const Spacer(),
+              TextButton.icon(
+                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                label: const Text('刷新', style: TextStyle(fontSize: 12)),
+                onPressed: () => store.discoverPlugins(),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: plugins.length,
+            itemBuilder: (ctx, i) {
+              final p = plugins[i];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: p.installed
+                        ? AppColors.success.withValues(alpha: 0.15)
+                        : Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(
+                      p.installed ? LucideIcons.check : LucideIcons.download,
+                      color: p.installed
+                          ? AppColors.success
+                          : Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(p.name),
+                  subtitle: Text(
+                    '${p.repoOwner}/${p.repoName} · v${p.version}',
+                    style: const TextStyle(fontSize: 12, color: AppColors.gray400),
+                  ),
+                  trailing: p.installed
+                      ? const Text('已安装', style: TextStyle(color: AppColors.success, fontSize: 12))
+                      : FilledButton(
+                          onPressed: () async {
+                            final ok = await store.installFromRepo(
+                              p.repoOwner, p.repoName, 'main', p.pluginId);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(ok ? '${p.name} 已安装' : '安装失败: ${store.error}'),
+                                  backgroundColor: ok ? AppColors.success : AppColors.error,
+                                ),
+                              );
+                            }
+                          },
+                          child: const Text('安装'),
+                        ),
+                ),
+              );
+            },
+          ),
+        ),
       ],
     );
   }
@@ -676,6 +793,141 @@ void _showSearch(BuildContext context) {
             Navigator.pop(ctx);
           },
           child: const Text('搜索'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// 仓库管理对话框
+void _showRepoManager(BuildContext context) {
+  final store = context.read<PluginStoreService>();
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Row(
+        children: [
+          const Icon(LucideIcons.gitBranch, size: 20),
+          const SizedBox(width: 8),
+          const Text('插件仓库'),
+          const Spacer(),
+          IconButton(
+            icon: const Icon(LucideIcons.plus, size: 18),
+            tooltip: '添加仓库',
+            onPressed: () => _showAddRepo(context),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 480,
+        height: 300,
+        child: store.repos.isEmpty
+            ? const Center(
+                child: Text('暂无配置的仓库', style: TextStyle(color: AppColors.gray400)))
+            : ListView.builder(
+                itemCount: store.repos.length,
+                itemBuilder: (ctx, i) {
+                  final repo = store.repos[i];
+                  return ListTile(
+                    leading: Icon(
+                      LucideIcons.github,
+                      color: repo.enabled ? null : AppColors.gray400,
+                    ),
+                    title: Text(
+                      '${repo.owner}/${repo.name}',
+                      style: TextStyle(
+                        color: repo.enabled ? null : AppColors.gray400,
+                      ),
+                    ),
+                    subtitle: Text(repo.branch, style: const TextStyle(fontSize: 12)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Switch(
+                          value: repo.enabled,
+                          onChanged: (v) => store.toggleRepo(repo.owner, repo.name, v),
+                        ),
+                        IconButton(
+                          icon: const Icon(LucideIcons.trash2, size: 16, color: AppColors.error),
+                          onPressed: () async {
+                            await store.removeRepo(repo.owner, repo.name);
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+      ],
+    ),
+  );
+}
+
+void _showAddRepo(BuildContext context) {
+  final ownerCtrl = TextEditingController();
+  final nameCtrl = TextEditingController();
+  final branchCtrl = TextEditingController(text: 'main');
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('添加仓库'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: ownerCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Owner（用户/组织）',
+              hintText: 'anthropics',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: nameCtrl,
+            decoration: const InputDecoration(
+              labelText: '仓库名',
+              hintText: 'skills',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: branchCtrl,
+            decoration: const InputDecoration(
+              labelText: '分支',
+              hintText: 'main',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+        FilledButton(
+          onPressed: () async {
+            final owner = ownerCtrl.text.trim();
+            final name = nameCtrl.text.trim();
+            final branch = branchCtrl.text.trim();
+            if (owner.isEmpty || name.isEmpty) return;
+            Navigator.pop(ctx);
+            final store = context.read<PluginStoreService>();
+            final ok = await store.addRepo(owner, name, branch: branch);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(ok ? '仓库已添加' : '添加失败: ${store.error}'),
+                  backgroundColor: ok ? AppColors.success : AppColors.error,
+                ),
+              );
+            }
+          },
+          child: const Text('添加'),
         ),
       ],
     ),

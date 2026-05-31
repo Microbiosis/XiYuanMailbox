@@ -372,6 +372,171 @@ pub fn api_plugin_install(source_code: String) -> anyhow::Result<PluginInspectRe
     })
 }
 
+/// 从本地目录安装插件（目录内须含 plugin.toml + plugin.wasm）
+///
+/// 用户通过文件选择器选中一个插件目录，Rust 自动：
+///   1. 读取 plugin.toml
+///   2. 校验 ID、风险评估
+///   3. 复制到 plugins/<id>/（如果不在默认目录内）
+///   4. 加载到 WASM 运行时
+pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginInspectResult> {
+    let dir = std::path::Path::new(&dir_path);
+    if !dir.is_dir() {
+        return Err(anyhow::anyhow!("路径不是一个目录: {dir_path}"));
+    }
+
+    // 1. 读取 plugin.toml
+    let toml_path = dir.join("plugin.toml");
+    if !toml_path.exists() {
+        return Err(anyhow::anyhow!("目录内未找到 plugin.toml"));
+    }
+    let toml_content = std::fs::read_to_string(&toml_path)
+        .map_err(|e| anyhow::anyhow!("读取 plugin.toml 失败: {e}"))?;
+
+    // 2. 解析清单
+    let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
+        .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
+
+    if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
+        return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
+    }
+
+    let risk = crate::wasm::manifest::risk_assessment(&manifest);
+    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+
+    // 3. 查找 WASM 文件
+    let wasm_filename = manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm");
+    let src_wasm = dir.join(wasm_filename);
+    if !src_wasm.exists() {
+        return Err(anyhow::anyhow!("目录内未找到 {wasm_filename}"));
+    }
+
+    // 4. 复制到 plugins/<id>/（如果需要）
+    let target_dir = std::path::Path::new("plugins").join(&manifest.plugin.id);
+    if dir != target_dir {
+        std::fs::create_dir_all(&target_dir)
+            .map_err(|e| anyhow::anyhow!("创建插件目录失败: {e}"))?;
+        std::fs::copy(&toml_path, target_dir.join("plugin.toml"))
+            .map_err(|e| anyhow::anyhow!("复制 plugin.toml 失败: {e}"))?;
+        std::fs::copy(&src_wasm, target_dir.join(wasm_filename))
+            .map_err(|e| anyhow::anyhow!("复制 {wasm_filename} 失败: {e}"))?;
+        // 复制 data/ 目录（如果存在）
+        let src_data = dir.join("data");
+        if src_data.is_dir() {
+            let dst_data = target_dir.join("data");
+            copy_dir_recursive(&src_data, &dst_data)
+                .map_err(|e| anyhow::anyhow!("复制 data 目录失败: {e}"))?;
+        }
+    }
+
+    // 5. 加载到运行时
+    let wasm_file = target_dir.join(wasm_filename);
+    let data_dir = target_dir.join("data").to_string_lossy().to_string();
+    let rt = crate::wasm::get_wasm_runtime();
+    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    guard
+        .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
+        .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
+
+    Ok(PluginInspectResult {
+        name: manifest.plugin.name,
+        id: manifest.plugin.id,
+        version: Some(manifest.plugin.version),
+        permissions,
+        risk_level: risk,
+        passed: true,
+        error: None,
+    })
+}
+
+/// 从 URL 安装插件（下载 .wasm + 自动解析清单）
+///
+/// url 指向 plugin.toml 或插件目录的 HTTP(S) 地址。
+/// 下载 plugin.toml 后自动下载同目录下的 .wasm 文件。
+pub fn api_plugin_install_from_url(url: String) -> anyhow::Result<PluginInspectResult> {
+    // 1. 下载 plugin.toml
+    let toml_content = http_get_text(&url)
+        .map_err(|e| anyhow::anyhow!("下载 plugin.toml 失败: {e}"))?;
+
+    // 2. 解析清单
+    let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
+        .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
+
+    if let Err(e) = crate::wasm::manifest::validate_plugin_id(&manifest.plugin.id) {
+        return Err(anyhow::anyhow!("插件 ID 无效: {e}"));
+    }
+
+    let risk = crate::wasm::manifest::risk_assessment(&manifest);
+    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+
+    // 3. 构建 WASM 下载 URL（与 plugin.toml 同目录）
+    let wasm_filename = manifest.entry.wasm.as_deref().unwrap_or("plugin.wasm");
+    let wasm_url = if url.ends_with("plugin.toml") {
+        url.replace("plugin.toml", wasm_filename)
+    } else {
+        format!("{}/{}", url.trim_end_matches('/'), wasm_filename)
+    };
+
+    // 4. 下载 .wasm 文件
+    let wasm_bytes = http_get_bytes(&wasm_url)
+        .map_err(|e| anyhow::anyhow!("下载 {wasm_filename} 失败: {e}"))?;
+
+    // 5. 写入 plugins/<id>/
+    let target_dir = std::path::Path::new("plugins").join(&manifest.plugin.id);
+    std::fs::create_dir_all(&target_dir)
+        .map_err(|e| anyhow::anyhow!("创建插件目录失败: {e}"))?;
+    std::fs::write(target_dir.join("plugin.toml"), &toml_content)
+        .map_err(|e| anyhow::anyhow!("写入 plugin.toml 失败: {e}"))?;
+    std::fs::write(target_dir.join(wasm_filename), &wasm_bytes)
+        .map_err(|e| anyhow::anyhow!("写入 {wasm_filename} 失败: {e}"))?;
+
+    // 6. 加载到运行时
+    let wasm_file = target_dir.join(wasm_filename);
+    let data_dir = target_dir.join("data").to_string_lossy().to_string();
+    let rt = crate::wasm::get_wasm_runtime();
+    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    guard
+        .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
+        .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
+
+    Ok(PluginInspectResult {
+        name: manifest.plugin.name,
+        id: manifest.plugin.id,
+        version: Some(manifest.plugin.version),
+        permissions,
+        risk_level: risk,
+        passed: true,
+        error: None,
+    })
+}
+
+/// HTTP GET 返回文本（同步阻塞）
+fn http_get_text(url: &str) -> Result<String, String> {
+    let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP 请求失败: {e}"))?;
+    resp.text().map_err(|e| format!("读取响应失败: {e}"))
+}
+
+/// HTTP GET 返回字节（同步阻塞）
+fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
+    let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP 请求失败: {e}"))?;
+    resp.bytes().map(|b| b.to_vec()).map_err(|e| format!("读取响应失败: {e}"))
+}
+
+/// 递归复制目录
+fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let target = dst.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy_dir_recursive(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
 // ═══════════════════════════════════════════════════════════
 // 插件生命周期 API — FRB codegen 扫描入口
 // ═══════════════════════════════════════════════════════════

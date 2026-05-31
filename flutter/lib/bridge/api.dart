@@ -12,7 +12,7 @@ import 'api/rule.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `disabled_config_path`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
+// These functions are ignored because they are not marked as `pub`: `copy_dir_recursive`, `disabled_config_path`, `http_get_bytes`, `http_get_text`, `load_disabled_set`, `load_plugin_to_runtime`, `save_disabled_set`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// 初始化后端
@@ -82,6 +82,24 @@ Future<PluginInspectResult> apiPluginInspect({required String sourceCode}) =>
 Future<PluginInspectResult> apiPluginInstall({required String sourceCode}) =>
     RustLib.instance.api.crateApiApiPluginInstall(sourceCode: sourceCode);
 
+/// 从本地目录安装插件（目录内须含 plugin.toml + plugin.wasm）
+///
+/// 用户通过文件选择器选中一个插件目录，Rust 自动：
+///   1. 读取 plugin.toml
+///   2. 校验 ID、风险评估
+///   3. 复制到 plugins/<id>/（如果不在默认目录内）
+///   4. 加载到 WASM 运行时
+Future<PluginInspectResult> apiPluginInstallFromDir({
+  required String dirPath,
+}) => RustLib.instance.api.crateApiApiPluginInstallFromDir(dirPath: dirPath);
+
+/// 从 URL 安装插件（下载 .wasm + 自动解析清单）
+///
+/// url 指向 plugin.toml 或插件目录的 HTTP(S) 地址。
+/// 下载 plugin.toml 后自动下载同目录下的 .wasm 文件。
+Future<PluginInspectResult> apiPluginInstallFromUrl({required String url}) =>
+    RustLib.instance.api.crateApiApiPluginInstallFromUrl(url: url);
+
 /// 列出所有已安装插件
 ///
 /// 扫描 plugins/ 目录，读取每个插件的 plugin.toml，
@@ -110,9 +128,12 @@ Future<List<PluginActionInfo>> apiPluginActions({required String location}) =>
 
 /// 调用插件功能键
 ///
-/// plugin_id + action_id 定位具体功能键。
-/// context_json 为 JSON 上下文（如 {"mail_id":"...", "subject":"..."}）。
-/// 插件 WASM 函数通过 event_emit 发布结果，Flutter 通过 EventBus 接收。
+/// 安全检查链：
+///   1. plugin_id 格式校验（反向域名）
+///   2. 插件已加载且已启用
+///   3. action_id 存在于清单
+///   4. context_json 大小限制 + JSON 合法性校验
+///   5. 调用记录审计日志
 Future<bool> apiPluginCallAction({
   required String pluginId,
   required String actionId,

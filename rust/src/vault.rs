@@ -30,39 +30,10 @@ const KEY_LEN: usize = 32;
 const ITERATIONS: u32 = 100_000;
 const KEYSTREAM_CHUNK: usize = 32; // SHA-256 输出 32 字节
 
-/// PBKDF2 派生主密钥
+/// PBKDF2-HMAC-SHA256 派生主密钥（标准实现，10 万轮）
 fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
     let mut key = [0u8; KEY_LEN];
-
-    // PBKDF2 简化实现：T1 || T2 || ... 直到填满 KEY_LEN 字节
-    let mut prev = salt.to_vec();
-    let mut filled = 0usize;
-
-    for block in 1u32.. {
-        if filled >= KEY_LEN {
-            break;
-        }
-
-        let mut mac = HmacSha256::new_from_slice(master_password).expect("HMAC 初始化失败");
-        mac.update(&prev);
-        mac.update(&block.to_be_bytes());
-
-        let output = mac.finalize().into_bytes();
-        let take = (KEY_LEN - filled).min(output.len());
-        key[filled..filled + take].copy_from_slice(&output[..take]);
-        filled += take;
-        prev = output.to_vec();
-    }
-
-    // 额外计算轮次以增加暴力破解成本
-    for _ in 0..ITERATIONS {
-        let mut mac = HmacSha256::new_from_slice(master_password).expect("HMAC");
-        mac.update(&key);
-        key = mac.finalize().into_bytes()[..KEY_LEN]
-            .try_into()
-            .expect("HMAC-SHA256 输出长度不等于 KEY_LEN");
-    }
-
+    pbkdf2::pbkdf2_hmac::<Sha256>(master_password, salt, ITERATIONS, &mut key);
     key
 }
 

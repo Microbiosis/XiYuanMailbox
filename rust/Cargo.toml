@@ -33,7 +33,7 @@ sha2 = "0.11"
 sha1 = "0.11"
 md-5 = "0.11"
 hmac = "0.13"
-pbkdf2 = { version = "0.13", default-features = false }
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 hex = "0.4"
 base64 = "0.22"
 regex = "1"

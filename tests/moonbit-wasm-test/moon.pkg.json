@@ -1,0 +1,9 @@
+{
+  "name": "hello_plugin",
+  "import": ["moonbitlang/core/encoding/utf8"],
+  "link": {
+    "wasm": {
+      "exports": ["plugin_main"]
+    }
+  }
+}

@@ -190,9 +190,9 @@ class PluginStoreService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> addRepo(String owner, String name, {String? branch}) async {
+  Future<bool> addRepo(String owner, String name, {String? branch, String? baseUrl}) async {
     try {
-      await apiPluginRepoAdd(owner: owner, name: name, branch: branch);
+      await apiPluginRepoAdd(owner: owner, name: name, branch: branch, baseUrl: baseUrl);
       await refreshRepos();
       return true;
     } catch (e) {

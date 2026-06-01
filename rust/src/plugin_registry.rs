@@ -32,6 +32,11 @@ pub struct PluginRepo {
     pub branch: String,
     #[serde(default = "default_true")]
     pub enabled: bool,
+    /// API 基础 URL（默认 GitHub，自建服务器填自己的地址）
+    /// 例: "https://git.example.com/api/v1"（Gitea/Forgejo）
+    ///     "https://api.github.com"（GitHub，默认）
+    #[serde(default = "default_base_url")]
+    pub base_url: String,
 }
 
 fn default_branch() -> String {
@@ -39,6 +44,9 @@ fn default_branch() -> String {
 }
 fn default_true() -> bool {
     true
+}
+fn default_base_url() -> String {
+    "https://api.github.com".to_string()
 }
 
 /// 仓库注册表
@@ -178,11 +186,17 @@ pub fn discover_available() -> Result<Vec<DiscoverablePlugin>, String> {
     Ok(all_plugins)
 }
 
-/// 查询 GitHub Releases API，从 .wasm 资产中发现插件
+/// 查询 Releases API，从 .wasm 资产中发现插件
+///
+/// 支持 GitHub / Gitea / Forgejo / GitLab 等兼容 API 端点。
+/// base_url 决定实际请求地址：
+///   GitHub:    https://api.github.com/repos/{owner}/{name}/releases
+///   Gitea:     https://git.example.com/api/v1/repos/{owner}/{name}/releases
 fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
+    let base = repo.base_url.trim_end_matches('/');
     let api_url = format!(
-        "https://api.github.com/repos/{}/{}/releases",
-        repo.owner, repo.name
+        "{}/repos/{}/{}/releases",
+        base, repo.owner, repo.name
     );
 
     let body = http_get_json(&api_url)?;

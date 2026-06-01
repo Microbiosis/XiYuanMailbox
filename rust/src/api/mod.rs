@@ -758,6 +758,7 @@ pub struct RepoInfo {
     pub name: String,
     pub branch: String,
     pub enabled: bool,
+    pub base_url: String,
 }
 
 /// 可发现的插件信息
@@ -801,6 +802,7 @@ pub fn api_plugin_repo_list() -> anyhow::Result<Vec<RepoInfo>> {
             name: r.name.clone(),
             branch: r.branch.clone(),
             enabled: r.enabled,
+            base_url: r.base_url.clone(),
         })
         .collect())
 }
@@ -810,9 +812,9 @@ pub fn api_plugin_repo_add(
     owner: String,
     name: String,
     branch: Option<String>,
+    base_url: Option<String>,
 ) -> anyhow::Result<bool> {
     let mut registry = crate::plugin_registry::load_registry();
-    // 检查重复
     if registry.repos.iter().any(|r| r.owner == owner && r.name == name) {
         return Err(anyhow::anyhow!("仓库 {owner}/{name} 已存在"));
     }
@@ -821,6 +823,7 @@ pub fn api_plugin_repo_add(
         name,
         branch: branch.unwrap_or_else(|| "main".into()),
         enabled: true,
+        base_url: base_url.unwrap_or_else(|| "https://api.github.com".into()),
     });
     crate::plugin_registry::save_registry(&registry);
     Ok(true)

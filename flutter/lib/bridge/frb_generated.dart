@@ -468,6 +468,7 @@ abstract class RustLibApi extends BaseApi {
     required String owner,
     required String name,
     String? branch,
+    String? baseUrl,
   });
 
   Future<List<RepoInfo>> crateApiApiPluginRepoList();
@@ -4283,6 +4284,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String owner,
     required String name,
     String? branch,
+    String? baseUrl,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -4291,6 +4293,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(owner, serializer);
           sse_encode_String(name, serializer);
           sse_encode_opt_String(branch, serializer);
+          sse_encode_opt_String(baseUrl, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4303,7 +4306,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiApiPluginRepoAddConstMeta,
-        argValues: [owner, name, branch],
+        argValues: [owner, name, branch, baseUrl],
         apiImpl: this,
       ),
     );
@@ -4311,7 +4314,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiApiPluginRepoAddConstMeta => const TaskConstMeta(
     debugName: "api_plugin_repo_add",
-    argNames: ["owner", "name", "branch"],
+    argNames: ["owner", "name", "branch", "baseUrl"],
   );
 
   @override
@@ -6792,13 +6795,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RepoInfo dco_decode_repo_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return RepoInfo(
       owner: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       branch: dco_decode_String(arr[2]),
       enabled: dco_decode_bool(arr[3]),
+      baseUrl: dco_decode_String(arr[4]),
     );
   }
 
@@ -7915,11 +7919,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_name = sse_decode_String(deserializer);
     var var_branch = sse_decode_String(deserializer);
     var var_enabled = sse_decode_bool(deserializer);
+    var var_baseUrl = sse_decode_String(deserializer);
     return RepoInfo(
       owner: var_owner,
       name: var_name,
       branch: var_branch,
       enabled: var_enabled,
+      baseUrl: var_baseUrl,
     );
   }
 
@@ -8880,6 +8886,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_String(self.branch, serializer);
     sse_encode_bool(self.enabled, serializer);
+    sse_encode_String(self.baseUrl, serializer);
   }
 
   @protected

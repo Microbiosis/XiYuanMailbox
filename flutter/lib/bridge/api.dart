@@ -123,10 +123,12 @@ Future<bool> apiPluginRepoAdd({
   required String owner,
   required String name,
   String? branch,
+  String? baseUrl,
 }) => RustLib.instance.api.crateApiApiPluginRepoAdd(
   owner: owner,
   name: name,
   branch: branch,
+  baseUrl: baseUrl,
 );
 
 /// 删除仓库
@@ -1128,17 +1130,23 @@ class RepoInfo {
   final String name;
   final String branch;
   final bool enabled;
+  final String baseUrl;
 
   const RepoInfo({
     required this.owner,
     required this.name,
     required this.branch,
     required this.enabled,
+    required this.baseUrl,
   });
 
   @override
   int get hashCode =>
-      owner.hashCode ^ name.hashCode ^ branch.hashCode ^ enabled.hashCode;
+      owner.hashCode ^
+      name.hashCode ^
+      branch.hashCode ^
+      enabled.hashCode ^
+      baseUrl.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1148,7 +1156,8 @@ class RepoInfo {
           owner == other.owner &&
           name == other.name &&
           branch == other.branch &&
-          enabled == other.enabled;
+          enabled == other.enabled &&
+          baseUrl == other.baseUrl;
 }
 
 class SearchResult {

@@ -4209,12 +4209,17 @@ fn wire__crate__api__api_plugin_repo_add_impl(
             let api_owner = <String>::sse_decode(&mut deserializer);
             let api_name = <String>::sse_decode(&mut deserializer);
             let api_branch = <Option<String>>::sse_decode(&mut deserializer);
+            let api_base_url = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok =
-                            crate::api::api_plugin_repo_add(api_owner, api_name, api_branch)?;
+                        let output_ok = crate::api::api_plugin_repo_add(
+                            api_owner,
+                            api_name,
+                            api_branch,
+                            api_base_url,
+                        )?;
                         Ok(output_ok)
                     })(),
                 )
@@ -7124,11 +7129,13 @@ impl SseDecode for crate::api::RepoInfo {
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_branch = <String>::sse_decode(deserializer);
         let mut var_enabled = <bool>::sse_decode(deserializer);
+        let mut var_baseUrl = <String>::sse_decode(deserializer);
         return crate::api::RepoInfo {
             owner: var_owner,
             name: var_name,
             branch: var_branch,
             enabled: var_enabled,
+            base_url: var_baseUrl,
         };
     }
 }
@@ -8098,6 +8105,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::RepoInfo {
             self.name.into_into_dart().into_dart(),
             self.branch.into_into_dart().into_dart(),
             self.enabled.into_into_dart().into_dart(),
+            self.base_url.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8882,6 +8890,7 @@ impl SseEncode for crate::api::RepoInfo {
         <String>::sse_encode(self.name, serializer);
         <String>::sse_encode(self.branch, serializer);
         <bool>::sse_encode(self.enabled, serializer);
+        <String>::sse_encode(self.base_url, serializer);
     }
 }
 

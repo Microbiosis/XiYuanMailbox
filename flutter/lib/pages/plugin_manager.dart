@@ -746,12 +746,16 @@ void _showRepoManager(BuildContext context) {
                 itemCount: store.repos.length,
                 itemBuilder: (ctx, i) {
                   final repo = store.repos[i];
+                  final isCustomServer = repo.baseUrl != 'https://api.github.com';
                   return ListTile(
-                    leading: Icon(LucideIcons.github,
+                    leading: Icon(
+                        isCustomServer ? LucideIcons.server : LucideIcons.github,
                         color: repo.enabled ? null : AppColors.gray400),
                     title: Text('${repo.owner}/${repo.name}',
                         style: TextStyle(color: repo.enabled ? null : AppColors.gray400)),
-                    subtitle: Text(repo.branch, style: const TextStyle(fontSize: 12)),
+                    subtitle: Text(
+                        isCustomServer ? '${repo.baseUrl} · ${repo.branch}' : repo.branch,
+                        style: const TextStyle(fontSize: 12)),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       Switch(
                         value: repo.enabled,
@@ -777,39 +781,54 @@ void _showAddRepo(BuildContext context) {
   final ownerCtrl = TextEditingController();
   final nameCtrl = TextEditingController();
   final branchCtrl = TextEditingController(text: 'main');
+  final baseUrlCtrl = TextEditingController(text: 'https://api.github.com');
 
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('添加仓库'),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(
-          controller: ownerCtrl,
-          decoration: const InputDecoration(
-            labelText: 'Owner（用户/组织）',
-            hintText: 'Microbiosis',
-            border: OutlineInputBorder(),
+      content: SizedBox(
+        width: 420,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+            controller: ownerCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Owner（用户/组织）',
+              hintText: 'Microbiosis',
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: nameCtrl,
-          decoration: const InputDecoration(
-            labelText: '仓库名',
-            hintText: 'my-plugins',
-            border: OutlineInputBorder(),
+          const SizedBox(height: 8),
+          TextField(
+            controller: nameCtrl,
+            decoration: const InputDecoration(
+              labelText: '仓库名',
+              hintText: 'my-plugins',
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: branchCtrl,
-          decoration: const InputDecoration(
-            labelText: '分支',
-            hintText: 'main',
-            border: OutlineInputBorder(),
+          const SizedBox(height: 8),
+          TextField(
+            controller: branchCtrl,
+            decoration: const InputDecoration(
+              labelText: '分支',
+              hintText: 'main',
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-      ]),
+          const SizedBox(height: 8),
+          TextField(
+            controller: baseUrlCtrl,
+            decoration: const InputDecoration(
+              labelText: 'API 地址',
+              hintText: 'https://api.github.com',
+              border: OutlineInputBorder(),
+              helperText: 'GitHub 默认，自建服务器填 Gitea/Forgejo 地址',
+              helperMaxLines: 2,
+            ),
+          ),
+        ]),
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
         FilledButton(
@@ -817,10 +836,13 @@ void _showAddRepo(BuildContext context) {
             final owner = ownerCtrl.text.trim();
             final name = nameCtrl.text.trim();
             final branch = branchCtrl.text.trim();
+            final baseUrl = baseUrlCtrl.text.trim();
             if (owner.isEmpty || name.isEmpty) return;
             Navigator.pop(ctx);
             final store = context.read<PluginStoreService>();
-            final ok = await store.addRepo(owner, name, branch: branch);
+            final ok = await store.addRepo(owner, name,
+                branch: branch.isEmpty ? null : branch,
+                baseUrl: baseUrl.isEmpty ? null : baseUrl);
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                 content: Text(ok ? '仓库已添加' : '添加失败: ${store.error}'),

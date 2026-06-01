@@ -83,6 +83,16 @@ class PluginStoreService extends ChangeNotifier {
   PluginStoreService() {
     refreshInstalled();
     refreshRepos();
+    _autoRefreshOnStart();
+  }
+
+  /// 启动时后台自动刷新仓库 + 检查更新
+  void _autoRefreshOnStart() async {
+    try {
+      await refreshRepos();
+      await discoverPlugins();
+      await refreshUpdates();
+    } catch (_) {}
   }
 
   // ════════════════════════════════════════════════════════════
@@ -200,6 +210,18 @@ class PluginStoreService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  /// 从 URL 一键添加仓库（解析 GitHub/Gitea 链接）
+  Future<bool> addRepoFromUrl(String url) async {
+    final parsed = parseRepoUrl(url);
+    if (parsed == null) {
+      _error = '无法解析仓库 URL，请输入 GitHub/Gitea 仓库链接';
+      notifyListeners();
+      return false;
+    }
+    return addRepo(parsed['owner']!, parsed['name']!,
+        branch: parsed['branch'], baseUrl: parsed['baseUrl']);
   }
 
   Future<bool> removeRepo(String owner, String name) async {
@@ -341,4 +363,22 @@ class PluginStoreService extends ChangeNotifier {
     _error = null;
     notifyListeners();
   }
+}
+
+/// 从仓库 URL 解析出 owner/name/baseUrl
+Map<String, String>? parseRepoUrl(String url) {
+  url = url.trim().replaceAll(RegExp(r'/+$'), '').replaceAll(RegExp(r'\.git$'), '');
+  final schemeEnd = url.indexOf('://');
+  if (schemeEnd < 0) return null;
+  final afterScheme = url.substring(schemeEnd + 3);
+  final slashPos = afterScheme.indexOf('/');
+  if (slashPos < 0) return null;
+  final host = afterScheme.substring(0, slashPos);
+  final path = afterScheme.substring(slashPos + 1).replaceAll(RegExp(r'^/|/$'), '');
+  final parts = path.split('/').where((p) => p.isNotEmpty).toList();
+  if (parts.length < 2) return null;
+  final baseUrl = host == 'github.com'
+      ? 'https://api.github.com'
+      : 'https://$host/api/v1';
+  return {'owner': parts[0], 'name': parts[1], 'branch': 'main', 'baseUrl': baseUrl};
 }

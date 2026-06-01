@@ -128,6 +128,51 @@ pub struct PluginUpdateInfo {
 // 仓库注册表读写
 // ═══════════════════════════════════════════════════════════
 
+/// 从仓库 URL 解析出 owner/name/base_url
+///
+/// 支持格式：
+///   https://github.com/owner/repo
+///   https://github.com/owner/repo.git
+///   https://github.com/owner/repo/
+///   https://git.example.com/owner/repo  （Gitea/Forgejo/GitLab）
+pub fn parse_repo_url(url: &str) -> Result<PluginRepo, String> {
+    let url = url.trim().trim_end_matches('/').trim_end_matches(".git");
+
+    // 找到 host 和路径
+    let after_scheme = url
+        .find("://")
+        .map(|i| &url[i + 3..])
+        .ok_or_else(|| format!("无效 URL: {url}"))?;
+
+    let slash_pos = after_scheme
+        .find('/')
+        .ok_or_else(|| format!("URL 中找不到 owner/name: {url}"))?;
+    let host = &after_scheme[..slash_pos];
+    let path = after_scheme[slash_pos + 1..].trim_matches('/');
+
+    let parts: Vec<&str> = path.split('/').collect();
+    if parts.len() < 2 {
+        return Err(format!("URL 路径需要至少 owner/name: {url}"));
+    }
+    let owner = parts[0].to_string();
+    let name = parts[1].to_string();
+
+    // 判断是否 GitHub
+    let base_url = if host == "github.com" {
+        "https://api.github.com".to_string()
+    } else {
+        format!("https://{host}/api/v1")
+    };
+
+    Ok(PluginRepo {
+        owner,
+        name,
+        branch: "main".to_string(),
+        enabled: true,
+        base_url,
+    })
+}
+
 fn repos_config_path() -> PathBuf {
     PathBuf::from("config").join("plugin_repos.toml")
 }
@@ -584,6 +629,43 @@ Some text after"#;
         let json = serde_json::to_string(&meta).unwrap();
         let parsed: PluginMeta = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed.release_tag, Some("v1.0.0".into()));
+    }
+
+    #[test]
+    fn test_parse_github_url() {
+        let repo = parse_repo_url("https://github.com/Microbiosis/xiyuan-plugins").unwrap();
+        assert_eq!(repo.owner, "Microbiosis");
+        assert_eq!(repo.name, "xiyuan-plugins");
+        assert_eq!(repo.base_url, "https://api.github.com");
+        assert_eq!(repo.branch, "main");
+    }
+
+    #[test]
+    fn test_parse_github_url_with_git_suffix() {
+        let repo = parse_repo_url("https://github.com/Microbiosis/xiyuan-plugins.git").unwrap();
+        assert_eq!(repo.owner, "Microbiosis");
+        assert_eq!(repo.name, "xiyuan-plugins");
+    }
+
+    #[test]
+    fn test_parse_github_url_with_trailing_slash() {
+        let repo = parse_repo_url("https://github.com/Microbiosis/xiyuan-plugins/").unwrap();
+        assert_eq!(repo.owner, "Microbiosis");
+        assert_eq!(repo.name, "xiyuan-plugins");
+    }
+
+    #[test]
+    fn test_parse_gitea_url() {
+        let repo = parse_repo_url("https://git.example.com/user/plugins").unwrap();
+        assert_eq!(repo.owner, "user");
+        assert_eq!(repo.name, "plugins");
+        assert_eq!(repo.base_url, "https://git.example.com/api/v1");
+    }
+
+    #[test]
+    fn test_parse_invalid_url() {
+        assert!(parse_repo_url("not-a-url").is_err());
+        assert!(parse_repo_url("https://github.com/only-owner").is_err());
     }
 
 }

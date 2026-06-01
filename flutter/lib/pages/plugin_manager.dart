@@ -131,56 +131,54 @@ class _PluginStoreShellState extends State<_PluginStoreShell>
 }
 
 // ════════════════════════════════════════════════════════════
-// 发现视图
+// 发现视图（聚合市场 + 搜索过滤）
 // ════════════════════════════════════════════════════════════
 
-class _DiscoverView extends StatelessWidget {
+class _DiscoverView extends StatefulWidget {
   const _DiscoverView();
+
+  @override
+  State<_DiscoverView> createState() => _DiscoverViewState();
+}
+
+class _DiscoverViewState extends State<_DiscoverView> {
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = context.watch<PluginStoreService>();
-    final plugins = store.discoverResults;
+    final allPlugins = store.discoverResults;
+    final plugins = _query.isEmpty
+        ? allPlugins
+        : allPlugins.where((p) =>
+            p.name.toLowerCase().contains(_query) ||
+            p.pluginId.toLowerCase().contains(_query) ||
+            (p.description?.toLowerCase().contains(_query) ?? false)).toList();
 
-    if (store.loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (store.error != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(LucideIcons.alertTriangle, size: 48, color: AppColors.warning),
-            const SizedBox(height: 12),
-            Text(store.error!, style: const TextStyle(color: AppColors.error)),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              icon: const Icon(LucideIcons.refreshCw),
-              label: const Text('重试'),
-              onPressed: () => store.discoverPlugins(),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (plugins.isEmpty) {
+    // 空状态：无仓库
+    if (!store.loading && store.error == null && store.repos.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(LucideIcons.compass, size: 64, color: AppColors.gray200),
             const SizedBox(height: 16),
-            const Text('暂无可用插件', style: TextStyle(color: AppColors.gray400)),
+            const Text('欢迎使用插件市场', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
-            const Text('请先添加插件仓库（右上角仓库管理）',
-                style: TextStyle(color: AppColors.gray400, fontSize: 12)),
-            const SizedBox(height: 12),
+            const Text('添加一个插件仓库即可浏览和安装插件',
+                style: TextStyle(color: AppColors.gray400)),
+            const SizedBox(height: 16),
             FilledButton.icon(
-              icon: const Icon(LucideIcons.refreshCw),
-              label: const Text('扫描仓库'),
-              onPressed: () => store.discoverPlugins(),
+              icon: const Icon(LucideIcons.plus),
+              label: const Text('添加仓库'),
+              onPressed: () => _showAddRepo(context),
             ),
           ],
         ),
@@ -189,12 +187,44 @@ class _DiscoverView extends StatelessWidget {
 
     return Column(
       children: [
+        // 搜索栏
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: TextField(
+            controller: _searchCtrl,
+            decoration: InputDecoration(
+              hintText: '搜索插件名称、ID、描述...',
+              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              suffixIcon: _query.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(LucideIcons.x, size: 16),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        setState(() => _query = '');
+                      },
+                    )
+                  : null,
+              isDense: true,
+              border: const OutlineInputBorder(),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
+            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+          ),
+        ),
+
+        // 状态栏
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(
             children: [
-              Text('${plugins.length} 个可用插件',
-                  style: const TextStyle(color: AppColors.gray500)),
+              Text(
+                store.loading
+                    ? '正在扫描...'
+                    : _query.isNotEmpty
+                        ? '${plugins.length} 个匹配结果'
+                        : '${plugins.length} 个可用插件',
+                style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+              ),
               const Spacer(),
               TextButton.icon(
                 icon: const Icon(LucideIcons.refreshCw, size: 14),
@@ -204,53 +234,109 @@ class _DiscoverView extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(
-          child: ListView.builder(
+
+        // 错误提示（非阻断，显示在列表上方）
+        if (store.error != null)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: plugins.length,
-            itemBuilder: (ctx, i) {
-              final p = plugins[i];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: p.installed
-                        ? AppColors.success.withValues(alpha: 0.15)
-                        : Theme.of(context).colorScheme.primaryContainer,
-                    child: Icon(
-                      p.installed ? LucideIcons.check : LucideIcons.download,
-                      color: p.installed
-                          ? AppColors.success
-                          : Theme.of(context).colorScheme.primary,
-                    ),
+            child: Card(
+              color: AppColors.warning.withValues(alpha: 0.08),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  const Icon(LucideIcons.alertTriangle, size: 16, color: AppColors.warning),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(store.error!, style: const TextStyle(fontSize: 12))),
+                  TextButton(
+                    onPressed: () => store.discoverPlugins(),
+                    child: const Text('重试', style: TextStyle(fontSize: 12)),
                   ),
-                  title: Text(p.name),
-                  subtitle: Text(
-                    '${p.repoOwner}/${p.repoName} · ${p.releaseTag} · ${(p.assetSize / 1024).toStringAsFixed(0)} KB',
-                    style: const TextStyle(fontSize: 12, color: AppColors.gray400),
-                  ),
-                  trailing: p.installed
-                      ? const Text('已安装', style: TextStyle(color: AppColors.success, fontSize: 12))
-                      : FilledButton(
-                          onPressed: () async {
-                            final ok = await store.installFromRepo(
-                              p.repoOwner, p.repoName, p.pluginId,
-                              downloadUrl: p.downloadUrl,
-                              releaseTag: p.releaseTag);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                content: Text(ok ? '${p.name} 已安装' : '安装失败: ${store.error}'),
-                                backgroundColor: ok ? AppColors.success : AppColors.error,
-                              ));
-                            }
-                          },
-                          child: const Text('安装'),
-                        ),
-                ),
-              );
-            },
+                ]),
+              ),
+            ),
           ),
-        ),
+
+        // 列表
+        if (store.loading && allPlugins.isEmpty)
+          const Expanded(child: Center(child: CircularProgressIndicator()))
+        else if (plugins.isEmpty)
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_query.isNotEmpty ? LucideIcons.search : LucideIcons.puzzle,
+                      size: 48, color: AppColors.gray200),
+                  const SizedBox(height: 12),
+                  Text(
+                    _query.isNotEmpty ? '没有匹配「$_query」的插件' : '暂无可用插件',
+                    style: const TextStyle(color: AppColors.gray400),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              itemCount: plugins.length,
+              itemBuilder: (ctx, i) {
+                final p = plugins[i];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: p.installed
+                          ? AppColors.success.withValues(alpha: 0.15)
+                          : Theme.of(context).colorScheme.primaryContainer,
+                      child: Icon(
+                        p.installed ? LucideIcons.check : LucideIcons.download,
+                        color: p.installed
+                            ? AppColors.success
+                            : Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                    title: Text(p.name),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (p.description != null && p.description!.isNotEmpty)
+                          Text(p.description!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12)),
+                        Text(
+                          '${p.repoOwner}/${p.repoName} · ${p.releaseTag}',
+                          style: const TextStyle(fontSize: 11, color: AppColors.gray400),
+                        ),
+                      ],
+                    ),
+                    isThreeLine: p.description != null && p.description!.isNotEmpty,
+                    trailing: p.installed
+                        ? const Text('已安装',
+                            style: TextStyle(color: AppColors.success, fontSize: 12))
+                        : FilledButton(
+                            onPressed: () async {
+                              final ok = await store.installFromRepo(
+                                  p.repoOwner, p.repoName, p.pluginId,
+                                  downloadUrl: p.downloadUrl,
+                                  releaseTag: p.releaseTag);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                  content: Text(
+                                      ok ? '${p.name} 已安装' : '安装失败: ${store.error}'),
+                                  backgroundColor: ok ? AppColors.success : AppColors.error,
+                                ));
+                              }
+                            },
+                            child: const Text('安装'),
+                          ),
+                  ),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
@@ -778,81 +864,117 @@ void _showRepoManager(BuildContext context) {
 }
 
 void _showAddRepo(BuildContext context) {
+  final urlCtrl = TextEditingController();
   final ownerCtrl = TextEditingController();
   final nameCtrl = TextEditingController();
   final branchCtrl = TextEditingController(text: 'main');
   final baseUrlCtrl = TextEditingController(text: 'https://api.github.com');
+  bool advanced = false;
 
   showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('添加仓库'),
-      content: SizedBox(
-        width: 420,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            controller: ownerCtrl,
-            decoration: const InputDecoration(
-              labelText: 'Owner（用户/组织）',
-              hintText: 'Microbiosis',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: nameCtrl,
-            decoration: const InputDecoration(
-              labelText: '仓库名',
-              hintText: 'my-plugins',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: branchCtrl,
-            decoration: const InputDecoration(
-              labelText: '分支',
-              hintText: 'main',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: baseUrlCtrl,
-            decoration: const InputDecoration(
-              labelText: 'API 地址',
-              hintText: 'https://api.github.com',
-              border: OutlineInputBorder(),
-              helperText: 'GitHub 默认，自建服务器填 Gitea/Forgejo 地址',
-              helperMaxLines: 2,
-            ),
-          ),
-        ]),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton(
-          onPressed: () async {
-            final owner = ownerCtrl.text.trim();
-            final name = nameCtrl.text.trim();
-            final branch = branchCtrl.text.trim();
-            final baseUrl = baseUrlCtrl.text.trim();
-            if (owner.isEmpty || name.isEmpty) return;
-            Navigator.pop(ctx);
-            final store = context.read<PluginStoreService>();
-            final ok = await store.addRepo(owner, name,
-                branch: branch.isEmpty ? null : branch,
-                baseUrl: baseUrl.isEmpty ? null : baseUrl);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(ok ? '仓库已添加' : '添加失败: ${store.error}'),
-                backgroundColor: ok ? AppColors.success : AppColors.error,
-              ));
-            }
-          },
-          child: const Text('添加'),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        title: const Text('添加仓库'),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (!advanced) ...[
+              TextField(
+                controller: urlCtrl,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: '仓库地址',
+                  hintText: 'https://github.com/owner/repo',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(LucideIcons.link),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => setDialogState(() => advanced = true),
+                  child: const Text('手动填写字段', style: TextStyle(fontSize: 12)),
+                ),
+              ),
+            ] else ...[
+              TextField(
+                controller: ownerCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Owner（用户/组织）',
+                  hintText: 'Microbiosis',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: '仓库名',
+                  hintText: 'my-plugins',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: branchCtrl,
+                decoration: const InputDecoration(
+                  labelText: '分支',
+                  hintText: 'main',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: baseUrlCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'API 地址',
+                  hintText: 'https://api.github.com',
+                  border: OutlineInputBorder(),
+                  helperText: 'GitHub 默认，自建服务器填 Gitea/Forgejo 地址',
+                  helperMaxLines: 2,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => setDialogState(() => advanced = false),
+                  child: const Text('粘贴链接', style: TextStyle(fontSize: 12)),
+                ),
+              ),
+            ],
+          ]),
         ),
-      ],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final store = context.read<PluginStoreService>();
+              bool ok;
+              if (!advanced) {
+                ok = await store.addRepoFromUrl(urlCtrl.text.trim());
+              } else {
+                final owner = ownerCtrl.text.trim();
+                final name = nameCtrl.text.trim();
+                if (owner.isEmpty || name.isEmpty) return;
+                ok = await store.addRepo(owner, name,
+                    branch: branchCtrl.text.trim().isEmpty ? null : branchCtrl.text.trim(),
+                    baseUrl: baseUrlCtrl.text.trim().isEmpty ? null : baseUrlCtrl.text.trim());
+              }
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(ok ? '仓库已添加' : '添加失败: ${store.error}'),
+                  backgroundColor: ok ? AppColors.success : AppColors.error,
+                ));
+              }
+            },
+            child: const Text('添加'),
+          ),
+        ],
+      ),
     ),
   );
 }

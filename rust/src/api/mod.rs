@@ -829,6 +829,19 @@ pub fn api_plugin_repo_add(
     Ok(true)
 }
 
+/// 从 URL 添加仓库（一键导入）
+pub fn api_plugin_repo_add_from_url(url: String) -> anyhow::Result<bool> {
+    let repo = crate::plugin_registry::parse_repo_url(&url)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let mut registry = crate::plugin_registry::load_registry();
+    if registry.repos.iter().any(|r| r.owner == repo.owner && r.name == repo.name) {
+        return Err(anyhow::anyhow!("仓库 {}/{} 已存在", repo.owner, repo.name));
+    }
+    registry.repos.push(repo);
+    crate::plugin_registry::save_registry(&registry);
+    Ok(true)
+}
+
 /// 删除仓库
 pub fn api_plugin_repo_remove(owner: String, name: String) -> anyhow::Result<bool> {
     let mut registry = crate::plugin_registry::load_registry();

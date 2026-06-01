@@ -112,6 +112,8 @@ pub struct PluginUpdateInfo {
     pub latest_version: String,
     pub repo_owner: String,
     pub repo_name: String,
+    pub download_url: String,
+    pub release_tag: String,
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -354,6 +356,8 @@ pub fn check_updates() -> Result<Vec<PluginUpdateInfo>, String> {
                     latest_version: plugin.release_tag.clone(),
                     repo_owner: plugin.repo_owner.clone(),
                     repo_name: plugin.repo_name.clone(),
+                    download_url: plugin.download_url.clone(),
+                    release_tag: plugin.release_tag.clone(),
                 });
             }
         }

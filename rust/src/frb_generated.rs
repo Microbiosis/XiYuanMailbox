@@ -7076,12 +7076,16 @@ impl SseDecode for crate::api::PluginUpdateInfoResult {
         let mut var_latestVersion = <String>::sse_decode(deserializer);
         let mut var_repoOwner = <String>::sse_decode(deserializer);
         let mut var_repoName = <String>::sse_decode(deserializer);
+        let mut var_downloadUrl = <String>::sse_decode(deserializer);
+        let mut var_releaseTag = <String>::sse_decode(deserializer);
         return crate::api::PluginUpdateInfoResult {
             plugin_id: var_pluginId,
             current_version: var_currentVersion,
             latest_version: var_latestVersion,
             repo_owner: var_repoOwner,
             repo_name: var_repoName,
+            download_url: var_downloadUrl,
+            release_tag: var_releaseTag,
         };
     }
 }
@@ -8069,6 +8073,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::PluginUpdateInfoResult {
             self.latest_version.into_into_dart().into_dart(),
             self.repo_owner.into_into_dart().into_dart(),
             self.repo_name.into_into_dart().into_dart(),
+            self.download_url.into_into_dart().into_dart(),
+            self.release_tag.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8840,6 +8846,8 @@ impl SseEncode for crate::api::PluginUpdateInfoResult {
         <String>::sse_encode(self.latest_version, serializer);
         <String>::sse_encode(self.repo_owner, serializer);
         <String>::sse_encode(self.repo_name, serializer);
+        <String>::sse_encode(self.download_url, serializer);
+        <String>::sse_encode(self.release_tag, serializer);
     }
 }
 

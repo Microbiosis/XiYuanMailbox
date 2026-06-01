@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../bridge/api.dart';
 
 /// 插件视图类型
-enum PluginView { discover, installed, updates, search, detail }
+enum PluginView { discover, installed, updates, detail }
 
 /// 插件信息 (从 Rust API 构建)
 class PluginInfo {
@@ -54,18 +54,12 @@ class PluginStoreService extends ChangeNotifier {
   PluginView _currentView = PluginView.discover;
   PluginView get currentView => _currentView;
 
-  String _searchQuery = '';
-  String get searchQuery => _searchQuery;
-
   String? _selectedPluginId;
   String? get selectedPluginId => _selectedPluginId;
 
   // ── 数据 ──
   final List<PluginInfo> _installedPlugins = [];
   List<PluginInfo> get installedPlugins => _installedPlugins;
-
-  final List<PluginInfo> _searchResults = [];
-  List<PluginInfo> get searchResults => _searchResults;
 
   final List<DiscoverablePluginInfo> _discoverResults = [];
   List<DiscoverablePluginInfo> get discoverResults => _discoverResults;
@@ -109,8 +103,6 @@ class PluginStoreService extends ChangeNotifier {
         return '已安装';
       case PluginView.updates:
         return '可用更新';
-      case PluginView.search:
-        return '搜索结果';
       case PluginView.detail:
         return '插件详情';
     }
@@ -335,27 +327,6 @@ class PluginStoreService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-  }
-
-  // ════════════════════════════════════════════════════════════
-  // 搜索
-  // ════════════════════════════════════════════════════════════
-
-  void search(String query) {
-    _searchQuery = query;
-    _currentView = PluginView.search;
-    _searchResults
-      ..clear()
-      ..addAll(_installedPlugins.where((p) =>
-          p.name.toLowerCase().contains(query.toLowerCase()) ||
-          p.id.toLowerCase().contains(query.toLowerCase())));
-    notifyListeners();
-  }
-
-  void clearSearch() {
-    _searchQuery = '';
-    _searchResults.clear();
-    notifyListeners();
   }
 
   // ════════════════════════════════════════════════════════════

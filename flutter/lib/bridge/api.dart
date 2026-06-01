@@ -1085,6 +1085,8 @@ class PluginUpdateInfoResult {
   final String latestVersion;
   final String repoOwner;
   final String repoName;
+  final String downloadUrl;
+  final String releaseTag;
 
   const PluginUpdateInfoResult({
     required this.pluginId,
@@ -1092,6 +1094,8 @@ class PluginUpdateInfoResult {
     required this.latestVersion,
     required this.repoOwner,
     required this.repoName,
+    required this.downloadUrl,
+    required this.releaseTag,
   });
 
   @override
@@ -1100,7 +1104,9 @@ class PluginUpdateInfoResult {
       currentVersion.hashCode ^
       latestVersion.hashCode ^
       repoOwner.hashCode ^
-      repoName.hashCode;
+      repoName.hashCode ^
+      downloadUrl.hashCode ^
+      releaseTag.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1111,7 +1117,9 @@ class PluginUpdateInfoResult {
           currentVersion == other.currentVersion &&
           latestVersion == other.latestVersion &&
           repoOwner == other.repoOwner &&
-          repoName == other.repoName;
+          repoName == other.repoName &&
+          downloadUrl == other.downloadUrl &&
+          releaseTag == other.releaseTag;
 }
 
 /// 仓库信息

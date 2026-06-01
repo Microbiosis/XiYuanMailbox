@@ -426,10 +426,16 @@ class _UpdatesView extends StatelessWidget {
                   ),
                   trailing: FilledButton(
                     onPressed: () async {
-                      // TODO: 需要从 discover 结果中找到对应的 downloadUrl
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('更新功能待完善')),
-                      );
+                      final ok = await store.updatePlugin(
+                        u.pluginId,
+                        downloadUrl: u.downloadUrl,
+                        releaseTag: u.releaseTag);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(ok ? '${u.pluginId} 已更新' : '更新失败: ${store.error}'),
+                          backgroundColor: ok ? AppColors.success : AppColors.error,
+                        ));
+                      }
                     },
                     child: const Text('更新'),
                   ),
@@ -638,33 +644,63 @@ class _PermissionChip extends StatelessWidget {
 void _showSearch(BuildContext context) {
   final store = context.read<PluginStoreService>();
   final ctrl = TextEditingController();
+  List<PluginInfo> results = [];
 
   showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('搜索已安装插件'),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        decoration: const InputDecoration(
-          hintText: '输入插件名称或 ID',
-          prefixIcon: Icon(LucideIcons.search),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        title: const Text('搜索已安装插件'),
+        content: SizedBox(
+          width: 400,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: '输入插件名称或 ID',
+                prefixIcon: Icon(LucideIcons.search),
+              ),
+              onChanged: (q) {
+                setDialogState(() {
+                  results = store.installedPlugins.where((p) =>
+                    p.name.toLowerCase().contains(q.toLowerCase()) ||
+                    p.id.toLowerCase().contains(q.toLowerCase())).toList();
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            if (results.isNotEmpty)
+              SizedBox(
+                height: 200,
+                child: ListView.builder(
+                  itemCount: results.length,
+                  itemBuilder: (ctx, i) {
+                    final p = results[i];
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(LucideIcons.puzzle, size: 20),
+                      title: Text(p.name),
+                      subtitle: Text(p.id, style: const TextStyle(fontSize: 11)),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        store.selectPlugin(p.id);
+                      },
+                    );
+                  },
+                ),
+              ),
+            if (ctrl.text.isNotEmpty && results.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('未找到匹配的插件', style: TextStyle(color: AppColors.gray400)),
+              ),
+          ]),
         ),
-        onSubmitted: (q) {
-          store.search(q);
-          Navigator.pop(ctx);
-        },
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('关闭')),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton(
-          onPressed: () {
-            store.search(ctrl.text);
-            Navigator.pop(ctx);
-          },
-          child: const Text('搜索'),
-        ),
-      ],
     ),
   );
 }

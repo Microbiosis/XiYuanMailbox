@@ -6743,14 +6743,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PluginUpdateInfoResult dco_decode_plugin_update_info_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return PluginUpdateInfoResult(
       pluginId: dco_decode_String(arr[0]),
       currentVersion: dco_decode_String(arr[1]),
       latestVersion: dco_decode_String(arr[2]),
       repoOwner: dco_decode_String(arr[3]),
       repoName: dco_decode_String(arr[4]),
+      downloadUrl: dco_decode_String(arr[5]),
+      releaseTag: dco_decode_String(arr[6]),
     );
   }
 
@@ -7865,12 +7867,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_latestVersion = sse_decode_String(deserializer);
     var var_repoOwner = sse_decode_String(deserializer);
     var var_repoName = sse_decode_String(deserializer);
+    var var_downloadUrl = sse_decode_String(deserializer);
+    var var_releaseTag = sse_decode_String(deserializer);
     return PluginUpdateInfoResult(
       pluginId: var_pluginId,
       currentVersion: var_currentVersion,
       latestVersion: var_latestVersion,
       repoOwner: var_repoOwner,
       repoName: var_repoName,
+      downloadUrl: var_downloadUrl,
+      releaseTag: var_releaseTag,
     );
   }
 
@@ -8833,6 +8839,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.latestVersion, serializer);
     sse_encode_String(self.repoOwner, serializer);
     sse_encode_String(self.repoName, serializer);
+    sse_encode_String(self.downloadUrl, serializer);
+    sse_encode_String(self.releaseTag, serializer);
   }
 
   @protected

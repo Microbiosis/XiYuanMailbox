@@ -786,6 +786,8 @@ pub struct PluginUpdateInfoResult {
     pub latest_version: String,
     pub repo_owner: String,
     pub repo_name: String,
+    pub download_url: String,
+    pub release_tag: String,
 }
 
 /// 列出已配置的仓库
@@ -895,6 +897,8 @@ pub fn api_plugin_check_updates() -> anyhow::Result<Vec<PluginUpdateInfoResult>>
             latest_version: u.latest_version,
             repo_owner: u.repo_owner,
             repo_name: u.repo_name,
+            download_url: u.download_url,
+            release_tag: u.release_tag,
         })
         .collect())
 }

@@ -60,8 +60,6 @@ toml = "1.1"
 byteorder = "1"
 # ZIP 压缩包读取（插件安装）
 zip = "2"
-# URL 编码（镜像 URL 重写）
-urlencoding = "2"
 
 # 终端尺寸检测 (Task 1.1 V3.5.1 refactor)
 terminal_size = "0.4"

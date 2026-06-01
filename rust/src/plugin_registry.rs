@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 // 数据模型
 // ═══════════════════════════════════════════════════════════
 
-/// 仓库配置
+/// 仓库配置（用户自行添加的订阅源）
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PluginRepo {
     pub owner: String,
@@ -32,10 +32,6 @@ pub struct PluginRepo {
     pub branch: String,
     #[serde(default = "default_true")]
     pub enabled: bool,
-    /// 镜像 URL 模板（可选）
-    /// 例: "https://gh-proxy.com/{url}" 或 "https://mirror.example/{owner}/{repo}/releases/download/{tag}/{asset}"
-    #[serde(default)]
-    pub mirror: Option<String>,
 }
 
 fn default_branch() -> String {
@@ -145,17 +141,7 @@ pub fn save_registry(registry: &RepoRegistry) {
 }
 
 fn default_registry() -> RepoRegistry {
-    RepoRegistry {
-        repos: vec![
-            PluginRepo {
-                owner: "Microbiosis".into(),
-                name: "XiYuanMailbox".into(),
-                branch: "main".into(),
-                enabled: true,
-                mirror: None,
-            },
-        ],
-    }
+    RepoRegistry { repos: Vec::new() }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -217,8 +203,8 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
 
         // 方式 1：Release 同时包含 plugin.toml 和 .wasm 资产
         if let (Some(toml_a), Some(wasm_a)) = (toml_asset, wasm_asset) {
-            let toml_url = apply_mirror(&toml_a.browser_download_url, repo);
-            let wasm_url = apply_mirror(&wasm_a.browser_download_url, repo);
+            let toml_url = &toml_a.browser_download_url;
+            let wasm_url = &wasm_a.browser_download_url;
 
             if let Ok(toml_content) = http_get_text(&toml_url) {
                 if let Ok(manifest) = crate::wasm::manifest::parse_manifest(&toml_content) {
@@ -234,7 +220,7 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
                         author: manifest.plugin.author,
                         permissions: perms,
                         installed: false,
-                        download_url: wasm_url,
+                        download_url: wasm_url.clone(),
                         asset_size: wasm_a.size,
                         release_tag: release.tag_name.clone(),
                         prerelease: release.prerelease,
@@ -250,7 +236,7 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
                 if let Ok(manifest) = crate::wasm::manifest::parse_manifest(&toml_content) {
                     let perms: Vec<String> =
                         manifest.permissions.iter().map(|p| p.name.clone()).collect();
-                    let wasm_url = apply_mirror(&wasm_a.browser_download_url, repo);
+                    let wasm_url = &wasm_a.browser_download_url;
                     plugins.push(DiscoverablePlugin {
                         repo_owner: repo.owner.clone(),
                         repo_name: repo.name.clone(),
@@ -263,7 +249,7 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
                         author: manifest.plugin.author,
                         permissions: perms,
                         installed: false,
-                        download_url: wasm_url,
+                        download_url: wasm_url.clone(),
                         asset_size: wasm_a.size,
                         release_tag: release.tag_name.clone(),
                         prerelease: release.prerelease,
@@ -401,22 +387,6 @@ pub fn update_plugin(
 
 // ═══════════════════════════════════════════════════════════
 // 镜像 URL 重写
-// ═══════════════════════════════════════════════════════════
-
-/// 应用镜像模板重写下载 URL
-///
-/// 支持两种模板：
-///   - `https://mirror.com/{url}` — 整体 URL 编码替换
-///   - `https://mirror.com/{owner}/{repo}/releases/download/{tag}/{asset}` — 分段替换
-fn apply_mirror(url: &str, repo: &PluginRepo) -> String {
-    if let Some(ref mirror) = repo.mirror {
-        if mirror.contains("{url}") {
-            return mirror.replace("{url}", &urlencoding::encode(url));
-        }
-    }
-    url.to_string()
-}
-
 // ═══════════════════════════════════════════════════════════
 // 工具函数
 // ═══════════════════════════════════════════════════════════
@@ -598,29 +568,4 @@ Some text after"#;
         assert_eq!(parsed.release_tag, Some("v1.0.0".into()));
     }
 
-    #[test]
-    fn test_apply_mirror_with_url_template() {
-        let repo = PluginRepo {
-            owner: "test".into(),
-            name: "repo".into(),
-            branch: "main".into(),
-            enabled: true,
-            mirror: Some("https://gh-proxy.com/{url}".into()),
-        };
-        let result = apply_mirror("https://github.com/test/repo/releases/download/v1/plugin.wasm", &repo);
-        assert!(result.starts_with("https://gh-proxy.com/"));
-    }
-
-    #[test]
-    fn test_apply_mirror_no_mirror() {
-        let repo = PluginRepo {
-            owner: "test".into(),
-            name: "repo".into(),
-            branch: "main".into(),
-            enabled: true,
-            mirror: None,
-        };
-        let url = "https://github.com/test/repo/releases/download/v1/plugin.wasm";
-        assert_eq!(apply_mirror(url, &repo), url);
-    }
 }

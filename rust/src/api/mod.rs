@@ -827,7 +827,6 @@ pub fn api_plugin_repo_add(
         name,
         branch: branch.unwrap_or_else(|| "main".into()),
         enabled: true,
-        mirror: None,
     });
     crate::plugin_registry::save_registry(&registry);
     Ok(true)

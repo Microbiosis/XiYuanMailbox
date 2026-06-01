@@ -807,48 +807,40 @@ void _showInstallDialog(BuildContext context) {
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('本地安装'),
+      title: const Text('安装插件'),
       content: SizedBox(
         width: 400,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           _InstallOption(
-            icon: LucideIcons.link,
+            icon: LucideIcons.globe,
             color: AppColors.primary,
-            title: '从 URL 安装',
-            subtitle: '输入 .toml / .zip / 目录的 URL',
+            title: '远程安装',
+            subtitle: '输入 URL，自动识别 .toml / .zip / Release',
             onTap: () {
               Navigator.pop(ctx);
               _showInputInstall(context,
-                  title: '从 URL 安装',
+                  title: '远程安装',
                   hint: 'https://github.com/user/repo/releases/download/v1.0/plugin.toml',
-                  icon: LucideIcons.link,
-                  description: '支持 .toml URL、.zip URL。',
+                  icon: LucideIcons.globe,
+                  description: '输入插件 URL，系统自动下载并安装。\n'
+                      '支持 .toml URL、.zip URL、GitHub Release URL。',
                   onSubmit: (url) => context.read<PluginStoreService>().installFromUrl(url));
             },
           ),
           _InstallOption(
             icon: LucideIcons.folderOpen,
             color: AppColors.success,
-            title: '从本地路径安装',
-            subtitle: '输入目录 / .zip / .toml 文件路径',
+            title: '本地安装',
+            subtitle: '输入路径，自动识别目录 / .zip / .toml',
             onTap: () {
               Navigator.pop(ctx);
               _showInputInstall(context,
-                  title: '从本地路径安装',
+                  title: '本地安装',
                   hint: r'C:\Downloads\my-plugin.zip',
                   icon: LucideIcons.folderOpen,
-                  description: '支持目录、.zip 压缩包、.toml 文件。',
+                  description: '输入本地文件或目录路径，系统自动识别格式并安装。\n'
+                      '支持目录（含 plugin.toml + plugin.wasm）、.zip 压缩包、.toml 文件。',
                   onSubmit: (path) => context.read<PluginStoreService>().installFromPath(path));
-            },
-          ),
-          _InstallOption(
-            icon: LucideIcons.code,
-            color: AppColors.gray500,
-            title: '粘贴 plugin.toml',
-            subtitle: '手动粘贴清单（.wasm 需已在 plugins/ 目录）',
-            onTap: () {
-              Navigator.pop(ctx);
-              _showTomlInstall(context);
             },
           ),
         ]),
@@ -940,109 +932,6 @@ void _showInputInstall(
               ));
             }
           },
-        ),
-      ],
-    ),
-  );
-}
-
-void _showTomlInstall(BuildContext context) {
-  final tomlCtrl = TextEditingController();
-
-  showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('粘贴 plugin.toml'),
-      content: SizedBox(
-        width: 480,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text(
-            '粘贴 plugin.toml 清单内容。WASM 文件需已在 plugins/<id>/ 目录。',
-            style: TextStyle(fontSize: 12, color: AppColors.gray400),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: tomlCtrl,
-            maxLines: 10,
-            decoration: const InputDecoration(
-              hintText: '[plugin]\nid = "com.example.plugin"\nname = "我的插件"\nversion = "1.0.0"',
-              border: OutlineInputBorder(),
-              alignLabelWithHint: true,
-            ),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-          ),
-        ]),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton.icon(
-          icon: const Icon(LucideIcons.shieldCheck),
-          label: const Text('审查并安装'),
-          onPressed: () async {
-            Navigator.pop(ctx);
-            final store = context.read<PluginStoreService>();
-            final ok = await store.inspectPlugin(tomlCtrl.text);
-            if (ok && context.mounted) {
-              _showConfirmInstall(context, tomlCtrl.text);
-            } else if (context.mounted && store.error != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(store.error!), backgroundColor: AppColors.error));
-            }
-          },
-        ),
-      ],
-    ),
-  );
-}
-
-void _showConfirmInstall(BuildContext context, String sourceCode) {
-  final store = context.read<PluginStoreService>();
-  final result = store.inspectResult;
-  if (result == null) return;
-
-  showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text('安装「${result.name}」？'),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (result.riskLevel >= 7)
-          Container(
-            padding: const EdgeInsets.all(8),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: AppColors.error.withAlpha(20),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Row(children: [
-              Icon(LucideIcons.alertTriangle, color: AppColors.error, size: 18),
-              SizedBox(width: 8),
-              Expanded(child: Text('高风险插件，请确认来源可信', style: TextStyle(fontSize: 12))),
-            ]),
-          ),
-        Text('ID: ${result.id}', style: const TextStyle(fontSize: 12)),
-        if (result.version != null)
-          Text('版本: ${result.version}', style: const TextStyle(fontSize: 12)),
-        const SizedBox(height: 8),
-        const Text('将授予以下权限:', style: TextStyle(color: AppColors.gray500, fontSize: 12)),
-        ...result.permissions.map((p) => Padding(
-              padding: const EdgeInsets.only(left: 8, top: 2),
-              child: Text('· $p', style: TextStyle(fontSize: 12, color: _permColor(p))),
-            )),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-        FilledButton(
-          onPressed: () async {
-            Navigator.pop(ctx);
-            final ok = await store.installFromToml(sourceCode);
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(ok ? '插件已安装' : '安装失败: ${store.error}'),
-                backgroundColor: ok ? AppColors.success : AppColors.error,
-              ));
-            }
-          },
-          child: const Text('确认安装'),
         ),
       ],
     ),

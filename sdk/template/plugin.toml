@@ -1,0 +1,12 @@
+[plugin]
+id = "__PLUGIN_ID__"
+name = "__PLUGIN_NAME__"
+version = "0.1.0"
+description = "A MoonBit WASM plugin for XiYuan Mailbox"
+author = ""
+
+[entry]
+wasm = "plugin.wasm"
+
+[[permissions]]
+name = "mail.read"

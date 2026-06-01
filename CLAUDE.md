@@ -10,7 +10,7 @@
 
 | 层 | 位置 | 入口 |
 |-----|------|------|
-| Rust 宿主 | `rust/src/` (96 .rs 文件) | `main.rs` → `lib.rs` |
+| Rust 宿主 | `rust/src/` (97 .rs 文件) | `main.rs` → `lib.rs` |
 | Flutter UI | `flutter/lib/` (30 .dart 文件) | `main.dart` → `app.dart` |
 
 ## 硬约束（不可违反）
@@ -40,6 +40,7 @@
 | Maildir 存储 | `rust/src/maildir/` | Maildir++ 格式 |
 | 搜索引擎 | `rust/src/storage/` | redb KV + Tantivy 全文 |
 | WASM 插件 | `rust/src/wasm/` | wasmtime 运行时 + 权限沙箱 + 功能键 |
+| 插件仓库 | `rust/src/plugin_registry.rs` | GitHub Release 发现/安装/更新检测 |
 | 事件总线 | `rust/src/event_bus/` | broadcast 多消费者 |
 | 邮件协议 | `rust/src/protocol/` | IMAP/SMTP/POP3 + IDLE 推送 |
 | AI 客户端 | `rust/src/ai/` | Ollama/OpenAI |
@@ -63,7 +64,7 @@
 ```bash
 cd rust
 cargo build --release          # 构建
-cargo test                     # Rust 测试 (205 个)
+cargo test                     # Rust 测试 (209 个)
 cargo clippy                   # Lint
 cargo fmt --check              # 格式检查
 ```

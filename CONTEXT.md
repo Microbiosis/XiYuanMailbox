@@ -34,10 +34,11 @@
 | 术语 | 英文 | 定义 |
 |---|---|---|
 | **内置模块** | Built-in Module | 编译期嵌入二进制的核心 Rust 模块（`rust/src/`），提供邮件、AI、事件等基础能力，拥有完整权限 |
-| **插件** | Plugin | 第三方 WASM 模块，从 `plugins/` 目录或订阅源动态加载，通过 manifest 声明权限，在 WASM 沙箱中运行 |
+| **插件** | Plugin | 第三方 WASM 模块，从 `plugins/` 目录或 GitHub Release 订阅源动态加载，通过 manifest 声明权限，在 WASM 沙箱中运行 |
 | **清单** | Manifest | 插件元数据：名称、ID（反转域名）、版本、权限列表、功能键声明 |
 | **功能键** | Action | 插件在 UI 上注册的自定义按钮，通过 `[[actions]]` 在清单中声明 `id`/`label`/`icon`/`location`/`func`/`confirm`/`shortcut`，用户点击时调用 WASM 函数 |
-| **沙箱** | Sandbox | WASM 线性内存隔离 + 权限白名单，仅供第三方插件使用 |
+| **订阅源** | Plugin Repo | 用户自行添加的 GitHub 仓库（owner/name），通过 GitHub Releases API 发现可用插件，下载 .wasm 资产安装 |
+| **沙箱** | Sandbox | WASM 线性内存隔离 + 权限白名单 + Fuel 计量 + Epoch 中断 + 主机操作累计超时，仅供第三方插件使用 |
 | **审查** | Inspect | 插件安装前的静态分析：语法扫描 + Manifest 权限解析，返回风险评级，不执行任何代码 |
 | **安装** | Install | 用户授权后执行：将插件加载到 WASM 运行时，在沙箱中运行 |
 | **订阅源** | Feed | 去中心化插件分发的 JSON 端点 |

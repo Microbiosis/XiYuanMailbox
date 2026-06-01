@@ -2,14 +2,17 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
-## [V3.5.3] "Pearl" 珍珠 - 2026-05-31
+## [V3.5.3] "Pearl" 珍珠 - 2026-06-01
 
 ### 新功能
 - **IMAP IDLE 推送** — `protocol/imap/idle.rs`，后台独立线程长连接，RFC 2177 合规（29 分钟超时），新邮件通过 EventBus 广播 `MailReceived` 事件
 - **HTML 邮件渲染** — `MailInfo` 新增 `body_html`/`body_text` 双字段，Flutter 用 `HtmlWidget` 安全渲染 HTML，AI/回复/转发使用纯文本
 - **模板引擎** — `rust/src/template/mod.rs` 完整 Mustache-like 引擎，支持 `{{var}}`/`{{{raw}}}`/`{{#if}}`/`{{#each}}`/`{{else}}`/`{{>partial}}`/`{{!-- comment --}}`，16 个测试
 - **插件功能键** — `manifest.rs` 新增 `ActionDecl`（`[[actions]]` 声明），插件可在邮件详情页/撰写页/工具栏注册自定义按钮
-- **插件生命周期 API** — `api_plugin_list`/`api_plugin_uninstall`/`api_plugin_enable`/`api_plugin_disable`，Flutter 插件商店接通真实 API
+- **插件生命周期 API** — `api_plugin_list`/`api_plugin_uninstall`/`api_plugin_enable`/`api_plugin_disable`
+- **插件仓库管理** — `plugin_registry.rs`，GitHub Release 资产直下（非 ZIP 全量下载），版本 tag 比对更新检测
+- **插件安装重构** — 单一核心管线 `install_from_prepared_dir`，四种入口（URL/本地路径/ZIP/TOML），Flutter 侧统一 `_runInstall` + 通用输入对话框
+- **Vault 密钥派生** — 自定义 PBKDF2 替换为 `pbkdf2` crate 标准实现
 
 ### WASM 安全加固
 - **写缓冲区溢出修复** — 所有主机函数新增 `out_capacity` 参数，`write_bytes_safe()` 双层校验（线性内存 + 容量）
@@ -21,7 +24,7 @@
 ### 其他
 - 删除 `ai.rs` 未使用的 `is_private_ip` 函数
 - FRB codegen 重新生成全部 Dart 绑定
-- 测试数：180 → 205（+16 模板 +2 IDLE +7 其他）
+- 测试数：180 → 209（+16 模板 +2 IDLE +4 插件仓库 +7 其他）
 
 ## [V3.5.2] "Pearl" 珍珠 - 2026-05-23
 

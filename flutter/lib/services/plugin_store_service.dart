@@ -79,9 +79,6 @@ class PluginStoreService extends ChangeNotifier {
   PluginInfo? _selectedPlugin;
   PluginInfo? get selectedPlugin => _selectedPlugin;
 
-  PluginInspectResult? _inspectResult;
-  PluginInspectResult? get inspectResult => _inspectResult;
-
   // ── 状态 ──
   bool _loading = false;
   bool get loading => _loading;
@@ -120,45 +117,16 @@ class PluginStoreService extends ChangeNotifier {
   }
 
   // ════════════════════════════════════════════════════════════
-  // 插件操作
-  // ════════════════════════════════════════════════════════════
-
-  /// 审查插件源码
-  Future<bool> inspectPlugin(String sourceCode) async {
-    _loading = true;
-    _error = null;
-    _inspectResult = null;
-    notifyListeners();
-
-    try {
-      _inspectResult = await apiPluginInspect(sourceCode: sourceCode);
-      if (!_inspectResult!.passed) {
-        _error = _inspectResult!.error ?? '审查未通过';
-      }
-      notifyListeners();
-      return _inspectResult!.passed;
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return false;
-    } finally {
-      _loading = false;
-      notifyListeners();
-    }
-  }
-
-  // ════════════════════════════════════════════════════════════
   // 插件安装 — 统一入口
   // ════════════════════════════════════════════════════════════
 
+  /// 从远程 URL 安装（自动识别 .toml / .zip）
   Future<bool> installFromUrl(String url) =>
       _runInstall(() => apiPluginInstallFromUrl(url: url));
 
+  /// 从本地路径安装（自动识别目录 / .zip）
   Future<bool> installFromPath(String path) =>
       _runInstall(() => apiPluginInstallFromPath(path: path));
-
-  Future<bool> installFromToml(String tomlContent) =>
-      _runInstall(() => apiPluginInstall(sourceCode: tomlContent));
 
   Future<bool> installFromRepo(
       String owner, String name, String pluginId,
@@ -181,7 +149,6 @@ class PluginStoreService extends ChangeNotifier {
     try {
       final result = await action();
       if (result.passed) {
-        _inspectResult = null;
         await refreshInstalled();
         return true;
       }
@@ -400,12 +367,6 @@ class PluginStoreService extends ChangeNotifier {
   int get updateCount => _availableUpdates.length;
 
   void clearError() {
-    _error = null;
-    notifyListeners();
-  }
-
-  void clearInspect() {
-    _inspectResult = null;
     _error = null;
     notifyListeners();
   }

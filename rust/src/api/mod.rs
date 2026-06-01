@@ -417,26 +417,18 @@ pub fn api_plugin_install_from_path(path: String) -> anyhow::Result<PluginInspec
     let p = std::path::Path::new(&path);
 
     if p.is_dir() {
-        // 目录：直接委托核心管线
         return install_from_prepared_dir(p);
     }
 
     if p.is_file() {
         let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-        match ext {
-            "zip" => return install_from_zip(p),
-            "toml" => {
-                // 单个 TOML 文件：读取后走 api_plugin_install
-                let content = std::fs::read_to_string(p)
-                    .map_err(|e| anyhow::anyhow!("读取文件失败: {e}"))?;
-                return api_plugin_install(content);
-            }
-            _ => {}
+        if ext == "zip" {
+            return install_from_zip(p);
         }
     }
 
     Err(anyhow::anyhow!(
-        "不支持的路径类型: {path}（需要目录、.zip 或 .toml 文件）"
+        "不支持的路径: {path}（需要包含 plugin.toml + plugin.wasm 的目录或 .zip 文件）"
     ))
 }
 

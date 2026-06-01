@@ -839,7 +839,7 @@ void _showInstallDialog(BuildContext context) {
                   hint: r'C:\Downloads\my-plugin.zip',
                   icon: LucideIcons.folderOpen,
                   description: '输入本地文件或目录路径，系统自动识别格式并安装。\n'
-                      '支持目录（含 plugin.toml + plugin.wasm）、.zip 压缩包、.toml 文件。',
+                      '支持目录（含 plugin.toml + plugin.wasm）、.zip 压缩包。',
                   onSubmit: (path) => context.read<PluginStoreService>().installFromPath(path));
             },
           ),

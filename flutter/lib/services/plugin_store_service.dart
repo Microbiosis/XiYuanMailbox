@@ -234,13 +234,14 @@ class PluginStoreService extends ChangeNotifier {
     }
   }
 
-  /// 从仓库安装插件
+  /// 从仓库安装插件（通过 Release 资产 URL）
   Future<bool> installFromRepo(
-      String owner, String name, String branch, String pluginId) async {
+      String owner, String name, String pluginId,
+      {required String downloadUrl, required String releaseTag}) async {
     return _runInstall(() async {
       await apiPluginInstallFromRepo(
-        owner: owner, name: name, branch: branch, pluginId: pluginId);
-      // 返回一个通过的 PluginInspectResult
+        owner: owner, name: name, pluginId: pluginId,
+        downloadUrl: downloadUrl, releaseTag: releaseTag);
       return PluginInspectResult(
         name: pluginId, id: pluginId, permissions: [],
         riskLevel: 0, passed: true,
@@ -312,10 +313,12 @@ class PluginStoreService extends ChangeNotifier {
     }
   }
 
-  /// 更新单个插件
-  Future<bool> updatePlugin(String pluginId) async {
+  /// 更新单个插件（从 Release 重新下载）
+  Future<bool> updatePlugin(String pluginId,
+      {required String downloadUrl, required String releaseTag}) async {
     return _runInstall(() async {
-      await apiPluginUpdate(pluginId: pluginId);
+      await apiPluginUpdate(
+        pluginId: pluginId, downloadUrl: downloadUrl, releaseTag: releaseTag);
       return PluginInspectResult(
         name: pluginId, id: pluginId, permissions: [],
         riskLevel: 0, passed: true,

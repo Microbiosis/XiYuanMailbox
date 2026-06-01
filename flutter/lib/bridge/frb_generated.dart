@@ -453,8 +453,9 @@ abstract class RustLibApi extends BaseApi {
   Future<bool> crateApiApiPluginInstallFromRepo({
     required String owner,
     required String name,
-    required String branch,
     required String pluginId,
+    required String downloadUrl,
+    required String releaseTag,
   });
 
   Future<PluginInspectResult> crateApiApiPluginInstallFromUrl({
@@ -484,7 +485,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<bool> crateApiApiPluginUninstall({required String pluginId});
 
-  Future<bool> crateApiApiPluginUpdate({required String pluginId});
+  Future<bool> crateApiApiPluginUpdate({
+    required String pluginId,
+    required String downloadUrl,
+    required String releaseTag,
+  });
 
   Future<String> crateApiApiRuleAdd({required RuleInfo ruleInfo});
 
@@ -4176,8 +4181,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<bool> crateApiApiPluginInstallFromRepo({
     required String owner,
     required String name,
-    required String branch,
     required String pluginId,
+    required String downloadUrl,
+    required String releaseTag,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -4185,8 +4191,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(owner, serializer);
           sse_encode_String(name, serializer);
-          sse_encode_String(branch, serializer);
           sse_encode_String(pluginId, serializer);
+          sse_encode_String(downloadUrl, serializer);
+          sse_encode_String(releaseTag, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4199,7 +4206,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiApiPluginInstallFromRepoConstMeta,
-        argValues: [owner, name, branch, pluginId],
+        argValues: [owner, name, pluginId, downloadUrl, releaseTag],
         apiImpl: this,
       ),
     );
@@ -4208,7 +4215,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiApiPluginInstallFromRepoConstMeta =>
       const TaskConstMeta(
         debugName: "api_plugin_install_from_repo",
-        argNames: ["owner", "name", "branch", "pluginId"],
+        argNames: ["owner", "name", "pluginId", "downloadUrl", "releaseTag"],
       );
 
   @override
@@ -4437,12 +4444,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<bool> crateApiApiPluginUpdate({required String pluginId}) {
+  Future<bool> crateApiApiPluginUpdate({
+    required String pluginId,
+    required String downloadUrl,
+    required String releaseTag,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(pluginId, serializer);
+          sse_encode_String(downloadUrl, serializer);
+          sse_encode_String(releaseTag, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4455,7 +4468,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiApiPluginUpdateConstMeta,
-        argValues: [pluginId],
+        argValues: [pluginId, downloadUrl, releaseTag],
         apiImpl: this,
       ),
     );
@@ -4463,7 +4476,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiApiPluginUpdateConstMeta => const TaskConstMeta(
     debugName: "api_plugin_update",
-    argNames: ["pluginId"],
+    argNames: ["pluginId", "downloadUrl", "releaseTag"],
   );
 
   @override
@@ -6354,8 +6367,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DiscoverablePluginInfo dco_decode_discoverable_plugin_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return DiscoverablePluginInfo(
       repoOwner: dco_decode_String(arr[0]),
       repoName: dco_decode_String(arr[1]),
@@ -6366,6 +6379,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       author: dco_decode_opt_String(arr[6]),
       permissions: dco_decode_list_String(arr[7]),
       installed: dco_decode_bool(arr[8]),
+      downloadUrl: dco_decode_String(arr[9]),
+      assetSize: dco_decode_CastedPrimitive_u_64(arr[10]),
+      releaseTag: dco_decode_String(arr[11]),
+      prerelease: dco_decode_bool(arr[12]),
     );
   }
 
@@ -7238,6 +7255,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_author = sse_decode_opt_String(deserializer);
     var var_permissions = sse_decode_list_String(deserializer);
     var var_installed = sse_decode_bool(deserializer);
+    var var_downloadUrl = sse_decode_String(deserializer);
+    var var_assetSize = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_releaseTag = sse_decode_String(deserializer);
+    var var_prerelease = sse_decode_bool(deserializer);
     return DiscoverablePluginInfo(
       repoOwner: var_repoOwner,
       repoName: var_repoName,
@@ -7248,6 +7269,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       author: var_author,
       permissions: var_permissions,
       installed: var_installed,
+      downloadUrl: var_downloadUrl,
+      assetSize: var_assetSize,
+      releaseTag: var_releaseTag,
+      prerelease: var_prerelease,
     );
   }
 
@@ -8309,6 +8334,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.author, serializer);
     sse_encode_list_String(self.permissions, serializer);
     sse_encode_bool(self.installed, serializer);
+    sse_encode_String(self.downloadUrl, serializer);
+    sse_encode_CastedPrimitive_u_64(self.assetSize, serializer);
+    sse_encode_String(self.releaseTag, serializer);
+    sse_encode_bool(self.prerelease, serializer);
   }
 
   @protected

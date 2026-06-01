@@ -151,26 +151,35 @@ Future<bool> apiPluginRepoToggle({
 Future<List<DiscoverablePluginInfo>> apiPluginDiscover() =>
     RustLib.instance.api.crateApiApiPluginDiscover();
 
-/// 从仓库安装插件
+/// 从仓库 Release 安装插件
 Future<bool> apiPluginInstallFromRepo({
   required String owner,
   required String name,
-  required String branch,
   required String pluginId,
+  required String downloadUrl,
+  required String releaseTag,
 }) => RustLib.instance.api.crateApiApiPluginInstallFromRepo(
   owner: owner,
   name: name,
-  branch: branch,
   pluginId: pluginId,
+  downloadUrl: downloadUrl,
+  releaseTag: releaseTag,
 );
 
 /// 检查可用更新
 Future<List<PluginUpdateInfoResult>> apiPluginCheckUpdates() =>
     RustLib.instance.api.crateApiApiPluginCheckUpdates();
 
-/// 更新插件
-Future<bool> apiPluginUpdate({required String pluginId}) =>
-    RustLib.instance.api.crateApiApiPluginUpdate(pluginId: pluginId);
+/// 更新插件（从 Release 重新下载）
+Future<bool> apiPluginUpdate({
+  required String pluginId,
+  required String downloadUrl,
+  required String releaseTag,
+}) => RustLib.instance.api.crateApiApiPluginUpdate(
+  pluginId: pluginId,
+  downloadUrl: downloadUrl,
+  releaseTag: releaseTag,
+);
 
 /// 获取指定位置的所有插件功能键
 ///
@@ -765,6 +774,10 @@ class DiscoverablePluginInfo {
   final String? author;
   final List<String> permissions;
   final bool installed;
+  final String downloadUrl;
+  final int assetSize;
+  final String releaseTag;
+  final bool prerelease;
 
   const DiscoverablePluginInfo({
     required this.repoOwner,
@@ -776,6 +789,10 @@ class DiscoverablePluginInfo {
     this.author,
     required this.permissions,
     required this.installed,
+    required this.downloadUrl,
+    required this.assetSize,
+    required this.releaseTag,
+    required this.prerelease,
   });
 
   @override
@@ -788,7 +805,11 @@ class DiscoverablePluginInfo {
       description.hashCode ^
       author.hashCode ^
       permissions.hashCode ^
-      installed.hashCode;
+      installed.hashCode ^
+      downloadUrl.hashCode ^
+      assetSize.hashCode ^
+      releaseTag.hashCode ^
+      prerelease.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -803,7 +824,11 @@ class DiscoverablePluginInfo {
           description == other.description &&
           author == other.author &&
           permissions == other.permissions &&
-          installed == other.installed;
+          installed == other.installed &&
+          downloadUrl == other.downloadUrl &&
+          assetSize == other.assetSize &&
+          releaseTag == other.releaseTag &&
+          prerelease == other.prerelease;
 }
 
 class MailInfo {

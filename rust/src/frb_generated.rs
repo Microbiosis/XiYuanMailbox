@@ -4094,8 +4094,9 @@ fn wire__crate__api__api_plugin_install_from_repo_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_owner = <String>::sse_decode(&mut deserializer);
             let api_name = <String>::sse_decode(&mut deserializer);
-            let api_branch = <String>::sse_decode(&mut deserializer);
             let api_plugin_id = <String>::sse_decode(&mut deserializer);
+            let api_download_url = <String>::sse_decode(&mut deserializer);
+            let api_release_tag = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -4103,8 +4104,9 @@ fn wire__crate__api__api_plugin_install_from_repo_impl(
                         let output_ok = crate::api::api_plugin_install_from_repo(
                             api_owner,
                             api_name,
-                            api_branch,
                             api_plugin_id,
+                            api_download_url,
+                            api_release_tag,
                         )?;
                         Ok(output_ok)
                     })(),
@@ -4386,11 +4388,17 @@ fn wire__crate__api__api_plugin_update_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_plugin_id = <String>::sse_decode(&mut deserializer);
+            let api_download_url = <String>::sse_decode(&mut deserializer);
+            let api_release_tag = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::api_plugin_update(api_plugin_id)?;
+                        let output_ok = crate::api::api_plugin_update(
+                            api_plugin_id,
+                            api_download_url,
+                            api_release_tag,
+                        )?;
                         Ok(output_ok)
                     })(),
                 )
@@ -6477,6 +6485,10 @@ impl SseDecode for crate::api::DiscoverablePluginInfo {
         let mut var_author = <Option<String>>::sse_decode(deserializer);
         let mut var_permissions = <Vec<String>>::sse_decode(deserializer);
         let mut var_installed = <bool>::sse_decode(deserializer);
+        let mut var_downloadUrl = <String>::sse_decode(deserializer);
+        let mut var_assetSize = <u64>::sse_decode(deserializer);
+        let mut var_releaseTag = <String>::sse_decode(deserializer);
+        let mut var_prerelease = <bool>::sse_decode(deserializer);
         return crate::api::DiscoverablePluginInfo {
             repo_owner: var_repoOwner,
             repo_name: var_repoName,
@@ -6487,6 +6499,10 @@ impl SseDecode for crate::api::DiscoverablePluginInfo {
             author: var_author,
             permissions: var_permissions,
             installed: var_installed,
+            download_url: var_downloadUrl,
+            asset_size: var_assetSize,
+            release_tag: var_releaseTag,
+            prerelease: var_prerelease,
         };
     }
 }
@@ -7821,6 +7837,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::DiscoverablePluginInfo {
             self.author.into_into_dart().into_dart(),
             self.permissions.into_into_dart().into_dart(),
             self.installed.into_into_dart().into_dart(),
+            self.download_url.into_into_dart().into_dart(),
+            self.asset_size.into_into_dart().into_dart(),
+            self.release_tag.into_into_dart().into_dart(),
+            self.prerelease.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8387,6 +8407,10 @@ impl SseEncode for crate::api::DiscoverablePluginInfo {
         <Option<String>>::sse_encode(self.author, serializer);
         <Vec<String>>::sse_encode(self.permissions, serializer);
         <bool>::sse_encode(self.installed, serializer);
+        <String>::sse_encode(self.download_url, serializer);
+        <u64>::sse_encode(self.asset_size, serializer);
+        <String>::sse_encode(self.release_tag, serializer);
+        <bool>::sse_encode(self.prerelease, serializer);
     }
 }
 

@@ -253,7 +253,7 @@ class _DiscoverView extends StatelessWidget {
                   ),
                   title: Text(p.name),
                   subtitle: Text(
-                    '${p.repoOwner}/${p.repoName} · v${p.version}',
+                    '${p.repoOwner}/${p.repoName} · ${p.releaseTag} · ${(p.assetSize / 1024).toStringAsFixed(0)} KB',
                     style: const TextStyle(fontSize: 12, color: AppColors.gray400),
                   ),
                   trailing: p.installed
@@ -261,7 +261,9 @@ class _DiscoverView extends StatelessWidget {
                       : FilledButton(
                           onPressed: () async {
                             final ok = await store.installFromRepo(
-                              p.repoOwner, p.repoName, 'main', p.pluginId);
+                              p.repoOwner, p.repoName, p.pluginId,
+                              downloadUrl: p.downloadUrl,
+                              releaseTag: p.releaseTag);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(

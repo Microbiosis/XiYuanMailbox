@@ -780,6 +780,10 @@ pub struct DiscoverablePluginInfo {
     pub author: Option<String>,
     pub permissions: Vec<String>,
     pub installed: bool,
+    pub download_url: String,
+    pub asset_size: u64,
+    pub release_tag: String,
+    pub prerelease: bool,
 }
 
 /// 更新信息
@@ -823,6 +827,7 @@ pub fn api_plugin_repo_add(
         name,
         branch: branch.unwrap_or_else(|| "main".into()),
         enabled: true,
+        mirror: None,
     });
     crate::plugin_registry::save_registry(&registry);
     Ok(true)
@@ -864,21 +869,25 @@ pub fn api_plugin_discover() -> anyhow::Result<Vec<DiscoverablePluginInfo>> {
             author: p.author,
             permissions: p.permissions,
             installed: p.installed,
+            download_url: p.download_url,
+            asset_size: p.asset_size,
+            release_tag: p.release_tag,
+            prerelease: p.prerelease,
         })
         .collect())
 }
 
-/// 从仓库安装插件
+/// 从仓库 Release 安装插件
 pub fn api_plugin_install_from_repo(
     owner: String,
     name: String,
-    branch: String,
     plugin_id: String,
+    download_url: String,
+    release_tag: String,
 ) -> anyhow::Result<bool> {
-    crate::plugin_registry::install_from_repo(&owner, &name, &branch, &plugin_id)
+    crate::plugin_registry::install_from_repo(&owner, &name, &plugin_id, &download_url, &release_tag)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
 
-    // 加载到运行时
     load_plugin_to_runtime(&plugin_id);
     Ok(true)
 }
@@ -899,12 +908,15 @@ pub fn api_plugin_check_updates() -> anyhow::Result<Vec<PluginUpdateInfoResult>>
         .collect())
 }
 
-/// 更新插件
-pub fn api_plugin_update(plugin_id: String) -> anyhow::Result<bool> {
-    crate::plugin_registry::update_plugin(&plugin_id)
+/// 更新插件（从 Release 重新下载）
+pub fn api_plugin_update(
+    plugin_id: String,
+    download_url: String,
+    release_tag: String,
+) -> anyhow::Result<bool> {
+    crate::plugin_registry::update_plugin(&plugin_id, &download_url, &release_tag)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
 
-    // 重新加载到运行时
     load_plugin_to_runtime(&plugin_id);
     Ok(true)
 }

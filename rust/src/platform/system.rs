@@ -130,7 +130,7 @@ pub fn os_version() -> String {
         if let Ok(content) = std::fs::read_to_string("/etc/os-release") {
             for line in content.lines() {
                 if let Some(rest) = line.strip_prefix("PRETTY_NAME=") {
-                    rest.trim_matches('"').to_string()
+                    return rest.trim_matches('"').to_string();
                 }
             }
         }

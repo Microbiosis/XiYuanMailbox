@@ -52,18 +52,19 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _keys.isEmpty
+      body:
+          _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _keys.isEmpty
               ? _buildEmptyState()
               : RefreshIndicator(
-                  onRefresh: _loadKeys,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _keys.length,
-                    itemBuilder: (_, i) => _buildKeyCard(_keys[i]),
-                  ),
+                onRefresh: _loadKeys,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _keys.length,
+                  itemBuilder: (_, i) => _buildKeyCard(_keys[i]),
                 ),
+              ),
     );
   }
 
@@ -72,13 +73,21 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(LucideIcons.shieldCheck, size: 64, color: AppColors.gray400),
+          const Icon(
+            LucideIcons.shieldCheck,
+            size: 64,
+            color: AppColors.gray400,
+          ),
           const SizedBox(height: 16),
-          const Text('暂无 PGP 密钥',
-              style: TextStyle(fontSize: 16, color: AppColors.gray500)),
+          const Text(
+            '暂无 PGP 密钥',
+            style: TextStyle(fontSize: 16, color: AppColors.gray500),
+          ),
           const SizedBox(height: 8),
-          const Text('生成密钥对以启用端到端加密邮件',
-              style: TextStyle(color: AppColors.gray400)),
+          const Text(
+            '生成密钥对以启用端到端加密邮件',
+            style: TextStyle(color: AppColors.gray400),
+          ),
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _showGenerateDialog,
@@ -113,15 +122,16 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
                 visualDensity: VisualDensity.compact,
               ),
             PopupMenuButton<String>(
-              itemBuilder: (_) => [
-                if (isPrivate)
-                  const PopupMenuItem(
-                      value: 'export', child: Text('导出公钥')),
-                const PopupMenuItem(value: 'copy_fp', child: Text('复制指纹')),
-                const PopupMenuItem(
-                    value: 'delete',
-                    child: Text('删除', style: TextStyle(color: Colors.red))),
-              ],
+              itemBuilder:
+                  (_) => [
+                    if (isPrivate)
+                      const PopupMenuItem(value: 'export', child: Text('导出公钥')),
+                    const PopupMenuItem(value: 'copy_fp', child: Text('复制指纹')),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('删除', style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
               onSelected: (action) => _handleAction(action, key),
             ),
           ],
@@ -137,9 +147,9 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
       case 'copy_fp':
         await Clipboard.setData(ClipboardData(text: key.fingerprint));
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('指纹已复制')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('指纹已复制')));
         }
       case 'delete':
         _confirmDelete(key);
@@ -152,32 +162,39 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
       if (mounted) {
         showDialog<void>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('公钥'),
-            content: SingleChildScrollView(
-              child: SelectableText(armored,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 11)),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: armored));
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: const Text('复制'),
+          builder:
+              (ctx) => AlertDialog(
+                title: const Text('公钥'),
+                content: SingleChildScrollView(
+                  child: SelectableText(
+                    armored,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: armored));
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                    child: const Text('复制'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('关闭'),
+                  ),
+                ],
               ),
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('关闭')),
-            ],
-          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导出失败: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('导出失败: $e')));
       }
     }
   }
@@ -185,31 +202,34 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
   void _confirmDelete(E2EEKeyInfo key) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除密钥'),
-        content: Text('确定删除 ${key.userId} 的密钥？此操作不可恢复。'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await apiE2EeDeleteKey(fingerprint: key.fingerprint);
-                await _loadKeys();
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('删除失败: $e')),
-                  );
-                }
-              }
-            },
-            child: const Text('删除'),
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('删除密钥'),
+            content: Text('确定删除 ${key.userId} 的密钥？此操作不可恢复。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await apiE2EeDeleteKey(fingerprint: key.fingerprint);
+                    await _loadKeys();
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text('删除失败: $e')));
+                    }
+                  }
+                },
+                child: const Text('删除'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -220,81 +240,94 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('生成 PGP 密钥对'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('RSA-4096 算法，适用于邮件加密',
-                    style: TextStyle(color: AppColors.gray500, fontSize: 13)),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: userIdCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '用户 ID',
-                    hintText: 'Alice <alice@example.com>',
-                    border: OutlineInputBorder(),
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (ctx, setDialogState) => AlertDialog(
+                  title: const Text('生成 PGP 密钥对'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'RSA-4096 算法，适用于邮件加密',
+                          style: TextStyle(
+                            color: AppColors.gray500,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: userIdCtrl,
+                          decoration: const InputDecoration(
+                            labelText: '用户 ID',
+                            hintText: 'Alice <alice@example.com>',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: passphraseCtrl,
+                          decoration: const InputDecoration(
+                            labelText: '密码短语',
+                            hintText: '用于保护私钥',
+                            border: OutlineInputBorder(),
+                          ),
+                          obscureText: true,
+                        ),
+                      ],
+                    ),
                   ),
+                  actions: [
+                    TextButton(
+                      onPressed: generating ? null : () => Navigator.pop(ctx),
+                      child: const Text('取消'),
+                    ),
+                    FilledButton(
+                      onPressed:
+                          generating
+                              ? null
+                              : () async {
+                                if (userIdCtrl.text.isEmpty ||
+                                    passphraseCtrl.text.isEmpty) {
+                                  return;
+                                }
+                                setDialogState(() => generating = true);
+                                try {
+                                  await apiE2EeGenerateKeypair(
+                                    userId: userIdCtrl.text,
+                                    passphrase: passphraseCtrl.text,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  await _loadKeys();
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('密钥对已生成')),
+                                    );
+                                  }
+                                } catch (e) {
+                                  setDialogState(() => generating = false);
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('生成失败: $e')),
+                                    );
+                                  }
+                                }
+                              },
+                      child:
+                          generating
+                              ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : const Text('生成'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: passphraseCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '密码短语',
-                    hintText: '用于保护私钥',
-                    border: OutlineInputBorder(),
-                  ),
-                  obscureText: true,
-                ),
-              ],
-            ),
           ),
-          actions: [
-            TextButton(
-                onPressed: generating ? null : () => Navigator.pop(ctx),
-                child: const Text('取消')),
-            FilledButton(
-              onPressed: generating
-                  ? null
-                  : () async {
-                      if (userIdCtrl.text.isEmpty ||
-                          passphraseCtrl.text.isEmpty) {
-                        return;
-                      }
-                      setDialogState(() => generating = true);
-                      try {
-                        await apiE2EeGenerateKeypair(
-                          userId: userIdCtrl.text,
-                          passphrase: passphraseCtrl.text,
-                        );
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        await _loadKeys();
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('密钥对已生成')),
-                          );
-                        }
-                      } catch (e) {
-                        setDialogState(() => generating = false);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('生成失败: $e')),
-                          );
-                        }
-                      }
-                    },
-              child: generating
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('生成'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -303,54 +336,59 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('导入公钥'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('粘贴 PGP 公钥 (armored 格式)',
-                  style: TextStyle(color: AppColors.gray500, fontSize: 13)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: keyCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'PGP 公钥',
-                  hintText: '-----BEGIN PGP PUBLIC KEY BLOCK-----',
-                  border: OutlineInputBorder(),
-                ),
-                maxLines: 8,
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('导入公钥'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '粘贴 PGP 公钥 (armored 格式)',
+                    style: TextStyle(color: AppColors.gray500, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: keyCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'PGP 公钥',
+                      hintText: '-----BEGIN PGP PUBLIC KEY BLOCK-----',
+                      border: OutlineInputBorder(),
+                    ),
+                    maxLines: 8,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  if (keyCtrl.text.isEmpty) return;
+                  try {
+                    await apiE2EeImportPublicKey(armoredKey: keyCtrl.text);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    await _loadKeys();
+                    if (mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text('公钥已导入')));
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text('导入失败: $e')));
+                    }
+                  }
+                },
+                child: const Text('导入'),
               ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
-          FilledButton(
-            onPressed: () async {
-              if (keyCtrl.text.isEmpty) return;
-              try {
-                await apiE2EeImportPublicKey(armoredKey: keyCtrl.text);
-                if (ctx.mounted) Navigator.pop(ctx);
-                await _loadKeys();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('公钥已导入')),
-                  );
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('导入失败: $e')),
-                  );
-                }
-              }
-            },
-            child: const Text('导入'),
-          ),
-        ],
-      ),
     );
   }
 }

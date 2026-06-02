@@ -52,9 +52,10 @@ class LocaleNotifier extends ChangeNotifier {
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      final tag = locale.countryCode != null
-          ? '${locale.languageCode}_${locale.countryCode}'
-          : locale.languageCode;
+      final tag =
+          locale.countryCode != null
+              ? '${locale.languageCode}_${locale.countryCode}'
+              : locale.languageCode;
       await prefs.setString(_prefKey, tag);
     } catch (_) {}
   }

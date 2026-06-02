@@ -6,7 +6,9 @@ class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
 
   static Future<void> init() async {
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const iosSettings = DarwinInitializationSettings();
     const linuxSettings = LinuxInitializationSettings(
       defaultActionName: 'Open',
@@ -29,8 +31,12 @@ class NotificationService {
       title: title,
       body: body,
       notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails('xiyuan_mail', '汐源邮箱',
-            importance: Importance.high, priority: Priority.high),
+        android: AndroidNotificationDetails(
+          'xiyuan_mail',
+          '汐源邮箱',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
         iOS: DarwinNotificationDetails(),
         macOS: DarwinNotificationDetails(),
         linux: LinuxNotificationDetails(),

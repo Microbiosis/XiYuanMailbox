@@ -42,35 +42,45 @@ class _InboxPageState extends State<InboxPage> {
       ),
       body: Padding(
         padding: EdgeInsets.symmetric(horizontal: hPadding),
-        child: service.loading
-            ? const Center(child: CircularProgressIndicator())
-            : service.error != null
+        child:
+            service.loading
+                ? const Center(child: CircularProgressIndicator())
+                : service.error != null
                 ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(LucideIcons.alertCircle,
-                            size: 48,
-                            color: Theme.of(context).colorScheme.error),
-                        const SizedBox(height: 12),
-                        Text('加载失败',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(service.error!,
-                            style: TextStyle(
-                                color: Theme.of(context).colorScheme.outline,
-                                fontSize: 13)),
-                        const SizedBox(height: 16),
-                        FilledButton.tonalIcon(
-                          onPressed: () => service.loadInbox(),
-                          icon: const Icon(LucideIcons.refreshCw, size: 18),
-                          label: const Text('重试'),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.alertCircle,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '加载失败',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        service.error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.outline,
+                          fontSize: 13,
                         ),
-                      ],
-                    ),
-                  )
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.tonalIcon(
+                        onPressed: () => service.loadInbox(),
+                        icon: const Icon(LucideIcons.refreshCw, size: 18),
+                        label: const Text('重试'),
+                      ),
+                    ],
+                  ),
+                )
                 : MailList(
-                    mails: service.inbox, onRefresh: () => service.loadInbox()),
+                  mails: service.inbox,
+                  onRefresh: () => service.loadInbox(),
+                ),
       ),
     );
   }
@@ -89,14 +99,14 @@ class _MailSearchDelegate extends SearchDelegate<String> {
 
   @override
   List<Widget> buildActions(BuildContext context) => [
-        IconButton(icon: const Icon(LucideIcons.x), onPressed: () => query = ''),
-      ];
+    IconButton(icon: const Icon(LucideIcons.x), onPressed: () => query = ''),
+  ];
 
   @override
   Widget buildLeading(BuildContext context) => IconButton(
-        icon: const Icon(LucideIcons.arrowLeft),
-        onPressed: () => close(context, ''),
-      );
+    icon: const Icon(LucideIcons.arrowLeft),
+    onPressed: () => close(context, ''),
+  );
 
   @override
   Widget buildResults(BuildContext context) => _buildSearchResults(context);

@@ -49,11 +49,11 @@ class _ComposePageState extends State<ComposePage> {
     setState(() => _sending = true);
     try {
       await context.read<MailService>().send(
-            to: _toCtrl.text,
-            subject: _subjectCtrl.text,
-            body: _bodyCtrl.text,
-            cc: _ccCtrl.text.isNotEmpty ? _ccCtrl.text : null,
-          );
+        to: _toCtrl.text,
+        subject: _subjectCtrl.text,
+        body: _bodyCtrl.text,
+        cc: _ccCtrl.text.isNotEmpty ? _ccCtrl.text : null,
+      );
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -68,14 +68,19 @@ class _ComposePageState extends State<ComposePage> {
         actions: [
           TextButton(
             onPressed: _sending ? null : _send,
-            child: _sending
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : Text('发送',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimary)),
+            child:
+                _sending
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : Text(
+                      '发送',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    ),
           ),
         ],
       ),
@@ -138,16 +143,18 @@ class _ComposePageState extends State<ComposePage> {
                       height: 48,
                       child: FilledButton.icon(
                         onPressed: _sending ? null : _send,
-                        icon: _sending
-                            ? SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
+                        icon:
+                            _sending
+                                ? SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary))
-                            : const Icon(LucideIcons.send),
+                                    color:
+                                        Theme.of(context).colorScheme.onPrimary,
+                                  ),
+                                )
+                                : const Icon(LucideIcons.send),
                         label: const Text('发送'),
                       ),
                     ),

@@ -221,15 +221,19 @@ class _TemplateEditorWidgetState extends State<TemplateEditorWidget> {
               border: Border.all(color: AppColors.gray200),
               borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-            child: _error != null
-                ? Text(
-                    _error!,
-                    style: const TextStyle(color: AppColors.error, fontSize: 13),
-                  )
-                : SelectableText(
-                    _preview.isEmpty ? '(输入模板后自动预览)' : _preview,
-                    style: const TextStyle(fontSize: AppText.sm),
-                  ),
+            child:
+                _error != null
+                    ? Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 13,
+                      ),
+                    )
+                    : SelectableText(
+                      _preview.isEmpty ? '(输入模板后自动预览)' : _preview,
+                      style: const TextStyle(fontSize: AppText.sm),
+                    ),
           ),
         ),
       ],

@@ -741,6 +741,8 @@ class AppLocalizations {
       value /= 1024;
       i++;
     }
-    return i == 0 ? '${value.toInt()} ${units[i]}' : '${value.toStringAsFixed(2)} ${units[i]}';
+    return i == 0
+        ? '${value.toInt()} ${units[i]}'
+        : '${value.toStringAsFixed(2)} ${units[i]}';
   }
 }

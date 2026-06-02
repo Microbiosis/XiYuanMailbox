@@ -9,8 +9,7 @@ class AiService {
     required String endpoint,
     String? apiKey,
     String? model,
-  }) =>
-      apiAiSetup(endpoint: endpoint, apiKey: apiKey, model: model);
+  }) => apiAiSetup(endpoint: endpoint, apiKey: apiKey, model: model);
 
   /// 确认隐私风险（selfhost/cloud 等级需要）
   static Future<bool> confirmPrivacy() => apiAiConfirmPrivacy();
@@ -22,8 +21,11 @@ class AiService {
   static Future<bool> isAvailable() => apiAiIsAvailable();
 
   /// 通用对话
-  static Future<String> chat(String prompt, {String? systemPrompt, String? model}) =>
-      apiAiChat(prompt: prompt, systemPrompt: systemPrompt, model: model);
+  static Future<String> chat(
+    String prompt, {
+    String? systemPrompt,
+    String? model,
+  }) => apiAiChat(prompt: prompt, systemPrompt: systemPrompt, model: model);
 
   /// 邮件摘要
   static Future<String> summarize(String text) => apiAiSummarize(text: text);

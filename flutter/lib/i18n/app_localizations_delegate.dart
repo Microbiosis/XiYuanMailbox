@@ -11,9 +11,11 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   @override
   bool isSupported(Locale locale) {
     // 检查语言代码是否支持
-    return supportedLocales.any((l) =>
-        l.languageCode == locale.languageCode &&
-        (l.countryCode == null || l.countryCode == locale.countryCode));
+    return supportedLocales.any(
+      (l) =>
+          l.languageCode == locale.languageCode &&
+          (l.countryCode == null || l.countryCode == locale.countryCode),
+    );
   }
 
   @override

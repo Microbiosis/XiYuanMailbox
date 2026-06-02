@@ -52,12 +52,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
       'smtp': 'smtp.163.com',
       'smtp_port': '465',
     },
-    '自定义': {
-      'imap': '',
-      'imap_port': '993',
-      'smtp': '',
-      'smtp_port': '465',
-    },
+    '自定义': {'imap': '', 'imap_port': '993', 'smtp': '', 'smtp_port': '465'},
   };
   String _selectedProvider = 'Gmail';
 
@@ -93,15 +88,18 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
   Future<void> _saveAccount() async {
     if (_emailCtrl.text.isEmpty || _passwordCtrl.text.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('请填写邮箱地址和密码')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('请填写邮箱地址和密码')));
       }
       return;
     }
     try {
       final result = await AccountService.save(
-        name: _nameCtrl.text.isEmpty ? _emailCtrl.text.split('@').first : _nameCtrl.text,
+        name:
+            _nameCtrl.text.isEmpty
+                ? _emailCtrl.text.split('@').first
+                : _nameCtrl.text,
         email: _emailCtrl.text,
         password: _passwordCtrl.text,
         imapHost: _imapHostCtrl.text,
@@ -110,16 +108,16 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
         smtpPort: int.tryParse(_smtpPortCtrl.text) ?? 465,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('账户 ${result.email} 已保存')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('账户 ${result.email} 已保存')));
         Navigator.pop(context, result);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('保存失败: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('保存失败: $e')));
       }
     }
   }
@@ -131,7 +129,10 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
     });
     try {
       final account = await AccountService.save(
-        name: _nameCtrl.text.isEmpty ? _emailCtrl.text.split('@').first : _nameCtrl.text,
+        name:
+            _nameCtrl.text.isEmpty
+                ? _emailCtrl.text.split('@').first
+                : _nameCtrl.text,
         email: _emailCtrl.text,
         password: _passwordCtrl.text,
         imapHost: _imapHostCtrl.text,
@@ -170,34 +171,34 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('添加账户'),
-        actions: [
-          TextButton(
-            onPressed: _saveAccount,
-            child: const Text('保存'),
-          ),
-        ],
+        actions: [TextButton(onPressed: _saveAccount, child: const Text('保存'))],
       ),
       body: SingleChildScrollView(
-        padding:
-            EdgeInsets.symmetric(horizontal: compact ? 16 : 48, vertical: 16),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 16 : 48,
+          vertical: 16,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 邮箱提供商预设
-              const Text('邮箱提供商',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                '邮箱提供商',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
-                children: _providers.keys.map((name) {
-                  return ChoiceChip(
-                    label: Text(name),
-                    selected: _selectedProvider == name,
-                    onSelected: (_) => _applyProvider(name),
-                  );
-                }).toList(),
+                children:
+                    _providers.keys.map((name) {
+                      return ChoiceChip(
+                        label: Text(name),
+                        selected: _selectedProvider == name,
+                        onSelected: (_) => _applyProvider(name),
+                      );
+                    }).toList(),
               ),
               const SizedBox(height: 20),
 
@@ -235,8 +236,10 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
               const SizedBox(height: 24),
 
               // IMAP 设置
-              const Text('接收服务器 (IMAP)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                '接收服务器 (IMAP)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -267,8 +270,10 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
               const SizedBox(height: 16),
 
               // SMTP 设置
-              const Text('发送服务器 (SMTP)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                '发送服务器 (SMTP)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -311,13 +316,17 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
               // 测试按钮
               FilledButton.icon(
                 onPressed: _testing ? null : _testConnection,
-                icon: _testing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: AppColors.white))
-                    : const Icon(LucideIcons.wifi),
+                icon:
+                    _testing
+                        ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.white,
+                          ),
+                        )
+                        : const Icon(LucideIcons.wifi),
                 label: const Text('测试连接'),
               ),
               if (_testResult != null) ...[

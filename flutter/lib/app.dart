@@ -35,24 +35,21 @@ class XiYuanApp extends StatelessWidget {
       brightness: brightness,
       primary: sem.actionPrimary,
       onPrimary: sem.textOnPrimary,
-      primaryContainer: isLight ? AppColors.primaryLighter : AppColors.primaryLight,
+      primaryContainer:
+          isLight ? AppColors.primaryLighter : AppColors.primaryLight,
       onPrimaryContainer: sem.textOnPrimary,
       secondary: AppColors.tertiary,
       onSecondary: sem.textOnPrimary,
-      secondaryContainer: isLight
-          ? AppColors.secondary
-          : AppColors.darkSecondaryContainer,
-      onSecondaryContainer: isLight
-          ? AppColors.white
-          : AppColors.primaryLighter,
+      secondaryContainer:
+          isLight ? AppColors.secondary : AppColors.darkSecondaryContainer,
+      onSecondaryContainer:
+          isLight ? AppColors.white : AppColors.primaryLighter,
       tertiary: AppColors.accent,
       onTertiary: sem.textPrimary,
-      tertiaryContainer: isLight
-          ? AppColors.primaryLighter
-          : AppColors.darkTertiaryContainer,
-      onTertiaryContainer: isLight
-          ? AppColors.gray500
-          : AppColors.primaryLighter,
+      tertiaryContainer:
+          isLight ? AppColors.primaryLighter : AppColors.darkTertiaryContainer,
+      onTertiaryContainer:
+          isLight ? AppColors.gray500 : AppColors.primaryLighter,
       error: sem.statusError,
       onError: isLight ? AppColors.white : AppColors.black,
       surface: sem.surfaceDefault,
@@ -113,10 +110,7 @@ class XiYuanApp extends StatelessWidget {
               fontWeight: FontWeight.w600,
             );
           }
-          return TextStyle(
-            color: comp.navUnselectedFg,
-            fontSize: AppText.xs,
-          );
+          return TextStyle(color: comp.navUnselectedFg, fontSize: AppText.xs);
         }),
       ),
 
@@ -134,10 +128,7 @@ class XiYuanApp extends StatelessWidget {
       chipTheme: ChipThemeData(
         backgroundColor: comp.chipBg,
         selectedColor: comp.chipSelectedBg,
-        labelStyle: TextStyle(
-          color: sem.textPrimary,
-          fontSize: AppText.sm,
-        ),
+        labelStyle: TextStyle(color: sem.textPrimary, fontSize: AppText.sm),
         side: BorderSide(color: comp.chipBorder),
       ),
 
@@ -230,10 +221,22 @@ class _AppShellState extends State<_AppShell> {
   ];
 
   static const _railDestinations = [
-    NavigationRailDestination(icon: Icon(LucideIcons.inbox), label: Text('收件箱')),
-    NavigationRailDestination(icon: Icon(LucideIcons.users), label: Text('联系人')),
-    NavigationRailDestination(icon: Icon(LucideIcons.puzzle), label: Text('插件')),
-    NavigationRailDestination(icon: Icon(LucideIcons.settings), label: Text('设置')),
+    NavigationRailDestination(
+      icon: Icon(LucideIcons.inbox),
+      label: Text('收件箱'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(LucideIcons.users),
+      label: Text('联系人'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(LucideIcons.puzzle),
+      label: Text('插件'),
+    ),
+    NavigationRailDestination(
+      icon: Icon(LucideIcons.settings),
+      label: Text('设置'),
+    ),
   ];
 
   Widget _buildPage(int index) {
@@ -264,13 +267,14 @@ class _AppShellState extends State<_AppShell> {
           onDestinationSelected: (i) => setState(() => _selectedIndex = i),
           destinations: _destinations,
         ),
-        floatingActionButton: _selectedIndex == 0
-            ? FloatingActionButton(
-                onPressed: () => Navigator.pushNamed(context, '/compose'),
-                tooltip: '写邮件',
-                child: const Icon(LucideIcons.pencil),
-              )
-            : null,
+        floatingActionButton:
+            _selectedIndex == 0
+                ? FloatingActionButton(
+                  onPressed: () => Navigator.pushNamed(context, '/compose'),
+                  tooltip: '写邮件',
+                  child: const Icon(LucideIcons.pencil),
+                )
+                : null,
       );
     }
 

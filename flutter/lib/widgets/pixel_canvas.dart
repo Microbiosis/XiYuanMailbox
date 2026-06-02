@@ -113,10 +113,11 @@ class _CanvasPlaceholderPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), bgPaint);
 
     // 棋盘格（表示像素画板区域）
-    final gridPaint = Paint()
-      ..color = const Color(0xFFE0E0E0)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5;
+    final gridPaint =
+        Paint()
+          ..color = const Color(0xFFE0E0E0)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.5;
     const gridSize = 20.0;
     for (double x = 0; x < w; x += gridSize) {
       canvas.drawLine(Offset(x, 0), Offset(x, h), gridPaint);
@@ -126,10 +127,11 @@ class _CanvasPlaceholderPainter extends CustomPainter {
     }
 
     // 边框
-    final borderPaint = Paint()
-      ..color = const Color(0xFFBDBDBD)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
+    final borderPaint =
+        Paint()
+          ..color = const Color(0xFFBDBDBD)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5;
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), borderPaint);
 
     // 活动帧指示器（右上角闪烁点）
@@ -157,10 +159,11 @@ class _CanvasPlaceholderPainter extends CustomPainter {
     tp.paint(canvas, Offset((w - tp.width) / 2, (h - tp.height) / 2));
 
     // 角落标记
-    final cornerPaint = Paint()
-      ..color = const Color(0xFF1A73E8)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+    final cornerPaint =
+        Paint()
+          ..color = const Color(0xFF1A73E8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0;
     // 左上
     canvas.drawLine(const Offset(4, 4), const Offset(4, 12), cornerPaint);
     canvas.drawLine(const Offset(4, 4), const Offset(12, 4), cornerPaint);

@@ -79,7 +79,11 @@ class MailService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _inbox = await apiStorageFetchInbox(folder: 'INBOX', limit: 50, offset: 0);
+      _inbox = await apiStorageFetchInbox(
+        folder: 'INBOX',
+        limit: 50,
+        offset: 0,
+      );
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -157,36 +161,36 @@ class MailService extends ChangeNotifier {
 /// MailInfo 不可变更新辅助
 extension _MailInfoCopy on MailInfo {
   MailInfo copyWithStarred(bool isStarred) => MailInfo(
-        id: id,
-        messageId: messageId,
-        from: from,
-        to: to,
-        cc: cc,
-        subject: subject,
-        body: body,
-        date: date,
-        isRead: isRead,
-        isStarred: isStarred,
-        tags: tags,
-        attachments: attachments,
-        isEncrypted: isEncrypted,
-        isSigned: isSigned,
-      );
+    id: id,
+    messageId: messageId,
+    from: from,
+    to: to,
+    cc: cc,
+    subject: subject,
+    body: body,
+    date: date,
+    isRead: isRead,
+    isStarred: isStarred,
+    tags: tags,
+    attachments: attachments,
+    isEncrypted: isEncrypted,
+    isSigned: isSigned,
+  );
 
   MailInfo copyWithRead(bool isRead) => MailInfo(
-        id: id,
-        messageId: messageId,
-        from: from,
-        to: to,
-        cc: cc,
-        subject: subject,
-        body: body,
-        date: date,
-        isRead: isRead,
-        isStarred: isStarred,
-        tags: tags,
-        attachments: attachments,
-        isEncrypted: isEncrypted,
-        isSigned: isSigned,
-      );
+    id: id,
+    messageId: messageId,
+    from: from,
+    to: to,
+    cc: cc,
+    subject: subject,
+    body: body,
+    date: date,
+    isRead: isRead,
+    isStarred: isStarred,
+    tags: tags,
+    attachments: attachments,
+    isEncrypted: isEncrypted,
+    isSigned: isSigned,
+  );
 }

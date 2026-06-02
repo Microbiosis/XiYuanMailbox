@@ -21,10 +21,13 @@ class MailList extends StatelessWidget {
             SizedBox(
               height: 200,
               child: Center(
-                child: Text('收件箱为空',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.outline,
-                        fontSize: 16)),
+                child: Text(
+                  '收件箱为空',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.outline,
+                    fontSize: 16,
+                  ),
+                ),
               ),
             ),
           ],
@@ -55,27 +58,36 @@ class _MailTile extends StatelessWidget {
       leading: CircleAvatar(
         backgroundColor:
             isRead ? cs.surfaceContainerHighest : cs.primaryContainer,
-        child: Text(mail.from.isNotEmpty ? mail.from[0].toUpperCase() : '?',
-            style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: isRead ? cs.outline : cs.primary)),
-      ),
-      title: Text(mail.subject,
+        child: Text(
+          mail.from.isNotEmpty ? mail.from[0].toUpperCase() : '?',
           style: TextStyle(
-              fontWeight: isRead ? FontWeight.normal : FontWeight.bold),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis),
+            fontWeight: FontWeight.bold,
+            color: isRead ? cs.outline : cs.primary,
+          ),
+        ),
+      ),
+      title: Text(
+        mail.subject,
+        style: TextStyle(
+          fontWeight: isRead ? FontWeight.normal : FontWeight.bold,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: Text(mail.from, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (mail.isStarred) Icon(LucideIcons.star, color: cs.tertiary, size: 16),
+          if (mail.isStarred)
+            Icon(LucideIcons.star, color: cs.tertiary, size: 16),
           const SizedBox(width: 4),
           if (mail.attachments.isNotEmpty)
             Icon(LucideIcons.paperclip, color: cs.outline, size: 16),
           const SizedBox(width: 8),
-          Text(_formatDisplayDate(mail.date),
-              style: TextStyle(fontSize: 12, color: cs.outline)),
+          Text(
+            _formatDisplayDate(mail.date),
+            style: TextStyle(fontSize: 12, color: cs.outline),
+          ),
         ],
       ),
       onTap: () {

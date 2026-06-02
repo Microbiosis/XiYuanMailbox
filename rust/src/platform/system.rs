@@ -130,11 +130,11 @@ pub fn os_version() -> String {
         if let Ok(content) = std::fs::read_to_string("/etc/os-release") {
             for line in content.lines() {
                 if let Some(rest) = line.strip_prefix("PRETTY_NAME=") {
-                    return rest.trim_matches('"').to_string();
+                    rest.trim_matches('"').to_string()
                 }
             }
         }
-        return "Linux".to_string();
+        "Linux".to_string()
     }
     #[cfg(target_os = "macos")]
     {

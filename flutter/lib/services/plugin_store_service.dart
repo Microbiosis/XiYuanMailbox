@@ -131,20 +131,33 @@ class PluginStoreService extends ChangeNotifier {
       _runInstall(() => apiPluginInstallFromPath(path: path));
 
   Future<bool> installFromRepo(
-      String owner, String name, String pluginId,
-      {required String downloadUrl, required String releaseTag}) async {
+    String owner,
+    String name,
+    String pluginId, {
+    required String downloadUrl,
+    required String releaseTag,
+  }) async {
     return _runInstall(() async {
       await apiPluginInstallFromRepo(
-        owner: owner, name: name, pluginId: pluginId,
-        downloadUrl: downloadUrl, releaseTag: releaseTag);
+        owner: owner,
+        name: name,
+        pluginId: pluginId,
+        downloadUrl: downloadUrl,
+        releaseTag: releaseTag,
+      );
       return PluginInspectResult(
-        name: pluginId, id: pluginId, permissions: [],
-        riskLevel: 0, passed: true,
+        name: pluginId,
+        id: pluginId,
+        permissions: [],
+        riskLevel: 0,
+        passed: true,
       );
     });
   }
 
-  Future<bool> _runInstall(Future<PluginInspectResult> Function() action) async {
+  Future<bool> _runInstall(
+    Future<PluginInspectResult> Function() action,
+  ) async {
     _loading = true;
     _error = null;
     notifyListeners();
@@ -200,9 +213,19 @@ class PluginStoreService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> addRepo(String owner, String name, {String? branch, String? baseUrl}) async {
+  Future<bool> addRepo(
+    String owner,
+    String name, {
+    String? branch,
+    String? baseUrl,
+  }) async {
     try {
-      await apiPluginRepoAdd(owner: owner, name: name, branch: branch, baseUrl: baseUrl);
+      await apiPluginRepoAdd(
+        owner: owner,
+        name: name,
+        branch: branch,
+        baseUrl: baseUrl,
+      );
       await refreshRepos();
       return true;
     } catch (e) {
@@ -220,8 +243,12 @@ class PluginStoreService extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    return addRepo(parsed['owner']!, parsed['name']!,
-        branch: parsed['branch'], baseUrl: parsed['baseUrl']);
+    return addRepo(
+      parsed['owner']!,
+      parsed['name']!,
+      branch: parsed['branch'],
+      baseUrl: parsed['baseUrl'],
+    );
   }
 
   Future<bool> removeRepo(String owner, String name) async {
@@ -261,14 +288,23 @@ class PluginStoreService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> updatePlugin(String pluginId,
-      {required String downloadUrl, required String releaseTag}) async {
+  Future<bool> updatePlugin(
+    String pluginId, {
+    required String downloadUrl,
+    required String releaseTag,
+  }) async {
     return _runInstall(() async {
       await apiPluginUpdate(
-        pluginId: pluginId, downloadUrl: downloadUrl, releaseTag: releaseTag);
+        pluginId: pluginId,
+        downloadUrl: downloadUrl,
+        releaseTag: releaseTag,
+      );
       return PluginInspectResult(
-        name: pluginId, id: pluginId, permissions: [],
-        riskLevel: 0, passed: true,
+        name: pluginId,
+        id: pluginId,
+        permissions: [],
+        riskLevel: 0,
+        passed: true,
       );
     });
   }
@@ -282,7 +318,9 @@ class PluginStoreService extends ChangeNotifier {
       final list = await apiPluginList();
       _installedPlugins
         ..clear()
-        ..addAll(list.map((p) => PluginInfo(
+        ..addAll(
+          list.map(
+            (p) => PluginInfo(
               id: p.id,
               name: p.name,
               version: p.version,
@@ -293,7 +331,9 @@ class PluginStoreService extends ChangeNotifier {
               installed: true,
               enabled: p.enabled,
               hasActions: p.hasActions,
-            )));
+            ),
+          ),
+        );
     } catch (e) {
       _error = '加载已安装插件失败: $e';
     }
@@ -302,7 +342,8 @@ class PluginStoreService extends ChangeNotifier {
 
   void selectPlugin(String pluginId) {
     _selectedPluginId = pluginId;
-    _selectedPlugin = _installedPlugins.where((p) => p.id == pluginId).firstOrNull;
+    _selectedPlugin =
+        _installedPlugins.where((p) => p.id == pluginId).firstOrNull;
     _currentView = PluginView.detail;
     notifyListeners();
   }
@@ -323,10 +364,13 @@ class PluginStoreService extends ChangeNotifier {
       }
       final idx = _installedPlugins.indexWhere((p) => p.id == pluginId);
       if (idx >= 0) {
-        _installedPlugins[idx] = _installedPlugins[idx].copyWith(enabled: enable);
+        _installedPlugins[idx] = _installedPlugins[idx].copyWith(
+          enabled: enable,
+        );
       }
       if (_selectedPluginId == pluginId) {
-        _selectedPlugin = _installedPlugins.where((p) => p.id == pluginId).firstOrNull;
+        _selectedPlugin =
+            _installedPlugins.where((p) => p.id == pluginId).firstOrNull;
       }
       notifyListeners();
       return true;
@@ -367,18 +411,27 @@ class PluginStoreService extends ChangeNotifier {
 
 /// 从仓库 URL 解析出 owner/name/baseUrl
 Map<String, String>? parseRepoUrl(String url) {
-  url = url.trim().replaceAll(RegExp(r'/+$'), '').replaceAll(RegExp(r'\.git$'), '');
+  url = url
+      .trim()
+      .replaceAll(RegExp(r'/+$'), '')
+      .replaceAll(RegExp(r'\.git$'), '');
   final schemeEnd = url.indexOf('://');
   if (schemeEnd < 0) return null;
   final afterScheme = url.substring(schemeEnd + 3);
   final slashPos = afterScheme.indexOf('/');
   if (slashPos < 0) return null;
   final host = afterScheme.substring(0, slashPos);
-  final path = afterScheme.substring(slashPos + 1).replaceAll(RegExp(r'^/|/$'), '');
+  final path = afterScheme
+      .substring(slashPos + 1)
+      .replaceAll(RegExp(r'^/|/$'), '');
   final parts = path.split('/').where((p) => p.isNotEmpty).toList();
   if (parts.length < 2) return null;
-  final baseUrl = host == 'github.com'
-      ? 'https://api.github.com'
-      : 'https://$host/api/v1';
-  return {'owner': parts[0], 'name': parts[1], 'branch': 'main', 'baseUrl': baseUrl};
+  final baseUrl =
+      host == 'github.com' ? 'https://api.github.com' : 'https://$host/api/v1';
+  return {
+    'owner': parts[0],
+    'name': parts[1],
+    'branch': 'main',
+    'baseUrl': baseUrl,
+  };
 }

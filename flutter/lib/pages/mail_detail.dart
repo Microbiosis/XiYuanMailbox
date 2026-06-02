@@ -94,9 +94,9 @@ class _MailDetailPageState extends State<MailDetailPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('下载失败: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('下载失败: $e')));
       }
     } finally {
       if (mounted) setState(() => _downloading = null);
@@ -113,18 +113,24 @@ class _MailDetailPageState extends State<MailDetailPage> {
       final navigator = Navigator.of(context);
       final confirm = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('删除邮件'),
-          content: Text('确定要删除 "${mail.subject}" 吗？'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消')),
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('删除', style: TextStyle(color: AppColors.error))),
-          ],
-        ),
+        builder:
+            (ctx) => AlertDialog(
+              title: const Text('删除邮件'),
+              content: Text('确定要删除 "${mail.subject}" 吗？'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('取消'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text(
+                    '删除',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
+              ],
+            ),
       );
       if (confirm != true || !mounted) return;
       setState(() => _deleting = true);
@@ -141,45 +147,53 @@ class _MailDetailPageState extends State<MailDetailPage> {
         title: Text(mail.subject, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            icon: mail.isStarred
-                ? const Icon(LucideIcons.star, color: AppColors.warning)
-                : const Icon(LucideIcons.star),
-            onPressed: _toggling
-                ? null
-                : () async {
-                    setState(() => _toggling = true);
-                    try {
-                      await mailService.toggleStar(mail.id);
-                    } finally {
-                      if (mounted) setState(() => _toggling = false);
-                    }
-                  },
+            icon:
+                mail.isStarred
+                    ? const Icon(LucideIcons.star, color: AppColors.warning)
+                    : const Icon(LucideIcons.star),
+            onPressed:
+                _toggling
+                    ? null
+                    : () async {
+                      setState(() => _toggling = true);
+                      try {
+                        await mailService.toggleStar(mail.id);
+                      } finally {
+                        if (mounted) setState(() => _toggling = false);
+                      }
+                    },
             tooltip: mail.isStarred ? '取消星标' : '添加星标',
           ),
           IconButton(
-            icon: mail.isRead
-                ? const Icon(LucideIcons.mail)
-                : const Icon(LucideIcons.mailOpen),
-            onPressed: _toggling
-                ? null
-                : () async {
-                    setState(() => _toggling = true);
-                    try {
-                      await mailService.toggleRead(mail.id);
-                    } finally {
-                      if (mounted) setState(() => _toggling = false);
-                    }
-                  },
+            icon:
+                mail.isRead
+                    ? const Icon(LucideIcons.mail)
+                    : const Icon(LucideIcons.mailOpen),
+            onPressed:
+                _toggling
+                    ? null
+                    : () async {
+                      setState(() => _toggling = true);
+                      try {
+                        await mailService.toggleRead(mail.id);
+                      } finally {
+                        if (mounted) setState(() => _toggling = false);
+                      }
+                    },
             tooltip: mail.isRead ? '标记未读' : '标记已读',
           ),
           IconButton(
-            icon: _deleting
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: AppColors.error))
-                : const Icon(LucideIcons.trash2, color: AppColors.error),
+            icon:
+                _deleting
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.error,
+                      ),
+                    )
+                    : const Icon(LucideIcons.trash2, color: AppColors.error),
             onPressed: _deleting || _toggling ? null : doDelete,
             tooltip: '删除',
           ),
@@ -213,41 +227,52 @@ class _MailDetailPageState extends State<MailDetailPage> {
                 if (mail.tags.isNotEmpty) ...[
                   Wrap(
                     spacing: 6,
-                    children: mail.tags
-                        .map((t) => Chip(
-                              label:
-                                  Text(t, style: const TextStyle(fontSize: 12)),
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: VisualDensity.compact,
-                            ))
-                        .toList(),
+                    children:
+                        mail.tags
+                            .map(
+                              (t) => Chip(
+                                label: Text(
+                                  t,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            )
+                            .toList(),
                   ),
                   const SizedBox(height: 8),
                 ],
                 if (mail.attachments.isNotEmpty) ...[
-                  const Text('附件',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  const Text(
+                    '附件',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
                   const SizedBox(height: 4),
-                  ...mail.attachments.map((a) => ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(LucideIcons.paperclip),
-                        title: Text(a.filename),
-                        subtitle:
-                            Text('${a.mimeType} · ${_formatSize(a.size)}'),
-                        trailing: _downloading == a.filename
-                            ? const SizedBox(
+                  ...mail.attachments.map(
+                    (a) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(LucideIcons.paperclip),
+                      title: Text(a.filename),
+                      subtitle: Text('${a.mimeType} · ${_formatSize(a.size)}'),
+                      trailing:
+                          _downloading == a.filename
+                              ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(LucideIcons.download, size: 18),
-                        onTap: _downloading == null
-                            ? () => _downloadAttachment(a, mail.id)
-                            : null,
-                      )),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : const Icon(LucideIcons.download, size: 18),
+                      onTap:
+                          _downloading == null
+                              ? () => _downloadAttachment(a, mail.id)
+                              : null,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                 ],
                 const Divider(),
@@ -262,11 +287,11 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   HtmlWidget(
                     mail.bodyHtml!,
                     textStyle: const TextStyle(fontSize: 14, height: 1.6),
-                    onErrorBuilder: (context, element, error) =>
-                        SelectableText(
-                      mail.bodyText ?? mail.body ?? '(渲染失败)',
-                      style: const TextStyle(fontSize: 14, height: 1.6),
-                    ),
+                    onErrorBuilder:
+                        (context, element, error) => SelectableText(
+                          mail.bodyText ?? mail.body ?? '(渲染失败)',
+                          style: const TextStyle(fontSize: 14, height: 1.6),
+                        ),
                   )
                 else
                   SelectableText(
@@ -283,7 +308,8 @@ class _MailDetailPageState extends State<MailDetailPage> {
                       child: Row(
                         children: [
                           const SizedBox(
-                            width: 18, height: 18,
+                            width: 18,
+                            height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),
                           const SizedBox(width: 12),
@@ -304,15 +330,19 @@ class _MailDetailPageState extends State<MailDetailPage> {
                         children: [
                           Row(
                             children: [
-                              Icon(LucideIcons.sparkles,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.primary),
+                              Icon(
+                                LucideIcons.sparkles,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                               const SizedBox(width: 6),
-                              Text('AI $_aiAction',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  )),
+                              Text(
+                                'AI $_aiAction',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
                               const Spacer(),
                               IconButton(
                                 icon: const Icon(LucideIcons.copy, size: 16),
@@ -323,17 +353,20 @@ class _MailDetailPageState extends State<MailDetailPage> {
                               ),
                               IconButton(
                                 icon: const Icon(LucideIcons.x, size: 16),
-                                onPressed: () => setState(() {
-                                  _aiResult = null;
-                                  _aiAction = null;
-                                }),
+                                onPressed:
+                                    () => setState(() {
+                                      _aiResult = null;
+                                      _aiAction = null;
+                                    }),
                                 tooltip: '关闭',
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
-                          SelectableText(_aiResult!,
-                              style: const TextStyle(fontSize: 14, height: 1.6)),
+                          SelectableText(
+                            _aiResult!,
+                            style: const TextStyle(fontSize: 14, height: 1.6),
+                          ),
                         ],
                       ),
                     ),
@@ -356,35 +389,48 @@ class _MailDetailPageState extends State<MailDetailPage> {
                 _ActionButton(
                   icon: LucideIcons.reply,
                   label: '回复',
-                  onTap: () =>
-                      Navigator.pushNamed(context, '/compose', arguments: {
-                    'to': mail.from,
-                    'subject': 'Re: ${mail.subject}',
-                  }),
+                  onTap:
+                      () => Navigator.pushNamed(
+                        context,
+                        '/compose',
+                        arguments: {
+                          'to': mail.from,
+                          'subject': 'Re: ${mail.subject}',
+                        },
+                      ),
                 ),
                 const SizedBox(width: 8),
                 _ActionButton(
                   icon: LucideIcons.replyAll,
                   label: '全部回复',
-                  onTap: () =>
-                      Navigator.pushNamed(context, '/compose', arguments: {
-                    'to': mail.from,
-                    'cc': mail.cc,
-                    'subject': 'Re: ${mail.subject}',
-                  }),
+                  onTap:
+                      () => Navigator.pushNamed(
+                        context,
+                        '/compose',
+                        arguments: {
+                          'to': mail.from,
+                          'cc': mail.cc,
+                          'subject': 'Re: ${mail.subject}',
+                        },
+                      ),
                 ),
                 const SizedBox(width: 8),
                 _ActionButton(
                   icon: LucideIcons.forward,
                   label: '转发',
-                  onTap: () =>
-                      Navigator.pushNamed(context, '/compose', arguments: {
-                    'subject': 'Fwd: ${mail.subject}',
-                    'body': '\n\n---------- 转发邮件 ----------\n'
-                        '发件人: ${mail.from}\n'
-                        '时间: ${mail.date ?? ""}\n\n'
-                        '${mail.bodyText ?? mail.body ?? ""}',
-                  }),
+                  onTap:
+                      () => Navigator.pushNamed(
+                        context,
+                        '/compose',
+                        arguments: {
+                          'subject': 'Fwd: ${mail.subject}',
+                          'body':
+                              '\n\n---------- 转发邮件 ----------\n'
+                              '发件人: ${mail.from}\n'
+                              '时间: ${mail.date ?? ""}\n\n'
+                              '${mail.bodyText ?? mail.body ?? ""}',
+                        },
+                      ),
                 ),
                 const SizedBox(width: 8),
                 _ActionButton(
@@ -399,17 +445,22 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   onTap: _aiLoading ? () {} : () => _aiTranslate(mail),
                 ),
                 // 插件功能键（从已加载插件的 [[actions]] 动态渲染）
-                ..._pluginActions.map((action) => Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: _ActionButton(
-                    icon: _pluginIcon(action.icon),
-                    label: action.label,
-                    onTap: _pluginActionLoading != null
-                        ? () {}
-                        : () => _callPluginAction(action, mail),
-                    loading: _pluginActionLoading == '${action.pluginId}:${action.actionId}',
+                ..._pluginActions.map(
+                  (action) => Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: _ActionButton(
+                      icon: _pluginIcon(action.icon),
+                      label: action.label,
+                      onTap:
+                          _pluginActionLoading != null
+                              ? () {}
+                              : () => _callPluginAction(action, mail),
+                      loading:
+                          _pluginActionLoading ==
+                          '${action.pluginId}:${action.actionId}',
+                    ),
                   ),
-                )),
+                ),
               ],
             ),
           ),
@@ -425,9 +476,12 @@ class _MailDetailPageState extends State<MailDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-              width: 56,
-              child: Text(label,
-                  style: const TextStyle(color: AppColors.gray400, fontSize: 13))),
+            width: 56,
+            child: Text(
+              label,
+              style: const TextStyle(color: AppColors.gray400, fontSize: 13),
+            ),
+          ),
           Expanded(child: Text(value, style: const TextStyle(fontSize: 14))),
         ],
       ),
@@ -440,7 +494,10 @@ class _MailDetailPageState extends State<MailDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.gray400, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.gray400, fontSize: 12),
+          ),
           const SizedBox(height: 2),
           Text(value, style: const TextStyle(fontSize: 14)),
         ],
@@ -462,33 +519,54 @@ class _MailDetailPageState extends State<MailDetailPage> {
   }
 
   Future<void> _aiSummarize(MailInfo mail) async {
-    setState(() { _aiLoading = true; _aiAction = '摘要'; _aiResult = null; });
+    setState(() {
+      _aiLoading = true;
+      _aiAction = '摘要';
+      _aiResult = null;
+    });
     try {
-      final text = '${mail.from}: ${mail.subject}\n\n${mail.bodyText ?? mail.body ?? ""}';
+      final text =
+          '${mail.from}: ${mail.subject}\n\n${mail.bodyText ?? mail.body ?? ""}';
       final result = await AiService.summarize(text);
-      if (mounted) setState(() { _aiResult = result; _aiLoading = false; });
+      if (mounted)
+        setState(() {
+          _aiResult = result;
+          _aiLoading = false;
+        });
     } catch (e) {
       if (mounted) {
-        setState(() { _aiLoading = false; });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('AI 摘要失败: $e')),
-        );
+        setState(() {
+          _aiLoading = false;
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('AI 摘要失败: $e')));
       }
     }
   }
 
   Future<void> _aiTranslate(MailInfo mail) async {
-    setState(() { _aiLoading = true; _aiAction = '翻译'; _aiResult = null; });
+    setState(() {
+      _aiLoading = true;
+      _aiAction = '翻译';
+      _aiResult = null;
+    });
     try {
       final text = mail.bodyText ?? mail.body ?? mail.subject;
       final result = await AiService.translate(text);
-      if (mounted) setState(() { _aiResult = result; _aiLoading = false; });
+      if (mounted)
+        setState(() {
+          _aiResult = result;
+          _aiLoading = false;
+        });
     } catch (e) {
       if (mounted) {
-        setState(() { _aiLoading = false; });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('AI 翻译失败: $e')),
-        );
+        setState(() {
+          _aiLoading = false;
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('AI 翻译失败: $e')));
       }
     }
   }
@@ -498,15 +576,24 @@ class _MailDetailPageState extends State<MailDetailPage> {
     if (action.confirm) {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(action.label),
-          content: Text('确定要对这封邮件执行「${action.label}」吗？\n'
-              '来自插件: ${action.pluginName}'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('执行')),
-          ],
-        ),
+        builder:
+            (ctx) => AlertDialog(
+              title: Text(action.label),
+              content: Text(
+                '确定要对这封邮件执行「${action.label}」吗？\n'
+                '来自插件: ${action.pluginName}',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('执行'),
+                ),
+              ],
+            ),
       );
       if (ok != true || !mounted) return;
     }
@@ -514,7 +601,8 @@ class _MailDetailPageState extends State<MailDetailPage> {
     final actionKey = '${action.pluginId}:${action.actionId}';
     setState(() => _pluginActionLoading = actionKey);
     try {
-      final contextJson = '{"mail_id":"${mail.id}",'
+      final contextJson =
+          '{"mail_id":"${mail.id}",'
           '"subject":"${mail.subject}",'
           '"from":"${mail.from}",'
           '"to":"${mail.to}"}';
@@ -524,14 +612,17 @@ class _MailDetailPageState extends State<MailDetailPage> {
         contextJson: contextJson,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${action.label} 已提交')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${action.label} 已提交')));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${action.label} 失败: $e'), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text('${action.label} 失败: $e'),
+            backgroundColor: AppColors.error,
+          ),
         );
       }
     } finally {
@@ -577,12 +668,14 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: loading ? null : onTap,
-      icon: loading
-          ? const SizedBox(
-              width: 16, height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon, size: 18),
+      icon:
+          loading
+              ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+              : Icon(icon, size: 18),
       label: Text(label, style: const TextStyle(fontSize: 13)),
     );
   }

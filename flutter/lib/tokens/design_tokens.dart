@@ -536,4 +536,3 @@ abstract class AppText {
   static const double xxl = 24;
   static const double xxxl = 30;
 }
-

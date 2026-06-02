@@ -20,17 +20,16 @@ class AccountService {
     required String smtpHost,
     required int smtpPort,
     String authType = 'password',
-  }) =>
-      apiAccountSave(
-        name: name,
-        email: email,
-        password: password,
-        imapHost: imapHost,
-        imapPort: imapPort,
-        smtpHost: smtpHost,
-        smtpPort: smtpPort,
-        authType: authType,
-      );
+  }) => apiAccountSave(
+    name: name,
+    email: email,
+    password: password,
+    imapHost: imapHost,
+    imapPort: imapPort,
+    smtpHost: smtpHost,
+    smtpPort: smtpPort,
+    authType: authType,
+  );
 
   /// 列出所有账户
   static Future<List<AccountListItem>> list() => apiAccountList();

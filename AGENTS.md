@@ -1,4 +1,4 @@
-# AGENTS.md — XiYuan Mailbox V3.5.2 "Pearl"
+# AGENTS.md — XiYuan Mailbox V3.5.3 "Pearl"
 
 > AI 代理与开发者快速参考。
 
@@ -13,11 +13,11 @@
 | 属性 | 值 |
 |------|-----|
 | 项目名称 | XiYuan Mailbox (汐源邮箱) |
-| 版本 | V3.5.2 "Pearl" |
+| 版本 | V3.5.3 "Pearl" |
 | 架构 | Rust 宿主 → Flutter UI |
-| Rust 源文件 | 94 |
-| Flutter 源文件 | 29 |
-| Rust 测试 | 180 (174 lib + 6 integration) |
+| Rust 源文件 | 95 |
+| Flutter 源文件 | 40 |
+| Rust 测试 | 214 |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 | TLS 后端 | rustls + RustCrypto (纯 Rust，无 native-tls) |
 
@@ -25,8 +25,8 @@
 
 ```
 XiYuanMailbox/
-├── rust/              # Rust 宿主 (94 .rs 文件)
-│   ├── Cargo.toml     # xiyuan-core 3.5.2
+├── rust/              # Rust 宿主 (95 .rs 文件)
+│   ├── Cargo.toml     # xiyuan-core 3.5.3
 │   └── src/
 │       ├── main.rs    # 二进制入口
 │       ├── lib.rs     # 库入口
@@ -119,7 +119,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 
 | 模块 | Flutter 位置 | 说明 |
 |------|-------------|------|
-| 国际化 | `flutter/lib/i18n/` | AppLocalizations + 11 ARB 文件 |
+| 国际化 | `flutter/lib/i18n/` | AppLocalizations (Dart 硬编码) |
 | 插件商店 | `flutter/lib/services/plugin_store_service.dart` | 插件商店状态管理 |
 | 模板引擎 | `flutter/lib/template/` | TemplateEditorWidget（实时预览） |
 
@@ -161,7 +161,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 
 ```bash
 cd rust
-cargo test           # Rust 测试 (180)
+cargo test           # Rust 测试 (214)
 cargo clippy         # Lint
 cargo fmt --check    # 格式检查
 ```
@@ -195,7 +195,7 @@ cargo fmt --check    # 格式检查
 | 文档 | 说明 |
 |------|------|
 | [README.md](./README.md) | 项目概览 |
-| [CONTEXT.md](./CONTEXT.md) | 领域术语表 (81 个术语) |
+| [CONTEXT.md](./CONTEXT.md) | 领域术语表 (60 个术语) |
 | [CHANGELOG.md](./CHANGELOG.md) | 完整版本变更历史 |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 架构详解 |
 | [docs/API.md](./docs/API.md) | Rust API 参考 |
@@ -220,4 +220,4 @@ cargo fmt --check    # 格式检查
 
 ---
 
-**最后更新**: 2026-05-28 CST
+**最后更新**: 2026-06-02 CST

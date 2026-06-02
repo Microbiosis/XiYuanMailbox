@@ -1,12 +1,22 @@
-# XiYuan Mailbox V3.5.2 "Pearl" — 当前状态与后续规划
+# XiYuan Mailbox V3.5.3 "Pearl" — 当前状态与后续规划
 
 ## 当前状态
 
 | 层 | 完成度 | 说明 |
 |----|--------|------|
-| Rust 宿主 | ~95% | 94 个模块, 核心功能完整 |
+| Rust 宿主 | ~95% | 95 个模块, 核心功能完整 |
 | Flutter UI | ~70% | 邮件核心流程可用, 更多页面待完善 |
 | 设计系统 | 完成 | 三层令牌架构 + 组件规格文档 |
+
+## 已完成 (V3.5.3)
+
+- [x] IMAP IDLE 推送（RFC 2177）
+- [x] HTML 邮件渲染（`body_html`/`body_text` 双字段）
+- [x] 模板引擎（Mustache-like，16 个测试）
+- [x] 插件功能键 + 生命周期 API
+- [x] 插件仓库管理（GitHub Release 发现/更新）
+- [x] WASM 安全加固（五层安全链）
+- [x] MoonBit WASM 插件 SDK
 
 ## 已完成 (V3.5.2)
 
@@ -40,20 +50,3 @@
 2. **入口是 Rust main.rs** — 不是 Flutter
 3. **Rust 工具链 1.95** — 锁定在 `rust/rust-toolchain.toml`
 4. **纯 Rust TLS** — 使用 rustls + RustCrypto，禁止 native-tls/ring
-
-## 依赖版本
-
-```toml
-wasmtime = "32"
-redb = "2"
-tantivy = "0.22"
-toml = "0.8"
-sha2 = "0.11"
-hmac = "0.13"
-pbkdf2 = "0.13"
-base64 = "0.22"
-hex = "0.4"
-flutter_rust_bridge = { version = "2", optional = true }
-```
-
-Rust 工具链：`1.95`（`rust-toolchain.toml`）

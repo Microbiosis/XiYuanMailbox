@@ -1,6 +1,6 @@
 name: xiyuan_mailbox
 description: XiYuan Mailbox — 汐源邮箱 Flutter 桌面客户端
-version: 3.5.2
+version: 3.5.3
 
 publish_to: none
 
@@ -27,8 +27,6 @@ dependencies:
   flutter_local_notifications: ^21.0.0
 
   # UI 组件
-  google_fonts: ^8.1.0
-  flutter_svg: ^2.0.0
   lucide_icons: ^0.257.0
   intl: ^0.20.2
 

@@ -1,7 +1,7 @@
 # XiYuan Mailbox Windows Guide
 
-**Version**: V3.5.2 "Pearl"
-**Last Updated**: 2026-05-26
+**Version**: V3.5.3 "Pearl"
+**Last Updated**: 2026-06-02
 **OS**: Windows 10 / Windows 11
 
 ---

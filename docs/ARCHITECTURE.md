@@ -1,7 +1,7 @@
 # XiYuan Mailbox 详细架构文档
 
-**版本**: V3.5.2 "Pearl"
-**更新日期**: 2026-05-28
+**版本**: V3.5.3 "Pearl"
+**更新日期**: 2026-06-02
 **编程语言**: Rust (宿主机) + Dart (Flutter UI)
 
 ---
@@ -31,10 +31,10 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 
 | 属性 | 值 |
 |------|-----|
-| 版本 | V3.5.2 "Pearl" (珍珠) |
+| 版本 | V3.5.3 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
-| 宿主机 | Rust (94 个 .rs 模块) |
-| GUI 框架 | Flutter (29 个 .dart 文件, flutter_rust_bridge V2) |
+| 宿主机 | Rust (95 个 .rs 模块) |
+| GUI 框架 | Flutter (40 个 .dart 文件, flutter_rust_bridge V2) |
 | 插件运行时 | WASM (wasmtime) |
 | 异步运行时 | Tokio (full features) |
 | 数据库 | redb (MVCC) + Tantivy (全文检索) |
@@ -478,7 +478,7 @@ Rust 构建：
 | 目标 | 命令 | 说明 |
 |------|------|------|
 | `rust-build` | `cargo build --release` | Windows MSVC 编译 |
-| `rust-test` | `cargo test` | 运行 180 个 Rust 测试 |
+| `rust-test` | `cargo test` | 运行 214 个 Rust 测试 |
 | `rust-linux-x86_64` | `cargo-zigbuild` | Linux x86_64 交叉编译 |
 | `rust-linux-arm64` | `cargo-zigbuild` | Linux ARM64 交叉编译 |
 | `rust-riscv64` | `cargo-zigbuild` | RISC-V Linux 交叉编译 |
@@ -839,12 +839,12 @@ Rust 宿主通过 wasmtime 的 `Linker::func_wrap` 向插件暴露 `env` 命名�
 
 ```
 rust/src/
-├── 各模块内的 #[cfg(test)] mod tests 块  # 180 个测试
+├── 各模块内的 #[cfg(test)] mod tests 块  # 214 个测试
 tests/
 └── unit/                      # 单元测试 (16 子目录, 37 文件)
 ```
 
-### 12.2 Rust 侧测试 (180 个)
+### 12.2 Rust 侧测试 (214 个)
 
 每个 `.rs` 文件内含 `#[cfg(test)] mod tests` 块。运行：`cd rust && cargo test`
 

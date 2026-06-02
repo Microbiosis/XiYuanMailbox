@@ -3,7 +3,6 @@
 
 # Core architecture
 /rust/              @Microbiosis
-/src/xiyan/         @Microbiosis
 /flutter/           @Microbiosis
 
 # CI/CD

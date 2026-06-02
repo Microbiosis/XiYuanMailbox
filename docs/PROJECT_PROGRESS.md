@@ -1,7 +1,7 @@
-# XiYuan Mailbox V3.5.2 "Pearl" — 项目进度报告
+# XiYuan Mailbox V3.5.3 "Pearl" — 项目进度报告
 
-**检测时间**: 2026-05-26 CST
-**版本**: V3.5.2 "Pearl"
+**检测时间**: 2026-06-02 CST
+**版本**: V3.5.3 "Pearl"
 
 ---
 

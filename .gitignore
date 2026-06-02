@@ -1,4 +1,4 @@
-# XiYuan Mailbox .gitignore v3.3.0
+# XiYuan Mailbox .gitignore v3.5.3
 
 # C 扩展产物
 ext/*.so
@@ -27,17 +27,30 @@ logs/
 *.tmp
 *.bak
 *~
+tmp/
+outputs/
 
 # 测试产物
 coverage/
 test-results/
 .luacov
 
+# 测试数据库 (运行时产生)
+*.db
+*.db-wal
+*.db-shm
+
+# 运行时数据
+data/user_dictionary.txt
+
 # IDE / 编辑器
 .vscode/
 .idea/
 *.swp
 *.swo
+*.iml
+flutter/.flutter-plugins-dependencies
+flutter/devtools_options.yaml
 
 # 设计研究产物
 .lazyweb/
@@ -45,6 +58,8 @@ test-results/
 # Obsidian 自动生成状态（工作区布局、图谱设置）
 vault/.obsidian/workspace.json
 vault/.obsidian/graph.json
+vault/.obsidian/plugins/obsidian-local-rest-api/main.js
+vault/.obsidian/plugins/obsidian-local-rest-api/data.json
 
 # 操作系统
 .DS_Store
@@ -56,8 +71,3 @@ Thumbs.db
 # Windows 保留设备名 (禁止误输出产生的文件)
 NUL
 nul
-
-# 测试数据库 (运行时产生)
-*.db
-*.db-wal
-*.db-shm

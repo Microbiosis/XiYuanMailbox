@@ -4,7 +4,6 @@
 /// 比例 1:1，支持响应式布局（窄屏时上下排列）。
 library;
 
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../bridge/api.dart' as api;
 import '../tokens/design_tokens.dart';

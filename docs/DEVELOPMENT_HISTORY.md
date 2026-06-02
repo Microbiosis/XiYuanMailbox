@@ -2,7 +2,7 @@
 
 > 汐源邮箱 - 潮汐之源，连接无限
 
-本文档记录 XiYuan Mailbox 从 v1.0 到 v3.5.2 的完整发展历程。
+本文档记录 XiYuan Mailbox 从 v1.0 到 V3.5.3 的完整发展历程。
 
 ---
 
@@ -137,7 +137,7 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 - 测试通过: 1469/1469
 - 超大模块: 0 (>1500行)
 
-详见: [V3.3.0_PLAN.md](./V3.3.0_PLAN.md), [CHANGELOG.md](./CHANGELOG.md)
+详见: [V3.3.0_PLAN.md](./archive/V3.3.0_PLAN.md), [CHANGELOG.md](../CHANGELOG.md)
 
 ---
 
@@ -161,7 +161,7 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 
 **主题**: 功能完善 - 丰富用户体验
 
-详见: [XiYuanPlan_v3.1.md](./XiYuanPlan_v3.1.md)
+详见: [XiYuanPlan_v3.1.md](./archive/XiYuanPlan_v3.1.md)
 
 **核心更新**:
 - Phase 1: 插件系统
@@ -181,7 +181,7 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 
 **主题**: 基础奠定 - 构建核心邮件功能
 
-详见: [XiYuanPlan_v3.0.md](./XiYuanPlan_v3.0.md), [XiYuanProgress_v3.0.md](./XiYuanProgress_v3.0.md)
+详见: [XiYuanPlan_v3.0.md](./archive/XiYuanPlan_v3.0.md), [XiYuanProgress_v3.0.md](./archive/XiYuanProgress_v3.0.md)
 
 **核心更新**:
 - 7 层模块化架构
@@ -196,7 +196,7 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 
 ### v1.0 - v2.0 早期版本
 
-详见: [V1_V2_DETAILED_ANALYSIS.md](./V1_V2_DETAILED_ANALYSIS.md), [V1_V2_PROBLEM_ANALYSIS.md](./V1_V2_PROBLEM_ANALYSIS.md)
+详见: [V1_V2_DETAILED_ANALYSIS.md](./archive/V1_V2_DETAILED_ANALYSIS.md), [V1_V2_PROBLEM_ANALYSIS.md](./archive/V1_V2_PROBLEM_ANALYSIS.md)
 
 **历史问题**:
 - 架构混乱，模块职责不清
@@ -204,7 +204,7 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 - 路径冗余和文件名冗余
 - 目录嵌套过深 (4-7 层)
 
-这些问题的分析和解决详见 [V2_V3_FEATURE_COMPARISON.md](./V2_V3_FEATURE_COMPARISON.md)
+这些问题的分析和解决详见 [V2_V3_FEATURE_COMPARISON.md](./archive/V2_V3_FEATURE_COMPARISON.md)
 
 ---
 

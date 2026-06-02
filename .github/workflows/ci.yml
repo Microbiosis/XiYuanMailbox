@@ -12,8 +12,7 @@ on:
     branches: [main, develop, feature/**]
 
 env:
-  LUA_VERSION: "5.5.0"
-  RUST_VERSION: "1.89"
+  RUST_VERSION: "1.95.0"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -27,7 +26,7 @@ jobs:
     name: Rust
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -76,8 +75,8 @@ jobs:
         run: |
           COUNT=$(cargo test -- --list 2>/dev/null | grep -c 'test ' || echo 0)
           echo "  Rust test count: $COUNT"
-          if [ "$COUNT" -lt 60 ]; then
-            echo "::warning::Rust test count ($COUNT) below threshold (60) — possible regression"
+          if [ "$COUNT" -lt 180 ]; then
+            echo "::warning::Rust test count ($COUNT) below threshold (180) — possible regression"
           fi
         working-directory: rust
 
@@ -94,7 +93,7 @@ jobs:
           - aarch64-unknown-linux-gnu
           - riscv64gc-unknown-linux-gnu
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -144,7 +143,7 @@ jobs:
     name: Rust Coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -162,7 +161,7 @@ jobs:
         continue-on-error: true
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v6
+        uses: codecov/codecov-action@v5
         with:
           files: rust/lcov.info
           fail_ci_if_error: false
@@ -170,135 +169,13 @@ jobs:
         continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════
-  # J4: Lua — 全量测试 + 语法检查 + 模块校验
-  # ═══════════════════════════════════════════════════════════
-  lua:
-    name: Lua 5.5
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Build Lua ${{ env.LUA_VERSION }} from source
-        shell: bash
-        run: |
-          LUA_VER="${{ env.LUA_VERSION }}"
-          echo "Building Lua ${LUA_VER} from source..."
-          curl -sLO "https://www.lua.org/ftp/lua-${LUA_VER}.tar.gz"
-          echo "57ccc32bbbd005cab75bcc52444052535af691789dba2b9016d5c50640d68b3d  lua-${LUA_VER}.tar.gz" | sha256sum -c
-          tar -xzf "lua-${LUA_VER}.tar.gz"
-          cd "lua-${LUA_VER}"
-          make -j$(nproc) linux
-          sudo make install
-          cd ..
-          rm -rf "lua-${LUA_VER}" "lua-${LUA_VER}.tar.gz"
-          echo "Lua version:"
-          lua -v
-
-      - name: Verify Lua
-        shell: bash
-        run: |
-          lua -v
-          echo "LUA_PATH=$LUA_PATH"
-
-      - name: Lua syntax check (all .lua files)
-        shell: bash
-        run: |
-          BAD=0
-          while IFS= read -r f; do
-            RESULT=$(lua -e "local f,e=loadfile('$f') if not f then error(e) end" 2>&1)
-            if [ $? -ne 0 ]; then
-              echo "::error file=$f::Syntax error: $RESULT"
-              BAD=1
-            fi
-          done < <(find src tests -name "*.lua" -not -path "*/ext/*")
-          if [ $BAD -ne 0 ]; then exit 1; fi
-          echo "✅ All Lua files pass syntax check"
-
-      - name: Run Lua unit tests (with summary)
-        shell: bash
-        env:
-          LUA_PATH: "./src/?.lua;./src/?/init.lua;./tests/?.lua;;"
-        run: |
-          set +e
-          PASSED=0
-          FAILED=0
-          FAIL_LOG=$(mktemp)
-          echo "======== Lua Test Suite ========"
-
-          for test_file in $(find tests -name "test_*.lua" -o -name "run.lua" | sort); do
-            [ -f "$test_file" ] || continue
-
-            printf "▶ %-50s ... " "$test_file"
-            OUTPUT=$(lua "$test_file" 2>&1)
-            EXIT_CODE=$?
-
-            if [ "$EXIT_CODE" -eq 0 ] && ! echo "$OUTPUT" | grep -qE '[1-9][0-9]* failed'; then
-              PASSED=$((PASSED + 1))
-              echo "✅"
-            else
-              FAILED=$((FAILED + 1))
-              echo "❌ (exit=$EXIT_CODE)"
-              # Print last lines immediately for quick diagnosis
-              echo "--- last 8 lines ---"
-              echo "$OUTPUT" | tail -8
-              echo "--- end ---"
-              echo "=== $test_file ===" >> "$FAIL_LOG"
-              echo "$OUTPUT" >> "$FAIL_LOG"
-              echo "" >> "$FAIL_LOG"
-              echo "::error file=$test_file::Test failed (exit=$EXIT_CODE)"
-            fi
-          done
-
-          echo ""
-          echo "======== Results: $PASSED passed, $FAILED failed ========"
-
-          if [ "$FAILED" -gt 0 ]; then
-            echo "======== Full Failed Details ========"
-            cat "$FAIL_LOG"
-            rm -f "$FAIL_LOG"
-            exit 1
-          fi
-          rm -f "$FAIL_LOG"
-
-      - name: Show test coverage summary
-        shell: bash
-        run: |
-          echo "=== Lua Module Coverage ==="
-          TOTAL_MODULES=$(find src/xiyan -name "*.lua" | wc -l)
-          TESTED_MODULES=$(find tests -name "test_*.lua" | wc -l)
-          echo "  Lua modules: $TOTAL_MODULES"
-          echo "  Test files:  $TESTED_MODULES"
-          echo "  Ratio:       $(awk "BEGIN { printf \"%.1f%%\", ($TESTED_MODULES/$TOTAL_MODULES)*100 }")"
-
-      - name: Lua extended checks
-        shell: bash
-        env:
-          LUA_PATH: "./src/?.lua;./src/?/init.lua;;"
-        run: |
-          set +e
-          echo "=== Lua Extended Analysis ==="
-          TOTAL_TESTS=0
-          for f in $(find tests -name "test_*.lua" -o -name "run.lua" 2>/dev/null | sort 2>/dev/null); do
-            [ -f "$f" ] || continue
-            n=$(lua "$f" 2>/dev/null | grep -oE '[0-9]+ tests?' | grep -oE '[0-9]+' | head -1)
-            TOTAL_TESTS=$((TOTAL_TESTS + ${n:-0}))
-          done
-          echo "  Total test cases: $TOTAL_TESTS"
-          if [ "$TOTAL_TESTS" -gt 0 ] && [ "$TOTAL_TESTS" -lt 1200 ]; then
-            echo "::warning::Total test count ($TOTAL_TESTS) below threshold (1200)"
-          fi
-          echo "  Top-10 largest modules:"
-          find src/xiyan -name "*.lua" -exec wc -l {} \; 2>/dev/null | sort -rn 2>/dev/null | head -10
-          echo "✅ Extended checks done"
-
-  # ═══════════════════════════════════════════════════════════
-  # J5: Flutter — 静态分析 + 测试 + 构建检查
+  # J4: Flutter — 静态分析 + 测试 + 构建检查
   # ═══════════════════════════════════════════════════════════
   flutter:
     name: Flutter
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - uses: subosito/flutter-action@v2
         with:
@@ -332,39 +209,39 @@ jobs:
         working-directory: flutter
 
   # ═══════════════════════════════════════════════════════════
-  # J6: 架构合规检查
+  # J5: 架构合规检查
   # ═══════════════════════════════════════════════════════════
   compliance:
     name: Architecture Compliance
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Check module naming — no duplicates
         shell: bash
         run: |
-          DUPS=$(find src/xiyan -name "*.lua" ! -name "init.lua" ! -name "index.lua" -exec basename {} \; | sort | uniq -c | awk '$1 > 1 {print $2}')
+          DUPS=$(find rust/src -name "*.rs" ! -name "mod.rs" ! -name "lib.rs" ! -name "main.rs" ! -name "frb_generated.rs" -exec basename {} \; | sort | uniq -c | awk '$1 > 1 {print $2}')
           if [ -n "$DUPS" ]; then
             echo "::error::Duplicate module names: $DUPS"
             exit 1
           fi
           echo "✅ All module names are unique"
 
-      - name: Check module naming — no forbidden suffixes
+      - name: Check no build artifacts in repo
         shell: bash
         run: |
-          BAD=$(find src/xiyan -name "*_test.lua" -o -name "*.bak" -o -name "*.tmp" 2>/dev/null)
+          BAD=$(find . \( -name "*.pdb" -o -name "*.rlib" -o -name "*.luac" \) 2>/dev/null | grep -v '/target/' | grep -v '.git/' || true)
           if [ -n "$BAD" ]; then
-            echo "::error::Forbidden files in src/: $BAD"
+            echo "::error::Build artifacts found: $(echo "$BAD" | head -5)"
             exit 1
           fi
-          echo "✅ No forbidden files in src/"
+          echo "✅ No build artifacts in source"
 
       - name: Check module size limits
         shell: bash
         run: |
           OVER="$(
-            find src/xiyan -name "*.lua" -exec wc -l {} \; \
+            find rust/src -name "*.rs" -exec wc -l {} \; \
             | awk '$1 > 1500 {print $2 " (" $1 " lines)"}' \
             | sort -rn
           )"
@@ -375,36 +252,14 @@ jobs:
             echo "✅ All modules under 1500 lines"
           fi
 
-      - name: Check no build artifacts in repo
-        shell: bash
-        run: |
-          BAD=$(find . \( -name "*.luac" -o -name "*.out" -o -name "NUL" -o -name "*.pdb" -o -name "*.rlib" \) 2>/dev/null | grep -v '/target/' | grep -v '.git/' || true)
-          if [ -n "$BAD" ]; then
-            echo "::error::Build artifacts found: $(echo "$BAD" | head -5)"
-            exit 1
-          fi
-          echo "✅ No build artifacts in source"
-
-      - name: Check Lua comment coverage
-        shell: bash
-        run: |
-          lua scripts/check_coverage.lua --min=50 --verbose 2>/dev/null || echo "Comment coverage check skipped"
-        continue-on-error: true
-
-      - name: Check cross-platform compatibility
-        shell: bash
-        run: |
-          lua scripts/check_platform.lua 2>/dev/null || echo "Platform check skipped"
-        continue-on-error: true
-
   # ═══════════════════════════════════════════════════════════
-  # J7: 安全审计
+  # J6: 安全审计
   # ═══════════════════════════════════════════════════════════
   security:
     name: Security Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -436,7 +291,7 @@ jobs:
         shell: bash
         run: |
           PATTERNS='(password|secret|token|api_key|apikey|private_key)\s*=\s*['\''"]\S+'
-          if grep -rnE "$PATTERNS" src/ --include="*.lua" --include="*.rs" 2>/dev/null; then
+          if grep -rnE "$PATTERNS" rust/src/ --include="*.rs" 2>/dev/null; then
             echo "::warning::Potential hardcoded credentials found"
           else
             echo "✅ No hardcoded credentials detected"
@@ -452,25 +307,14 @@ jobs:
           UNSAFE=$(grep -rn "unsafe" rust/src/ --include="*.rs" | grep -vc "frb_generated" || true)
           echo "  Total: $UNSAFE blocks (excluding generated code)"
 
-      - name: Check no os.execute or io.popen in src
-        shell: bash
-        run: |
-          EXECS=$(grep -rn "os\.execute\|io\.popen" src/xiyan --include="*.lua" 2>/dev/null || true)
-          if [ -n "$EXECS" ]; then
-            echo "::warning::Found os.execute/io.popen (cross-platform risk):"
-            echo "$EXECS"
-          else
-            echo "✅ No direct os.execute/io.popen calls"
-          fi
-
   # ═══════════════════════════════════════════════════════════
-  # J8: 文档与变更日志
+  # J7: 文档与变更日志
   # ═══════════════════════════════════════════════════════════
   docs:
     name: Documentation Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Check CHANGELOG updated (PR only)
         if: github.event_name == 'pull_request'
@@ -502,11 +346,11 @@ jobs:
         continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════
-  # J9: 最终门禁 — 汇总所有 Job，单点分支保护
+  # J8: 最终门禁 — 汇总所有 Job，单点分支保护
   # ═══════════════════════════════════════════════════════════
   ci-pass:
     name: CI ✅
-    needs: [rust, rust-cross, rust-coverage, lua, flutter, compliance, security, docs]
+    needs: [rust, rust-cross, rust-coverage, flutter, compliance, security, docs]
     runs-on: ubuntu-latest
     if: always()
     steps:

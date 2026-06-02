@@ -1,7 +1,7 @@
 # XiYuan Mailbox API 文档
 
-**版本**: V3.5.2 "Pearl"
-**最后更新**: 2026-05-28
+**版本**: V3.5.3 "Pearl"
+**最后更新**: 2026-06-02
 
 > Lua 已从项目中完全移除。架构从三层（Rust -> Lua -> Flutter）简化为两层（Rust -> Flutter）。
 > 插件系统已迁移到 WASM（wasmtime 运行时）。

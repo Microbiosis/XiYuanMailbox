@@ -10,8 +10,8 @@
 
 | 层 | 位置 | 入口 |
 |-----|------|------|
-| Rust 宿主 | `rust/src/` (97 .rs 文件) | `main.rs` → `lib.rs` |
-| Flutter UI | `flutter/lib/` (30 .dart 文件) | `main.dart` → `app.dart` |
+| Rust 宿主 | `rust/src/` (95 .rs 文件) | `main.rs` → `lib.rs` |
+| Flutter UI | `flutter/lib/` (40 .dart 文件) | `main.dart` → `app.dart` |
 
 ## 硬约束（不可违反）
 
@@ -50,7 +50,7 @@
 
 | 模块 | Flutter 位置 | 说明 |
 |------|-------------|------|
-| 国际化 | `flutter/lib/i18n/` | AppLocalizations + 11 ARB |
+| 国际化 | `flutter/lib/i18n/` | AppLocalizations (Dart 硬编码) |
 | 插件商店 | `flutter/lib/services/plugin_store_service.dart` | 插件市场 |
 | 模板引擎 | `flutter/lib/template/` | TemplateEditorWidget（实时预览） |
 
@@ -64,7 +64,7 @@
 ```bash
 cd rust
 cargo build --release          # 构建
-cargo test                     # Rust 测试 (209 个)
+cargo test                     # Rust 测试 (214 个)
 cargo clippy                   # Lint
 cargo fmt --check              # 格式检查
 ```
@@ -90,8 +90,8 @@ cargo fmt --check              # 格式检查
 
 | 文档 | 内容 |
 |------|------|
-| [CONTEXT.md](./CONTEXT.md) | 领域术语表 (81 个术语) |
-| [AGENTS.md](./AGENTS.md) | 完整开发规范 (10 章) |
+| [CONTEXT.md](./CONTEXT.md) | 领域术语表 (60 个术语) |
+| [AGENTS.md](./AGENTS.md) | 完整开发规范 (8 章) |
 | [CHANGELOG.md](./CHANGELOG.md) | 完整版本变更历史 |
 | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | 7 层架构详解 |
 | [docs/API.md](./docs/API.md) | Rust API 参考 |

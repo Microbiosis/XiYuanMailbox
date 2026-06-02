@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 env:
-  RUST_VERSION: "1.89"
+  RUST_VERSION: "1.95.0"
 
 jobs:
   # ═══════════════════════════════════════════════════════════
@@ -29,7 +29,7 @@ jobs:
             target: aarch64-unknown-linux-gnu
             artifact: xiyuan-linux-aarch64
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -62,7 +62,7 @@ jobs:
           echo "ASSET=${{ matrix.artifact }}.zip" >> $GITHUB_ENV
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: rust/target/${{ matrix.target }}/release/${{ env.ASSET }}
@@ -77,10 +77,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
         with:
           path: artifacts
 
@@ -94,7 +94,7 @@ jobs:
           echo "See [CHANGELOG.md](./CHANGELOG.md) for full details." >> CHANGELOG_RELEASE.md
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@v2
         with:
           name: XiYuan Mailbox ${{ github.ref_name }}
           body_path: CHANGELOG_RELEASE.md

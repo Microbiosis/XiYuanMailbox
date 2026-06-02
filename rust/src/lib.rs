@@ -21,7 +21,6 @@ pub mod event_bus;
 pub mod feed;
 pub mod hash;
 pub mod import;
-pub mod json;
 pub mod log;
 pub mod lru_cache;
 pub mod mail;

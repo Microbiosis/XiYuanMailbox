@@ -1,6 +1,6 @@
 # XiYuan Mailbox 组件规格文档
 
-> 版本: V3.5.2 | 基础: Ant Design 规范 + Material 3 | 令牌源: `flutter/lib/tokens/design_tokens.dart`
+> 版本: V3.5.3 | 基础: Ant Design 规范 + Material 3 | 令牌源: `flutter/lib/tokens/design_tokens.dart`
 
 ## 三层令牌架构
 

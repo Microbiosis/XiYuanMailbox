@@ -1,3 +1,46 @@
+# XiYuan Mailbox V3.5.3 "Pearl" 发布说明
+
+**发布日期**: 2026-06-01
+**代号**: Pearl (珍珠)
+**版本**: 3.5.3
+
+---
+
+## 重要更新
+
+### IMAP IDLE 推送
+- `protocol/imap/idle.rs`，后台独立线程长连接，RFC 2177 合规（29 分钟超时）
+- 新邮件通过 EventBus 广播 `MailReceived` 事件
+
+### 插件功能键
+- `manifest.rs` 新增 `ActionDecl`（`[[actions]]` 声明），插件可在邮件详情页/撰写页/工具栏注册自定义按钮
+- 插件生命周期 API：`api_plugin_list`/`api_plugin_uninstall`/`api_plugin_enable`/`api_plugin_disable`
+
+### 插件仓库管理
+- `plugin_registry.rs`，GitHub Release 资产直下（非 ZIP 全量下载），版本 tag 比对更新检测
+
+### 模板引擎
+- `rust/src/template/mod.rs` 完整 Mustache-like 引擎
+- 支持 `{{var}}`/`{{{raw}}}`/`{{#if}}`/`{{#each}}`/`{{else}}`/`{{>partial}}`/`{{!-- comment --}}`
+
+### WASM 安全加固
+- 写缓冲区溢出修复、Fuel 盲区修复、主机函数权限校验、内部键过滤
+- `api_plugin_call_action` 五层安全链
+
+---
+
+## 升级指南
+
+### 从 V3.5.2 升级
+
+- **安装方式**：`cd rust && cargo build --release`
+- **测试**：`cargo test`（214 个 Rust 测试）
+- **配置兼容**：`XiYuan.toml` 格式不变
+
+---
+
+---
+
 # XiYuan Mailbox V3.5.2 "Pearl" 发布说明
 
 **发布日期**: 2026-05-23
@@ -39,34 +82,10 @@ Rust 宿主 → Flutter UI 双层架构全面稳定：
 
 - **安装方式**：`cd rust && cargo build --release`
 - **入口**：`cargo run` 或 Flutter 启动
-- **测试**：`cargo test`（Rust 180 个测试）
+- **测试**：`cargo test`（180 个测试）
 - **配置兼容**：`XiYuan.toml` 格式不变
 
 ---
 
-## 已迁移模块
-
-| 模块 | 目标 | 状态 |
-|------|------|------|
-| MIME 编解码 | Rust | ✅ |
-| 拼写检查 | Rust | ✅ |
-| E2EE 密钥/协议 | Rust | ✅ |
-| 规则引擎 | Rust | ✅ |
-| 离线队列 | Rust | ✅ |
-| 清理向导 | Rust | ✅ |
-| WebDAV | Rust | ✅ |
-| 平台抽象 | Rust | ✅ |
-| 配置管理 | Rust | ✅ |
-| 日志系统 | Rust | ✅ |
-| MBOX 解析 | Rust | ✅ |
-| Maildir 存储 | Rust | ✅ |
-| 搜索引擎 | Rust (tantivy) | ✅ |
-| WASM 插件 | Rust (wasmtime) | ✅ |
-| 国际化 | Flutter | ✅ |
-| 插件商店 | Flutter | ✅ |
-| 模板引擎 | Flutter | ✅ |
-
----
-
 *XiYuan Mailbox Team*
-*2026年5月*
+*2026年6月*

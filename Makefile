@@ -1,6 +1,6 @@
 # XiYuan Mailbox Makefile
 # 汐源邮箱 - 潮汐之源，连接无限
-# V3.5.2 "Pearl"
+# V3.5.3 "Pearl"
 
 .PHONY: help test test-unit test-integration test-all lint format clean benchmark docs
 
@@ -14,12 +14,12 @@ RUST_DIR := rust
 
 # Help
 help:
-	@echo "$(GREEN)XiYuan Mailbox V3.5.2$(NC)"
+	@echo "$(GREEN)XiYuan Mailbox V3.5.3$(NC)"
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "Targets:"
-	@echo "  $(YELLOW)test$(NC)              Run Rust tests (180)"
+	@echo "  $(YELLOW)test$(NC)              Run Rust tests (214)"
 	@echo "  $(YELLOW)lint$(NC)              Run clippy + fmt check"
 	@echo "  $(YELLOW)format$(NC)            Format Rust code"
 	@echo "  $(YELLOW)clean$(NC)             Clean build artifacts"
@@ -154,5 +154,5 @@ flutter-run:
 
 # Version info
 version:
-	@echo "XiYuan Mailbox V3.5.2"
+	@echo "XiYuan Mailbox V3.5.3"
 	@rustc -V 2>/dev/null || echo "Rust 未安装"

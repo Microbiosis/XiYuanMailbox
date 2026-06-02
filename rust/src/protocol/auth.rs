@@ -65,7 +65,6 @@ impl OAuth2Store {
             },
         );
     }
-
 }
 
 /// 异步刷新 Access Token
@@ -144,5 +143,4 @@ mod tests {
         );
         assert!(store.get_token("acc1").is_none());
     }
-
 }

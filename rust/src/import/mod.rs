@@ -277,7 +277,8 @@ mod tests {
 
     #[test]
     fn vcf_single_contact() {
-        let data = "BEGIN:VCARD\nVERSION:4.0\nFN:Alice\nEMAIL:alice@test.com\nTEL:+1234\nEND:VCARD\n";
+        let data =
+            "BEGIN:VCARD\nVERSION:4.0\nFN:Alice\nEMAIL:alice@test.com\nTEL:+1234\nEND:VCARD\n";
         let contacts = import_vcf(data).unwrap();
         assert_eq!(contacts.len(), 1);
         assert_eq!(contacts[0].name, "Alice");
@@ -299,7 +300,8 @@ mod tests {
 
     #[test]
     fn vcf_with_org_and_title() {
-        let data = "BEGIN:VCARD\nVERSION:4.0\nFN:Charlie\nORG:ACME Inc\nTITLE:Engineer\nEND:VCARD\n";
+        let data =
+            "BEGIN:VCARD\nVERSION:4.0\nFN:Charlie\nORG:ACME Inc\nTITLE:Engineer\nEND:VCARD\n";
         let contacts = import_vcf(data).unwrap();
         assert_eq!(contacts[0].organization, "ACME Inc");
         assert_eq!(contacts[0].title, "Engineer");
@@ -314,7 +316,8 @@ mod tests {
 
     #[test]
     fn vcf_with_parameters() {
-        let data = "BEGIN:VCARD\nVERSION:4.0\nFN:Alice\nEMAIL;TYPE=WORK:alice@work.com\nEND:VCARD\n";
+        let data =
+            "BEGIN:VCARD\nVERSION:4.0\nFN:Alice\nEMAIL;TYPE=WORK:alice@work.com\nEND:VCARD\n";
         let contacts = import_vcf(data).unwrap();
         assert_eq!(contacts[0].email, "alice@work.com");
     }

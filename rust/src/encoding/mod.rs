@@ -16,10 +16,7 @@ pub(crate) fn base64_encode(data: &[u8]) -> String {
 
 /// 标准 Base64 解码（返回原始字节）
 pub(crate) fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
-    let cleaned: String = s
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .collect();
+    let cleaned: String = s.chars().filter(|c| !c.is_whitespace()).collect();
     base64::engine::general_purpose::STANDARD
         .decode(&cleaned)
         .map_err(|e| format!("base64 decode: {e}"))
@@ -143,12 +140,22 @@ pub fn is_valid_base64(s: &str) -> bool {
 pub fn detect_encoding(s: &str) -> &'static str {
     let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
     let has_padding = clean.ends_with('=');
-    let is_hex_clean = clean.trim_end_matches('=').chars().all(|c| c.is_ascii_hexdigit());
+    let is_hex_clean = clean
+        .trim_end_matches('=')
+        .chars()
+        .all(|c| c.is_ascii_hexdigit());
     if has_padding {
         "base64"
-    } else if is_hex_clean && clean.len().is_multiple_of(2) && (clean.len() <= 64 || !clean.len().is_multiple_of(4)) {
+    } else if is_hex_clean
+        && clean.len().is_multiple_of(2)
+        && (clean.len() <= 64 || !clean.len().is_multiple_of(4))
+    {
         "base16"
-    } else if clean.len().is_multiple_of(8) && clean.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '=') {
+    } else if clean.len().is_multiple_of(8)
+        && clean
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '=')
+    {
         "base32"
     } else {
         "base64"

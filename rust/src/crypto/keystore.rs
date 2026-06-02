@@ -1,10 +1,10 @@
 // keystore.rs — 密钥 CRUD、导入导出、AES-256-GCM 加密持久化
 // 纯 Rust 密钥管理。
 
-use aes_gcm::{aead::Aead, Aes256Gcm, KeyInit, Nonce};
 use crate::{now, random_bytes};
-use rand08::rngs::OsRng;
+use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead};
 use rand08::RngCore;
+use rand08::rngs::OsRng;
 use std::collections::HashMap;
 use std::fs;
 
@@ -27,7 +27,10 @@ pub fn store_key(key_id: &str, info: super::KeyInfo, user_id: Option<&str>) -> R
     owned.key_id = key_id.to_string();
     owned.status = "active".to_string();
     if let Some(uid) = user_id {
-        s.keyring.entry(uid.to_string()).or_default().push(key_id.to_string());
+        s.keyring
+            .entry(uid.to_string())
+            .or_default()
+            .push(key_id.to_string());
     }
     s.keys.insert(key_id.to_string(), owned);
     Ok(())
@@ -67,16 +70,23 @@ pub fn delete_key(key_id: &str) -> Result<(), String> {
 }
 
 /// 列出密钥（纯 Rust）
-pub fn list_keys(filter_type: Option<&str>, filter_status: Option<&str>) -> Result<Vec<String>, String> {
+pub fn list_keys(
+    filter_type: Option<&str>,
+    filter_status: Option<&str>,
+) -> Result<Vec<String>, String> {
     let store = super::get_store();
     let s = store.read().map_err(|e| e.to_string())?;
     let mut result = Vec::new();
     for (id, info) in &s.keys {
         if let Some(ft) = filter_type {
-            if info.key_type != ft { continue; }
+            if info.key_type != ft {
+                continue;
+            }
         }
         if let Some(fs) = filter_status {
-            if info.status != fs { continue; }
+            if info.status != fs {
+                continue;
+            }
         }
         result.push(id.clone());
     }
@@ -155,21 +165,38 @@ pub fn save_store(path: &str) -> Result<(), String> {
     let mut map = serde_json::Map::new();
     for (id, info) in s.keys.iter() {
         let mut entry = serde_json::Map::new();
-        entry.insert("key_id".into(), serde_json::Value::String(info.key_id.clone()));
-        entry.insert("type".into(), serde_json::Value::String(info.key_type.clone()));
-        entry.insert("algorithm".into(), serde_json::Value::String(info.algorithm.clone()));
+        entry.insert(
+            "key_id".into(),
+            serde_json::Value::String(info.key_id.clone()),
+        );
+        entry.insert(
+            "type".into(),
+            serde_json::Value::String(info.key_type.clone()),
+        );
+        entry.insert(
+            "algorithm".into(),
+            serde_json::Value::String(info.algorithm.clone()),
+        );
         if let Some(ref k) = info.key {
             entry.insert("key_hex".into(), serde_json::Value::String(bytes_to_hex(k)));
         }
-        entry.insert("created".into(), serde_json::Value::Number(info.created.into()));
-        entry.insert("expires".into(), serde_json::Value::Number(info.expires.into()));
-        entry.insert("status".into(), serde_json::Value::String(info.status.clone()));
+        entry.insert(
+            "created".into(),
+            serde_json::Value::Number(info.created.into()),
+        );
+        entry.insert(
+            "expires".into(),
+            serde_json::Value::Number(info.expires.into()),
+        );
+        entry.insert(
+            "status".into(),
+            serde_json::Value::String(info.status.clone()),
+        );
         map.insert(id.clone(), serde_json::Value::Object(entry));
     }
     let keys_json = serde_json::Value::Object(map).to_string();
 
-    let cipher = Aes256Gcm::new_from_slice(&master_key)
-        .map_err(|e| format!("cipher: {e}"))?;
+    let cipher = Aes256Gcm::new_from_slice(&master_key).map_err(|e| format!("cipher: {e}"))?;
     let mut nonce_bytes = [0u8; 12];
     OsRng.fill_bytes(&mut nonce_bytes);
     let nonce = Nonce::from_slice(&nonce_bytes);
@@ -202,8 +229,7 @@ pub fn load_store(path: &str) -> Result<(), String> {
     let (_salt, rest) = file_data.split_at(32);
     let (nonce_bytes, ciphertext) = rest.split_at(12);
 
-    let cipher = Aes256Gcm::new_from_slice(&master_key)
-        .map_err(|e| format!("cipher: {e}"))?;
+    let cipher = Aes256Gcm::new_from_slice(&master_key).map_err(|e| format!("cipher: {e}"))?;
     let nonce = Nonce::from_slice(nonce_bytes);
     let plaintext = cipher
         .decrypt(nonce, ciphertext)
@@ -216,16 +242,35 @@ pub fn load_store(path: &str) -> Result<(), String> {
         for (id, val) in &map {
             if let serde_json::Value::Object(entry) = val {
                 let info = super::KeyInfo {
-                    key_id: entry.get("key_id").and_then(|v| v.as_str()).unwrap_or(id).to_string(),
-                    key_type: entry.get("type").and_then(|v| v.as_str()).unwrap_or("symmetric").to_string(),
-                    algorithm: entry.get("algorithm").and_then(|v| v.as_str()).unwrap_or("AES-256").to_string(),
-                    key: entry.get("key_hex").and_then(|v| v.as_str()).and_then(hex_to_bytes),
+                    key_id: entry
+                        .get("key_id")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or(id)
+                        .to_string(),
+                    key_type: entry
+                        .get("type")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("symmetric")
+                        .to_string(),
+                    algorithm: entry
+                        .get("algorithm")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("AES-256")
+                        .to_string(),
+                    key: entry
+                        .get("key_hex")
+                        .and_then(|v| v.as_str())
+                        .and_then(hex_to_bytes),
                     usage: vec!["encrypt".to_string(), "decrypt".to_string()],
                     created: entry.get("created").and_then(|v| v.as_i64()).unwrap_or(0),
                     expires: entry.get("expires").and_then(|v| v.as_i64()).unwrap_or(0),
                     metadata: HashMap::new(),
                     fingerprint: String::new(),
-                    status: entry.get("status").and_then(|v| v.as_str()).unwrap_or("active").to_string(),
+                    status: entry
+                        .get("status")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("active")
+                        .to_string(),
                 };
                 s.keys.insert(info.key_id.clone(), info);
             }

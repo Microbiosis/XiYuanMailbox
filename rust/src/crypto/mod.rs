@@ -2,9 +2,9 @@
 // 密钥管理：rand/sha2/hmac 密钥派生 + aes-gcm 密钥库加密
 // 纯 Rust 数据结构和子模块。
 
+pub mod cryptoutils;
 pub mod keygen;
 pub mod keystore;
-pub mod cryptoutils;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{OnceLock, RwLock};

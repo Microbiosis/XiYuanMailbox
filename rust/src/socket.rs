@@ -45,12 +45,13 @@ impl XiYuanSocket {
 
     pub fn connect(&self, host: &str, port: u16) -> Result<bool, String> {
         let addr = format!("{host}:{port}");
-        let stream = rt().block_on(tokio::time::timeout(
-            TIMEOUT_CONNECT,
-            TcpStream::connect(&addr),
-        ))
-        .map_err(|_| format!("connect {addr}: timeout"))?
-        .map_err(|e| format!("connect {addr}: {e}"))?;
+        let stream = rt()
+            .block_on(tokio::time::timeout(
+                TIMEOUT_CONNECT,
+                TcpStream::connect(&addr),
+            ))
+            .map_err(|_| format!("connect {addr}: timeout"))?
+            .map_err(|e| format!("connect {addr}: {e}"))?;
         let inner = Arc::clone(&self.inner);
         rt().block_on(async move { *inner.lock().await = SocketInner::Tcp(Some(stream)) });
         Ok(true)
@@ -58,12 +59,10 @@ impl XiYuanSocket {
 
     pub fn bind(&self, host: &str, port: u16) -> Result<bool, String> {
         let addr = format!("{host}:{port}");
-        let listener = rt().block_on(tokio::time::timeout(
-            TIMEOUT_BIND,
-            TcpListener::bind(&addr),
-        ))
-        .map_err(|_| format!("bind {addr}: timeout"))?
-        .map_err(|e| format!("bind {addr}: {e}"))?;
+        let listener = rt()
+            .block_on(tokio::time::timeout(TIMEOUT_BIND, TcpListener::bind(&addr)))
+            .map_err(|_| format!("bind {addr}: timeout"))?
+            .map_err(|e| format!("bind {addr}: {e}"))?;
         let inner = Arc::clone(&self.inner);
         rt().block_on(async move { *inner.lock().await = SocketInner::Listener(Some(listener)) });
         Ok(true)
@@ -90,23 +89,24 @@ impl XiYuanSocket {
     pub fn recv(&self, size: Option<usize>) -> Result<Option<Vec<u8>>, String> {
         let cap = size.unwrap_or(4096);
         let inner = Arc::clone(&self.inner);
-        let result: Result<Vec<u8>, String> = rt().block_on(tokio::time::timeout(TIMEOUT_IO, async move {
-            let mut buf = vec![0u8; cap];
-            let mut guard = inner.lock().await;
-            match *guard {
-                SocketInner::Tcp(Some(ref mut s)) => match s.read(&mut buf).await {
-                    Ok(0) => Ok(Vec::new()),
-                    Ok(n) => {
-                        buf.truncate(n);
-                        Ok(buf)
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(Vec::new()),
-                    Err(e) => Err(format!("recv: {e}")),
-                },
-                _ => Err("not connected".into()),
-            }
-        }))
-        .map_err(|_| "recv: timeout".to_string())?;
+        let result: Result<Vec<u8>, String> = rt()
+            .block_on(tokio::time::timeout(TIMEOUT_IO, async move {
+                let mut buf = vec![0u8; cap];
+                let mut guard = inner.lock().await;
+                match *guard {
+                    SocketInner::Tcp(Some(ref mut s)) => match s.read(&mut buf).await {
+                        Ok(0) => Ok(Vec::new()),
+                        Ok(n) => {
+                            buf.truncate(n);
+                            Ok(buf)
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(Vec::new()),
+                        Err(e) => Err(format!("recv: {e}")),
+                    },
+                    _ => Err("not connected".into()),
+                }
+            }))
+            .map_err(|_| "recv: timeout".to_string())?;
 
         match result {
             Ok(data) if data.is_empty() => Ok(None),

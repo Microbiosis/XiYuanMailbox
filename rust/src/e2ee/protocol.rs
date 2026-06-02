@@ -34,7 +34,9 @@ pub fn encrypt_mail_body(
     let engine = pgp_engine();
     let encrypted = engine.encrypt(plaintext, recipient_pubkey_armored)?;
     // 签名失败不阻塞加密（私钥可能未加载）
-    let signed = engine.sign(&encrypted, sender_passphrase).unwrap_or(encrypted);
+    let signed = engine
+        .sign(&encrypted, sender_passphrase)
+        .unwrap_or(encrypted);
     Ok(signed)
 }
 

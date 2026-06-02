@@ -74,7 +74,10 @@ pub fn gen_symmetric(algorithm: Option<&str>, expires_days: Option<i64>) -> supe
 }
 
 /// 生成密钥对信息（纯 Rust）
-pub fn gen_keypair(algorithm: Option<&str>, expires_days: Option<i64>) -> (super::KeyInfo, super::KeyInfo) {
+pub fn gen_keypair(
+    algorithm: Option<&str>,
+    expires_days: Option<i64>,
+) -> (super::KeyInfo, super::KeyInfo) {
     let algo = algorithm.unwrap_or("RSA-2048");
     let bits: usize = if algo.contains("4096") { 4096 } else { 2048 };
     let created = now();
@@ -129,7 +132,12 @@ pub fn gen_session(ttl: Option<i64>) -> super::KeyInfo {
 }
 
 /// 从密码派生密钥（纯 Rust）
-pub fn derive_key(password: &str, salt: Option<&str>, algorithm: Option<&str>, expires_days: Option<i64>) -> super::KeyInfo {
+pub fn derive_key(
+    password: &str,
+    salt: Option<&str>,
+    algorithm: Option<&str>,
+    expires_days: Option<i64>,
+) -> super::KeyInfo {
     let algo = algorithm.unwrap_or("AES-256");
     let key_size = key_size_for_algo(algo);
     let salt_bytes = match salt {
@@ -149,7 +157,11 @@ pub fn derive_key(password: &str, salt: Option<&str>, algorithm: Option<&str>, e
         key_type: "symmetric".to_string(),
         algorithm: algo.to_string(),
         key: Some(derived),
-        usage: vec!["encrypt".to_string(), "decrypt".to_string(), "derive".to_string()],
+        usage: vec![
+            "encrypt".to_string(),
+            "decrypt".to_string(),
+            "derive".to_string(),
+        ],
         created,
         expires: created + expires_days.unwrap_or(365) * 86400,
         metadata,

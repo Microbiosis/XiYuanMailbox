@@ -239,10 +239,7 @@ pub fn discover_available() -> Result<Vec<DiscoverablePlugin>, String> {
 ///   Gitea:     https://git.example.com/api/v1/repos/{owner}/{name}/releases
 fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
     let base = repo.base_url.trim_end_matches('/');
-    let api_url = format!(
-        "{}/repos/{}/{}/releases",
-        base, repo.owner, repo.name
-    );
+    let api_url = format!("{}/repos/{}/{}/releases", base, repo.owner, repo.name);
 
     let body = http_get_json(&api_url)?;
     let releases: Vec<GhRelease> =
@@ -257,10 +254,7 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
 
         // 在 assets 中查找 plugin.toml 和 .wasm 文件
         let toml_asset = release.assets.iter().find(|a| a.name == "plugin.toml");
-        let wasm_asset = release
-            .assets
-            .iter()
-            .find(|a| a.name.ends_with(".wasm"));
+        let wasm_asset = release.assets.iter().find(|a| a.name.ends_with(".wasm"));
 
         // 方式 1：Release 同时包含 plugin.toml 和 .wasm 资产
         if let (Some(toml_a), Some(wasm_a)) = (toml_asset, wasm_asset) {
@@ -269,8 +263,11 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
 
             if let Ok(toml_content) = http_get_text(&toml_url) {
                 if let Ok(manifest) = crate::wasm::manifest::parse_manifest(&toml_content) {
-                    let perms: Vec<String> =
-                        manifest.permissions.iter().map(|p| p.name.clone()).collect();
+                    let perms: Vec<String> = manifest
+                        .permissions
+                        .iter()
+                        .map(|p| p.name.clone())
+                        .collect();
                     plugins.push(DiscoverablePlugin {
                         repo_owner: repo.owner.clone(),
                         repo_name: repo.name.clone(),
@@ -295,8 +292,11 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
         if let (Some(body), Some(wasm_a)) = (&release.body, wasm_asset) {
             if let Some(toml_content) = extract_toml_from_body(body) {
                 if let Ok(manifest) = crate::wasm::manifest::parse_manifest(&toml_content) {
-                    let perms: Vec<String> =
-                        manifest.permissions.iter().map(|p| p.name.clone()).collect();
+                    let perms: Vec<String> = manifest
+                        .permissions
+                        .iter()
+                        .map(|p| p.name.clone())
+                        .collect();
                     let wasm_url = &wasm_a.browser_download_url;
                     plugins.push(DiscoverablePlugin {
                         repo_owner: repo.owner.clone(),
@@ -304,9 +304,7 @@ fn scan_releases(repo: &PluginRepo) -> Result<Vec<DiscoverablePlugin>, String> {
                         plugin_id: manifest.plugin.id,
                         name: manifest.plugin.name,
                         version: manifest.plugin.version,
-                        description: manifest.plugin.description.or_else(|| {
-                            release.name.clone()
-                        }),
+                        description: manifest.plugin.description.or_else(|| release.name.clone()),
                         author: manifest.plugin.author,
                         permissions: perms,
                         installed: false,
@@ -354,7 +352,10 @@ pub fn install_from_repo(
     let wasm_bytes = http_get_bytes(download_url)?;
     tracing::info!(
         "下载 {}/{} Release {} 的 .wasm: {} 字节",
-        owner, name, release_tag, wasm_bytes.len()
+        owner,
+        name,
+        release_tag,
+        wasm_bytes.len()
     );
 
     // 2. 从同 Release 获取 plugin.toml
@@ -362,13 +363,12 @@ pub fn install_from_repo(
         .rsplit_once('/')
         .map(|(base, _)| format!("{}/plugin.toml", base))
         .unwrap_or_default();
-    let toml_content = http_get_text(&toml_url)
-        .map_err(|e| format!("下载 plugin.toml 失败: {e}"))?;
+    let toml_content =
+        http_get_text(&toml_url).map_err(|e| format!("下载 plugin.toml 失败: {e}"))?;
 
     // 3. 写入 plugins/<id>/
     let target_dir = PathBuf::from("plugins").join(plugin_id);
-    std::fs::create_dir_all(&target_dir)
-        .map_err(|e| format!("创建目录: {e}"))?;
+    std::fs::create_dir_all(&target_dir).map_err(|e| format!("创建目录: {e}"))?;
 
     let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
         .map_err(|e| format!("解析 plugin.toml: {e}"))?;
@@ -426,12 +426,10 @@ pub fn check_updates() -> Result<Vec<PluginUpdateInfo>, String> {
 }
 
 /// 更新单个插件（从 Release 重新下载）
-pub fn update_plugin(
-    plugin_id: &str,
-    download_url: &str,
-    release_tag: &str,
-) -> Result<(), String> {
-    let meta_path = PathBuf::from("plugins").join(plugin_id).join(".xiyuan_meta.json");
+pub fn update_plugin(plugin_id: &str, download_url: &str, release_tag: &str) -> Result<(), String> {
+    let meta_path = PathBuf::from("plugins")
+        .join(plugin_id)
+        .join(".xiyuan_meta.json");
     let meta: PluginMeta = if let Ok(content) = std::fs::read_to_string(&meta_path) {
         serde_json::from_str(&content).map_err(|e| format!("解析元数据: {e}"))?
     } else {
@@ -445,7 +443,13 @@ pub fn update_plugin(
     let _ = std::fs::remove_dir_all(PathBuf::from("plugins").join(plugin_id));
 
     // 重新安装
-    install_from_repo(&repo_owner, &repo_name, plugin_id, download_url, release_tag)
+    install_from_repo(
+        &repo_owner,
+        &repo_name,
+        plugin_id,
+        download_url,
+        release_tag,
+    )
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -573,9 +577,10 @@ fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
 
 /// [废弃] 从本地目录安装，委托到 api::install_from_prepared_dir
 pub fn install_from_dir(dir: &Path) -> Result<(), String> {
-    crate::api::copy_dir_recursive_api(dir, &PathBuf::from("plugins").join(
-        dir.file_name().unwrap_or_default(),
-    ))
+    crate::api::copy_dir_recursive_api(
+        dir,
+        &PathBuf::from("plugins").join(dir.file_name().unwrap_or_default()),
+    )
     .map_err(|e| format!("复制目录: {e}"))?;
     Ok(())
 }
@@ -667,5 +672,4 @@ Some text after"#;
         assert!(parse_repo_url("not-a-url").is_err());
         assert!(parse_repo_url("https://github.com/only-owner").is_err());
     }
-
 }

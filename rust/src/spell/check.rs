@@ -141,7 +141,8 @@ pub fn check_text(text: &str) -> (Vec<SpellError>, SpellStats) {
                 })
                 .collect();
             candidates.sort_by_key(|(d, _)| *d);
-            let suggestions: Vec<String> = candidates.iter().take(3).map(|(_, w)| w.clone()).collect();
+            let suggestions: Vec<String> =
+                candidates.iter().take(3).map(|(_, w)| w.clone()).collect();
             errors.push(SpellError {
                 word: wi.word.clone(),
                 line: wi.line,

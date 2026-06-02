@@ -71,14 +71,22 @@ fn moonbit_memory_protocol() {
     println!("plugin_main 返回: {written} (写入字节数)");
 
     // 读取协议头：0x100 = 输出地址, 0x104 = 输出长度
-    let memory = instance.get_memory(&mut store, "memory").expect("获取 memory");
+    let memory = instance
+        .get_memory(&mut store, "memory")
+        .expect("获取 memory");
     let mem_data = memory.data(&store);
 
     let out_addr = i32::from_le_bytes([
-        mem_data[0x100], mem_data[0x101], mem_data[0x102], mem_data[0x103],
+        mem_data[0x100],
+        mem_data[0x101],
+        mem_data[0x102],
+        mem_data[0x103],
     ]);
     let out_len = i32::from_le_bytes([
-        mem_data[0x104], mem_data[0x105], mem_data[0x106], mem_data[0x107],
+        mem_data[0x104],
+        mem_data[0x105],
+        mem_data[0x106],
+        mem_data[0x107],
     ]);
 
     println!("协议头: 输出地址=0x{out_addr:X}, 长度={out_len}");

@@ -149,13 +149,17 @@ impl ImapSession {
                 let attachments = raw_body
                     .map(|b| {
                         let parsed = crate::mail::parse::parse_raw_email(b);
-                        parsed.attachments.into_iter().map(|a| types::AttachmentInfo {
-                            filename: a.filename.unwrap_or_default(),
-                            mime_type: a.content_type,
-                            size: a.size as u64,
-                            content_id: a.content_id,
-                            content: a.content,
-                        }).collect::<Vec<_>>()
+                        parsed
+                            .attachments
+                            .into_iter()
+                            .map(|a| types::AttachmentInfo {
+                                filename: a.filename.unwrap_or_default(),
+                                mime_type: a.content_type,
+                                size: a.size as u64,
+                                content_id: a.content_id,
+                                content: a.content,
+                            })
+                            .collect::<Vec<_>>()
                     })
                     .unwrap_or_default();
 

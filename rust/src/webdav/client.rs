@@ -7,8 +7,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tracing::{debug, info, warn};
 
-use super::http::{build_request, parse_response, HttpResponse};
-use super::propfind::{parse_propfind, WebDavEntry};
+use super::http::{HttpResponse, build_request, parse_response};
+use super::propfind::{WebDavEntry, parse_propfind};
 use crate::encoding;
 use crate::tls::client_config;
 

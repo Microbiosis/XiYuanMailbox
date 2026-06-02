@@ -212,14 +212,14 @@ pub fn verify_domain_id(id: &str, download_url: Option<&str>) -> DomainVerify {
         let declared_domain = format!("{}.{}", parts[1], parts[0]); // github.com
         if let Some(actual_domain) = extract_domain(url)
             && actual_domain != declared_domain
-                && !actual_domain.ends_with(&format!(".{declared_domain}"))
-                && declared_domain != "localhost.localhost"
-            {
-                return DomainVerify::Mismatch {
-                    declared: declared_domain,
-                    actual: actual_domain,
-                };
-            }
+            && !actual_domain.ends_with(&format!(".{declared_domain}"))
+            && declared_domain != "localhost.localhost"
+        {
+            return DomainVerify::Mismatch {
+                declared: declared_domain,
+                actual: actual_domain,
+            };
+        }
     }
 
     DomainVerify::Valid

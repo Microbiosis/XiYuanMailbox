@@ -28,7 +28,8 @@ fn check_permission(caller: &Caller<'_, PluginState>, required: &str) -> Result<
         // 兼容旧插件：无权限声明时默认允许（但记录警告）
         tracing::warn!(
             "[WASM plugin] {} 未声明权限，允许 {}（兼容模式）",
-            caller.data().plugin_id, required
+            caller.data().plugin_id,
+            required
         );
         return Ok(());
     }
@@ -37,7 +38,8 @@ fn check_permission(caller: &Caller<'_, PluginState>, required: &str) -> Result<
     } else {
         Err(format!(
             "插件 {} 缺少权限 '{}'，拒绝执行",
-            caller.data().plugin_id, required
+            caller.data().plugin_id,
+            required
         ))
     }
 }
@@ -65,7 +67,10 @@ fn read_string(caller: &mut Caller<'_, PluginState>, ptr: i32, len: i32) -> Resu
     let start = ptr as usize;
     let end = start + len as usize;
     if end > data.len() {
-        return Err(format!("内存越界: 读取 [{start}..{end}]，实际大小 {}", data.len()));
+        return Err(format!(
+            "内存越界: 读取 [{start}..{end}]，实际大小 {}",
+            data.len()
+        ));
     }
     let bytes = data[start..end].to_vec();
     String::from_utf8(bytes).map_err(|e| format!("UTF-8 解码失败: {e}"))
@@ -78,7 +83,10 @@ fn read_bytes(caller: &mut Caller<'_, PluginState>, ptr: i32, len: i32) -> Resul
     let start = ptr as usize;
     let end = start + len as usize;
     if end > data.len() {
-        return Err(format!("内存越界: 读取 [{start}..{end}]，实际大小 {}", data.len()));
+        return Err(format!(
+            "内存越界: 读取 [{start}..{end}]，实际大小 {}",
+            data.len()
+        ));
     }
     Ok(data[start..end].to_vec())
 }
@@ -126,7 +134,8 @@ fn timed_host_op<T>(
     if elapsed >= HOST_OP_TIMEOUT_MS {
         tracing::warn!(
             "[WASM plugin] {} 累计主机操作已超时 ({}ms)，拒绝执行 {op_name}",
-            caller.data().plugin_id, elapsed
+            caller.data().plugin_id,
+            elapsed
         );
         return None;
     }
@@ -135,7 +144,10 @@ fn timed_host_op<T>(
     let cost = start.elapsed().as_millis();
     caller.data_mut().host_call_elapsed_ms += cost;
     if cost > 100 {
-        tracing::info!("[WASM plugin] {} {op_name} 耗时 {cost}ms", caller.data().plugin_id);
+        tracing::info!(
+            "[WASM plugin] {} {op_name} 耗时 {cost}ms",
+            caller.data().plugin_id
+        );
     }
     Some(result)
 }
@@ -159,12 +171,18 @@ pub fn register_all(linker: &mut Linker<PluginState>) -> Result<(), String> {
 
 fn register_logging(linker: &mut Linker<PluginState>) -> Result<(), String> {
     linker
-        .func_wrap("env", "plugin_log", |mut caller: Caller<'_, PluginState>, msg_ptr: i32, msg_len: i32| {
-            match read_string(&mut caller, msg_ptr, msg_len) {
+        .func_wrap(
+            "env",
+            "plugin_log",
+            |mut caller: Caller<'_, PluginState>, msg_ptr: i32, msg_len: i32| match read_string(
+                &mut caller,
+                msg_ptr,
+                msg_len,
+            ) {
                 Ok(msg) => tracing::info!("[WASM plugin] {msg}"),
                 Err(e) => tracing::warn!("[WASM plugin] 日志读取失败: {e}"),
-            }
-        })
+            },
+        )
         .map_err(|e| format!("{e}"))?;
     Ok(())
 }
@@ -180,8 +198,11 @@ fn register_config(linker: &mut Linker<PluginState>) -> Result<(), String> {
             "env",
             "config_get",
             |mut caller: Caller<'_, PluginState>,
-             key_ptr: i32, key_len: i32,
-             out_ptr: i32, out_capacity: i32| -> i32 {
+             key_ptr: i32,
+             key_len: i32,
+             out_ptr: i32,
+             out_capacity: i32|
+             -> i32 {
                 let key = match read_string(&mut caller, key_ptr, key_len) {
                     Ok(k) => k,
                     Err(_) => return 0,
@@ -191,7 +212,8 @@ fn register_config(linker: &mut Linker<PluginState>) -> Result<(), String> {
                 if is_internal_key(&key) {
                     tracing::warn!(
                         "[WASM plugin] {} 尝试读取内部键 '{}'，已拒绝",
-                        caller.data().plugin_id, key
+                        caller.data().plugin_id,
+                        key
                     );
                     return 0;
                 }
@@ -213,8 +235,10 @@ fn register_config(linker: &mut Linker<PluginState>) -> Result<(), String> {
             "env",
             "config_set",
             |mut caller: Caller<'_, PluginState>,
-             key_ptr: i32, key_len: i32,
-             val_ptr: i32, val_len: i32| {
+             key_ptr: i32,
+             key_len: i32,
+             val_ptr: i32,
+             val_len: i32| {
                 let key = match read_string(&mut caller, key_ptr, key_len) {
                     Ok(k) => k,
                     Err(_) => return,
@@ -223,7 +247,8 @@ fn register_config(linker: &mut Linker<PluginState>) -> Result<(), String> {
                 if is_internal_key(&key) {
                     tracing::warn!(
                         "[WASM plugin] {} 尝试写入内部键 '{}'，已拒绝",
-                        caller.data().plugin_id, key
+                        caller.data().plugin_id,
+                        key
                     );
                     return;
                 }
@@ -249,8 +274,10 @@ fn register_events(linker: &mut Linker<PluginState>) -> Result<(), String> {
             "env",
             "event_emit",
             |mut caller: Caller<'_, PluginState>,
-             type_ptr: i32, type_len: i32,
-             payload_ptr: i32, payload_len: i32| {
+             type_ptr: i32,
+             type_len: i32,
+             payload_ptr: i32,
+             payload_len: i32| {
                 // 权限校验：发布事件需要 notification 权限
                 if let Err(e) = check_permission(&caller, "notification") {
                     tracing::warn!("[WASM plugin] {e}");
@@ -265,13 +292,14 @@ fn register_events(linker: &mut Linker<PluginState>) -> Result<(), String> {
                     Err(_) => return,
                 };
                 if crate::event_bus::Event::is_valid_event_type(&event_type) {
-                    let data: serde_json::Value = serde_json::from_str(&payload)
-                        .unwrap_or(serde_json::Value::Null);
+                    let data: serde_json::Value =
+                        serde_json::from_str(&payload).unwrap_or(serde_json::Value::Null);
                     let full_json = serde_json::json!({
                         "type": event_type,
                         "data": data,
                     });
-                    if let Ok(event) = serde_json::from_value::<crate::event_bus::Event>(full_json) {
+                    if let Ok(event) = serde_json::from_value::<crate::event_bus::Event>(full_json)
+                    {
                         crate::event_bus::publish(event);
                     }
                 }
@@ -292,9 +320,13 @@ fn register_mail(linker: &mut Linker<PluginState>) -> Result<(), String> {
             "env",
             "mail_list",
             |mut caller: Caller<'_, PluginState>,
-             folder_ptr: i32, folder_len: i32,
-             limit: i32, offset: i32,
-             out_ptr: i32, out_capacity: i32| -> i32 {
+             folder_ptr: i32,
+             folder_len: i32,
+             limit: i32,
+             offset: i32,
+             out_ptr: i32,
+             out_capacity: i32|
+             -> i32 {
                 // 权限校验
                 if let Err(e) = check_permission(&caller, "mail.read") {
                     tracing::warn!("[WASM plugin] {e}");
@@ -325,8 +357,11 @@ fn register_mail(linker: &mut Linker<PluginState>) -> Result<(), String> {
             "env",
             "mail_get",
             |mut caller: Caller<'_, PluginState>,
-             id_ptr: i32, id_len: i32,
-             out_ptr: i32, out_capacity: i32| -> i32 {
+             id_ptr: i32,
+             id_len: i32,
+             out_ptr: i32,
+             out_capacity: i32|
+             -> i32 {
                 if let Err(e) = check_permission(&caller, "mail.read") {
                     tracing::warn!("[WASM plugin] {e}");
                     return 0;
@@ -355,8 +390,11 @@ fn register_mail(linker: &mut Linker<PluginState>) -> Result<(), String> {
             "env",
             "mail_search",
             |mut caller: Caller<'_, PluginState>,
-             query_ptr: i32, query_len: i32,
-             out_ptr: i32, out_capacity: i32| -> i32 {
+             query_ptr: i32,
+             query_len: i32,
+             out_ptr: i32,
+             out_capacity: i32|
+             -> i32 {
                 if let Err(e) = check_permission(&caller, "mail.read") {
                     tracing::warn!("[WASM plugin] {e}");
                     return 0;

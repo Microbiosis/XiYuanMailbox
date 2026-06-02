@@ -6,9 +6,9 @@
 //   FAST   → 列式存储，排序和范围过滤
 //   STORED → 仅 id (回表 key) 和 body_text (Snippet 高亮)
 
+use tantivy::TantivyDocument;
 use tantivy::schema::FacetOptions;
 use tantivy::schema::*;
-use tantivy::TantivyDocument;
 
 use redb::TableDefinition;
 

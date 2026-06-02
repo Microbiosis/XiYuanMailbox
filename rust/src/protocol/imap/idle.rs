@@ -7,8 +7,8 @@
 // RFC 2177: IDLE 超时 ≤29 分钟，服务端可随时结束 IDLE 状态。
 
 use crate::event_bus::{self, Event, MailEventPayload};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// IDLE 轮询超时 — 29 分钟（RFC 2177 推荐上限）
@@ -110,8 +110,7 @@ fn connect_idle_session(
 ) -> Result<imap::Session<rustls_connector::TlsStream<std::net::TcpStream>>, String> {
     use std::net::TcpStream;
 
-    let tcp = TcpStream::connect((host, port))
-        .map_err(|e| format!("IDLE TCP: {e}"))?;
+    let tcp = TcpStream::connect((host, port)).map_err(|e| format!("IDLE TCP: {e}"))?;
     // IDLE 连接不设短超时，由 IDLE 命令自身控制
     tcp.set_read_timeout(None)
         .map_err(|e| format!("IDLE timeout: {e}"))?;
@@ -200,10 +199,8 @@ fn run_idle_cycle(
                 let current_uids: std::collections::HashSet<String> =
                     uids.iter().map(|u| u.to_string()).collect();
 
-                let new_uids: Vec<String> = current_uids
-                    .difference(&last_seen_uids)
-                    .cloned()
-                    .collect();
+                let new_uids: Vec<String> =
+                    current_uids.difference(&last_seen_uids).cloned().collect();
 
                 if !new_uids.is_empty() {
                     tracing::info!("IDLE 检测到 {} 封新邮件", new_uids.len());

@@ -106,8 +106,7 @@ pub fn split_headers_body(raw: &str) -> (String, String) {
 
 /// 从文件路径解析 MBOX
 pub fn parse_file(path: &str) -> Result<Vec<MboxMail>, String> {
-    let content = std::fs::read_to_string(path)
-        .map_err(|e| format!("cannot read {path}: {e}"))?;
+    let content = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
     Ok(parse(&content))
 }
 
@@ -143,9 +142,10 @@ pub fn clean_body(body: &str) -> String {
 
 /// 统计 MBOX 中的邮件数量
 pub fn count_mails(source: &str) -> usize {
-    source.lines().filter(|line| {
-        line.starts_with("From ") && is_mbox_separator(line)
-    }).count()
+    source
+        .lines()
+        .filter(|line| line.starts_with("From ") && is_mbox_separator(line))
+        .count()
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -189,7 +189,10 @@ mod tests {
 
     #[test]
     fn extract_address_from_from_line() {
-        assert_eq!(extract_address("From sender@test.com Mon Jan 01"), "sender@test.com");
+        assert_eq!(
+            extract_address("From sender@test.com Mon Jan 01"),
+            "sender@test.com"
+        );
     }
 
     #[test]

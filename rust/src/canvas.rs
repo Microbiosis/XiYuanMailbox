@@ -275,10 +275,11 @@ pub fn canvas_lock(name: &str) -> Option<CanvasInfo> {
 /// 下一帧调用 canvas_lock 将获得新数据
 pub fn canvas_unlock(name: &str) -> bool {
     if let Some(buf) = global_canvas().get(name)
-        && let Ok(mut guard) = buf.lock() {
-            guard.flush();
-            return true;
-        }
+        && let Ok(mut guard) = buf.lock()
+    {
+        guard.flush();
+        return true;
+    }
     false
 }
 

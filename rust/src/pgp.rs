@@ -45,14 +45,13 @@ impl PgpEngine {
 
     pub fn encrypt(&self, plaintext: &str, recipient_key: &str) -> Result<String, String> {
         let mut rng = PgpRng;
-        let (pub_key, _) = SignedPublicKey::from_string(recipient_key)
-            .map_err(|e| format!("parse key: {e}"))?;
+        let (pub_key, _) =
+            SignedPublicKey::from_string(recipient_key).map_err(|e| format!("parse key: {e}"))?;
         pub_key
             .verify_bindings()
             .map_err(|e| format!("verify key: {e}"))?;
-        let mut builder =
-            MessageBuilder::from_bytes("", plaintext.as_bytes().to_vec())
-                .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
+        let mut builder = MessageBuilder::from_bytes("", plaintext.as_bytes().to_vec())
+            .seipd_v1(&mut rng, SymmetricKeyAlgorithm::AES256);
         builder
             .encrypt_to_key(&mut rng, &pub_key.public_subkeys[0])
             .map_err(|e| format!("encrypt: {e}"))?;
@@ -62,14 +61,11 @@ impl PgpEngine {
     }
 
     pub fn decrypt(&self, ciphertext: &str, passphrase: &str) -> Result<String, String> {
-        let (msg, _) = Message::from_string(ciphertext)
-            .map_err(|e| format!("parse: {e}"))?;
+        let (msg, _) = Message::from_string(ciphertext).map_err(|e| format!("parse: {e}"))?;
         let guard = self.secret_key.lock().unwrap();
         if let Some(ref key) = *guard {
             let pw = Password::from(passphrase);
-            let mut decrypted = msg
-                .decrypt(&pw, key)
-                .map_err(|e| format!("decrypt: {e}"))?;
+            let mut decrypted = msg.decrypt(&pw, key).map_err(|e| format!("decrypt: {e}"))?;
             let content = decrypted
                 .as_data_string()
                 .map_err(|e| format!("data: {e}"))?;
@@ -93,25 +89,21 @@ impl PgpEngine {
     }
 
     pub fn verify(&self, signed_data: &str) -> Result<String, String> {
-        let (mut msg, _) = Message::from_string(signed_data)
-            .map_err(|e| format!("parse: {e}"))?;
+        let (mut msg, _) = Message::from_string(signed_data).map_err(|e| format!("parse: {e}"))?;
         let pub_keys = self.public_keys.lock().unwrap();
         if pub_keys.is_empty() {
             return Err("no public keys loaded".into());
         }
         let mut sink = vec![];
-        std::io::Read::read_to_end(&mut msg, &mut sink)
-            .map_err(|e| format!("read: {e}"))?;
+        std::io::Read::read_to_end(&mut msg, &mut sink).map_err(|e| format!("read: {e}"))?;
         msg.verify(&pub_keys[0])
             .map_err(|e| format!("verify: {e}"))?;
         Ok(String::from_utf8_lossy(&sink).to_string())
     }
 
     pub fn load_secret_key(&self, armored: &str, passphrase: &str) -> Result<bool, String> {
-        let (key, _) = SignedSecretKey::from_string(armored)
-            .map_err(|e| format!("parse: {e}"))?;
-        key.verify_bindings()
-            .map_err(|e| format!("verify: {e}"))?;
+        let (key, _) = SignedSecretKey::from_string(armored).map_err(|e| format!("parse: {e}"))?;
+        key.verify_bindings().map_err(|e| format!("verify: {e}"))?;
         let pw = Password::from(passphrase);
         key.unlock(&pw, |_, _| Ok(()))
             .map_err(|e| format!("unlock: {e}"))?
@@ -121,10 +113,8 @@ impl PgpEngine {
     }
 
     pub fn load_public_key(&self, armored: &str) -> Result<bool, String> {
-        let (key, _) = SignedPublicKey::from_string(armored)
-            .map_err(|e| format!("parse: {e}"))?;
-        key.verify_bindings()
-            .map_err(|e| format!("verify: {e}"))?;
+        let (key, _) = SignedPublicKey::from_string(armored).map_err(|e| format!("parse: {e}"))?;
+        key.verify_bindings().map_err(|e| format!("verify: {e}"))?;
         self.public_keys.lock().unwrap().push(key);
         Ok(true)
     }

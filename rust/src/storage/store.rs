@@ -4,7 +4,7 @@
 // 蓝写 (Tantivy): 异步微批，Indexer 守护 500ms/1000 条触发
 
 use redb::{Database, ReadableDatabase, ReadableTable}; // redb 4.x: begin_read() 是 trait 方法, 须显式导入
-                                        // Source: https://docs.rs/redb/4.1.0/redb/trait.ReadableDatabase.html
+// Source: https://docs.rs/redb/4.1.0/redb/trait.ReadableDatabase.html
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,7 +13,7 @@ use tokio::sync::{mpsc, oneshot};
 use tracing::info;
 
 use crate::storage::schema::{
-    MailSchema, CURRENT_VERSION, TABLE_ACCOUNTS, TABLE_CONTACTS, TABLE_MAILS, TABLE_META,
+    CURRENT_VERSION, MailSchema, TABLE_ACCOUNTS, TABLE_CONTACTS, TABLE_MAILS, TABLE_META,
     TABLE_OFFLINE, TABLE_RULES, TABLE_SETTINGS,
 };
 use crate::storage::types::{Account, Contact, Mail, MailPatch};
@@ -594,5 +594,3 @@ impl IndexActor {
         }
     }
 }
-
-

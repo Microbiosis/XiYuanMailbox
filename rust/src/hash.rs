@@ -39,14 +39,12 @@ pub fn hash_digest(algo: &str, data: &[u8]) -> Result<String, String> {
 pub fn hash_hmac(algo: &str, data: &[u8], key: &[u8]) -> Result<String, String> {
     let hex = match algo {
         "sha256" => {
-            let mut mac = HmacSha256::new_from_slice(key)
-                .map_err(|e| format!("HMAC init: {e}"))?;
+            let mut mac = HmacSha256::new_from_slice(key).map_err(|e| format!("HMAC init: {e}"))?;
             mac.update(data);
             to_hex(mac.finalize().into_bytes().as_slice())
         }
         "sha512" => {
-            let mut mac = HmacSha512::new_from_slice(key)
-                .map_err(|e| format!("HMAC init: {e}"))?;
+            let mut mac = HmacSha512::new_from_slice(key).map_err(|e| format!("HMAC init: {e}"))?;
             mac.update(data);
             to_hex(mac.finalize().into_bytes().as_slice())
         }

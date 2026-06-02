@@ -4,28 +4,19 @@
 // 联系人导出：vCard / CSV / JSON
 
 /// 导出邮件为 CSV
-pub fn api_export_mails_csv(
-    folder: Option<String>,
-    limit: Option<u32>,
-) -> anyhow::Result<String> {
+pub fn api_export_mails_csv(folder: Option<String>, limit: Option<u32>) -> anyhow::Result<String> {
     let mails = fetch_mails(folder, limit)?;
     Ok(crate::export::export_mails_csv(&mails))
 }
 
 /// 导出邮件为 HTML
-pub fn api_export_mails_html(
-    folder: Option<String>,
-    limit: Option<u32>,
-) -> anyhow::Result<String> {
+pub fn api_export_mails_html(folder: Option<String>, limit: Option<u32>) -> anyhow::Result<String> {
     let mails = fetch_mails(folder, limit)?;
     Ok(crate::export::export_mails_html(&mails))
 }
 
 /// 导出邮件为 JSON
-pub fn api_export_mails_json(
-    folder: Option<String>,
-    limit: Option<u32>,
-) -> anyhow::Result<String> {
+pub fn api_export_mails_json(folder: Option<String>, limit: Option<u32>) -> anyhow::Result<String> {
     let mails = fetch_mails(folder, limit)?;
     crate::export::export_mails_json(&mails).map_err(|e| anyhow::anyhow!("{e}"))
 }

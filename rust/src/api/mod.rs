@@ -21,8 +21,7 @@ static DATA_ROOT: OnceLock<String> = OnceLock::new();
 pub(crate) static ACTIVE_ACCOUNT: Mutex<Option<String>> = Mutex::new(None);
 
 /// IDLE 监视器全局句柄（每账户一个，启动/停止由 API 控制）
-static IDLE_WATCHER: Mutex<Option<crate::protocol::imap::idle::IdleWatcher>> =
-    Mutex::new(None);
+static IDLE_WATCHER: Mutex<Option<crate::protocol::imap::idle::IdleWatcher>> = Mutex::new(None);
 
 /// 双核存储引擎全局句柄（首次访问时惰性初始化，Flutter/CLI 共享）
 static STORE: OnceLock<Arc<Store>> = OnceLock::new();
@@ -163,10 +162,9 @@ pub fn api_send_mail(
     let username = crate::config::config_get_string("accounts.username")
         .or_else(|| crate::config::config_get_string("accounts.email"))
         .unwrap_or_default();
-    let password = crate::config::config_get_string("accounts.password")
-        .unwrap_or_default();
-    let from_email = crate::config::config_get_string("accounts.email")
-        .unwrap_or_else(|| username.clone());
+    let password = crate::config::config_get_string("accounts.password").unwrap_or_default();
+    let from_email =
+        crate::config::config_get_string("accounts.email").unwrap_or_else(|| username.clone());
 
     if smtp_host.is_empty() || username.is_empty() {
         return Ok(SendResult {
@@ -185,8 +183,17 @@ pub fn api_send_mail(
     }
 
     // 解析收件人列表
-    let to_list: Vec<String> = to.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-    let cc_list: Option<Vec<String>> = cc.map(|c| c.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect());
+    let to_list: Vec<String> = to
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let cc_list: Option<Vec<String>> = cc.map(|c| {
+        c.split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect()
+    });
 
     // PGP 加密处理
     let final_body = if encrypt == Some(true) {
@@ -371,13 +378,19 @@ fn install_from_prepared_dir(dir: &std::path::Path) -> anyhow::Result<PluginInsp
     let wasm_file = target_dir.join(wasm_filename);
     let data_dir = target_dir.join("data").to_string_lossy().to_string();
     let rt = crate::wasm::get_wasm_runtime();
-    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    let guard = rt
+        .read()
+        .map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
     guard
         .load_plugin(&manifest.plugin.id, &wasm_file, &manifest, &data_dir)
         .map_err(|e| anyhow::anyhow!("插件加载失败: {e}"))?;
 
     let risk = crate::wasm::manifest::risk_assessment(&manifest);
-    let permissions: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+    let permissions: Vec<String> = manifest
+        .permissions
+        .iter()
+        .map(|p| p.name.clone())
+        .collect();
 
     Ok(PluginInspectResult {
         name: manifest.plugin.name,
@@ -448,7 +461,9 @@ pub fn api_plugin_install_from_dir(dir_path: String) -> anyhow::Result<PluginIns
 }
 
 /// 向后兼容：api_plugin_install_from_archive → api_plugin_install_from_path
-pub fn api_plugin_install_from_archive(archive_path: String) -> anyhow::Result<PluginInspectResult> {
+pub fn api_plugin_install_from_archive(
+    archive_path: String,
+) -> anyhow::Result<PluginInspectResult> {
     api_plugin_install_from_path(archive_path)
 }
 
@@ -456,17 +471,16 @@ pub fn api_plugin_install_from_archive(archive_path: String) -> anyhow::Result<P
 
 /// 从 .zip 文件安装：解压到临时目录 → 定位 plugin.toml → 核心管线
 fn install_from_zip(zip_path: &std::path::Path) -> anyhow::Result<PluginInspectResult> {
-    let file = std::fs::File::open(zip_path)
-        .map_err(|e| anyhow::anyhow!("打开压缩包失败: {e}"))?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|e| anyhow::anyhow!("ZIP 解析失败: {e}"))?;
+    let file = std::fs::File::open(zip_path).map_err(|e| anyhow::anyhow!("打开压缩包失败: {e}"))?;
+    let mut archive =
+        zip::ZipArchive::new(file).map_err(|e| anyhow::anyhow!("ZIP 解析失败: {e}"))?;
 
     let temp_dir = std::env::temp_dir().join(format!("xiyuan_plugin_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp_dir);
-    std::fs::create_dir_all(&temp_dir)
-        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    std::fs::create_dir_all(&temp_dir).map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
 
-    archive.extract(&temp_dir)
+    archive
+        .extract(&temp_dir)
         .map_err(|e| anyhow::anyhow!("ZIP 解压失败: {e}"))?;
 
     // 定位 plugin.toml（根目录或唯一子目录）
@@ -479,12 +493,10 @@ fn install_from_zip(zip_path: &std::path::Path) -> anyhow::Result<PluginInspectR
 
 /// 从 URL 下载 .zip 并安装
 fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
-    let bytes = http_get_bytes(url)
-        .map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
+    let bytes = http_get_bytes(url).map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
 
     let temp_path = std::env::temp_dir().join(format!("xiyuan_dl_{}.zip", std::process::id()));
-    std::fs::write(&temp_path, &bytes)
-        .map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
+    std::fs::write(&temp_path, &bytes).map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
 
     let result = install_from_zip(&temp_path);
     let _ = std::fs::remove_file(&temp_path);
@@ -493,8 +505,8 @@ fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
 
 /// 从 URL 下载 plugin.toml + 同目录 .wasm 并安装
 fn install_from_url_toml(url: &str) -> anyhow::Result<PluginInspectResult> {
-    let toml_content = http_get_text(url)
-        .map_err(|e| anyhow::anyhow!("下载 plugin.toml 失败: {e}"))?;
+    let toml_content =
+        http_get_text(url).map_err(|e| anyhow::anyhow!("下载 plugin.toml 失败: {e}"))?;
 
     let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
         .map_err(|e| anyhow::anyhow!("清单解析失败: {e}"))?;
@@ -510,14 +522,13 @@ fn install_from_url_toml(url: &str) -> anyhow::Result<PluginInspectResult> {
     } else {
         format!("{}/{}", url.trim_end_matches('/'), wasm_filename)
     };
-    let wasm_bytes = http_get_bytes(&wasm_url)
-        .map_err(|e| anyhow::anyhow!("下载 {wasm_filename} 失败: {e}"))?;
+    let wasm_bytes =
+        http_get_bytes(&wasm_url).map_err(|e| anyhow::anyhow!("下载 {wasm_filename} 失败: {e}"))?;
 
     // 写入临时目录，委托核心管线
     let temp_dir = std::env::temp_dir().join(format!("xiyuan_dl_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp_dir);
-    std::fs::create_dir_all(&temp_dir)
-        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    std::fs::create_dir_all(&temp_dir).map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
     std::fs::write(temp_dir.join("plugin.toml"), &toml_content)?;
     std::fs::write(temp_dir.join(wasm_filename), &wasm_bytes)?;
 
@@ -558,7 +569,9 @@ fn http_get_text(url: &str) -> Result<String, String> {
 /// HTTP GET 字节
 fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
     let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP 请求失败: {e}"))?;
-    resp.bytes().map(|b| b.to_vec()).map_err(|e| format!("读取响应失败: {e}"))
+    resp.bytes()
+        .map(|b| b.to_vec())
+        .map_err(|e| format!("读取响应失败: {e}"))
 }
 
 /// 递归复制目录（公开，供 plugin_registry 使用）
@@ -628,7 +641,11 @@ pub fn api_plugin_list() -> anyhow::Result<Vec<PluginInstalledInfo>> {
                     Ok(m) => m,
                     Err(_) => continue,
                 };
-                let perms: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+                let perms: Vec<String> = manifest
+                    .permissions
+                    .iter()
+                    .map(|p| p.name.clone())
+                    .collect();
                 let risk = crate::wasm::manifest::risk_assessment(&manifest);
                 let enabled = !disabled.contains(&manifest.plugin.id);
                 plugins.push(PluginInstalledInfo {
@@ -657,7 +674,9 @@ pub fn api_plugin_uninstall(plugin_id: String) -> anyhow::Result<bool> {
         if target.exists() {
             // 从运行时卸载
             let rt = crate::wasm::get_wasm_runtime();
-            let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+            let guard = rt
+                .read()
+                .map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
             guard.unload_plugin(&plugin_id);
             drop(guard);
 
@@ -689,7 +708,9 @@ pub fn api_plugin_disable(plugin_id: String) -> anyhow::Result<bool> {
 
     // 从运行时卸载
     let rt = crate::wasm::get_wasm_runtime();
-    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    let guard = rt
+        .read()
+        .map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
     guard.unload_plugin(&plugin_id);
     Ok(true)
 }
@@ -815,7 +836,11 @@ pub fn api_plugin_repo_add(
     base_url: Option<String>,
 ) -> anyhow::Result<bool> {
     let mut registry = crate::plugin_registry::load_registry();
-    if registry.repos.iter().any(|r| r.owner == owner && r.name == name) {
+    if registry
+        .repos
+        .iter()
+        .any(|r| r.owner == owner && r.name == name)
+    {
         return Err(anyhow::anyhow!("仓库 {owner}/{name} 已存在"));
     }
     registry.repos.push(crate::plugin_registry::PluginRepo {
@@ -831,10 +856,13 @@ pub fn api_plugin_repo_add(
 
 /// 从 URL 添加仓库（一键导入）
 pub fn api_plugin_repo_add_from_url(url: String) -> anyhow::Result<bool> {
-    let repo = crate::plugin_registry::parse_repo_url(&url)
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let repo = crate::plugin_registry::parse_repo_url(&url).map_err(|e| anyhow::anyhow!("{e}"))?;
     let mut registry = crate::plugin_registry::load_registry();
-    if registry.repos.iter().any(|r| r.owner == repo.owner && r.name == repo.name) {
+    if registry
+        .repos
+        .iter()
+        .any(|r| r.owner == repo.owner && r.name == repo.name)
+    {
         return Err(anyhow::anyhow!("仓库 {}/{} 已存在", repo.owner, repo.name));
     }
     registry.repos.push(repo);
@@ -845,7 +873,9 @@ pub fn api_plugin_repo_add_from_url(url: String) -> anyhow::Result<bool> {
 /// 删除仓库
 pub fn api_plugin_repo_remove(owner: String, name: String) -> anyhow::Result<bool> {
     let mut registry = crate::plugin_registry::load_registry();
-    registry.repos.retain(|r| !(r.owner == owner && r.name == name));
+    registry
+        .repos
+        .retain(|r| !(r.owner == owner && r.name == name));
     crate::plugin_registry::save_registry(&registry);
     Ok(true)
 }
@@ -853,7 +883,11 @@ pub fn api_plugin_repo_remove(owner: String, name: String) -> anyhow::Result<boo
 /// 切换仓库启用状态
 pub fn api_plugin_repo_toggle(owner: String, name: String, enabled: bool) -> anyhow::Result<bool> {
     let mut registry = crate::plugin_registry::load_registry();
-    if let Some(repo) = registry.repos.iter_mut().find(|r| r.owner == owner && r.name == name) {
+    if let Some(repo) = registry
+        .repos
+        .iter_mut()
+        .find(|r| r.owner == owner && r.name == name)
+    {
         repo.enabled = enabled;
         crate::plugin_registry::save_registry(&registry);
         Ok(true)
@@ -864,8 +898,8 @@ pub fn api_plugin_repo_toggle(owner: String, name: String, enabled: bool) -> any
 
 /// 发现所有仓库中的可用插件
 pub fn api_plugin_discover() -> anyhow::Result<Vec<DiscoverablePluginInfo>> {
-    let plugins = crate::plugin_registry::discover_available()
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let plugins =
+        crate::plugin_registry::discover_available().map_err(|e| anyhow::anyhow!("{e}"))?;
     Ok(plugins
         .into_iter()
         .map(|p| DiscoverablePluginInfo {
@@ -894,8 +928,14 @@ pub fn api_plugin_install_from_repo(
     download_url: String,
     release_tag: String,
 ) -> anyhow::Result<bool> {
-    crate::plugin_registry::install_from_repo(&owner, &name, &plugin_id, &download_url, &release_tag)
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    crate::plugin_registry::install_from_repo(
+        &owner,
+        &name,
+        &plugin_id,
+        &download_url,
+        &release_tag,
+    )
+    .map_err(|e| anyhow::anyhow!("{e}"))?;
 
     load_plugin_to_runtime(&plugin_id);
     Ok(true)
@@ -903,8 +943,7 @@ pub fn api_plugin_install_from_repo(
 
 /// 检查可用更新
 pub fn api_plugin_check_updates() -> anyhow::Result<Vec<PluginUpdateInfoResult>> {
-    let updates = crate::plugin_registry::check_updates()
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let updates = crate::plugin_registry::check_updates().map_err(|e| anyhow::anyhow!("{e}"))?;
     Ok(updates
         .into_iter()
         .map(|u| PluginUpdateInfoResult {
@@ -963,7 +1002,9 @@ pub struct PluginActionInfo {
 /// 返回所有已加载插件在该位置注册的功能键列表。
 pub fn api_plugin_actions(location: String) -> anyhow::Result<Vec<PluginActionInfo>> {
     let rt = crate::wasm::get_wasm_runtime();
-    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    let guard = rt
+        .read()
+        .map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
     let loaded = guard.loaded_plugins();
     drop(guard);
 
@@ -1036,7 +1077,11 @@ pub fn api_plugin_call_action(
         let toml_path = dir.join(&plugin_id).join("plugin.toml");
         if let Ok(content) = std::fs::read_to_string(&toml_path) {
             if let Ok(manifest) = crate::wasm::manifest::parse_manifest(&content) {
-                manifest_permissions = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+                manifest_permissions = manifest
+                    .permissions
+                    .iter()
+                    .map(|p| p.name.clone())
+                    .collect();
                 for action in &manifest.actions {
                     if action.id == action_id {
                         func_name = Some(action.func.clone());
@@ -1052,13 +1097,18 @@ pub fn api_plugin_call_action(
     }
 
     if !action_found {
-        return Err(anyhow::anyhow!("功能键 {plugin_id}::{action_id} 未在清单中声明"));
+        return Err(anyhow::anyhow!(
+            "功能键 {plugin_id}::{action_id} 未在清单中声明"
+        ));
     }
     let func = func_name.unwrap();
 
     // ── 安全检查 4: context_json 校验 ──
     if context_json.len() > 64 * 1024 {
-        return Err(anyhow::anyhow!("上下文数据过大 ({} > 64KB)", context_json.len()));
+        return Err(anyhow::anyhow!(
+            "上下文数据过大 ({} > 64KB)",
+            context_json.len()
+        ));
     }
     // 校验 JSON 合法性（防止注入非法数据）
     let _parsed_ctx: serde_json::Value = serde_json::from_str(&context_json)
@@ -1068,21 +1118,24 @@ pub fn api_plugin_call_action(
     tracing::info!(
         "插件动作调用: plugin={plugin_id} action={action_id} func={func} \
          permissions={:?} ctx_len={}",
-        manifest_permissions, context_json.len()
+        manifest_permissions,
+        context_json.len()
     );
 
     // ── 调用 ──
     let rt = crate::wasm::get_wasm_runtime();
-    let guard = rt.read().map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
+    let guard = rt
+        .read()
+        .map_err(|e| anyhow::anyhow!("运行时锁中毒: {e}"))?;
 
     // 注入上下文到插件 config（使用保留键 action.context，非内部键）
     {
         let mut instances = guard.instances_for_action();
         if let Some(inst) = instances.get_mut(&plugin_id) {
-            inst.store.data_mut().config.insert(
-                "action.context".to_string(),
-                context_json.clone(),
-            );
+            inst.store
+                .data_mut()
+                .config
+                .insert("action.context".to_string(), context_json.clone());
         } else {
             return Err(anyhow::anyhow!("插件 {plugin_id} 未加载到运行时"));
         }
@@ -1107,23 +1160,25 @@ pub fn api_plugin_call_action(
 /// Sink 关闭（Flutter 取消订阅）时自动退出。
 pub fn api_event_stream(s: crate::frb_generated::StreamSink<Vec<u8>>) {
     let mut rx = crate::event_bus::subscribe();
-    std::thread::spawn(move || loop {
-        match rx.blocking_recv() {
-            Ok(event) => {
-                let json = serde_json::to_vec(&event).unwrap_or_default();
-                if s.add(json).is_err() {
-                    break; // Sink 已关闭
+    std::thread::spawn(move || {
+        loop {
+            match rx.blocking_recv() {
+                Ok(event) => {
+                    let json = serde_json::to_vec(&event).unwrap_or_default();
+                    if s.add(json).is_err() {
+                        break; // Sink 已关闭
+                    }
                 }
-            }
-            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
-            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                let resync = crate::event_bus::Event::FullResync {
-                    lost_count: n,
-                    reason: format!("broadcast lagged {} events", n),
-                };
-                let json = serde_json::to_vec(&resync).unwrap_or_default();
-                if s.add(json).is_err() {
-                    break;
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                    let resync = crate::event_bus::Event::FullResync {
+                        lost_count: n,
+                        reason: format!("broadcast lagged {} events", n),
+                    };
+                    let json = serde_json::to_vec(&resync).unwrap_or_default();
+                    if s.add(json).is_err() {
+                        break;
+                    }
                 }
             }
         }
@@ -1270,7 +1325,15 @@ pub fn api_storage_search(
     limit: Option<usize>,
     offset: Option<usize>,
 ) -> anyhow::Result<Vec<MailInfo>> {
-    storage::api_storage_search(text, folder, is_read, is_starred, has_attachments, limit, offset)
+    storage::api_storage_search(
+        text,
+        folder,
+        is_read,
+        is_starred,
+        has_attachments,
+        limit,
+        offset,
+    )
 }
 
 /// 切换已读状态（直通轨）
@@ -1322,8 +1385,7 @@ pub fn api_fetch_inbox(folder: String, limit: u32, offset: u32) -> anyhow::Resul
 
 /// 获取单封邮件（兼容旧名，委托 storage 直通轨）
 pub fn api_fetch_mail(mail_id: String) -> anyhow::Result<MailInfo> {
-    storage::api_storage_fetch_mail(mail_id)?
-        .ok_or_else(|| anyhow::anyhow!("邮件不存在"))
+    storage::api_storage_fetch_mail(mail_id)?.ok_or_else(|| anyhow::anyhow!("邮件不存在"))
 }
 
 /// 删除邮件（兼容旧名，委托 storage 直通轨）
@@ -1361,7 +1423,9 @@ pub fn api_account_save(
     smtp_port: u16,
     auth_type: String,
 ) -> anyhow::Result<account::AccountListItem> {
-    account::api_account_save(name, email, password, imap_host, imap_port, smtp_host, smtp_port, auth_type)
+    account::api_account_save(
+        name, email, password, imap_host, imap_port, smtp_host, smtp_port, auth_type,
+    )
 }
 
 /// 列出所有账户（直通轨）
@@ -1425,10 +1489,7 @@ pub fn api_e2ee_delete_key(fingerprint: String) -> anyhow::Result<e2ee::E2EEOper
 }
 
 /// 加密邮件
-pub fn api_e2ee_encrypt_mail(
-    plaintext: String,
-    recipient_email: String,
-) -> anyhow::Result<String> {
+pub fn api_e2ee_encrypt_mail(plaintext: String, recipient_email: String) -> anyhow::Result<String> {
     e2ee::api_e2ee_encrypt_mail(plaintext, recipient_email)
 }
 
@@ -1653,10 +1714,7 @@ pub fn api_ai_translate(text: String, target_lang: Option<String>) -> anyhow::Re
 }
 
 /// AI 回复草稿
-pub fn api_ai_reply_draft(
-    original_email: String,
-    tone: Option<String>,
-) -> anyhow::Result<String> {
+pub fn api_ai_reply_draft(original_email: String, tone: Option<String>) -> anyhow::Result<String> {
     ai::api_ai_reply_draft(original_email, tone)
 }
 
@@ -1697,8 +1755,7 @@ pub fn api_idle_start(folder: Option<String>) -> anyhow::Result<bool> {
     let username = crate::config::config_get_string("accounts.username")
         .or_else(|| crate::config::config_get_string("accounts.email"))
         .unwrap_or_default();
-    let password = crate::config::config_get_string("accounts.password")
-        .unwrap_or_default();
+    let password = crate::config::config_get_string("accounts.password").unwrap_or_default();
     let folder = folder.unwrap_or_else(|| "INBOX".to_string());
 
     if imap_host.is_empty() || username.is_empty() {
@@ -1706,11 +1763,7 @@ pub fn api_idle_start(folder: Option<String>) -> anyhow::Result<bool> {
     }
 
     let w = crate::protocol::imap::idle::IdleWatcher::start(
-        imap_host,
-        imap_port,
-        username,
-        password,
-        folder,
+        imap_host, imap_port, username, password, folder,
     );
     *watcher = Some(w);
     Ok(true)
@@ -1749,8 +1802,9 @@ pub fn api_template_render(
     let ctx: crate::template::Context = serde_json::from_str(&context_json)
         .map_err(|e| anyhow::anyhow!("context JSON 解析失败: {e}"))?;
     let partials: crate::template::Partials = match partials_json {
-        Some(s) => serde_json::from_str(&s)
-            .map_err(|e| anyhow::anyhow!("partials JSON 解析失败: {e}"))?,
+        Some(s) => {
+            serde_json::from_str(&s).map_err(|e| anyhow::anyhow!("partials JSON 解析失败: {e}"))?
+        }
         None => crate::template::Partials::new(),
     };
     crate::template::render_with_partials(&template, &ctx, &partials)
@@ -1760,7 +1814,6 @@ pub fn api_template_render(
 /// 验证模板语法（不执行渲染）
 pub fn api_template_validate(template: String) -> anyhow::Result<bool> {
     let ctx = crate::template::Context::new();
-    crate::template::render(&template, &ctx)
-        .map_err(|e| anyhow::anyhow!("模板语法错误: {e}"))?;
+    crate::template::render(&template, &ctx).map_err(|e| anyhow::anyhow!("模板语法错误: {e}"))?;
     Ok(true)
 }

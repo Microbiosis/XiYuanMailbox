@@ -76,7 +76,9 @@ pub fn parse_address_list(s: &str) -> Vec<MailAddress> {
         }
     }
 
-    if !current.is_empty() && let Some(addr) = parse_address(&current) {
+    if !current.is_empty()
+        && let Some(addr) = parse_address(&current)
+    {
         addresses.push(addr);
     }
 
@@ -89,7 +91,8 @@ pub fn format_address(email: &str, name: Option<&str>) -> String {
         Some(n) if !n.is_empty() => {
             // 需要引号处理特殊字符
             let escaped = n.replace('"', "\\\"");
-            if n.chars().any(|c| !c.is_alphanumeric() && !c.is_whitespace() && c != '-' && c != '_')
+            if n.chars()
+                .any(|c| !c.is_alphanumeric() && !c.is_whitespace() && c != '-' && c != '_')
             {
                 format!("\"{}\" <{}>", escaped, email)
             } else {
@@ -325,7 +328,11 @@ pub fn guess_mime_type(filename: &str) -> &'static str {
 // ═══════════════════════════════════════════════════════════
 
 /// 验证发送邮件的必要字段
-pub fn validate_send(to: Option<&str>, subject: Option<&str>, body: Option<&str>) -> Result<(), String> {
+pub fn validate_send(
+    to: Option<&str>,
+    subject: Option<&str>,
+    body: Option<&str>,
+) -> Result<(), String> {
     match to {
         None | Some("") => return Err("at least one recipient is required".to_string()),
         _ => {}
@@ -347,7 +354,12 @@ pub fn generate_message_id(domain: &str) -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    format!("<{:x}.{:x}@{}>", ts >> 64, ts & 0xFFFFFFFFFFFFFFFFu128, domain)
+    format!(
+        "<{:x}.{:x}@{}>",
+        ts >> 64,
+        ts & 0xFFFFFFFFFFFFFFFFu128,
+        domain
+    )
 }
 
 // ═══════════════════════════════════════════════════════════

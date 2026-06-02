@@ -57,8 +57,8 @@ pub fn api_e2ee_generate_keypair(
         .map_err(|e| anyhow::anyhow!("密钥生成失败: {e}"))?;
 
     // 2. 提取指纹
-    let fp_secret = protocol::extract_secret_fingerprint(&armored)
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let fp_secret =
+        protocol::extract_secret_fingerprint(&armored).map_err(|e| anyhow::anyhow!("{e}"))?;
 
     // 3. 公钥 armored 与私钥相同格式存储（PGP 标准：私钥包含公钥材料）
     let pub_armored = armored.clone();
@@ -96,9 +96,7 @@ pub fn api_e2ee_generate_keypair(
     {
         let mut store = crate::e2ee::get_store().write().unwrap();
         store.key_meta.insert(fp_secret.clone(), meta.clone());
-        store
-            .key_meta
-            .insert(format!("{fp_secret}:pub"), pub_meta);
+        store.key_meta.insert(format!("{fp_secret}:pub"), pub_meta);
         store.active_secret_fingerprint = Some(fp_secret.clone());
     }
 
@@ -174,9 +172,7 @@ pub fn api_e2ee_import_public_key(armored_key: String) -> anyhow::Result<E2EEKey
     };
     {
         let mut store = crate::e2ee::get_store().write().unwrap();
-        store
-            .key_meta
-            .insert(format!("{fingerprint}:pub"), meta);
+        store.key_meta.insert(format!("{fingerprint}:pub"), meta);
     }
 
     // 5. 发布事件
@@ -265,17 +261,13 @@ pub fn api_e2ee_delete_key(fingerprint: String) -> anyhow::Result<E2EEOperationR
 }
 
 /// 加密邮件正文
-pub fn api_e2ee_encrypt_mail(
-    plaintext: String,
-    recipient_email: String,
-) -> anyhow::Result<String> {
+pub fn api_e2ee_encrypt_mail(plaintext: String, recipient_email: String) -> anyhow::Result<String> {
     // 查找收件人公钥
     let pub_key = protocol::find_recipient_pubkey(&recipient_email)
         .ok_or_else(|| anyhow::anyhow!("未找到收件人 {recipient_email} 的 PGP 公钥"))?;
 
     // 获取发件人密码短语
-    let passphrase = protocol::get_active_passphrase()
-        .unwrap_or_default();
+    let passphrase = protocol::get_active_passphrase().unwrap_or_default();
 
     let encrypted = protocol::encrypt_mail_body(&plaintext, &pub_key, &passphrase)
         .map_err(|e| anyhow::anyhow!("加密失败: {e}"))?;
@@ -289,8 +281,8 @@ pub fn api_e2ee_encrypt_mail(
 
 /// 解密邮件正文
 pub fn api_e2ee_decrypt_mail(ciphertext: String) -> anyhow::Result<String> {
-    let passphrase = protocol::get_active_passphrase()
-        .map_err(|e| anyhow::anyhow!("获取密码短语失败: {e}"))?;
+    let passphrase =
+        protocol::get_active_passphrase().map_err(|e| anyhow::anyhow!("获取密码短语失败: {e}"))?;
 
     let decrypted = protocol::decrypt_mail_body(&ciphertext, &passphrase)
         .map_err(|e| anyhow::anyhow!("解密失败: {e}"))?;

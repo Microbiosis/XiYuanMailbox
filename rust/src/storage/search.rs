@@ -4,13 +4,13 @@ use redb::{Database, ReadableDatabase}; // redb 4.x: begin_read() 是 trait 方�
 use std::path::Path;
 use std::sync::Arc;
 use tantivy::{
+    Index,
+    IndexReader,
+    ReloadPolicy,
     collector::TopDocs, // tantivy 0.26: TopDocs 不再 impl Collector, 需 terminal 方法 (见 L70)
     query::{BooleanQuery, Occur, QueryParser, TermQuery},
     schema::OwnedValue, // tantivy 0.26: CompactDocValue → OwnedValue 通过 From trait (见 L82)
     snippet::SnippetGenerator, // tantivy 0.22: 导出从根模块移至子模块
-    Index,
-    IndexReader,
-    ReloadPolicy,
 };
 
 use crate::storage::schema::{MailSchema, TABLE_MAILS};
@@ -123,13 +123,14 @@ impl Searcher {
         let mut clauses: Vec<(Occur, Box<dyn tantivy::query::Query>)> = Vec::new();
 
         if let Some(ref text) = q.text
-            && !text.is_empty() {
-                let parsed = self
-                    .query_parser
-                    .parse_query(text)
-                    .map_err(|e| StoreError::Tantivy(e.to_string()))?;
-                clauses.push((Occur::Must, parsed));
-            }
+            && !text.is_empty()
+        {
+            let parsed = self
+                .query_parser
+                .parse_query(text)
+                .map_err(|e| StoreError::Tantivy(e.to_string()))?;
+            clauses.push((Occur::Must, parsed));
+        }
 
         macro_rules! filter {
             ($field:expr, $val:expr, $t:ident) => {
@@ -169,22 +170,23 @@ impl Searcher {
         filter!(self.schema.f_has_attachments, q.has_attachments, bool);
 
         if let Some(ref tags) = q.tags
-            && !tags.is_empty() {
-                let tag_clauses: Vec<_> = tags
-                    .iter()
-                    .map(|tag| {
-                        let term = tantivy::Term::from_field_text(self.schema.f_tags, tag);
-                        (
-                            Occur::Should,
-                            Box::new(TermQuery::new(
-                                term,
-                                tantivy::schema::IndexRecordOption::Basic,
-                            )) as Box<dyn tantivy::query::Query>,
-                        )
-                    })
-                    .collect();
-                clauses.push((Occur::Must, Box::new(BooleanQuery::new(tag_clauses))));
-            }
+            && !tags.is_empty()
+        {
+            let tag_clauses: Vec<_> = tags
+                .iter()
+                .map(|tag| {
+                    let term = tantivy::Term::from_field_text(self.schema.f_tags, tag);
+                    (
+                        Occur::Should,
+                        Box::new(TermQuery::new(
+                            term,
+                            tantivy::schema::IndexRecordOption::Basic,
+                        )) as Box<dyn tantivy::query::Query>,
+                    )
+                })
+                .collect();
+            clauses.push((Occur::Must, Box::new(BooleanQuery::new(tag_clauses))));
+        }
 
         if q.date_from.is_some() || q.date_to.is_some() {
             let from = q.date_from.unwrap_or(0);
@@ -216,9 +218,9 @@ impl Searcher {
             if let Ok(Some(blob)) = table.get(id.as_str())
                 && let Ok((mail, _)) =
                     bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
-                {
-                    mails.push(mail);
-                }
+            {
+                mails.push(mail);
+            }
         }
         Ok(mails)
     }
@@ -340,9 +342,7 @@ pub fn parse_query_string(input: &str) -> SearchQuery {
     });
 
     // Clean up remaining text
-    let remaining = remaining
-        .replace(" AND ", " ")
-        .replace(" OR ", " ");
+    let remaining = remaining.replace(" AND ", " ").replace(" OR ", " ");
     let remaining = remaining.trim_start_matches("NOT ");
     let remaining = remaining.trim();
 

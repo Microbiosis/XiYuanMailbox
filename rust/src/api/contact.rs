@@ -25,9 +25,7 @@ fn contact_to_info(c: &Contact) -> ContactInfo {
 /// 获取联系人列表（redb 持久化）
 pub fn api_contact_fetch_all() -> anyhow::Result<Vec<ContactInfo>> {
     let store = ensure_store()?;
-    let contacts = store
-        .get_contacts()
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let contacts = store.get_contacts().map_err(|e| anyhow::anyhow!("{e}"))?;
     Ok(contacts.iter().map(contact_to_info).collect())
 }
 
@@ -69,9 +67,7 @@ pub fn api_contact_update(
     group_name: Option<String>,
 ) -> anyhow::Result<bool> {
     let store = ensure_store()?;
-    let contacts = store
-        .get_contacts()
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let contacts = store.get_contacts().map_err(|e| anyhow::anyhow!("{e}"))?;
     let existing = contacts
         .iter()
         .find(|c| c.id == id)

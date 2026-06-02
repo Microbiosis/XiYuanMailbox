@@ -11,8 +11,7 @@ use std::sync::RwLock;
 use self::runtime::WasmRuntime;
 
 /// 全局 WASM 运行时单例
-static WASM_RUNTIME: std::sync::OnceLock<RwLock<WasmRuntime>> =
-    std::sync::OnceLock::new();
+static WASM_RUNTIME: std::sync::OnceLock<RwLock<WasmRuntime>> = std::sync::OnceLock::new();
 
 pub fn get_wasm_runtime() -> &'static RwLock<WasmRuntime> {
     WASM_RUNTIME.get_or_init(|| {
@@ -45,7 +44,11 @@ pub fn scan_plugins(plugin_dir: &str) -> Result<Vec<PluginInfo>, String> {
                 Ok(m) => m,
                 Err(_) => continue,
             };
-            let perms: Vec<String> = manifest.permissions.iter().map(|p| p.name.clone()).collect();
+            let perms: Vec<String> = manifest
+                .permissions
+                .iter()
+                .map(|p| p.name.clone())
+                .collect();
             plugins.push(PluginInfo {
                 id: manifest.plugin.id.clone(),
                 name: manifest.plugin.name.clone(),

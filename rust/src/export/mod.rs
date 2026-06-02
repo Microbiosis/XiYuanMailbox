@@ -57,11 +57,15 @@ pub fn export_mails_html(mails: &[Mail]) -> String {
     out.push_str("<title>汐源邮箱 — 邮件导出</title>");
     out.push_str("<style>body{font-family:system-ui;max-width:1200px;margin:0 auto;padding:20px}");
     out.push_str("table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px;text-align:left}");
-    out.push_str("th{background:#f5f5f5}tr:nth-child(even){background:#fafafa}</style></head><body>");
+    out.push_str(
+        "th{background:#f5f5f5}tr:nth-child(even){background:#fafafa}</style></head><body>",
+    );
     out.push_str("<h1>邮件导出</h1>");
     out.push_str(&format!("<p>共 {} 封邮件</p>", mails.len()));
     out.push_str("<table><thead><tr>");
-    out.push_str("<th>日期</th><th>发件人</th><th>收件人</th><th>主题</th><th>已读</th><th>星标</th>");
+    out.push_str(
+        "<th>日期</th><th>发件人</th><th>收件人</th><th>主题</th><th>已读</th><th>星标</th>",
+    );
     out.push_str("</tr></thead><tbody>");
     for m in mails {
         out.push_str("<tr>");

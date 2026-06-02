@@ -32,12 +32,12 @@ impl Level {
 
     fn color(&self) -> &'static str {
         match self {
-            Level::Trace => "\x1b[2m",    // dim
-            Level::Debug => "\x1b[37m",   // white
-            Level::Info => "\x1b[32m",    // green
-            Level::Warn => "\x1b[33m",    // yellow
-            Level::Error => "\x1b[31m",   // red
-            Level::Fatal => "\x1b[35m",   // magenta
+            Level::Trace => "\x1b[2m",  // dim
+            Level::Debug => "\x1b[37m", // white
+            Level::Info => "\x1b[32m",  // green
+            Level::Warn => "\x1b[33m",  // yellow
+            Level::Error => "\x1b[31m", // red
+            Level::Fatal => "\x1b[35m", // magenta
         }
     }
 }
@@ -66,7 +66,13 @@ impl Logger {
         }
     }
 
-    fn init(&mut self, level: Level, file_path: Option<String>, max_size: Option<u64>, max_files: Option<u32>) {
+    fn init(
+        &mut self,
+        level: Level,
+        file_path: Option<String>,
+        max_size: Option<u64>,
+        max_files: Option<u32>,
+    ) {
         self.level = level;
         if let Some(size) = max_size {
             self.max_size = size;
@@ -127,7 +133,9 @@ impl Logger {
         let _ = fs::rename(&path, PathBuf::from(format!("{}.1", path.display())));
 
         // 重新打开
-        if let Ok(f) = OpenOptions::new().create(true).append(true).open(&path) { self.file = Some(f) }
+        if let Ok(f) = OpenOptions::new().create(true).append(true).open(&path) {
+            self.file = Some(f)
+        }
     }
 
     fn log(&mut self, level: Level, message: &str) {
@@ -138,7 +146,8 @@ impl Logger {
         let now = chrono_now();
         let level_name = level.name();
 
-        let line = self.format
+        let line = self
+            .format
             .replace("%timestamp%", &now)
             .replace("%level%", level_name)
             .replace("%message%", message);

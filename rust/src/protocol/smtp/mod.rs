@@ -1,7 +1,7 @@
 // protocol/smtp/mod.rs — SMTP 协议会话（基于 lettre v0.11 同步 transport）
 use lettre::{
-    message::Mailbox, transport::smtp::authentication::Credentials, Message, SmtpTransport,
-    Transport,
+    Message, SmtpTransport, Transport, message::Mailbox,
+    transport::smtp::authentication::Credentials,
 };
 
 pub struct SmtpSession {

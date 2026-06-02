@@ -387,31 +387,64 @@ mod tests {
     #[test]
     fn test_classify_privacy_trusted() {
         // 本机
-        assert_eq!(classify_privacy("http://localhost:11434"), PrivacyLevel::Trusted);
-        assert_eq!(classify_privacy("http://127.0.0.1:8080"), PrivacyLevel::Trusted);
+        assert_eq!(
+            classify_privacy("http://localhost:11434"),
+            PrivacyLevel::Trusted
+        );
+        assert_eq!(
+            classify_privacy("http://127.0.0.1:8080"),
+            PrivacyLevel::Trusted
+        );
         // 内网
-        assert_eq!(classify_privacy("http://192.168.1.5:11434"), PrivacyLevel::Trusted);
-        assert_eq!(classify_privacy("http://10.0.0.1:8080"), PrivacyLevel::Trusted);
+        assert_eq!(
+            classify_privacy("http://192.168.1.5:11434"),
+            PrivacyLevel::Trusted
+        );
+        assert_eq!(
+            classify_privacy("http://10.0.0.1:8080"),
+            PrivacyLevel::Trusted
+        );
         // 用户自己的公网域名
-        assert_eq!(classify_privacy("https://ai.mycompany.com/v1/chat"), PrivacyLevel::Trusted);
-        assert_eq!(classify_privacy("http://my-server.com:8080/v1/chat"), PrivacyLevel::Trusted);
+        assert_eq!(
+            classify_privacy("https://ai.mycompany.com/v1/chat"),
+            PrivacyLevel::Trusted
+        );
+        assert_eq!(
+            classify_privacy("http://my-server.com:8080/v1/chat"),
+            PrivacyLevel::Trusted
+        );
     }
 
     #[test]
     fn test_classify_privacy_third_party() {
-        assert_eq!(classify_privacy("https://api.openai.com/v1/chat/completions"), PrivacyLevel::ThirdParty);
-        assert_eq!(classify_privacy("https://api.deepseek.com/v1/chat"), PrivacyLevel::ThirdParty);
-        assert_eq!(classify_privacy("https://api.anthropic.com/v1"), PrivacyLevel::ThirdParty);
+        assert_eq!(
+            classify_privacy("https://api.openai.com/v1/chat/completions"),
+            PrivacyLevel::ThirdParty
+        );
+        assert_eq!(
+            classify_privacy("https://api.deepseek.com/v1/chat"),
+            PrivacyLevel::ThirdParty
+        );
+        assert_eq!(
+            classify_privacy("https://api.anthropic.com/v1"),
+            PrivacyLevel::ThirdParty
+        );
     }
 
     #[test]
     fn test_detect_protocol_ollama_url() {
-        assert_eq!(detect_protocol("http://localhost:11434/api/chat", None).unwrap(), Protocol::Ollama);
+        assert_eq!(
+            detect_protocol("http://localhost:11434/api/chat", None).unwrap(),
+            Protocol::Ollama
+        );
     }
 
     #[test]
     fn test_detect_protocol_openai_url() {
-        assert_eq!(detect_protocol("https://api.openai.com/v1/chat/completions", None).unwrap(), Protocol::OpenAi);
+        assert_eq!(
+            detect_protocol("https://api.openai.com/v1/chat/completions", None).unwrap(),
+            Protocol::OpenAi
+        );
     }
 
     #[test]

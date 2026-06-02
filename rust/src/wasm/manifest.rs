@@ -78,7 +78,10 @@ pub struct EntryConfig {
 
 impl Default for EntryConfig {
     fn default() -> Self {
-        Self { wasm: Some("plugin.wasm".into()), lua: None }
+        Self {
+            wasm: Some("plugin.wasm".into()),
+            lua: None,
+        }
     }
 }
 
@@ -139,14 +142,13 @@ impl PluginPermission {
 
 /// 解析 TOML 清单文件
 pub fn parse_manifest(content: &str) -> Result<PluginManifest, String> {
-    toml::from_str::<PluginManifest>(content)
-        .map_err(|e| format!("清单解析失败: {e}"))
+    toml::from_str::<PluginManifest>(content).map_err(|e| format!("清单解析失败: {e}"))
 }
 
 /// 从文件路径解析
 pub fn parse_manifest_file(path: &std::path::Path) -> Result<PluginManifest, String> {
-    let content = std::fs::read_to_string(path)
-        .map_err(|e| format!("无法读取清单文件 {path:?}: {e}"))?;
+    let content =
+        std::fs::read_to_string(path).map_err(|e| format!("无法读取清单文件 {path:?}: {e}"))?;
     parse_manifest(&content)
 }
 
@@ -160,7 +162,10 @@ pub fn validate_plugin_id(id: &str) -> Result<(), String> {
         if part.is_empty() {
             return Err("插件 ID 各部分不能为空".into());
         }
-        if !part.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        if !part
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        {
             return Err(format!("插件 ID 部分 '{part}' 包含非法字符"));
         }
     }
@@ -233,14 +238,24 @@ name = "notification"
     fn risk_max_10() {
         let manifest = PluginManifest {
             plugin: PluginMeta {
-                id: "bad".into(), name: "Risky".into(), version: "1.0.0".into(),
-                description: None, author: None, url: None,
+                id: "bad".into(),
+                name: "Risky".into(),
+                version: "1.0.0".into(),
+                description: None,
+                author: None,
+                url: None,
             },
             entry: EntryConfig::default(),
             permissions: vec![
-                PermissionEntry { name: "network".into() },
-                PermissionEntry { name: "vault.write".into() },
-                PermissionEntry { name: "mail.send".into() },
+                PermissionEntry {
+                    name: "network".into(),
+                },
+                PermissionEntry {
+                    name: "vault.write".into(),
+                },
+                PermissionEntry {
+                    name: "mail.send".into(),
+                },
             ],
             dependencies: vec![],
             actions: vec![],

@@ -434,20 +434,14 @@ mod tests {
     fn test_if_true() {
         let mut ctx = Context::new();
         ctx.insert("show".to_string(), json!(true));
-        assert_eq!(
-            render("{{#if show}}可见{{/if}}", &ctx).unwrap(),
-            "可见"
-        );
+        assert_eq!(render("{{#if show}}可见{{/if}}", &ctx).unwrap(), "可见");
     }
 
     #[test]
     fn test_if_false() {
         let mut ctx = Context::new();
         ctx.insert("show".to_string(), json!(false));
-        assert_eq!(
-            render("{{#if show}}可见{{/if}}隐藏", &ctx).unwrap(),
-            "隐藏"
-        );
+        assert_eq!(render("{{#if show}}可见{{/if}}隐藏", &ctx).unwrap(), "隐藏");
     }
 
     #[test]

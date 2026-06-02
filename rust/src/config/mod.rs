@@ -12,7 +12,10 @@ fn default_config() -> HashMap<String, toml::Value> {
 
     let mut app = toml::map::Map::new();
     app.insert("name".into(), toml::Value::String("XiYuan Mailbox".into()));
-    app.insert("version".into(), toml::Value::String(env!("CARGO_PKG_VERSION").into()));
+    app.insert(
+        "version".into(),
+        toml::Value::String(env!("CARGO_PKG_VERSION").into()),
+    );
     app.insert("debug".into(), toml::Value::Boolean(false));
     defaults.insert("app".into(), toml::Value::Table(app));
 
@@ -25,13 +28,19 @@ fn default_config() -> HashMap<String, toml::Value> {
 
     let mut server = toml::map::Map::new();
     let mut imap = toml::map::Map::new();
-    imap.insert("host".into(), toml::Value::String("imap.example.com".into()));
+    imap.insert(
+        "host".into(),
+        toml::Value::String("imap.example.com".into()),
+    );
     imap.insert("port".into(), toml::Value::Integer(993));
     imap.insert("use_tls".into(), toml::Value::Boolean(true));
     imap.insert("timeout".into(), toml::Value::Integer(30));
     server.insert("imap".into(), toml::Value::Table(imap));
     let mut smtp = toml::map::Map::new();
-    smtp.insert("host".into(), toml::Value::String("smtp.example.com".into()));
+    smtp.insert(
+        "host".into(),
+        toml::Value::String("smtp.example.com".into()),
+    );
     smtp.insert("port".into(), toml::Value::Integer(587));
     smtp.insert("use_tls".into(), toml::Value::Boolean(true));
     smtp.insert("timeout".into(), toml::Value::Integer(30));
@@ -102,7 +111,10 @@ fn set_by_path(value: &mut toml::Value, key: &str, new_val: toml::Value) {
         match current {
             toml::Value::Table(table) => {
                 if !table.contains_key(*part) {
-                    table.insert((*part).to_string(), toml::Value::Table(toml::map::Map::new()));
+                    table.insert(
+                        (*part).to_string(),
+                        toml::Value::Table(toml::map::Map::new()),
+                    );
                 }
                 current = table.get_mut(*part).unwrap();
             }
@@ -171,10 +183,10 @@ impl ConfigManager {
             self.path = Some(path_buf);
             return Ok(());
         }
-        let content = fs::read_to_string(&path_buf)
-            .map_err(|e| format!("读取配置文件失败: {e}"))?;
-        let config: toml::Value = toml::from_str(&content)
-            .map_err(|e| format!("解析 TOML 失败: {e}"))?;
+        let content =
+            fs::read_to_string(&path_buf).map_err(|e| format!("读取配置文件失败: {e}"))?;
+        let config: toml::Value =
+            toml::from_str(&content).map_err(|e| format!("解析 TOML 失败: {e}"))?;
 
         let defaults = default_config();
         let mut merged_table = toml::map::Map::new();
@@ -207,11 +219,10 @@ impl ConfigManager {
             },
         };
         if let Some(parent) = save_path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("创建目录失败: {e}"))?;
+            fs::create_dir_all(parent).map_err(|e| format!("创建目录失败: {e}"))?;
         }
-        let content = toml::to_string_pretty(&self.config)
-            .map_err(|e| format!("序列化 TOML 失败: {e}"))?;
+        let content =
+            toml::to_string_pretty(&self.config).map_err(|e| format!("序列化 TOML 失败: {e}"))?;
         let header = "# XiYuan Mailbox Configuration\n# 汐源邮箱配置文件\n\n";
         fs::write(&save_path, format!("{header}{content}"))
             .map_err(|e| format!("写入配置文件失败: {e}"))?;

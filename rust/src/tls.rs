@@ -7,8 +7,8 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_rustls::{
-    rustls::{self, ClientConfig, RootCertStore},
     TlsConnector,
+    rustls::{self, ClientConfig, RootCertStore},
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -18,9 +18,7 @@ const IO_TIMEOUT: Duration = Duration::from_secs(60);
 pub(crate) fn ensure_crypto_provider() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let _ = rustls::crypto::CryptoProvider::install_default(
-            rustls_rustcrypto::provider(),
-        );
+        let _ = rustls::crypto::CryptoProvider::install_default(rustls_rustcrypto::provider());
     });
 }
 
@@ -80,7 +78,10 @@ impl XiYuanTls {
             .map_err(|e| format!("TCP: {e}"))?;
 
         let tls_stream = rt()
-            .block_on(tokio::time::timeout(CONNECT_TIMEOUT, connector.connect(domain, tcp)))
+            .block_on(tokio::time::timeout(
+                CONNECT_TIMEOUT,
+                connector.connect(domain, tcp),
+            ))
             .map_err(|_| format!("TLS 握手超时 ({CONNECT_TIMEOUT:.0?})"))?
             .map_err(|e| format!("TLS: {e}"))?;
 
@@ -93,8 +94,7 @@ impl XiYuanTls {
         let mut guard = self.stream.lock().unwrap();
         if let Some(ref mut s) = *guard {
             let bytes = data.to_vec();
-            rt()
-                .block_on(tokio::time::timeout(IO_TIMEOUT, s.write_all(&bytes)))
+            rt().block_on(tokio::time::timeout(IO_TIMEOUT, s.write_all(&bytes)))
                 .map_err(|_| format!("TLS 发送超时 ({IO_TIMEOUT:.0?})"))?
                 .map_err(|e| format!("send: {e}"))?;
             Ok(bytes.len() as i64)

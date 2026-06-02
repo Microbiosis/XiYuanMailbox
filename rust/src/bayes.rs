@@ -418,8 +418,10 @@ mod tests {
     #[test]
     fn test_chinese_tokenization() {
         let tokens = BayesClassifier::tokenize("这是垃圾邮件请勿相信");
-        assert!(tokens
-            .iter()
-            .any(|t| t == "垃圾邮件请勿相信" || t.contains("垃圾")));
+        assert!(
+            tokens
+                .iter()
+                .any(|t| t == "垃圾邮件请勿相信" || t.contains("垃圾"))
+        );
     }
 }

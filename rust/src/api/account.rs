@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ACTIVE_ACCOUNT};
+use super::ACTIVE_ACCOUNT;
 use crate::storage::Account;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -91,12 +91,25 @@ pub fn api_account_save(
     let _ = crate::config::config_set_value("accounts.id", toml::Value::String(id.clone()));
     let _ = crate::config::config_set_value("accounts.email", toml::Value::String(email.clone()));
     let _ = crate::config::config_set_value("accounts.name", toml::Value::String(name.clone()));
-    let _ = crate::config::config_set_value("accounts.username", toml::Value::String(email.clone()));
+    let _ =
+        crate::config::config_set_value("accounts.username", toml::Value::String(email.clone()));
     let _ = crate::config::config_set_value("accounts.password", toml::Value::String(password));
-    let _ = crate::config::config_set_value("accounts.imap_host", toml::Value::String(imap_host.clone()));
-    let _ = crate::config::config_set_value("accounts.imap_port", toml::Value::Integer(imap_port as i64));
-    let _ = crate::config::config_set_value("accounts.smtp_host", toml::Value::String(smtp_host.clone()));
-    let _ = crate::config::config_set_value("accounts.smtp_port", toml::Value::Integer(smtp_port as i64));
+    let _ = crate::config::config_set_value(
+        "accounts.imap_host",
+        toml::Value::String(imap_host.clone()),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.imap_port",
+        toml::Value::Integer(imap_port as i64),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.smtp_host",
+        toml::Value::String(smtp_host.clone()),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.smtp_port",
+        toml::Value::Integer(smtp_port as i64),
+    );
     let _ = crate::config::config_set_value("accounts.use_tls", toml::Value::Boolean(true));
     let _ = crate::config::config_save_file(None);
 
@@ -131,9 +144,7 @@ pub fn api_account_save(
 /// 列出所有账户
 pub fn api_account_list() -> anyhow::Result<Vec<AccountListItem>> {
     let store = ensure_store()?;
-    let accounts = store
-        .list_accounts()
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let accounts = store.list_accounts().map_err(|e| anyhow::anyhow!("{e}"))?;
 
     let guard = ACTIVE_ACCOUNT.lock().unwrap();
     let active_email = guard
@@ -193,8 +204,11 @@ pub fn api_account_test_connection(id: String) -> anyhow::Result<ConnectionTestR
 
     // 测试 IMAP
     let (imap_ok, imap_message) = {
-        let mut session =
-            crate::protocol::imap::ImapSession::new(&account.imap_host, account.imap_port, &account.email);
+        let mut session = crate::protocol::imap::ImapSession::new(
+            &account.imap_host,
+            account.imap_port,
+            &account.email,
+        );
         match session.connect(&password) {
             Ok(()) => (true, "IMAP 连接成功".to_string()),
             Err(e) => (false, format!("IMAP 连接失败: {e}")),
@@ -237,11 +251,26 @@ pub fn api_account_set_active(id: String) -> anyhow::Result<bool> {
 
     // 同步更新 TOML
     let _ = crate::config::config_set_value("accounts.id", toml::Value::String(account.id.clone()));
-    let _ = crate::config::config_set_value("accounts.email", toml::Value::String(account.email.clone()));
-    let _ = crate::config::config_set_value("accounts.imap_host", toml::Value::String(account.imap_host.clone()));
-    let _ = crate::config::config_set_value("accounts.imap_port", toml::Value::Integer(account.imap_port as i64));
-    let _ = crate::config::config_set_value("accounts.smtp_host", toml::Value::String(account.smtp_host.clone()));
-    let _ = crate::config::config_set_value("accounts.smtp_port", toml::Value::Integer(account.smtp_port as i64));
+    let _ = crate::config::config_set_value(
+        "accounts.email",
+        toml::Value::String(account.email.clone()),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.imap_host",
+        toml::Value::String(account.imap_host.clone()),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.imap_port",
+        toml::Value::Integer(account.imap_port as i64),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.smtp_host",
+        toml::Value::String(account.smtp_host.clone()),
+    );
+    let _ = crate::config::config_set_value(
+        "accounts.smtp_port",
+        toml::Value::Integer(account.smtp_port as i64),
+    );
     let _ = crate::config::config_save_file(None);
 
     crate::event_bus::publish(crate::event_bus::Event::AccountStateChanged {

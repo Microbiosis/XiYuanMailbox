@@ -79,7 +79,11 @@ pub fn path_sep() -> &'static str {
 
 /// 当前平台行尾符
 pub fn path_eol() -> &'static str {
-    if cfg!(target_os = "windows") { "\r\n" } else { "\n" }
+    if cfg!(target_os = "windows") {
+        "\r\n"
+    } else {
+        "\n"
+    }
 }
 
 #[cfg(test)]

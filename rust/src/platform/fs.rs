@@ -35,7 +35,10 @@ pub fn fs_remove(path: &str) -> Result<(), String> {
 
 pub fn fs_list_dir(path: &str) -> Result<Vec<String>, String> {
     let dir = std::fs::read_dir(path).map_err(|e| format!("read_dir failed: {e}"))?;
-    Ok(dir.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect())
+    Ok(dir
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect())
 }
 
 pub fn fs_file_size(path: &str) -> i64 {
@@ -45,7 +48,11 @@ pub fn fs_file_size(path: &str) -> i64 {
 pub fn fs_file_mtime(path: &str) -> i64 {
     std::fs::metadata(path)
         .and_then(|m| m.modified())
-        .map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64)
+        .map(|t| {
+            t.duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs() as i64
+        })
         .unwrap_or(0)
 }
 

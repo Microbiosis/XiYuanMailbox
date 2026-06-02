@@ -84,16 +84,18 @@ impl WasmRuntime {
         manifest: &PluginManifest,
         data_dir: &str,
     ) -> Result<(), String> {
-        let wasm_bytes = std::fs::read(wasm_path)
-            .map_err(|e| format!("无法读取 WASM: {e}"))?;
+        let wasm_bytes = std::fs::read(wasm_path).map_err(|e| format!("无法读取 WASM: {e}"))?;
 
         // 预编译模块
         let module = Module::from_binary(self.engine, &wasm_bytes)
             .map_err(|e| format!("WASM 模块编译失败: {e}"))?;
 
         // 创建 Store 并设置燃料上限
-        let granted_permissions: Vec<String> =
-            manifest.permissions.iter().map(|p| p.name.clone()).collect();
+        let granted_permissions: Vec<String> = manifest
+            .permissions
+            .iter()
+            .map(|p| p.name.clone())
+            .collect();
         let plugin_state = PluginState {
             plugin_id: plugin_id.to_string(),
             data_dir: data_dir.to_string(),
@@ -151,7 +153,8 @@ impl WasmRuntime {
         pi.store.data_mut().host_call_elapsed_ms = 0;
 
         // 设置燃料限制
-        pi.store.set_fuel(pi.store.data().fuel_limit)
+        pi.store
+            .set_fuel(pi.store.data().fuel_limit)
             .map_err(|e| format!("{e}"))?;
 
         // 设置 Epoch deadline（漏洞 2 修复：即使 Fuel 盲区也能超时中断）
@@ -165,17 +168,16 @@ impl WasmRuntime {
             .get_typed_func::<(i32, i32), i32>(&mut pi.store, func_name)
             .map_err(|e| format!("导出函数 '{func_name}' 未找到: {e}"))?;
 
-        func.call(&mut pi.store, (arg_ptr, arg_len))
-            .map_err(|e| {
-                let err_str = e.to_string();
-                if err_str.contains("fuel") {
-                    format!("插件执行超限 (Fuel 耗尽): {plugin_id}::{func_name}")
-                } else if err_str.contains("epoch") {
-                    format!("插件执行超时 (Epoch 中断): {plugin_id}::{func_name}")
-                } else {
-                    format!("函数调用失败: {e}")
-                }
-            })
+        func.call(&mut pi.store, (arg_ptr, arg_len)).map_err(|e| {
+            let err_str = e.to_string();
+            if err_str.contains("fuel") {
+                format!("插件执行超限 (Fuel 耗尽): {plugin_id}::{func_name}")
+            } else if err_str.contains("epoch") {
+                format!("插件执行超时 (Epoch 中断): {plugin_id}::{func_name}")
+            } else {
+                format!("函数调用失败: {e}")
+            }
+        })
     }
 
     /// 卸载插件
@@ -191,7 +193,9 @@ impl WasmRuntime {
     }
 
     /// 获取插件配置引用（供 api_plugin_call_action 注入上下文）
-    pub fn instances_for_action(&self) -> std::sync::MutexGuard<'_, HashMap<String, WasmPluginInstance>> {
+    pub fn instances_for_action(
+        &self,
+    ) -> std::sync::MutexGuard<'_, HashMap<String, WasmPluginInstance>> {
         self.instances.lock().unwrap()
     }
 }

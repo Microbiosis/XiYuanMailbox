@@ -24,11 +24,21 @@ pub fn strjoin(sep: &str, parts: &[&str]) -> String {
     buf.into_string()
 }
 
-pub fn strendswith(s: &str, suffix: &str) -> bool { s.ends_with(suffix) }
-pub fn strstartswith(s: &str, prefix: &str) -> bool { s.starts_with(prefix) }
-pub fn strtrim(s: &str) -> &str { s.trim() }
-pub fn strltrim(s: &str) -> &str { s.trim_start() }
-pub fn strrtrim(s: &str) -> &str { s.trim_end() }
+pub fn strendswith(s: &str, suffix: &str) -> bool {
+    s.ends_with(suffix)
+}
+pub fn strstartswith(s: &str, prefix: &str) -> bool {
+    s.starts_with(prefix)
+}
+pub fn strtrim(s: &str) -> &str {
+    s.trim()
+}
+pub fn strltrim(s: &str) -> &str {
+    s.trim_start()
+}
+pub fn strrtrim(s: &str) -> &str {
+    s.trim_end()
+}
 
 // ═══════════════════════════════════════
 // HTML 处理 — 纯 Rust 核心
@@ -62,10 +72,7 @@ pub fn strip_html_tags(s: &str) -> String {
             _ => {}
         }
     }
-    result
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    result.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 // ═══════════════════════════════════════
@@ -110,7 +117,8 @@ pub fn mask_email_address(email: &str, visible_chars: usize) -> String {
     match email.split_once('@') {
         Some((user, domain)) => {
             let prefix: String = user.chars().take(visible_chars).collect();
-            let masked: String = std::iter::repeat_n('*', user.len().saturating_sub(visible_chars)).collect();
+            let masked: String =
+                std::iter::repeat_n('*', user.len().saturating_sub(visible_chars)).collect();
             format!("{prefix}{masked}@{domain}")
         }
         None => email.to_string(),
@@ -161,7 +169,8 @@ pub fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len()
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
             && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16)
         {
             result.push(hex);
@@ -185,19 +194,42 @@ pub fn generate_uuid_v4() -> String {
         .unwrap_or_default();
     let seed = (now.as_nanos() as u64).wrapping_add(counter);
     let b: [u8; 16] = [
-        (seed >> 56) as u8, (seed >> 48) as u8, (seed >> 40) as u8, (seed >> 32) as u8,
-        (seed >> 24) as u8, (seed >> 16) as u8, (seed >> 8) as u8, seed as u8,
-        (counter >> 56) as u8, (counter >> 48) as u8, (counter >> 40) as u8, (counter >> 32) as u8,
-        (counter >> 24) as u8, (counter >> 16) as u8, (counter >> 8) as u8, counter as u8,
+        (seed >> 56) as u8,
+        (seed >> 48) as u8,
+        (seed >> 40) as u8,
+        (seed >> 32) as u8,
+        (seed >> 24) as u8,
+        (seed >> 16) as u8,
+        (seed >> 8) as u8,
+        seed as u8,
+        (counter >> 56) as u8,
+        (counter >> 48) as u8,
+        (counter >> 40) as u8,
+        (counter >> 32) as u8,
+        (counter >> 24) as u8,
+        (counter >> 16) as u8,
+        (counter >> 8) as u8,
+        counter as u8,
     ];
     // UUID v4: 8-4-4-4-12 hex digits, version 4, variant 10xx
     format!(
         "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-4{:01x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
-        b[0], b[1], b[2], b[3],
-        b[4], b[5],
-        b[6] & 0x0F, b[7],
-        ((b[8] & 0x3F) | 0x80), b[9],
-        b[10], b[11], b[12], b[13], b[14], b[15],
+        b[0],
+        b[1],
+        b[2],
+        b[3],
+        b[4],
+        b[5],
+        b[6] & 0x0F,
+        b[7],
+        ((b[8] & 0x3F) | 0x80),
+        b[9],
+        b[10],
+        b[11],
+        b[12],
+        b[13],
+        b[14],
+        b[15],
     )
 }
 
@@ -233,7 +265,9 @@ pub fn random_alphanumeric(len: usize, charset: Option<&str>) -> String {
     for _ in 0..len {
         let idx = (seed % chars.len() as u64) as usize;
         result.push(chars[idx]);
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
     }
     result
 }
@@ -284,13 +318,19 @@ mod tests {
 
     #[test]
     fn test_mask_email_address() {
-        assert_eq!(mask_email_address("abcdef@example.com", 3), "abc***@example.com");
+        assert_eq!(
+            mask_email_address("abcdef@example.com", 3),
+            "abc***@example.com"
+        );
         assert_eq!(mask_email_address("ab@example.com", 3), "ab@example.com");
     }
 
     #[test]
     fn test_display_name() {
-        assert_eq!(display_name_from_address("\"John Doe\" <john@example.com>"), Some("John Doe"));
+        assert_eq!(
+            display_name_from_address("\"John Doe\" <john@example.com>"),
+            Some("John Doe")
+        );
         assert_eq!(display_name_from_address("john@example.com"), None);
         assert_eq!(display_name_from_address("John Doe"), Some("John Doe"));
     }

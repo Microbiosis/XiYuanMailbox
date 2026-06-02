@@ -91,7 +91,11 @@ pub fn mime_write_part(
 }
 
 /// 格式化 content-type 字符串
-pub fn mime_format_content_type(mime_type: &str, subtype: &str, params: &[(String, String)]) -> String {
+pub fn mime_format_content_type(
+    mime_type: &str,
+    subtype: &str,
+    params: &[(String, String)],
+) -> String {
     let mut result = format!("{mime_type}/{subtype}");
     for (k, v) in params {
         if v.contains(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_' && c != '.') {

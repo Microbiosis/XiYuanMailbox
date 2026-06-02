@@ -53,9 +53,7 @@ pub async fn connect(pool: &SessionPool, config: AccountConfig) -> Result<String
             // OAuth2 自动刷新：检查缓存 token 有效性，过期则用 refresh_token 刷新
             let effective_token = if let Some(cached) = pool.oauth2.get_token(&cfg.email) {
                 cached.access_token
-            } else if !refresh_token.as_deref().unwrap_or("").is_empty()
-                && !token_url.is_empty()
-            {
+            } else if !refresh_token.as_deref().unwrap_or("").is_empty() && !token_url.is_empty() {
                 // 无有效缓存，尝试刷新
                 match crate::protocol::auth::refresh_access_token(
                     token_url,
@@ -65,8 +63,12 @@ pub async fn connect(pool: &SessionPool, config: AccountConfig) -> Result<String
                 .await
                 {
                     Ok((new_token, expires_in)) => {
-                        pool.oauth2
-                            .store_token(&cfg.email, &new_token, refresh_token.as_deref().unwrap_or(""), expires_in);
+                        pool.oauth2.store_token(
+                            &cfg.email,
+                            &new_token,
+                            refresh_token.as_deref().unwrap_or(""),
+                            expires_in,
+                        );
                         new_token
                     }
                     Err(_) => {
@@ -187,7 +189,10 @@ pub struct FetchOpts {
 
 impl Default for FetchOpts {
     fn default() -> Self {
-        Self { limit: 50, offset: 0 }
+        Self {
+            limit: 50,
+            offset: 0,
+        }
     }
 }
 
@@ -285,7 +290,13 @@ pub async fn send(
     let body_owned = body.to_string();
 
     let (smtp, result) = tokio::task::spawn_blocking(move || {
-        let r = smtp.send(&from_owned, &to_owned, cc_owned.as_deref(), &subject_owned, &body_owned);
+        let r = smtp.send(
+            &from_owned,
+            &to_owned,
+            cc_owned.as_deref(),
+            &subject_owned,
+            &body_owned,
+        );
         (smtp, r)
     })
     .await
@@ -301,11 +312,7 @@ pub async fn send(
 }
 
 /// search(sid, query) → Vec<String>
-pub async fn search(
-    pool: &SessionPool,
-    sid: &str,
-    query: &str,
-) -> Result<Vec<String>, String> {
+pub async fn search(pool: &SessionPool, sid: &str, query: &str) -> Result<Vec<String>, String> {
     let mut imap = pool
         .imap_sessions
         .lock()
@@ -365,11 +372,7 @@ pub async fn set_flags(
 }
 
 /// sync(sid, folder) → (total, new)
-pub async fn sync(
-    pool: &SessionPool,
-    sid: &str,
-    folder: &str,
-) -> Result<(usize, usize), String> {
+pub async fn sync(pool: &SessionPool, sid: &str, folder: &str) -> Result<(usize, usize), String> {
     let mut imap = pool
         .imap_sessions
         .lock()

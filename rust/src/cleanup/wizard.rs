@@ -24,9 +24,7 @@ pub struct FolderStats {
 }
 
 /// 分析存储中的邮件，生成清理建议
-pub fn analyze(
-    preset: &super::CleanupPreset,
-) -> anyhow::Result<AnalysisResult> {
+pub fn analyze(preset: &super::CleanupPreset) -> anyhow::Result<AnalysisResult> {
     let searcher = crate::api::storage::ensure_searcher()?;
     let mut all_mails = Vec::new();
     let mut by_folder: HashMap<String, FolderStats> = HashMap::new();
@@ -52,8 +50,12 @@ pub fn analyze(
             let stats = by_folder.entry(folder.clone()).or_default();
             stats.count += 1;
             stats.size_bytes += mail.size;
-            if mail.is_read { stats.read_count += 1; }
-            if mail.is_starred { stats.starred_count += 1; }
+            if mail.is_read {
+                stats.read_count += 1;
+            }
+            if mail.is_starred {
+                stats.starred_count += 1;
+            }
         }
         all_mails.extend(result.mails);
     }
@@ -134,11 +136,7 @@ pub fn analyze(
             cleanup_type: "trash_mails".into(),
             count: trash_count,
             size_bytes: trash_size,
-            description: format!(
-                "{} 封已删除邮件 ({})",
-                trash_count,
-                format_size(trash_size)
-            ),
+            description: format!("{} 封已删除邮件 ({})", trash_count, format_size(trash_size)),
         });
     }
 
@@ -163,9 +161,7 @@ pub fn analyze(
 }
 
 /// 根据建议执行清理，返回删除的邮件 ID 列表
-pub fn execute_cleanup(
-    preset: &super::CleanupPreset,
-) -> anyhow::Result<Vec<String>> {
+pub fn execute_cleanup(preset: &super::CleanupPreset) -> anyhow::Result<Vec<String>> {
     let analysis = analyze(preset)?;
     let searcher = crate::api::storage::ensure_searcher()?;
     let store = crate::api::storage::ensure_store()?;

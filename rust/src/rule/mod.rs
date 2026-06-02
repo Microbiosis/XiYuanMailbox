@@ -52,11 +52,21 @@ pub struct Rule {
     pub enabled: bool,
 }
 
-fn default_rule_type() -> String { "inbox".into() }
-fn default_status() -> String { "enabled".into() }
-fn default_priority() -> u8 { 5 }
-fn default_logic() -> String { "all".into() }
-fn default_true() -> bool { true }
+fn default_rule_type() -> String {
+    "inbox".into()
+}
+fn default_status() -> String {
+    "enabled".into()
+}
+fn default_priority() -> u8 {
+    5
+}
+fn default_logic() -> String {
+    "all".into()
+}
+fn default_true() -> bool {
+    true
+}
 
 pub struct RuleStore {
     pub rules: HashMap<String, Rule>,

@@ -7,9 +7,15 @@ use std::process::Command;
 // 纯 Rust API
 // ═══════════════════════════════════════
 
-pub fn os_name() -> &'static str { std::env::consts::OS }
-pub fn arch() -> &'static str { std::env::consts::ARCH }
-pub fn is_64bit() -> bool { std::mem::size_of::<usize>() == 8 }
+pub fn os_name() -> &'static str {
+    std::env::consts::OS
+}
+pub fn arch() -> &'static str {
+    std::env::consts::ARCH
+}
+pub fn is_64bit() -> bool {
+    std::mem::size_of::<usize>() == 8
+}
 
 pub fn arch_family() -> &'static str {
     match std::env::consts::ARCH {
@@ -23,7 +29,11 @@ pub fn arch_family() -> &'static str {
 }
 
 pub fn arch_bits() -> i64 {
-    if std::mem::size_of::<usize>() == 8 { 64 } else { 32 }
+    if std::mem::size_of::<usize>() == 8 {
+        64
+    } else {
+        32
+    }
 }
 
 pub fn target_triple() -> String {
@@ -40,7 +50,9 @@ pub fn target_triple() -> String {
 }
 
 pub fn cpu_count() -> i64 {
-    std::thread::available_parallelism().map(|p| p.get() as i64).unwrap_or(1)
+    std::thread::available_parallelism()
+        .map(|p| p.get() as i64)
+        .unwrap_or(1)
 }
 
 pub fn total_memory() -> i64 {
@@ -49,7 +61,11 @@ pub fn total_memory() -> i64 {
         if let Ok(content) = std::fs::read_to_string("/proc/meminfo") {
             for line in content.lines() {
                 if line.starts_with("MemTotal:") {
-                    if let Some(kb) = line.split_whitespace().nth(1).and_then(|s| s.parse::<u64>().ok()) {
+                    if let Some(kb) = line
+                        .split_whitespace()
+                        .nth(1)
+                        .and_then(|s| s.parse::<u64>().ok())
+                    {
                         return (kb * 1024) as i64;
                     }
                 }
@@ -75,9 +91,10 @@ pub fn total_memory() -> i64 {
             let stdout = String::from_utf8_lossy(&output.stdout);
             for line in stdout.lines() {
                 if let Some(val) = line.strip_prefix("TotalVisibleMemorySize=")
-                    && let Ok(kb) = val.trim().parse::<i64>() {
-                        return kb * 1024;
-                    }
+                    && let Ok(kb) = val.trim().parse::<i64>()
+                {
+                    return kb * 1024;
+                }
             }
         }
     }
@@ -103,7 +120,9 @@ pub fn hostname() -> String {
         })
 }
 
-pub fn pid() -> i64 { std::process::id() as i64 }
+pub fn pid() -> i64 {
+    std::process::id() as i64
+}
 
 pub fn os_version() -> String {
     #[cfg(target_os = "linux")]

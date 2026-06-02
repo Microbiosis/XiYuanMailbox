@@ -64,12 +64,14 @@ pub fn mime_qp_decode(s: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'=' && i + 2 < bytes.len()
-            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(hex);
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'='
+            && i + 2 < bytes.len()
+            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(hex);
+            i += 3;
+            continue;
+        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -93,9 +95,10 @@ pub fn mime_encode_filename(filename: &str, charset: Option<&str>) -> String {
 pub fn mime_decode_filename(filename: &str) -> Vec<u8> {
     if let Some((_charset, rest)) = filename.split_once('\'')
         && let Some((_lang, encoded)) = rest.split_once('\'')
-            && !encoded.is_empty()
-                && let Ok(bytes) = encoding::base64_decode(encoded) {
-                    return bytes;
-                }
+        && !encoded.is_empty()
+        && let Ok(bytes) = encoding::base64_decode(encoded)
+    {
+        return bytes;
+    }
     filename.as_bytes().to_vec()
 }

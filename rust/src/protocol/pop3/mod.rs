@@ -50,21 +50,30 @@ impl Pop3Session {
         // greeting（逐字节读第一条响应，建立缓冲区）
         let greeting = self.read_line_bytes_init(&mut stream)?;
         if !greeting.starts_with(b"+OK") {
-            return Err(format!("POP3 greeting: {}", String::from_utf8_lossy(&greeting)));
+            return Err(format!(
+                "POP3 greeting: {}",
+                String::from_utf8_lossy(&greeting)
+            ));
         }
 
         // USER
         write_cmd(&mut stream, &format!("USER {username}"))?;
         let user_resp = self.read_line_bytes()?;
         if !user_resp.starts_with(b"+OK") {
-            return Err(format!("POP3 USER: {}", String::from_utf8_lossy(&user_resp)));
+            return Err(format!(
+                "POP3 USER: {}",
+                String::from_utf8_lossy(&user_resp)
+            ));
         }
 
         // PASS
         write_cmd(&mut stream, &format!("PASS {password}"))?;
         let pass_resp = self.read_line_bytes()?;
         if !pass_resp.starts_with(b"+OK") {
-            return Err(format!("POP3 PASS: {}", String::from_utf8_lossy(&pass_resp)));
+            return Err(format!(
+                "POP3 PASS: {}",
+                String::from_utf8_lossy(&pass_resp)
+            ));
         }
 
         self.stream = Some(stream);
@@ -210,10 +219,10 @@ impl Pop3Session {
         Ok(buf)
     }
 
-    fn stream_mut(
-        &mut self,
-    ) -> Result<&mut rustls_connector::TlsStream<TcpStream>, String> {
-        self.stream.as_mut().ok_or_else(|| "POP3: not connected".to_string())
+    fn stream_mut(&mut self) -> Result<&mut rustls_connector::TlsStream<TcpStream>, String> {
+        self.stream
+            .as_mut()
+            .ok_or_else(|| "POP3: not connected".to_string())
     }
 }
 
@@ -243,7 +252,6 @@ fn write_cmd(stream: &mut rustls_connector::TlsStream<TcpStream>, cmd: &str) -> 
 fn memchr(needle: u8, haystack: &[u8]) -> Option<usize> {
     haystack.iter().position(|&b| b == needle)
 }
-
 
 // ── 测试 ──
 

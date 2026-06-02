@@ -6,7 +6,7 @@
 //   3. Panic 后自动清理 + 指数退避热重启
 
 use clap::Parser;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::Duration;
 use tracing::{error, info, warn};
@@ -164,21 +164,23 @@ fn session(
 
     // 恢复贝叶斯模型（如果有历史训练数据）
     if let Some(json) = store.get_setting("bayes_model").ok().flatten()
-        && !json.is_empty() {
-            match xiyuan_core::bayes::global_classifier().deserialize_model(&json) {
-                Ok(()) => info!("贝叶斯模型已从数据库恢复"),
-                Err(e) => warn!("贝叶斯模型恢复失败: {e}"),
-            }
+        && !json.is_empty()
+    {
+        match xiyuan_core::bayes::global_classifier().deserialize_model(&json) {
+            Ok(()) => info!("贝叶斯模型已从数据库恢复"),
+            Err(e) => warn!("贝叶斯模型恢复失败: {e}"),
         }
+    }
 
     // 恢复加密密钥库（需用户提供主密码才能解密，仅加载密文）
     if let Some(encrypted) = store.get_setting("vault_encrypted").ok().flatten()
-        && !encrypted.is_empty() {
-            match xiyuan_core::vault::global_vault().import_encrypted(&encrypted) {
-                Ok(()) => info!("密钥库密文已加载（待用户输入主密码解密）"),
-                Err(e) => warn!("密钥库加载失败: {e}"),
-            }
+        && !encrypted.is_empty()
+    {
+        match xiyuan_core::vault::global_vault().import_encrypted(&encrypted) {
+            Ok(()) => info!("密钥库密文已加载（待用户输入主密码解密）"),
+            Err(e) => warn!("密钥库加载失败: {e}"),
         }
+    }
 
     info!("纯 Rust 模式: mode={mode}");
     watchdog.heartbeat();
@@ -251,7 +253,10 @@ fn panic_msg(payload: &Box<dyn std::any::Any + Send>) -> String {
 }
 
 fn print_banner(mode: &str, verbose: bool) {
-    info!("====== XiYuan Mailbox v{} 'Pearl' ======", env!("CARGO_PKG_VERSION"));
+    info!(
+        "====== XiYuan Mailbox v{} 'Pearl' ======",
+        env!("CARGO_PKG_VERSION")
+    );
     info!("  mode={mode}  runtime=Rust  watchdog=60s  max_restarts={MAX_RESTARTS}");
     if verbose {
         info!("  build=standalone, plugins=dual-track");

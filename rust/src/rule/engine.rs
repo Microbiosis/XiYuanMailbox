@@ -102,10 +102,7 @@ pub fn execute(
 }
 
 /// 执行动作列表，返回执行结果
-pub fn execute_actions(
-    actions: &[super::Action],
-    mail_id: &str,
-) -> Vec<(String, bool)> {
+pub fn execute_actions(actions: &[super::Action], mail_id: &str) -> Vec<(String, bool)> {
     let mut results = Vec::new();
     for action in actions {
         let ok = execute_single_action(action, mail_id);
@@ -118,7 +115,9 @@ fn execute_single_action(action: &super::Action, mail_id: &str) -> bool {
     match action.action_type.as_str() {
         "move_to_folder" => {
             let folder = action.params.get("folder").cloned().unwrap_or_default();
-            if folder.is_empty() { return false; }
+            if folder.is_empty() {
+                return false;
+            }
             let store = crate::api::storage::ensure_store();
             match store {
                 Ok(db) => {
@@ -188,7 +187,9 @@ fn execute_single_action(action: &super::Action, mail_id: &str) -> bool {
         }
         "add_tag" => {
             let tag = action.params.get("tag").cloned().unwrap_or_default();
-            if tag.is_empty() { return false; }
+            if tag.is_empty() {
+                return false;
+            }
             // 读取当前 tags，追加
             let store = crate::api::storage::ensure_store();
             match store {

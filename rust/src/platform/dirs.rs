@@ -20,45 +20,123 @@ pub fn home_dir() -> String {
 pub fn data_dir() -> String {
     match std::env::consts::OS {
         "windows" => std::env::var("APPDATA").unwrap_or_else(|_| {
-            PathBuf::from(home_raw()).join("AppData/Roaming").to_string_lossy().into_owned()
+            PathBuf::from(home_raw())
+                .join("AppData/Roaming")
+                .to_string_lossy()
+                .into_owned()
         }),
-        "macos" => PathBuf::from(home_raw()).join("Library/Application Support").to_string_lossy().into_owned(),
+        "macos" => PathBuf::from(home_raw())
+            .join("Library/Application Support")
+            .to_string_lossy()
+            .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("var/lib/xiyan").to_string_lossy().into_owned())
-            .unwrap_or_else(|_| PathBuf::from(home_raw()).join(".local/share/xiyan").to_string_lossy().into_owned()),
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("var/lib/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_else(|_| {
+                PathBuf::from(home_raw())
+                    .join(".local/share/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            }),
         _ => std::env::var("XDG_DATA_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
-            .unwrap_or_else(|_| PathBuf::from(home_raw()).join(".local/share/xiyan").to_string_lossy().into_owned()),
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_else(|_| {
+                PathBuf::from(home_raw())
+                    .join(".local/share/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            }),
     }
 }
 
 pub fn config_dir() -> String {
     match std::env::consts::OS {
         "windows" => std::env::var("APPDATA").unwrap_or_else(|_| {
-            PathBuf::from(home_raw()).join("AppData/Roaming").to_string_lossy().into_owned()
+            PathBuf::from(home_raw())
+                .join("AppData/Roaming")
+                .to_string_lossy()
+                .into_owned()
         }),
-        "macos" => PathBuf::from(home_raw()).join("Library/Preferences").to_string_lossy().into_owned(),
+        "macos" => PathBuf::from(home_raw())
+            .join("Library/Preferences")
+            .to_string_lossy()
+            .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("etc/xiyan").to_string_lossy().into_owned())
-            .unwrap_or_else(|_| PathBuf::from(home_raw()).join(".config/xiyan").to_string_lossy().into_owned()),
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("etc/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_else(|_| {
+                PathBuf::from(home_raw())
+                    .join(".config/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            }),
         _ => std::env::var("XDG_CONFIG_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
-            .unwrap_or_else(|_| PathBuf::from(home_raw()).join(".config/xiyan").to_string_lossy().into_owned()),
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_else(|_| {
+                PathBuf::from(home_raw())
+                    .join(".config/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            }),
     }
 }
 
 pub fn cache_dir() -> String {
     match std::env::consts::OS {
         "windows" => std::env::var("LOCALAPPDATA").unwrap_or_else(|_| {
-            PathBuf::from(home_raw()).join("AppData/Local").to_string_lossy().into_owned()
+            PathBuf::from(home_raw())
+                .join("AppData/Local")
+                .to_string_lossy()
+                .into_owned()
         }),
-        "macos" => PathBuf::from(home_raw()).join("Library/Caches").to_string_lossy().into_owned(),
+        "macos" => PathBuf::from(home_raw())
+            .join("Library/Caches")
+            .to_string_lossy()
+            .into_owned(),
         "android" => std::env::var("PREFIX")
-            .map(|p| PathBuf::from(p).join("tmp/xiyan").to_string_lossy().into_owned())
-            .unwrap_or_else(|_| PathBuf::from(home_raw()).join(".cache/xiyan").to_string_lossy().into_owned()),
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("tmp/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_else(|_| {
+                PathBuf::from(home_raw())
+                    .join(".cache/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            }),
         _ => std::env::var("XDG_CACHE_HOME")
-            .map(|p| PathBuf::from(p).join("xiyan").to_string_lossy().into_owned())
-            .unwrap_or_else(|_| PathBuf::from(home_raw()).join(".cache/xiyan").to_string_lossy().into_owned()),
+            .map(|p| {
+                PathBuf::from(p)
+                    .join("xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_else(|_| {
+                PathBuf::from(home_raw())
+                    .join(".cache/xiyan")
+                    .to_string_lossy()
+                    .into_owned()
+            }),
     }
 }
 

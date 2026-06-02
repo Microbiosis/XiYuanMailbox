@@ -156,12 +156,14 @@ pub fn decode_q_bytes(s: &str) -> String {
     let mut out = Vec::new();
     let mut i = 0;
     while i < sb.len() {
-        if sb[i] == b'=' && i + 2 < sb.len()
-            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(hex);
-                i += 3;
-                continue;
-            }
+        if sb[i] == b'='
+            && i + 2 < sb.len()
+            && let Ok(hex) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(hex);
+            i += 3;
+            continue;
+        }
         out.push(sb[i]);
         i += 1;
     }
@@ -299,16 +301,25 @@ mod tests {
 
     #[test]
     fn decode_content_base64() {
-        assert_eq!(mime_decode_content("SGVsbG8gV29ybGQ=", "base64"), "Hello World");
+        assert_eq!(
+            mime_decode_content("SGVsbG8gV29ybGQ=", "base64"),
+            "Hello World"
+        );
     }
 
     #[test]
     fn decode_content_qp() {
-        assert_eq!(mime_decode_content("Hello=20World", "quoted-printable"), "Hello World");
+        assert_eq!(
+            mime_decode_content("Hello=20World", "quoted-printable"),
+            "Hello World"
+        );
     }
 
     #[test]
     fn decode_content_qp_with_soft_break() {
-        assert_eq!(mime_decode_content("Hello=\r\nWorld", "quoted-printable"), "HelloWorld");
+        assert_eq!(
+            mime_decode_content("Hello=\r\nWorld", "quoted-printable"),
+            "HelloWorld"
+        );
     }
 }

@@ -52,11 +52,7 @@ pub fn parse_key(name: &str) -> Option<MailKey> {
     } else {
         "localhost".to_string()
     };
-    let info = basename
-        .split(":2,")
-        .nth(1)
-        .unwrap_or("")
-        .to_string();
+    let info = basename.split(":2,").nth(1).unwrap_or("").to_string();
     Some(MailKey {
         unique,
         delivery_time,
@@ -75,7 +71,12 @@ pub fn folder_to_path(root: &Path, folder: &str) -> PathBuf {
 }
 
 /// 列出 Maildir 中的邮件（纯 Rust）
-pub fn list_mails(root: &str, folder: Option<&str>, limit: Option<u32>, offset: Option<u32>) -> Result<Vec<MailInfo>, String> {
+pub fn list_mails(
+    root: &str,
+    folder: Option<&str>,
+    limit: Option<u32>,
+    offset: Option<u32>,
+) -> Result<Vec<MailInfo>, String> {
     let folder = folder.unwrap_or("INBOX");
     let root_path = Path::new(root);
     let folder_path = folder_to_path(root_path, folder);
@@ -107,7 +108,11 @@ pub fn list_mails(root: &str, folder: Option<&str>, limit: Option<u32>, offset: 
             if collected >= limit {
                 break;
             }
-            let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
             if let Some(key) = parse_key(&name) {
                 let (flags, unread) = parse_flags_from_name(&name);
                 mails.push(MailInfo {
@@ -143,8 +148,7 @@ pub struct MailInfo {
 
 /// 读取单个邮件内容（纯 Rust）
 pub fn read_mail(mail_path: &str) -> Result<String, String> {
-    fs::read_to_string(mail_path)
-        .map_err(|e| format!("cannot read {mail_path}: {e}"))
+    fs::read_to_string(mail_path).map_err(|e| format!("cannot read {mail_path}: {e}"))
 }
 
 /// 写入新邮件到 Maildir（纯 Rust）
@@ -156,8 +160,7 @@ pub fn write_mail(root: &str, folder: Option<&str>, content: &str) -> Result<Str
     let new_path = folder_path.join("new");
 
     for dir in &[&tmp_path, &new_path, &folder_path.join("cur")] {
-        fs::create_dir_all(dir)
-            .map_err(|e| format!("mkdir failed: {e}"))?;
+        fs::create_dir_all(dir).map_err(|e| format!("mkdir failed: {e}"))?;
     }
 
     let now = std::time::SystemTime::now()
@@ -169,20 +172,17 @@ pub fn write_mail(root: &str, folder: Option<&str>, content: &str) -> Result<Str
     let unique = format!("{}.{}.{}", now.as_secs(), std::process::id(), hostname);
 
     let tmp_file = tmp_path.join(&unique);
-    fs::write(&tmp_file, content)
-        .map_err(|e| format!("write failed: {e}"))?;
+    fs::write(&tmp_file, content).map_err(|e| format!("write failed: {e}"))?;
 
     let final_path = new_path.join(&unique);
-    fs::rename(&tmp_file, &final_path)
-        .map_err(|e| format!("move failed: {e}"))?;
+    fs::rename(&tmp_file, &final_path).map_err(|e| format!("move failed: {e}"))?;
 
     Ok(final_path.to_string_lossy().into_owned())
 }
 
 /// 删除邮件（纯 Rust）
 pub fn delete_mail(path: &str) -> Result<(), String> {
-    fs::remove_file(path)
-        .map_err(|e| format!("remove failed: {e}"))
+    fs::remove_file(path).map_err(|e| format!("remove failed: {e}"))
 }
 
 /// 获取未读邮件数量（纯 Rust）
@@ -194,7 +194,10 @@ pub fn unread_count(root: &str, folder: Option<&str>) -> Result<usize, String> {
 
     let count = if new_path.exists() {
         fs::read_dir(&new_path)
-            .map(|d| d.filter(|e| e.as_ref().is_ok_and(|e| e.path().is_file())).count())
+            .map(|d| {
+                d.filter(|e| e.as_ref().is_ok_and(|e| e.path().is_file()))
+                    .count()
+            })
             .unwrap_or(0)
     } else {
         0
@@ -226,8 +229,7 @@ pub fn create_maildir(root: &str, folder: Option<&str>) -> Result<(), String> {
 
     for sub in &SUBDIRS {
         let p = folder_path.join(sub);
-        fs::create_dir_all(&p)
-            .map_err(|e| format!("mkdir {p:?} failed: {e}"))?;
+        fs::create_dir_all(&p).map_err(|e| format!("mkdir {p:?} failed: {e}"))?;
     }
     Ok(())
 }

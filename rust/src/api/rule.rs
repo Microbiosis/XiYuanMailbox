@@ -126,7 +126,9 @@ pub fn api_rule_add(rule: RuleInfo) -> anyhow::Result<String> {
 
 /// 获取单条规则
 pub fn api_rule_get(id: String) -> anyhow::Result<Option<RuleInfo>> {
-    Ok(crate::rule::engine::get_rule(&id).as_ref().map(rule_to_info))
+    Ok(crate::rule::engine::get_rule(&id)
+        .as_ref()
+        .map(rule_to_info))
 }
 
 /// 列出所有规则 ID
@@ -151,7 +153,10 @@ pub fn api_rule_set_enabled(id: String, enabled: bool) -> anyhow::Result<bool> {
 
 /// 复制规则
 pub fn api_rule_duplicate(id: String, new_name: Option<String>) -> anyhow::Result<Option<String>> {
-    Ok(crate::rule::engine::duplicate_rule(&id, new_name.as_deref()))
+    Ok(crate::rule::engine::duplicate_rule(
+        &id,
+        new_name.as_deref(),
+    ))
 }
 
 /// 执行规则匹配 + 动作

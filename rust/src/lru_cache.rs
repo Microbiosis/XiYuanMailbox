@@ -107,11 +107,7 @@ impl MailCache {
         let hits = self.hits.lock().map(|g| *g).unwrap_or(0) as f64;
         let misses = self.misses.lock().map(|g| *g).unwrap_or(0) as f64;
         let total = hits + misses;
-        if total == 0.0 {
-            0.0
-        } else {
-            hits / total
-        }
+        if total == 0.0 { 0.0 } else { hits / total }
     }
 
     /// 获取统计信息

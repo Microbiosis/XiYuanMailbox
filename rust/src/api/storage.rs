@@ -1,6 +1,6 @@
 // api/storage.rs — 存储引擎直通轨 (Flutter → Rust)
 
-use super::{AttachmentInfo, MailInfo, SearchResult, SEARCHER, STORAGE_INIT, STORE};
+use super::{AttachmentInfo, MailInfo, SEARCHER, STORAGE_INIT, STORE, SearchResult};
 use crate::storage::{Mail as StorageMail, MailPatch, SearchQuery, Searcher, Store};
 use std::sync::Arc;
 

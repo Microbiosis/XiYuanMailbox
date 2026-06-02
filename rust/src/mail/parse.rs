@@ -6,11 +6,11 @@
 
 use super::helpers::{extract_attachments, get_html_body, get_text_body, parse_headers};
 use super::types::*;
-use std::collections::HashMap;
 use crate::mime::parse::{
     mime_decode_content, mime_decode_header_word, mime_is_multipart, mime_parse_content_type,
     split_headers_body,
 };
+use std::collections::HashMap;
 
 /// 从原始邮件字节解析出 MailMessage（含附件）
 pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
@@ -18,7 +18,10 @@ pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
     let (headers_raw, body) = split_headers_body(&text);
     let headers = parse_headers(&headers_raw);
 
-    let ct_raw = headers.get("Content-Type").map(|s| s.as_str()).unwrap_or("text/plain");
+    let ct_raw = headers
+        .get("Content-Type")
+        .map(|s| s.as_str())
+        .unwrap_or("text/plain");
     let (ct_type, ct_subtype, ct_params) = mime_parse_content_type(ct_raw);
     let full_type = format!("{ct_type}/{ct_subtype}");
 
@@ -27,7 +30,10 @@ pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
         to: headers.get("To").cloned(),
         cc: headers.get("Cc").cloned(),
         bcc: headers.get("Bcc").cloned(),
-        subject: headers.get("Subject").cloned().map(|s| mime_decode_header_word(&s)),
+        subject: headers
+            .get("Subject")
+            .cloned()
+            .map(|s| mime_decode_header_word(&s)),
         date: headers.get("Date").cloned(),
         message_id: headers.get("Message-ID").cloned(),
         in_reply_to: headers.get("In-Reply-To").cloned(),
@@ -38,7 +44,11 @@ pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
 
     if mime_is_multipart(&ct_type) {
         // multipart: 递归解析子部件
-        if let Some(boundary) = ct_params.iter().find(|(k, _)| k == "boundary").map(|(_, v)| v.as_str()) {
+        if let Some(boundary) = ct_params
+            .iter()
+            .find(|(k, _)| k == "boundary")
+            .map(|(_, v)| v.as_str())
+        {
             let parts = parse_multipart_parts(&body, boundary);
             msg.body = get_text_body(&parts);
             msg.body_html = get_html_body(&parts);
@@ -47,7 +57,10 @@ pub fn parse_raw_email(raw: &[u8]) -> MailMessage {
         }
     } else if full_type.starts_with("text/") {
         // 单体 text
-        let encoding = headers.get("Content-Transfer-Encoding").map(|s| s.as_str()).unwrap_or("7bit");
+        let encoding = headers
+            .get("Content-Transfer-Encoding")
+            .map(|s| s.as_str())
+            .unwrap_or("7bit");
         let decoded = mime_decode_content(&body, encoding);
         if ct_subtype == "html" {
             msg.body_html = Some(decoded);
@@ -103,7 +116,10 @@ fn parse_single_part(raw: &str) -> MailPart {
     let (headers_raw, body) = split_headers_body(raw);
     let headers = parse_headers(&headers_raw);
 
-    let ct_raw = headers.get("Content-Type").map(|s| s.as_str()).unwrap_or("text/plain");
+    let ct_raw = headers
+        .get("Content-Type")
+        .map(|s| s.as_str())
+        .unwrap_or("text/plain");
     let (ct_type, ct_subtype, ct_params) = mime_parse_content_type(ct_raw);
     let full_type = format!("{ct_type}/{ct_subtype}");
 
@@ -129,7 +145,10 @@ fn parse_single_part(raw: &str) -> MailPart {
 
     // multipart/* 递归
     if mime_is_multipart(&ct_type)
-        && let Some(boundary) = ct_params.iter().find(|(k, _)| k == "boundary").map(|(_, v)| v.as_str())
+        && let Some(boundary) = ct_params
+            .iter()
+            .find(|(k, _)| k == "boundary")
+            .map(|(_, v)| v.as_str())
     {
         part.parts = parse_multipart_parts(&body, boundary);
     }
@@ -138,13 +157,18 @@ fn parse_single_part(raw: &str) -> MailPart {
 }
 
 /// 从 Content-Disposition 或 Content-Type 参数提取文件名
-fn extract_filename(headers: &HashMap<String, String>, ct_params: &[(String, String)]) -> Option<String> {
+fn extract_filename(
+    headers: &HashMap<String, String>,
+    ct_params: &[(String, String)],
+) -> Option<String> {
     // 优先 Content-Disposition: attachment; filename="..."
     if let Some(cd) = headers.get("Content-Disposition") {
         for seg in cd.split(';') {
             let trimmed = seg.trim();
             if trimmed.starts_with("filename")
-                && let Some(val) = trimmed.split_once('=').map(|(_, v)| v.trim().trim_matches('"'))
+                && let Some(val) = trimmed
+                    .split_once('=')
+                    .map(|(_, v)| v.trim().trim_matches('"'))
                 && !val.is_empty()
             {
                 return Some(mime_decode_header_word(val));
@@ -161,12 +185,19 @@ fn extract_filename(headers: &HashMap<String, String>, ct_params: &[(String, Str
 
 /// 从单体非 text 邮件提取附件
 fn extract_single_attachment(headers: &HashMap<String, String>, body: &str) -> Vec<MailAttachment> {
-    let ct = headers.get("Content-Type").map(|s| s.as_str()).unwrap_or("application/octet-stream");
+    let ct = headers
+        .get("Content-Type")
+        .map(|s| s.as_str())
+        .unwrap_or("application/octet-stream");
     let (_, _, ct_params) = mime_parse_content_type(ct);
-    let encoding = headers.get("Content-Transfer-Encoding").cloned().unwrap_or_else(|| "7bit".to_string());
+    let encoding = headers
+        .get("Content-Transfer-Encoding")
+        .cloned()
+        .unwrap_or_else(|| "7bit".to_string());
     let filename = extract_filename(headers, &ct_params);
     if filename.is_some() {
-        let content_id = headers.get("Content-Id")
+        let content_id = headers
+            .get("Content-Id")
             .or_else(|| headers.get("Content-ID"))
             .map(|s| s.trim_matches(|c| c == '<' || c == '>').to_string());
         vec![MailAttachment {

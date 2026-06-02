@@ -27,13 +27,13 @@ pub fn header_to_string(h: &HeaderValue) -> Option<String> {
         HeaderValue::Address(Address::List(addrs)) => {
             let parts: Vec<String> = addrs
                 .iter()
-                .filter_map(|a| {
+                .map(|a| {
                     let name = a.name.as_deref().unwrap_or("");
                     let addr = a.address.as_deref().unwrap_or("");
                     if name.is_empty() {
-                        Some(addr.to_string())
+                        addr.to_string()
                     } else {
-                        Some(format!("{} <{}>", name, addr))
+                        format!("{} <{}>", name, addr)
                     }
                 })
                 .collect();
@@ -47,13 +47,13 @@ pub fn header_to_string(h: &HeaderValue) -> Option<String> {
             let parts: Vec<String> = groups
                 .iter()
                 .flat_map(|g| g.addresses.iter())
-                .filter_map(|a| {
+                .map(|a| {
                     let name = a.name.as_deref().unwrap_or("");
                     let addr = a.address.as_deref().unwrap_or("");
                     if name.is_empty() {
-                        Some(addr.to_string())
+                        addr.to_string()
                     } else {
-                        Some(format!("{} <{}>", name, addr))
+                        format!("{} <{}>", name, addr)
                     }
                 })
                 .collect();

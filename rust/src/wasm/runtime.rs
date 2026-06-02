@@ -9,7 +9,6 @@ use wasmtime::*;
 use super::manifest::PluginManifest;
 
 /// 单次插件调用的主机操作累计超时（毫秒）—— 由 imports.rs 中的 HOST_OP_TIMEOUT_MS 控制
-
 /// WASM 引擎（全局复用，线程安全）
 static ENGINE: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
 

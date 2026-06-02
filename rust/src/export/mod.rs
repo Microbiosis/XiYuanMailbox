@@ -191,13 +191,14 @@ mod tests {
     use super::*;
 
     fn test_mail(id: &str) -> Mail {
-        let mut m = Mail::default();
-        m.id = id.into();
-        m.from_field = "test@example.com".into();
-        m.to_field = "user@example.com".into();
-        m.subject_field = "Hello".into();
-        m.date = "2026-01-01".into();
-        m
+        Mail {
+            id: id.into(),
+            from_field: "test@example.com".into(),
+            to_field: "user@example.com".into(),
+            subject_field: "Hello".into(),
+            date: "2026-01-01".into(),
+            ..Mail::default()
+        }
     }
 
     #[test]

@@ -1782,7 +1782,7 @@ pub fn api_idle_stop() -> anyhow::Result<bool> {
 /// 查询 IDLE 是否正在运行
 pub fn api_idle_is_running() -> anyhow::Result<bool> {
     let watcher = IDLE_WATCHER.lock().unwrap();
-    Ok(watcher.as_ref().map_or(false, |w| w.is_running()))
+    Ok(watcher.as_ref().is_some_and(|w| w.is_running()))
 }
 
 // ═══════════════════════════════════════════════════════════

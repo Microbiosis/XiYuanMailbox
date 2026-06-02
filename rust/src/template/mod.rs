@@ -277,7 +277,7 @@ fn read_until_close(chars: &[char], pos: &mut usize) -> String {
     let mut s = String::new();
     while *pos < chars.len() {
         // 检查是否到达 }}
-        if *pos + 1 <= chars.len() && chars[*pos] == '}' {
+        if *pos < chars.len() && chars[*pos] == '}' {
             // 检查下一个字符是否也是 }
             if *pos + 1 < chars.len() && chars[*pos + 1] == '}' {
                 return s;

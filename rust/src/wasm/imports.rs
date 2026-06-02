@@ -94,8 +94,8 @@ fn read_bytes(caller: &mut Caller<'_, PluginState>, ptr: i32, len: i32) -> Resul
 /// 向 WASM 线性内存写入字节（安全版 —— 带容量检查）
 ///
 /// 返回值约定:
-///   > 0 : 成功写入的字节数
-///   < 0 : 缓冲区不足，`|返回值|` 为所需容量（调用方可据此重试）
+///   \> 0 : 成功写入的字节数
+///   \< 0 : 缓冲区不足，`|返回值|` 为所需容量（调用方可据此重试）
 fn write_bytes_safe(
     caller: &mut Caller<'_, PluginState>,
     out_ptr: i32,

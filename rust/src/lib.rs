@@ -1,10 +1,16 @@
-mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 // xiyuan-core — Rust 宿主机运行时
 //
 // 架构原则（v5）：
 //   - API 调用: 直通轨 Rust 直调（Flutter API 已全部迁移）。
 //   - 主会话: main.rs — 纯 Rust 模式。
 //   - 数据库: Write Actor 模式 — 写操作经 mpsc channel 串行化，读操作通过 Arc<Database> MVCC 事务。
+
+#![allow(clippy::collapsible_if)]
+#![allow(clippy::too_many_arguments)]
+#![allow(clippy::needless_borrows_for_generic_args)]
+#![allow(clippy::needless_borrow)]
+
+mod frb_generated; /* AUTO INJECTED BY flutter_rust_bridge. */
 
 pub mod ai;
 pub mod api;

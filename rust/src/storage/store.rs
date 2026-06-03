@@ -8,7 +8,7 @@ use redb::{Database, ReadableDatabase, ReadableTable}; // redb 4.x: begin_read()
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
-use tantivy::{Index, IndexWriter, Term};
+use tantivy::{Index, Term};
 use tokio::sync::{mpsc, oneshot};
 use tracing::info;
 
@@ -116,13 +116,8 @@ impl Store {
         let (cmd_tx, cmd_rx) = mpsc::channel::<WriteCmd>(1000);
         let (idx_tx, idx_rx) = mpsc::channel::<IndexCmd>(500);
 
-        let index_writer = index
-            .writer_with_num_threads(1, 50_000_000)
-            .map_err(|e| StoreError::Tantivy(e.to_string()))?;
-
         let actor = WriteActor {
             redb: db.clone(),
-            index_writer,
             idx_tx: idx_tx.clone(),
         };
         std::thread::spawn(move || actor.run(cmd_rx));
@@ -408,7 +403,6 @@ fn serialize<T: serde::Serialize>(val: &T) -> StoreResult<Vec<u8>> {
 
 struct WriteActor {
     redb: Arc<Database>,
-    index_writer: IndexWriter,
     idx_tx: mpsc::Sender<IndexCmd>,
 }
 
@@ -438,7 +432,7 @@ impl WriteActor {
                     let _ = reply.send(self.handle_delete_account(&id));
                 }
                 WriteCmd::Shutdown { reply } => {
-                    let _ = self.index_writer.commit();
+                    drop(self.idx_tx); // 通知 IndexActor 退出
                     let _ = reply.send(Ok(()));
                     return;
                 }

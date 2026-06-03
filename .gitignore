@@ -41,6 +41,11 @@ test-results/
 *.db-wal
 *.db-shm
 
+# 运行时数据目录
+data/xiyuan.redb
+data/xiyuan.redb-lock
+data/xiyuan_index/
+
 # 运行时数据
 data/user_dictionary.txt
 

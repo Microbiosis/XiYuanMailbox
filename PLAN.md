@@ -44,6 +44,55 @@
 - [ ] Linux ARM64 交叉编译验证
 - [ ] macOS 构建验证
 
+## 依赖升级计划
+
+### 已完成
+
+- [x] 安全补丁：rustls-native-certs 0.8.4、uuid 1.23.2
+- [x] rand 统一：移除 `rand08` 别名，统一为 `rand = "0.8"`
+- [x] Rust 全量 patch 更新（29 个依赖）
+- [x] Flutter：flutter_widget_from_html_core 0.15.2 → 0.17.2
+- [x] flutter_rust_bridge：`=2.12.0` → `2.12`（放宽约束）
+
+### 待执行 — RustCrypto 生态整体升级
+
+当前 `aes-gcm 0.10` 绑定 `rand_core 0.6`，导致 `rand` 必须停留在 0.8。
+RustCrypto 新生态（RC 阶段）使用 `rand_core 0.10`，升级后可统一 rand 版本。
+
+| Crate | 当前 | 目标 | 状态 |
+|-------|------|------|------|
+| `aes-gcm` | 0.10.3 | 0.11.0 | RC (0.11.0-rc.4) |
+| `aead` | 0.5.2 | 0.6.0 | RC (0.6.0-rc.10) |
+| `cipher` | 0.4.4 | 0.5 | RC |
+| `rand` | 0.8 | 0.10 | 等 RustCrypto 稳定后统一 |
+| `rand_core` | 0.6 | 0.10 | 等 RustCrypto 稳定后统一 |
+
+**触发条件**：aes-gcm 0.11.0 稳定版发布（预计 1-3 个月）
+**改动范围**：`vault.rs`、`crypto/keystore.rs`、`lib.rs`、`offline/queue.rs`、`pgp.rs`
+**工作量**：1-2 天
+
+### 待执行 — 高风险升级
+
+| 依赖 | 当前 | 目标 | 改动范围 | 工作量 |
+|------|------|------|----------|--------|
+| `imap` | 3.0.0-alpha.15 | 3.0.0 稳定版 | `protocol/imap/` | 3-5 天 |
+| `mail-parser` | 0.9 | 0.11+ | `mime/eml.rs`、`mail/` | 2-3 天 |
+| `wasmtime` | 45 | 48+ | `wasm/` 全部模块 | 5-7 天 |
+| `zip` | 2 | 3+ | `plugin_loader.rs` | 1-2 天 |
+| `pgp` | 0.19 | 最新 | `pgp.rs`、`e2ee/` | 2-3 天 |
+
+### TLS 后端决策
+
+`rustls-rustcrypto 0.0.2-alpha` 是项目 TLS 根基。选项：
+
+| 方案 | 说明 | 工作量 | 风险 |
+|------|------|--------|------|
+| A. 继续 alpha | 等上游稳定 | 0 | 低 |
+| B. 换 `ring` 后端 | 最成熟，违反纯 Rust 原则 | 1 天 | 低 |
+| C. 换 `aws-lc-rs` | AWS 维护，引入 C 依赖 | 2 天 | 中 |
+
+**建议**：暂选 A，等上游稳定再决策。
+
 ## 架构原则（不可妥协）
 
 1. **Flutter 永远不直连外部** — 必经 Rust 和 flutter_rust_bridge

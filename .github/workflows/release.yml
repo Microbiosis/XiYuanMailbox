@@ -94,7 +94,7 @@ jobs:
           echo "See [CHANGELOG.md](./CHANGELOG.md) for full details." >> CHANGELOG_RELEASE.md
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: XiYuan Mailbox ${{ github.ref_name }}
           body_path: CHANGELOG_RELEASE.md

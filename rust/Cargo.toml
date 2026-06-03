@@ -104,7 +104,7 @@ mail-parser = "0.9"
 aes-gcm = "0.10"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
-flutter_rust_bridge = "=2.12.0"
+flutter_rust_bridge = "2.12"
 
 [build-dependencies]
 

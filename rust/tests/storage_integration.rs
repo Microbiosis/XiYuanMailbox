@@ -1,6 +1,6 @@
 // tests/storage_integration.rs — XiYuan Mailbox 双核存储引擎集成测试
 //
-// 测试 Lua 垫片 ↔ Rust redb + Tantivy 的完整读写回环:
+// 测试 redb + Tantivy 的完整读写回环:
 //   写入 → 查询 → 更新元数据 → 删除 → 确认已删除
 //
 // 每个测试使用独立临时目录, 测试结束后自动清理。

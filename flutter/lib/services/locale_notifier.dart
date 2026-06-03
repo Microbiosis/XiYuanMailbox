@@ -1,4 +1,4 @@
-/// 语言切换状态管理 (替代 Lua XiYuanI18n:set_language / detect_language)
+/// 语言切换状态管理
 library;
 
 import 'package:flutter/material.dart';

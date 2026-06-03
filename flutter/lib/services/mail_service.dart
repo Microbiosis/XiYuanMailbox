@@ -1,10 +1,9 @@
 /// 邮件服务 — 通过 flutter_rust_bridge 直通轨调用 Rust 存储引擎
 ///
-/// 调用链路 (直通轨，无 Lua 中转):
+/// 调用链路 (直通轨):
 ///   Dart → FRB apiStorage* → api/mod.rs (包装) → api/storage.rs → storage/store.rs (redb)
 ///
-/// 仅发送 (send) 走 Lua 轨 (apiSendMail → VmPool → ext.mail_send)，因为 SMTP 是协议层。
-/// Lua 侧通过独立的 ext.storage.* 轨道访问同一存储引擎，两条轨道互不经过。
+/// 发送 (send) 走 apiSendMail → protocol/smtp (Rust SMTP 协议层)。
 library;
 
 import 'dart:async';

@@ -9,8 +9,8 @@
 ///   - CanvasFactory 通过 frb 仅传 textureId (u64)，不传像素数据
 ///
 /// 工作流:
-///   Lua: painter.fill_rect("chart", x, y, w, h, r, g, b)
-///   Lua: painter.flush("chart")
+///   Rust: canvas_api.fill_rect("chart", x, y, w, h, r, g, b)
+///   Rust: canvas_api.flush("chart")
 ///   Dart: CanvasFactory.flush("chart") → 触发 repaint
 library;
 

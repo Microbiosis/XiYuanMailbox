@@ -1,6 +1,4 @@
 /// XiYuan App 本地化系统
-/// 替代 Lua XiYuanI18n.lua (1146行) + XiYuanLocale.lua (894行)
-///
 /// 支持 11 种语言: zh_CN, zh_TW, en_US, en_GB, ja_JP, ko_KR, de_DE, fr_FR, es_ES, ru_RU, pt_BR
 library;
 
@@ -648,7 +646,6 @@ const _translations = <String, _Strings>{
 };
 
 /// 汐源邮箱本地化
-/// 替代 Lua XiYuanI18n (翻译) + XiYuanLocale (格式化)
 class AppLocalizations {
   final Locale locale;
   final _Strings _s;

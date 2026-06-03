@@ -225,7 +225,7 @@ pub fn api_event_publish(event_type: String, payload_json: String) -> anyhow::Re
 
 /// 创建像素画板 — 返回 texture_id 供 Flutter Texture widget 使用
 ///
-/// 画板创建后，Lua 侧可通过 painter.* API 绘图：
+/// 画板创建后，可通过 canvas API 绘图：
 ///   painter.fill_rect(name, x, y, w, h, r, g, b)
 ///   painter.flush(name)
 ///

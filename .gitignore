@@ -18,6 +18,7 @@ rust/target/
 flutter/rust/target/
 flutter/build/
 flutter/.dart_tool/
+flutter/lib/bridge/frb_generated.web.dart
 
 # 日志
 logs/

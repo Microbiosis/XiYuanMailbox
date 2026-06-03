@@ -33,8 +33,8 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 |------|-----|
 | 版本 | V3.5.3 "Pearl" (珍珠) |
 | 许可 | AGPL-3.0 |
-| 宿主机 | Rust (95 个 .rs 模块) |
-| GUI 框架 | Flutter (40 个 .dart 文件, flutter_rust_bridge V2) |
+| 宿主机 | Rust (94 个 .rs 模块) |
+| GUI 框架 | Flutter (39 个 .dart 文件, flutter_rust_bridge V2) |
 | 插件运行时 | WASM (wasmtime) |
 | 异步运行时 | Tokio (full features) |
 | 数据库 | redb (MVCC) + Tantivy (全文检索) |
@@ -45,7 +45,7 @@ XiYuan Mailbox (汐源邮箱) 是一款跨平台原生桌面邮件系统，采�
 
 ## 2. 架构原则 (v5)
 
-V3.5.2 "Pearl" 确立的核心架构原则：
+V3.5.3 "Pearl" 确立的核心架构原则：
 
 1. **纯 Rust 运行时** — 所有业务逻辑、协议处理、安全加密均由 Rust 原生实现，无脚本语言中间层。通过 flutter_rust_bridge 直接与 Flutter UI 通信。
 

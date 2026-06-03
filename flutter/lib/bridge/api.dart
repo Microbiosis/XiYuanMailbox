@@ -21,13 +21,13 @@ Future<String> apiInit() => RustLib.instance.api.crateApiApiInit();
 
 /// 设置活跃账户（存入 Rust 全局）
 ///
-/// V3.5.2: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
+/// V3.5.3: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
 Future<bool> apiSetActiveAccount({required String accountJson}) =>
     RustLib.instance.api.crateApiApiSetActiveAccount(accountJson: accountJson);
 
 /// 初始化后端并设置数据根路径
 ///
-/// V3.5.2: 纯 Rust 初始化。
+/// V3.5.3: 纯 Rust 初始化。
 /// 设置全局数据根路径，从 config 加载账户配置注入 ACTIVE_ACCOUNT。
 Future<String> apiInitWithRoot({required String rootPath}) =>
     RustLib.instance.api.crateApiApiInitWithRoot(rootPath: rootPath);

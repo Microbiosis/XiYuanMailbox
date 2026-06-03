@@ -10,8 +10,8 @@
 
 | 层 | 位置 | 入口 |
 |-----|------|------|
-| Rust 宿主 | `rust/src/` (95 .rs 文件) | `main.rs` → `lib.rs` |
-| Flutter UI | `flutter/lib/` (40 .dart 文件) | `main.dart` → `app.dart` |
+| Rust 宿主 | `rust/src/` (94 .rs 文件) | `main.rs` → `lib.rs` |
+| Flutter UI | `flutter/lib/` (39 .dart 文件) | `main.dart` → `app.dart` |
 
 ## 硬约束（不可违反）
 

@@ -1,4 +1,4 @@
-/// XiYuan Mailbox V3.5.2 "Pearl" (珍珠)
+/// XiYuan Mailbox V3.5.3 "Pearl" (珍珠)
 /// 汐源邮箱 — Flutter 桌面 + 移动端客户端
 ///
 /// 架构: Flutter (渲染) ↔ flutter_rust_bridge (类型安全) ↔ Rust (宿主)

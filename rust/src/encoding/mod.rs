@@ -1,5 +1,5 @@
 // encoding/mod.rs — Base64 / Base64URL / Base32 / Base16 编解码
-// V3.5.2: 统一所有 Base64/Hex 实现到此模块，消除跨模块重复
+// V3.5.3: 统一所有 Base64/Hex 实现到此模块，消除跨模块重复
 
 use base64::Engine;
 

@@ -144,9 +144,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const ListTile(
                   leading: Icon(LucideIcons.info),
                   title: Text('XiYuan Mailbox'),
-                  subtitle: Text(
-                    'V3.5.2 "Pearl" — 潮汐之源\nRust 宿主机 · Lua 5.5 · Flutter',
-                  ),
+                  subtitle: Text('V3.5.3 "Pearl" — 潮汐之源\nRust 宿主机 · Flutter'),
                 ),
                 const ListTile(
                   leading: Icon(LucideIcons.radio),

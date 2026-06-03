@@ -1,5 +1,5 @@
 // config/mod.rs — TOML 配置管理
-// V3.5.2: 纯 Rust 配置管理
+// V3.5.3: 纯 Rust 配置管理
 
 use std::collections::HashMap;
 use std::fs;

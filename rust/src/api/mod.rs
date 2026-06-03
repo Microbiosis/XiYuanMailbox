@@ -17,7 +17,7 @@ use crate::storage::{Searcher, Store};
 
 static DATA_ROOT: OnceLock<String> = OnceLock::new();
 /// 活跃账户配置 JSON — init_app 从 config 注入
-/// V3.5.2+: Mutex 支持多次设置（账户切换/更新）
+/// V3.5.3+: Mutex 支持多次设置（账户切换/更新）
 pub(crate) static ACTIVE_ACCOUNT: Mutex<Option<String>> = Mutex::new(None);
 
 /// IDLE 监视器全局句柄（每账户一个，启动/停止由 API 控制）
@@ -111,7 +111,7 @@ pub fn api_init() -> anyhow::Result<String> {
 
 /// 设置活跃账户（存入 Rust 全局）
 ///
-/// V3.5.2: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
+/// V3.5.3: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
 pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
     *ACTIVE_ACCOUNT.lock().unwrap() = Some(account_json);
     Ok(true)
@@ -119,7 +119,7 @@ pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
 
 /// 初始化后端并设置数据根路径
 ///
-/// V3.5.2: 纯 Rust 初始化。
+/// V3.5.3: 纯 Rust 初始化。
 /// 设置全局数据根路径，从 config 加载账户配置注入 ACTIVE_ACCOUNT。
 pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
     // 存储数据根路径

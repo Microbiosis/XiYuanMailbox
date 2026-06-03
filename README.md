@@ -7,8 +7,8 @@
 
 | 指标 | 值 |
 |------|-----|
-| Rust 源文件 | 95 |
-| Flutter 源文件 | 40 |
+| Rust 源文件 | 94 |
+| Flutter 源文件 | 39 |
 | Rust 测试 | 214 通过 |
 | 工具链 | Rust 1.95 (rust-toolchain.toml 锁定) |
 
@@ -78,7 +78,7 @@ cargo fmt --check
 
 ```
 XiYuanMailbox/
-├── rust/              # Rust 宿主 (95 .rs 文件)
+├── rust/              # Rust 宿主 (94 .rs 文件)
 │   ├── Cargo.toml     # xiyuan-core 3.5.3
 │   └── src/
 │       ├── main.rs    # 二进制入口

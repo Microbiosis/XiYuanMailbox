@@ -6,7 +6,7 @@ ext/*.dll
 ext/*.dylib
 ext/build/
 
-# Lua 编译产物
+# 编译产物
 *.luac
 *.out
 

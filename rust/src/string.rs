@@ -1,7 +1,7 @@
-// string.rs — 字符串工具 (V3.5.2: 扩展 HTML/邮件/URL/UUID)
+// string.rs — 字符串工具 (V3.5.3: 扩展 HTML/邮件/URL/UUID)
 // Rust stdlib + 手写字符串工具函数
 //
-// V3.5.2: 纯 Rust 核心函数为 pub(crate)。
+// V3.5.3: 纯 Rust 核心函数为 pub(crate)。
 
 use std::sync::atomic::{AtomicU64, Ordering};
 

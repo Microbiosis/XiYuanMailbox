@@ -75,8 +75,8 @@ jobs:
         run: |
           COUNT=$(cargo test -- --list 2>/dev/null | grep -c 'test ' || echo 0)
           echo "  Rust test count: $COUNT"
-          if [ "$COUNT" -lt 180 ]; then
-            echo "::warning::Rust test count ($COUNT) below threshold (180) — possible regression"
+          if [ "$COUNT" -lt 210 ]; then
+            echo "::warning::Rust test count ($COUNT) below threshold (210) — possible regression"
           fi
         working-directory: rust
 

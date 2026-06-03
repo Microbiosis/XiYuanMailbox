@@ -82,7 +82,7 @@ Rust 宿主 → Flutter UI 双层架构全面稳定：
 
 - **安装方式**：`cd rust && cargo build --release`
 - **入口**：`cargo run` 或 Flutter 启动
-- **测试**：`cargo test`（180 个测试）
+- **测试**：`cargo test`（214 个测试）
 - **配置兼容**：`XiYuan.toml` 格式不变
 
 ---

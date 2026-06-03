@@ -13,7 +13,7 @@
 | Rust 代码行数 | ~18,800 |
 | Flutter 源文件 | 29 |
 | Flutter 代码行数 | ~7,950 |
-| Rust 测试 | 180 (174 lib + 6 integration) |
+| Rust 测试 | 214 |
 
 ---
 
@@ -77,7 +77,7 @@ Flutter UI (29 .dart)  ──flutter_rust_bridge──►  Rust 宿主 (94 .rs)
 
 | 指标 | 数值 |
 |------|------|
-| Rust 测试 | 180 通过 |
+| Rust 测试 | 214 通过 |
 | 测试通过率 | 100% |
 
 ---

@@ -1,7 +1,7 @@
 // hash.rs — 哈希模块
 // 纯 Rust sha2/sha1/md-5/hmac。
 //
-// V3.5.2 阶段 D: 纯 Rust 核心函数为 pub。
+// V3.5.3 阶段 D: 纯 Rust 核心函数为 pub。
 
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::{Digest, Sha256, Sha384, Sha512};

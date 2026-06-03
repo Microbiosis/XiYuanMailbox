@@ -83,7 +83,7 @@ XiYuanMailbox\
 ```batch
 cd rust
 cargo build --release    # Build release binary
-cargo test               # Run Rust tests (180)
+cargo test               # Run Rust tests (214)
 cargo clippy             # Lint
 cargo fmt --check        # Format check
 ```

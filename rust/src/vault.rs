@@ -51,11 +51,11 @@ fn keystream(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], counter: u64) -> [u8;
 
 /// 加密
 fn encrypt(plain: &[u8], key: &[u8; KEY_LEN]) -> Vec<u8> {
-    use rand::RngExt;
-    let mut rng = rand::rng();
+    use rand::RngCore;
+    let mut rng = rand::thread_rng();
 
     let mut nonce = [0u8; NONCE_LEN];
-    rng.fill(&mut nonce);
+    rng.fill_bytes(&mut nonce);
 
     let mut cipher = Vec::with_capacity(NONCE_LEN + plain.len() + TAG_LEN);
     cipher.extend_from_slice(&nonce);
@@ -113,9 +113,9 @@ fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
 
 /// 生成随机盐
 fn random_salt() -> [u8; SALT_LEN] {
-    use rand::RngExt;
+    use rand::RngCore;
     let mut salt = [0u8; SALT_LEN];
-    rand::rng().fill(&mut salt);
+    rand::thread_rng().fill_bytes(&mut salt);
     salt
 }
 

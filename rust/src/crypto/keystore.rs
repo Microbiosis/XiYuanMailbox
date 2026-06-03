@@ -3,8 +3,8 @@
 
 use crate::{now, random_bytes};
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead};
-use rand08::RngCore;
-use rand08::rngs::OsRng;
+use rand::RngCore;
+use rand::rngs::OsRng;
 use std::collections::HashMap;
 use std::fs;
 

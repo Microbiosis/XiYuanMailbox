@@ -3,7 +3,7 @@
 // 入队/出队/清空/重试时同步写入 redb，进程重启后自动恢复。
 
 use crate::now;
-use rand08::RngCore;
+use rand::RngCore;
 use std::collections::HashMap;
 
 /// 入队操作（内存 + redb 双写）
@@ -14,7 +14,7 @@ pub fn enqueue(op_type: &str, params: HashMap<String, String>, priority: Option<
         return false;
     }
     let op = super::OfflineOp {
-        id: format!("{:016x}", rand08::rngs::OsRng.next_u64()),
+        id: format!("{:016x}", rand::rngs::OsRng.next_u64()),
         op_type: op_type.to_string(),
         params,
         priority: priority.unwrap_or(5),

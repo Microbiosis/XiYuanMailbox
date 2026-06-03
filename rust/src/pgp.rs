@@ -11,8 +11,8 @@ use pgp::crypto::hash::HashAlgorithm;
 use pgp::crypto::sym::SymmetricKeyAlgorithm;
 use pgp::types::{KeyDetails, Password};
 
-// pgp 0.19 依赖 rand 0.8 (rand_core 0.6), 使用独立 rand08 依赖
-use rand08::rngs::OsRng as PgpRng;
+// pgp 0.19 使用独立随机源
+use rand::rngs::OsRng as PgpRng;
 
 pub struct PgpEngine {
     pub secret_key: Mutex<Option<SignedSecretKey>>,

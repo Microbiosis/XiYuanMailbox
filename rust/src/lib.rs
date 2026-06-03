@@ -52,8 +52,8 @@ pub mod wasm;
 pub mod watchdog;
 pub mod webdav;
 
-use rand08::RngCore;
-use rand08::rngs::OsRng;
+use rand::RngCore;
+use rand::rngs::OsRng;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 // ═══════════════════════════════════════════════════════════

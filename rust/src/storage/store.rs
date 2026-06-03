@@ -80,6 +80,12 @@ pub enum WriteCmd {
         id: String,
         reply: oneshot::Sender<StoreResult<()>>,
     },
+    /// 仅更新 redb 中的元数据，不触发 Tantivy 索引更新
+    /// 用于 is_read / is_starred 等高频状态字段
+    PatchMailMetaRedbOnly {
+        patch: MailPatch,
+        reply: oneshot::Sender<StoreResult<()>>,
+    },
     Shutdown {
         reply: oneshot::Sender<StoreResult<()>>,
     },
@@ -185,6 +191,11 @@ impl Store {
     }
 
     pub fn patch_mail_meta(&self, patch: MailPatch) -> StoreResult<()> {
+        // 仅影响 is_read / is_starred 的 patch 不需要 Tantivy 索引更新
+        // red 是 source of truth，搜索回表时取最新值
+        if patch.folder.is_none() && patch.imap_flags.is_none() && patch.tags.is_none() {
+            return self.send_cmd(|reply| WriteCmd::PatchMailMetaRedbOnly { patch, reply });
+        }
         self.send_cmd(|reply| WriteCmd::PatchMailMeta { patch, reply })
     }
 
@@ -417,6 +428,9 @@ impl WriteActor {
                 WriteCmd::DeleteMail { id, reply } => {
                     let _ = reply.send(self.handle_delete(&id));
                 }
+                WriteCmd::PatchMailMetaRedbOnly { patch, reply } => {
+                    let _ = reply.send(self.handle_patch_redb_only(patch));
+                }
                 WriteCmd::PutAccount { account, reply } => {
                     let _ = reply.send(self.handle_put_account(account));
                 }
@@ -502,6 +516,42 @@ impl WriteActor {
                 mail: Box::new(mail),
             })
             .ok();
+        Ok(())
+    }
+
+    /// 仅更新 redb 中的状态字段，跳过 Tantivy 索引更新
+    /// 用于 is_read / is_starred 等高频变更，避免段合并税
+    fn handle_patch_redb_only(&mut self, patch: MailPatch) -> StoreResult<()> {
+        let mut mail: Mail = {
+            let txn = self.redb.begin_read()?;
+            let table = txn.open_table(TABLE_MAILS)?;
+            let blob = table
+                .get(patch.id.as_str())?
+                .ok_or_else(|| StoreError::NotFound(patch.id.clone()))?;
+            bincode::serde::decode_from_slice(blob.value(), bincode::config::standard())
+                .map(|(m, _)| m)
+                .map_err(|e| StoreError::Serialize(e.to_string()))?
+        };
+
+        if let Some(v) = patch.is_read {
+            mail.is_read = v;
+        }
+        if let Some(v) = patch.is_starred {
+            mail.is_starred = v;
+        }
+        if let Some(v) = patch.imap_flags {
+            mail.imap_flags = v;
+        }
+        if let Some(v) = patch.folder {
+            mail.folder = v;
+        }
+        if let Some(v) = patch.tags {
+            mail.tags = v;
+        }
+
+        let val = serialize(&mail)?;
+        self.write_to_redb(&patch.id, &val)?;
+        // 不发送 IndexCmd — redb 是 source of truth
         Ok(())
     }
 

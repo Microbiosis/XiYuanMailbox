@@ -123,8 +123,9 @@ class _PluginStoreShellState extends State<_PluginStoreShell>
   }
 
   Widget _buildBody(BuildContext context, PluginStoreService store) {
-    if (store.currentView == PluginView.detail)
+    if (store.currentView == PluginView.detail) {
       return const _PluginDetailView();
+    }
 
     return TabBarView(
       controller: _tabCtrl,
@@ -1425,8 +1426,9 @@ void _showInputInstall(
 IconData _permIcon(String perm) {
   if (perm.contains('network')) return LucideIcons.wifi;
   if (perm.contains('vault')) return LucideIcons.keyRound;
-  if (perm.contains('mail.read') || perm.contains('mail.write'))
+  if (perm.contains('mail.read') || perm.contains('mail.write')) {
     return LucideIcons.mail;
+  }
   if (perm.contains('mail.send')) return LucideIcons.send;
   if (perm.contains('file')) return LucideIcons.folder;
   return LucideIcons.checkCircle;

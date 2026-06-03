@@ -119,8 +119,8 @@ class _TemplateEditorWidgetState extends State<TemplateEditorWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(8),
+        const Padding(
+          padding: EdgeInsets.all(8),
           child: Text(
             '模板',
             style: TextStyle(
@@ -156,8 +156,8 @@ class _TemplateEditorWidgetState extends State<TemplateEditorWidget> {
           ),
         ),
         const SizedBox(height: 8),
-        Padding(
-          padding: const EdgeInsets.all(8),
+        const Padding(
+          padding: EdgeInsets.all(8),
           child: Text(
             '上下文 (JSON)',
             style: TextStyle(
@@ -201,8 +201,8 @@ class _TemplateEditorWidgetState extends State<TemplateEditorWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(8),
+        const Padding(
+          padding: EdgeInsets.all(8),
           child: Text(
             '预览',
             style: TextStyle(

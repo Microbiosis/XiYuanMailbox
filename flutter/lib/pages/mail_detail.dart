@@ -528,11 +528,12 @@ class _MailDetailPageState extends State<MailDetailPage> {
       final text =
           '${mail.from}: ${mail.subject}\n\n${mail.bodyText ?? mail.body ?? ""}';
       final result = await AiService.summarize(text);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _aiResult = result;
           _aiLoading = false;
         });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -554,11 +555,12 @@ class _MailDetailPageState extends State<MailDetailPage> {
     try {
       final text = mail.bodyText ?? mail.body ?? mail.subject;
       final result = await AiService.translate(text);
-      if (mounted)
+      if (mounted) {
         setState(() {
           _aiResult = result;
           _aiLoading = false;
         });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {

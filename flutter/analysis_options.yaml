@@ -37,6 +37,7 @@ analyzer:
     prefer_single_quotes: info
     curly_braces_in_flow_control_structures: info
     always_use_package_imports: ignore
+    unintended_html_in_doc_comment: ignore
 
 linter:
   rules:

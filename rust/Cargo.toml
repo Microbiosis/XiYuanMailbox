@@ -58,8 +58,8 @@ toml = "1.1"
 
 # 字节序
 byteorder = "1"
-# ZIP 压缩包读取（插件安装）
-zip = "2"
+# ZIP 压缩包读取（插件安装，仅 deflate 纯 Rust，禁用 bzip2/lzma/zstd/xz C 库）
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # 终端尺寸检测 (Task 1.1 V3.5.1 refactor)
 terminal_size = "0.4"

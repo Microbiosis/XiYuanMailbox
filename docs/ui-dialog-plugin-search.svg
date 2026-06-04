@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  </defs>
+
+  <!-- 背景遮罩 -->
+  <rect width="640" height="720" fill="#000000" opacity="0.6"/>
+
+  <!-- 对话框 -->
+  <rect x="40" y="120" width="560" height="480" rx="12" fill="#1A1A2E" stroke="#2A2A3E"/>
+
+  <!-- 搜索输入框 -->
+  <rect x="40" y="120" width="560" height="56" rx="12" fill="#2A2A3E"/>
+  <use href="#icon-search" x="64" y="138" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+  <text x="94" y="154" fill="white" font-size="14">stat</text>
+  <text x="146" y="154" fill="#71717A" font-size="14">搜索已安装插件...</text>
+
+  <!-- 搜索结果 -->
+  <!-- 结果 1 (高亮) -->
+  <rect x="56" y="192" width="528" height="72" rx="8" fill="#66327C" opacity="0.15"/>
+  <rect x="72" y="206" width="40" height="40" rx="8" fill="#66327C" opacity="0.3"/>
+  <text x="86" y="232" fill="#CC5595" font-size="16">📊</text>
+  <text x="128" y="218" fill="white" font-size="13" font-weight="600">邮件统计</text>
+  <text x="128" y="238" fill="#71717A" font-size="11">mail-stats v1.2.0</text>
+  <text x="128" y="256" fill="#71717A" font-size="10">可视化邮件收发趋势、来源分布</text>
+  <rect x="460" y="216" width="60" height="24" rx="12" fill="#4DB6AC" opacity="0.2"/>
+  <text x="484" y="233" fill="#4DB6AC" font-size="10" text-anchor="middle">已安装</text>
+
+  <!-- 结果 2 -->
+  <rect x="56" y="276" width="528" height="72" rx="8" fill="transparent"/>
+  <rect x="72" y="290" width="40" height="40" rx="8" fill="#4DB6AC" opacity="0.2"/>
+  <text x="86" y="316" fill="#4DB6AC" font-size="16">📝</text>
+  <text x="128" y="302" fill="white" font-size="13" font-weight="500">快速笔记</text>
+  <text x="128" y="322" fill="#71717A" font-size="11">quick-notes v2.0.1</text>
+  <text x="128" y="340" fill="#71717A" font-size="10">从邮件内容一键提取笔记</text>
+  <rect x="460" y="300" width="60" height="24" rx="12" fill="#4DB6AC" opacity="0.2"/>
+  <text x="484" y="317" fill="#4DB6AC" font-size="10" text-anchor="middle">已安装</text>
+
+  <!-- 结果 3 (可安装) -->
+  <rect x="56" y="360" width="528" height="72" rx="8" fill="transparent"/>
+  <rect x="72" y="374" width="40" height="40" rx="8" fill="#F59E0B" opacity="0.2"/>
+  <text x="86" y="400" fill="#F59E0B" font-size="16">🔒</text>
+  <text x="128" y="386" fill="white" font-size="13" font-weight="500">密码检查</text>
+  <text x="128" y="406" fill="#71717A" font-size="11">pwd-check v0.9.0</text>
+  <text x="128" y="424" fill="#71717A" font-size="10">检测邮件中泄露的密码和敏感信息</text>
+  <rect x="440" y="384" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <use href="#icon-download" x="450" y="390" width="20" height="20" fill="none" stroke="white" stroke-width="1.5"/>
+  <text x="474" y="403" fill="white" font-size="10">安装</text>
+
+  <!-- 无更多结果 -->
+  <rect x="56" y="452" width="528" height="48" rx="8" fill="transparent"/>
+  <text x="320" y="480" fill="#71717A" font-size="11" text-anchor="middle">没有更多匹配结果</text>
+
+  <!-- 底部 -->
+  <rect x="56" y="520" width="528" height="44" rx="6" fill="#121220"/>
+  <use href="#icon-shield" x="72" y="530" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.5"/>
+  <text x="100" y="546" fill="#71717A" font-size="10">所有插件在 WASM 沙箱中运行，权限由清单声明</text>
+</svg>

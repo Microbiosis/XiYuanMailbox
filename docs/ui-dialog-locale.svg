@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  </defs>
+
+  <!-- 背景遮罩 -->
+  <rect width="640" height="720" fill="#000000" opacity="0.6"/>
+
+  <!-- 对话框 -->
+  <rect x="80" y="100" width="480" height="520" rx="12" fill="#1A1A2E" stroke="#2A2A3E"/>
+
+  <!-- 标题 -->
+  <rect x="80" y="100" width="480" height="56" rx="12" fill="#3D2238"/>
+  <use href="#icon-languages" x="104" y="114" width="28" height="28" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="144" y="132" fill="white" font-size="16" font-weight="600">选择语言</text>
+  <text x="520" y="132" fill="#71717A" font-size="20" text-anchor="end">×</text>
+
+  <!-- 语言列表 -->
+  <!-- 简体中文 (选中) -->
+  <rect x="104" y="180" width="432" height="52" rx="8" fill="#66327C" opacity="0.2"/>
+  <rect x="104" y="180" width="3" height="52" rx="1.5" fill="#CC5595"/>
+  <text x="132" y="200" fill="white" font-size="14" font-weight="600">简体中文</text>
+  <text x="132" y="220" fill="#71717A" font-size="10">zh_CN · 系统默认</text>
+  <use href="#icon-check" x="500" y="196" width="20" height="20" fill="none" stroke="#CC5595" stroke-width="2"/>
+
+  <!-- English -->
+  <rect x="104" y="240" width="432" height="52" rx="8" fill="transparent"/>
+  <text x="132" y="260" fill="white" font-size="14">English</text>
+  <text x="132" y="280" fill="#71717A" font-size="10">en_US</text>
+
+  <!-- 日本語 -->
+  <rect x="104" y="300" width="432" height="52" rx="8" fill="transparent"/>
+  <text x="132" y="320" fill="white" font-size="14">日本語</text>
+  <text x="132" y="340" fill="#71717A" font-size="10">ja_JP</text>
+
+  <!-- 한국어 -->
+  <rect x="104" y="360" width="432" height="52" rx="8" fill="transparent"/>
+  <text x="132" y="380" fill="white" font-size="14">한국어</text>
+  <text x="132" y="400" fill="#71717A" font-size="10">ko_KR</text>
+
+  <!-- Deutsch -->
+  <rect x="104" y="420" width="432" height="52" rx="8" fill="transparent"/>
+  <text x="132" y="440" fill="white" font-size="14">Deutsch</text>
+  <text x="132" y="460" fill="#71717A" font-size="10">de_DE</text>
+
+  <!-- Français -->
+  <rect x="104" y="480" width="432" height="52" rx="8" fill="transparent"/>
+  <text x="132" y="500" fill="white" font-size="14">Français</text>
+  <text x="132" y="520" fill="#71717A" font-size="10">fr_FR</text>
+
+  <!-- 底部提示 -->
+  <text x="280" y="588" fill="#71717A" font-size="10" text-anchor="middle">11 种语言支持 · 重启后生效</text>
+</svg>

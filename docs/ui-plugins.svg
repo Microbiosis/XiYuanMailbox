@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+    <symbol id="icon-puzzle" viewBox="0 0 24 24"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .837-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61a2.404 2.404 0 0 1 1.705-.707c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></symbol>
+    <symbol id="icon-refreshCw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="icon-gitBranch" viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  </defs>
+
+  <rect width="1280" height="800" fill="#16162A"/>
+
+  <!-- 顶栏 -->
+  <rect x="0" y="0" width="1280" height="52" fill="#1A1A2E"/>
+  <use href="#icon-back" x="16" y="14" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="56" y="32" fill="white" font-size="16" font-weight="600">插件管理</text>
+  <use href="#icon-gitBranch" x="1160" y="14" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <use href="#icon-search" x="1200" y="14" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+
+  <!-- Tab 栏 -->
+  <rect x="40" y="68" width="1200" height="44" fill="#1A1A2E"/>
+  <rect x="40" y="68" width="120" height="44" border-bottom="2px solid #CC5595"/>
+  <use href="#icon-compass" x="56" y="78" width="20" height="20" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="82" y="95" fill="#CC5595" font-size="12" font-weight="600">发现</text>
+  <line x1="40" y1="110" x2="160" y2="110" stroke="#CC5595" stroke-width="2"/>
+
+  <use href="#icon-puzzle" x="200" y="78" width="20" height="20" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="226" y="95" fill="#A1A1A1" font-size="12">已安装 (4)</text>
+
+  <use href="#icon-refreshCw" x="340" y="78" width="20" height="20" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="366" y="95" fill="#A1A1A1" font-size="12">更新 (1)</text>
+
+  <!-- 插件仓库管理按钮 -->
+  <rect x="1080" y="76" width="160" height="28" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-globe" x="1090" y="82" width="16" height="16" fill="none" stroke="#A1A1A1" stroke-width="1.5"/>
+  <text x="1112" y="94" fill="#A1A1A1" font-size="11">订阅源管理</text>
+
+  <!-- 发现页 - 插件卡片网格 -->
+  <!-- 插件 1 -->
+  <rect x="40" y="132" width="386" height="200" rx="8" fill="#1A1A2E"/>
+  <rect x="64" y="156" width="44" height="44" rx="10" fill="#66327C" opacity="0.3"/>
+  <text x="80" y="184" fill="#CC5595" font-size="20">📊</text>
+  <text x="124" y="172" fill="white" font-size="14" font-weight="600">邮件统计</text>
+  <text x="124" y="192" fill="#71717A" font-size="11">mail-stats v1.2.0</text>
+  <text x="64" y="224" fill="#E5E5E5" font-size="12">可视化邮件收发趋势、来源分布、活跃时段热力图</text>
+  <text x="64" y="246" fill="#71717A" font-size="10">by community · MIT · 1.2k 下载</text>
+  <rect x="64" y="264" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <text x="88" y="283" fill="white" font-size="11">安装</text>
+  <rect x="152" y="264" width="80" height="28" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-shield" x="160" y="270" width="16" height="16" fill="none" stroke="#A1A1A1" stroke-width="1.5"/>
+  <text x="180" y="283" fill="#A1A1A1" font-size="10">审查</text>
+
+  <!-- 插件 2 -->
+  <rect x="446" y="132" width="386" height="200" rx="8" fill="#1A1A2E"/>
+  <rect x="470" y="156" width="44" height="44" rx="10" fill="#4DB6AC" opacity="0.2"/>
+  <text x="486" y="184" fill="#4DB6AC" font-size="20">📝</text>
+  <text x="530" y="172" fill="white" font-size="14" font-weight="600">快速笔记</text>
+  <text x="530" y="192" fill="#71717A" font-size="11">quick-notes v2.0.1</text>
+  <text x="470" y="224" fill="#E5E5E5" font-size="12">从邮件内容一键提取笔记，支持 Markdown 导出</text>
+  <text x="470" y="246" fill="#71717A" font-size="10">by xiyan-team · Apache-2.0 · 3.4k 下载</text>
+  <rect x="470" y="264" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <text x="494" y="283" fill="white" font-size="11">安装</text>
+  <rect x="558" y="264" width="80" height="28" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-shield" x="566" y="270" width="16" height="16" fill="none" stroke="#A1A1A1" stroke-width="1.5"/>
+  <text x="586" y="283" fill="#A1A1A1" font-size="10">审查</text>
+
+  <!-- 插件 3 -->
+  <rect x="852" y="132" width="386" height="200" rx="8" fill="#1A1A2E"/>
+  <rect x="876" y="156" width="44" height="44" rx="10" fill="#F59E0B" opacity="0.2"/>
+  <text x="892" y="184" fill="#F59E0B" font-size="20">🔒</text>
+  <text x="936" y="172" fill="white" font-size="14" font-weight="600">密码检查</text>
+  <text x="936" y="192" fill="#71717A" font-size="11">pwd-check v0.9.0</text>
+  <text x="876" y="224" fill="#E5E5E5" font-size="12">检测邮件中泄露的密码和敏感信息，本地运行</text>
+  <text x="876" y="246" fill="#71717A" font-size="10">by security-lab · AGPL-3.0 · 890 下载</text>
+  <rect x="876" y="264" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <text x="900" y="283" fill="white" font-size="11">安装</text>
+  <rect x="964" y="264" width="80" height="28" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-shield" x="972" y="270" width="16" height="16" fill="none" stroke="#A1A1A1" stroke-width="1.5"/>
+  <text x="992" y="283" fill="#A1A1A1" font-size="10">审查</text>
+
+  <!-- 更多插件 4-6 -->
+  <rect x="40" y="352" width="386" height="200" rx="8" fill="#1A1A2E"/>
+  <rect x="64" y="376" width="44" height="44" rx="10" fill="#77428D" opacity="0.2"/>
+  <text x="80" y="404" fill="#77428D" font-size="20">🎨</text>
+  <text x="124" y="392" fill="white" font-size="14" font-weight="600">主题工坊</text>
+  <text x="124" y="412" fill="#71717A" font-size="11">theme-studio v1.5.0</text>
+  <text x="64" y="444" fill="#E5E5E5" font-size="12">可视化创建和分享自定义主题，支持实时预览</text>
+  <text x="64" y="466" fill="#71717A" font-size="10">by xiyan-team · MIT · 5.1k 下载</text>
+  <rect x="64" y="484" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <text x="88" y="503" fill="white" font-size="11">安装</text>
+
+  <rect x="446" y="352" width="386" height="200" rx="8" fill="#1A1A2E"/>
+  <rect x="470" y="376" width="44" height="44" rx="10" fill="#DC2626" opacity="0.2"/>
+  <text x="486" y="404" fill="#DC2626" font-size="20">📅</text>
+  <text x="530" y="392" fill="white" font-size="14" font-weight="600">日历同步</text>
+  <text x="530" y="412" fill="#71717A" font-size="11">cal-sync v0.3.0</text>
+  <text x="470" y="444" fill="#E5E5E5" font-size="12">从邮件中提取日程事件，同步到本地日历</text>
+  <text x="470" y="466" fill="#71717A" font-size="10">by calendar-io · MIT · 620 下载</text>
+  <rect x="470" y="484" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <text x="494" y="503" fill="white" font-size="11">安装</text>
+
+  <rect x="852" y="352" width="386" height="200" rx="8" fill="#1A1A2E"/>
+  <rect x="876" y="376" width="44" height="44" rx="10" fill="#66327C" opacity="0.2"/>
+  <text x="892" y="404" fill="#66327C" font-size="20">🤖</text>
+  <text x="936" y="392" fill="white" font-size="14" font-weight="600">智能分类</text>
+  <text x="936" y="412" fill="#71717A" font-size="11">ai-sort v1.0.0-beta</text>
+  <text x="876" y="444" fill="#E5E5E5" font-size="12">基于贝叶斯模型自动分类邮件到文件夹</text>
+  <text x="876" y="466" fill="#71717A" font-size="10">by xiyan-team · AGPL-3.0 · 2.3k 下载</text>
+  <rect x="876" y="484" width="80" height="28" rx="6" fill="url(#accentGrad)"/>
+  <text x="900" y="503" fill="white" font-size="11">安装</text>
+
+  <!-- FAB 浮动按钮 -->
+  <circle cx="1220" cy="720" r="28" fill="url(#accentGrad)"/>
+  <text x="1220" y="726" fill="white" font-size="20" text-anchor="middle">+</text>
+
+  <!-- 底部状态栏 -->
+  <rect x="0" y="780" width="1280" height="20" fill="#121220"/>
+  <text x="12" y="794" fill="#71717A" font-size="10">4 个已安装 · 1 个待更新 · WASM 沙箱</text>
+  <text x="1260" y="794" fill="#71717A" font-size="10" text-anchor="end">V3.5.3 "Pearl"</text>
+</svg>

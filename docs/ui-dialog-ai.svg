@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></symbol>
+    <symbol id="icon-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  </defs>
+
+  <!-- 半透明背景遮罩 -->
+  <rect width="640" height="720" fill="#000000" opacity="0.6"/>
+
+  <!-- 对话框 -->
+  <rect x="40" y="60" width="560" height="600" rx="12" fill="#1A1A2E" stroke="#2A2A3E" stroke-width="1"/>
+
+  <!-- 标题栏 -->
+  <rect x="40" y="60" width="560" height="56" rx="12" fill="#3D2238"/>
+  <use href="#icon-brain" x="64" y="74" width="28" height="28" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="104" y="92" fill="white" font-size="16" font-weight="600">AI 配置</text>
+  <text x="556" y="92" fill="#71717A" font-size="20" text-anchor="end">×</text>
+
+  <!-- 提示文本 -->
+  <rect x="64" y="132" width="512" height="44" rx="6" fill="#66327C" opacity="0.15"/>
+  <text x="80" y="152" fill="#CC5595" font-size="11">填写 AI 服务地址，协议自动识别，信任等级自动判定。</text>
+  <text x="80" y="168" fill="#71717A" font-size="10">本地服务（Ollama）= 完全信任 · 云端 API = 需确认隐私</text>
+
+  <!-- 服务地址 -->
+  <text x="64" y="204" fill="#E5E5E5" font-size="12">服务地址</text>
+  <rect x="64" y="212" width="512" height="44" rx="6" fill="#2A2A3E" stroke="#66327C" stroke-width="1"/>
+  <use href="#icon-server" x="76" y="224" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+  <text x="104" y="240" fill="white" font-size="12">http://localhost:11434</text>
+  <text x="80" y="276" fill="#71717A" font-size="10">支持: Ollama / OpenAI / DeepSeek / 任何兼容端点</text>
+
+  <!-- API Key -->
+  <text x="64" y="304" fill="#E5E5E5" font-size="12">API Key（可选）</text>
+  <rect x="64" y="312" width="512" height="44" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-lock" x="76" y="324" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+  <text x="104" y="340" fill="#71717A" font-size="12">sk-••••••••••••••••••••</text>
+
+  <!-- 模型 -->
+  <text x="64" y="380" fill="#E5E5E5" font-size="12">模型</text>
+  <rect x="64" y="388" width="512" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="80" y="416" fill="white" font-size="12">qwen2.5:7b</text>
+  <text x="80" y="452" fill="#71717A" font-size="10">留空则使用服务端默认模型</text>
+
+  <!-- 信任等级指示器 -->
+  <rect x="64" y="476" width="512" height="56" rx="8" fill="#4DB6AC" opacity="0.1"/>
+  <use href="#icon-shield" x="80" y="490" width="28" height="28" fill="none" stroke="#4DB6AC" stroke-width="1.8"/>
+  <text x="120" y="502" fill="#4DB6AC" font-size="13" font-weight="600">信任等级: 完全信任</text>
+  <text x="120" y="520" fill="#71717A" font-size="11">本地 Ollama 服务 · 数据不外传 · 无需 API Key</text>
+
+  <!-- 按钮 -->
+  <rect x="64" y="556" width="248" height="40" rx="6" fill="url(#accentGrad)"/>
+  <text x="176" y="581" fill="white" font-size="13" text-anchor="middle" font-weight="600">保存配置</text>
+  <rect x="328" y="556" width="248" height="40" rx="6" fill="#2A2A3E"/>
+  <text x="440" y="581" fill="#A1A1A1" font-size="13" text-anchor="middle">测试连接</text>
+</svg>

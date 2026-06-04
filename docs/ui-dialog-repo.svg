@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="icon-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+  </defs>
+
+  <!-- 背景遮罩 -->
+  <rect width="640" height="720" fill="#000000" opacity="0.6"/>
+
+  <!-- 对话框 -->
+  <rect x="40" y="40" width="560" height="640" rx="12" fill="#1A1A2E" stroke="#2A2A3E"/>
+
+  <!-- 标题 -->
+  <rect x="40" y="40" width="560" height="56" rx="12" fill="#3D2238"/>
+  <use href="#icon-globe" x="64" y="54" width="28" height="28" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="104" y="72" fill="white" font-size="16" font-weight="600">插件仓库</text>
+  <text x="560" y="72" fill="#71717A" font-size="20" text-anchor="end">×</text>
+
+  <!-- 添加仓库输入 -->
+  <rect x="64" y="116" width="440" height="40" rx="6" fill="#2A2A3E"/>
+  <text x="80" y="141" fill="#71717A" font-size="12">owner/repo 或完整 URL</text>
+  <rect x="512" y="116" width="64" height="40" rx="6" fill="url(#accentGrad)"/>
+  <use href="#icon-plus" x="532" y="128" width="20" height="20" fill="none" stroke="white" stroke-width="1.8"/>
+
+  <!-- 已添加的仓库列表 -->
+  <text x="64" y="184" fill="#71717A" font-size="11" letter-spacing="1">已添加的仓库</text>
+
+  <!-- 仓库 1 -->
+  <rect x="64" y="200" width="512" height="80" rx="8" fill="#2A2A3E"/>
+  <use href="#icon-github" x="84" y="218" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="120" y="224" fill="white" font-size="13" font-weight="600">xiyan-team/plugins</text>
+  <rect x="320" y="214" width="72" height="20" rx="10" fill="#4DB6AC" opacity="0.2"/>
+  <text x="350" y="228" fill="#4DB6AC" font-size="10" text-anchor="middle">已启用</text>
+  <text x="120" y="244" fill="#71717A" font-size="11">官方插件仓库 · 12 个可用插件 · 更新于 2h 前</text>
+  <text x="120" y="264" fill="#71717A" font-size="10">github.com/xiyan-team/plugins/releases</text>
+  <use href="#icon-trash" x="544" y="230" width="20" height="20" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+
+  <!-- 仓库 2 -->
+  <rect x="64" y="292" width="512" height="80" rx="8" fill="#2A2A3E"/>
+  <use href="#icon-github" x="84" y="310" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="120" y="316" fill="white" font-size="13" font-weight="500">community/plugins</text>
+  <rect x="320" y="306" width="72" height="20" rx="10" fill="#4DB6AC" opacity="0.2"/>
+  <text x="350" y="320" fill="#4DB6AC" font-size="10" text-anchor="middle">已启用</text>
+  <text x="120" y="336" fill="#71717A" font-size="11">社区插件仓库 · 8 个可用插件 · 更新于 1d 前</text>
+  <text x="120" y="356" fill="#71717A" font-size="10">github.com/community/plugins/releases</text>
+  <use href="#icon-trash" x="544" y="322" width="20" height="20" fill="none" stroke="#DC2626" stroke-width="1.5"/>
+
+  <!-- 仓库 3 (禁用) -->
+  <rect x="64" y="384" width="512" height="80" rx="8" fill="#2A2A3E" opacity="0.6"/>
+  <use href="#icon-github" x="84" y="402" width="24" height="24" fill="none" stroke="#71717A" stroke-width="1.8"/>
+  <text x="120" y="408" fill="#71717A" font-size="13" font-weight="500">experimental/plugins</text>
+  <rect x="320" y="398" width="72" height="20" rx="10" fill="#71717A" opacity="0.2"/>
+  <text x="350" y="412" fill="#71717A" font-size="10" text-anchor="middle">已禁用</text>
+  <text x="120" y="428" fill="#71717A" font-size="11">实验性插件 · 3 个可用插件</text>
+  <text x="120" y="448" fill="#71717A" font-size="10">github.com/experimental/plugins/releases</text>
+  <use href="#icon-trash" x="544" y="414" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.5"/>
+
+  <!-- 同步状态 -->
+  <rect x="64" y="488" width="512" height="56" rx="8" fill="#121220"/>
+  <use href="#icon-check" x="84" y="504" width="20" height="20" fill="none" stroke="#4DB6AC" stroke-width="1.8"/>
+  <text x="112" y="512" fill="#4DB6AC" font-size="12">所有仓库已同步</text>
+  <text x="112" y="530" fill="#71717A" font-size="10">共 23 个可用插件 · 最后同步: 2026-06-04 16:30</text>
+
+  <!-- 按钮 -->
+  <rect x="64" y="564" width="248" height="40" rx="6" fill="url(#accentGrad)"/>
+  <text x="176" y="589" fill="white" font-size="13" text-anchor="middle" font-weight="600">全部同步</text>
+  <rect x="328" y="564" width="248" height="40" rx="6" fill="#2A2A3E"/>
+  <text x="440" y="589" fill="#A1A1A1" font-size="13" text-anchor="middle">关闭</text>
+</svg>

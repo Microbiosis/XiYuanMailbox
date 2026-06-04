@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 720" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="icon-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  </defs>
+
+  <!-- 背景遮罩 -->
+  <rect width="640" height="720" fill="#000000" opacity="0.6"/>
+
+  <!-- 对话框 -->
+  <rect x="60" y="80" width="520" height="560" rx="12" fill="#1A1A2E" stroke="#2A2A3E"/>
+
+  <!-- 标题 -->
+  <rect x="60" y="80" width="520" height="56" rx="12" fill="#3D2238"/>
+  <use href="#icon-key" x="84" y="94" width="28" height="28" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="124" y="112" fill="white" font-size="16" font-weight="600">生成 PGP 密钥对</text>
+  <text x="540" y="112" fill="#71717A" font-size="20" text-anchor="end">×</text>
+
+  <!-- 密钥类型 -->
+  <text x="84" y="164" fill="#71717A" font-size="11" letter-spacing="1">密钥类型</text>
+  <rect x="84" y="176" width="240" height="44" rx="6" fill="#66327C" opacity="0.25" stroke="#CC5595" stroke-width="1"/>
+  <use href="#icon-shield" x="100" y="188" width="20" height="20" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="128" y="204" fill="#CC5595" font-size="12" font-weight="600">RSA 4096</text>
+  <text x="232" y="204" fill="#71717A" font-size="10">推荐</text>
+  <rect x="340" y="176" width="240" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="448" y="204" fill="#A1A1A1" font-size="12" text-anchor="middle">ED25519</text>
+
+  <!-- 用户 ID -->
+  <text x="84" y="248" fill="#E5E5E5" font-size="12">用户 ID（姓名 &lt;邮箱&gt;）</text>
+  <rect x="84" y="256" width="472" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="100" y="284" fill="white" font-size="12">Weish &lt;weish@example.com&gt;</text>
+
+  <!-- 密码保护 -->
+  <text x="84" y="324" fill="#E5E5E5" font-size="12">密码保护（可选）</text>
+  <rect x="84" y="332" width="472" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="100" y="360" fill="#71717A" font-size="12">••••••••••</text>
+
+  <!-- 有效期 -->
+  <text x="84" y="400" fill="#E5E5E5" font-size="12">有效期</text>
+  <rect x="84" y="408" width="230" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="190" y="436" fill="white" font-size="12" text-anchor="middle">永不过期</text>
+  <rect x="326" y="408" width="230" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="432" y="436" fill="#A1A1A1" font-size="12" text-anchor="middle">自定义</text>
+
+  <!-- 预览 -->
+  <rect x="84" y="472" width="472" height="80" rx="8" fill="#121220" stroke="#2A2A3E"/>
+  <text x="100" y="496" fill="#71717A" font-size="10">密钥预览</text>
+  <text x="100" y="516" fill="#4DB6AC" font-size="11" font-family="Consolas, monospace">类型: RSA 4096-bit</text>
+  <text x="100" y="534" fill="#4DB6AC" font-size="11" font-family="Consolas, monospace">用户: Weish &lt;weish@example.com&gt;</text>
+  <text x="100" y="548" fill="#4DB6AC" font-size="11" font-family="Consolas, monospace">有效期: 永不过期</text>
+
+  <!-- 按钮 -->
+  <rect x="84" y="572" width="230" height="44" rx="6" fill="url(#accentGrad)"/>
+  <text x="190" y="600" fill="white" font-size="13" text-anchor="middle" font-weight="600">生成</text>
+  <rect x="326" y="572" width="230" height="44" rx="6" fill="#2A2A3E"/>
+  <text x="432" y="600" fill="#A1A1A1" font-size="13" text-anchor="middle">取消</text>
+</svg>

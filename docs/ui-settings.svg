@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, sans-serif">
+  <defs>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#66327C"/><stop offset="100%" stop-color="#CC5595"/></linearGradient>
+    <symbol id="icon-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="icon-keyRound" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+    <symbol id="icon-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="icon-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol>
+    <symbol id="icon-hardDrive" viewBox="0 0 24 24"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></symbol>
+    <symbol id="icon-puzzle" viewBox="0 0 24 24"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .837-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61a2.404 2.404 0 0 1 1.705-.707c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="icon-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+    <symbol id="icon-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    <symbol id="icon-chevronRight" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  </defs>
+
+  <rect width="1280" height="800" fill="#16162A"/>
+
+  <!-- 顶栏 -->
+  <rect x="0" y="0" width="1280" height="52" fill="#1A1A2E"/>
+  <text x="40" y="32" fill="white" font-size="16" font-weight="600">设置</text>
+
+  <!-- 设置列表 - 左侧 -->
+  <rect x="40" y="72" width="580" height="700" rx="8" fill="#1A1A2E"/>
+
+  <!-- 账户 -->
+  <text x="60" y="100" fill="#71717A" font-size="11" letter-spacing="1">账户</text>
+  <rect x="52" y="112" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-user" x="68" y="126" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="104" y="134" fill="white" font-size="13">账户管理</text>
+  <text x="104" y="152" fill="#71717A" font-size="11">weish · weish@example.com · IMAP</text>
+  <use href="#icon-chevronRight" x="584" y="130" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+
+  <rect x="52" y="176" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-keyRound" x="68" y="190" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="104" y="198" fill="white" font-size="13">安全与加密</text>
+  <text x="104" y="216" fill="#71717A" font-size="11">PGP 密钥管理 · 加密邮件</text>
+  <use href="#icon-chevronRight" x="584" y="194" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+
+  <!-- AI 助手 -->
+  <text x="60" y="268" fill="#71717A" font-size="11" letter-spacing="1">AI 助手</text>
+  <rect x="52" y="280" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-brain" x="68" y="294" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="104" y="302" fill="white" font-size="13">AI 配置</text>
+  <text x="104" y="320" fill="#71717A" font-size="11">Ollama · qwen2.5:7b · 本地运行</text>
+  <use href="#icon-chevronRight" x="584" y="298" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+
+  <!-- 外观与语言 -->
+  <text x="60" y="372" fill="#71717A" font-size="11" letter-spacing="1">外观与语言</text>
+  <rect x="52" y="384" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-moon" x="68" y="398" width="24" height="24" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="104" y="406" fill="white" font-size="13">深色模式</text>
+  <rect x="520" y="396" width="44" height="24" rx="12" fill="#CC5595"/>
+  <circle cx="552" cy="408" r="8" fill="white"/>
+
+  <rect x="52" y="448" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-languages" x="68" y="462" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="104" y="470" fill="white" font-size="13">界面语言</text>
+  <text x="104" y="488" fill="#71717A" font-size="11">简体中文</text>
+  <use href="#icon-chevronRight" x="584" y="466" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+
+  <!-- 通知 -->
+  <text x="60" y="540" fill="#71717A" font-size="11" letter-spacing="1">通知</text>
+  <rect x="52" y="552" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-bell" x="68" y="566" width="24" height="24" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="104" y="574" fill="white" font-size="13">桌面通知</text>
+  <text x="104" y="592" fill="#71717A" font-size="11">新邮件到达时弹出通知</text>
+  <rect x="520" y="564" width="44" height="24" rx="12" fill="#CC5595"/>
+  <circle cx="552" cy="576" r="8" fill="white"/>
+
+  <!-- 存储 -->
+  <text x="60" y="644" fill="#71717A" font-size="11" letter-spacing="1">存储</text>
+  <rect x="52" y="656" width="556" height="56" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-database" x="68" y="670" width="24" height="24" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="104" y="678" fill="white" font-size="13">数据存储</text>
+  <text x="104" y="696" fill="#71717A" font-size="11">redb (MVCC) · Tantivy · Maildir · 本地优先</text>
+
+  <!-- 右侧 - 关于面板 -->
+  <rect x="640" y="72" width="600" height="300" rx="8" fill="#1A1A2E"/>
+  <rect x="816" y="100" width="80" height="80" rx="16" fill="url(#accentGrad)"/>
+  <use href="#icon-user" x="836" y="120" width="40" height="40" fill="none" stroke="white" stroke-width="1.5"/>
+  <text x="856" y="210" fill="white" font-size="18" font-weight="600" text-anchor="middle">XiYuan Mailbox</text>
+  <text x="856" y="234" fill="#CC5595" font-size="13" text-anchor="middle">V3.5.3 "Pearl"</text>
+  <text x="856" y="256" fill="#71717A" font-size="11" text-anchor="middle">潮汐之源，连接无限</text>
+
+  <rect x="700" y="280" width="240" height="36" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-radio" x="712" y="288" width="20" height="20" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="740" y="304" fill="#E5E5E5" font-size="12">Rust EventBus → frb Stream → Flutter</text>
+
+  <rect x="700" y="324" width="240" height="36" rx="6" fill="#2A2A3E"/>
+  <use href="#icon-info" x="712" y="332" width="20" height="20" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="740" y="348" fill="#E5E5E5" font-size="12">AGPL-3.0 License</text>
+
+  <!-- 右侧 - 插件管理入口 -->
+  <rect x="640" y="392" width="600" height="80" rx="8" fill="#1A1A2E"/>
+  <use href="#icon-puzzle" x="668" y="412" width="28" height="28" fill="none" stroke="#CC5595" stroke-width="1.8"/>
+  <text x="712" y="424" fill="white" font-size="14" font-weight="600">插件管理</text>
+  <text x="712" y="444" fill="#71717A" font-size="11">审查与安装第三方插件 · 4 个已安装</text>
+  <use href="#icon-chevronRight" x="1208" y="420" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+
+  <!-- 右侧 - 缓存管理 -->
+  <rect x="640" y="492" width="600" height="80" rx="8" fill="#1A1A2E"/>
+  <use href="#icon-hardDrive" x="668" y="512" width="28" height="28" fill="none" stroke="#A1A1A1" stroke-width="1.8"/>
+  <text x="712" y="524" fill="white" font-size="14" font-weight="600">缓存管理</text>
+  <text x="712" y="544" fill="#71717A" font-size="11">LRU 缓存 · 自动清理 · 24MB 已用</text>
+  <use href="#icon-chevronRight" x="1208" y="520" width="20" height="20" fill="none" stroke="#71717A" stroke-width="1.8"/>
+
+  <!-- 底部状态栏 -->
+  <rect x="0" y="780" width="1280" height="20" fill="#121220"/>
+  <text x="12" y="794" fill="#71717A" font-size="10">Rust 1.95 · Flutter 3.38 · redb 4.1.0</text>
+  <text x="1260" y="794" fill="#71717A" font-size="10" text-anchor="end">V3.5.3 "Pearl"</text>
+</svg>

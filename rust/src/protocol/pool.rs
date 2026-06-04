@@ -52,7 +52,7 @@ pub async fn connect(pool: &SessionPool, config: AccountConfig) -> Result<String
         } => {
             // OAuth2 自动刷新：检查缓存 token 有效性，过期则用 refresh_token 刷新
             let effective_token = if let Some(cached) = pool.oauth2.get_token(&cfg.email) {
-                cached.access_token
+                cached.access_token.clone()
             } else if !refresh_token.as_deref().unwrap_or("").is_empty() && !token_url.is_empty() {
                 // 无有效缓存，尝试刷新
                 match crate::protocol::auth::refresh_access_token(

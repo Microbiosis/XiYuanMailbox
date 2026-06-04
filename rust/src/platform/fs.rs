@@ -23,6 +23,20 @@ pub fn fs_mkdir(path: &str) -> Result<(), String> {
     std::fs::create_dir_all(path).map_err(|e| format!("mkdir failed: {e}"))
 }
 
+/// 创建目录并设置安全权限（Unix: 0700，仅属主可读写执行）
+///
+/// 零信任：敏感数据目录（data/、config/、logs/）应限制访问权限。
+/// Windows 上无效果（ACL 需要额外处理）。
+pub fn secure_mkdir(path: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
 pub fn fs_remove(path: &str) -> Result<(), String> {
     let p = Path::new(path);
     if p.is_dir() {

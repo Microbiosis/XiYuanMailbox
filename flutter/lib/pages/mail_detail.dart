@@ -14,6 +14,33 @@ import '../services/ai_service.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 
+/// 净化异常消息（移除内部路径、网络地址等敏感信息）
+String _safeError(Object e) {
+  final msg = e.toString();
+  // 移除文件路径
+  var safe = msg.replaceAll(RegExp(r'[A-Z]:\\[^\s]*'), '');
+  safe = safe.replaceAll(RegExp(r'/[^\s]*\.(rs|dart|toml|db)'), '');
+  // 移除 IP:端口
+  safe = safe.replaceAll(RegExp(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d+)?'), '***');
+  // 截断过长消息
+  if (safe.length > 120) safe = '${safe.substring(0, 120)}...';
+  return safe.trim();
+}
+
+/// 净化 HTML 邮件内容（移除脚本、iframe、事件属性等危险元素）
+String _sanitizeHtml(String html) {
+  var s = html;
+  // 移除 <script> / <style> / <iframe> / <object> / <embed> 及其内容
+  s = s.replaceAll(RegExp(r'<\s*(script|style|iframe|object|embed)[^>]*>.*?<\s*/\s*\1\s*>', caseSensitive: false, dotAll: true), '');
+  s = s.replaceAll(RegExp(r'<\s*(script|style|iframe|object|embed)[^>]*/\s*>', caseSensitive: false), '');
+  // 移除 on* 事件属性
+  s = s.replaceAll(RegExp(r'\s+on\w+\s*=\s*"[^"]*"', caseSensitive: false), '');
+  s = s.replaceAll(RegExp(r"\s+on\w+\s*=\s*'[^']*'", caseSensitive: false), '');
+  // 移除 javascript: URI
+  s = s.replaceAll(RegExp(r'javascript\s*:', caseSensitive: false), 'void:');
+  return s;
+}
+
 class MailDetailPage extends StatefulWidget {
   const MailDetailPage({super.key});
 
@@ -82,7 +109,12 @@ class _MailDetailPageState extends State<MailDetailPage> {
       if (!await downloadDir.exists()) {
         await downloadDir.create(recursive: true);
       }
-      final file = File('${downloadDir.path}/${att.filename}');
+      // 安全清洗附件文件名（防止路径遍历）
+      final safeName = att.filename
+          .replaceAll(RegExp(r'[/\\]'), '_')
+          .replaceAll('..', '_')
+          .replaceAll(RegExp(r'[\x00-\x1f]'), '');
+      final file = File('${downloadDir.path}/$safeName');
       await file.writeAsBytes(bytes);
 
       if (mounted) {
@@ -96,7 +128,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('下载失败: $e')));
+        ).showSnackBar(SnackBar(content: Text('下载失败，请重试')));
       }
     } finally {
       if (mounted) setState(() => _downloading = null);
@@ -285,7 +317,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
                   )
                 else if (mail.bodyHtml != null && mail.bodyHtml!.isNotEmpty)
                   HtmlWidget(
-                    mail.bodyHtml!,
+                    _sanitizeHtml(mail.bodyHtml!),
                     textStyle: const TextStyle(fontSize: 14, height: 1.6),
                     onErrorBuilder:
                         (context, element, error) => SelectableText(
@@ -541,7 +573,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('AI 摘要失败: $e')));
+        ).showSnackBar(SnackBar(content: Text('AI 摘要失败，请重试')));
       }
     }
   }
@@ -568,7 +600,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('AI 翻译失败: $e')));
+        ).showSnackBar(SnackBar(content: Text('AI 翻译失败，请重试')));
       }
     }
   }
@@ -603,11 +635,12 @@ class _MailDetailPageState extends State<MailDetailPage> {
     final actionKey = '${action.pluginId}:${action.actionId}';
     setState(() => _pluginActionLoading = actionKey);
     try {
-      final contextJson =
-          '{"mail_id":"${mail.id}",'
-          '"subject":"${mail.subject}",'
-          '"from":"${mail.from}",'
-          '"to":"${mail.to}"}';
+      final contextJson = jsonEncode({
+        'mail_id': mail.id,
+        'subject': mail.subject,
+        'from': mail.from,
+        'to': mail.to,
+      });
       await apiPluginCallAction(
         pluginId: action.pluginId,
         actionId: action.actionId,
@@ -622,7 +655,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${action.label} 失败: $e'),
+            content: Text('${action.label} 失败，请重试'),
             backgroundColor: AppColors.error,
           ),
         );

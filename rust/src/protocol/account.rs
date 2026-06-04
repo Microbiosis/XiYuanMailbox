@@ -17,10 +17,16 @@ pub struct AccountConfig {
 #[serde(tag = "type")]
 pub enum AuthMethod {
     #[serde(rename = "password")]
-    Password { username: String, password: String },
+    Password {
+        username: String,
+        #[serde(skip_serializing)]
+        password: String,
+    },
     #[serde(rename = "oauth2")]
     OAuth2 {
+        #[serde(skip_serializing)]
         access_token: String,
+        #[serde(skip_serializing)]
         refresh_token: Option<String>,
         token_url: String,
     },

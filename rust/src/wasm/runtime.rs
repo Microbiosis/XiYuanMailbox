@@ -20,10 +20,35 @@ fn get_engine() -> &'static Engine {
         let mut config = Config::default();
         // 启用燃料计量（防止无限循环 CPU DoS）
         config.consume_fuel(true);
-        // 启用 epoch 中断（漏洞 2 修复：超时强制终止）
+        // 启用 epoch 中断（超时强制终止）
         config.epoch_interruption(true);
         Engine::new(&config).expect("WASM engine init failed")
     })
+}
+
+/// WASM 内存限制器 — 防止单个插件耗尽主机内存
+pub struct MemoryLimit {
+    max_bytes: usize,
+}
+
+impl wasmtime::ResourceLimiter for MemoryLimit {
+    fn memory_growing(
+        &mut self,
+        _current: usize,
+        desired: usize,
+        _maximum: Option<usize>,
+    ) -> Result<bool> {
+        Ok(desired <= self.max_bytes)
+    }
+
+    fn table_growing(
+        &mut self,
+        _current: usize,
+        desired: usize,
+        _maximum: Option<usize>,
+    ) -> Result<bool> {
+        Ok(desired <= 10_000)
+    }
 }
 
 /// 单个 WASM 插件实例
@@ -44,6 +69,8 @@ pub struct PluginState {
     /// 已授权权限列表（从 manifest [[permissions]] 解析）
     /// 主机函数在执行敏感操作前校验此列表
     pub granted_permissions: Vec<String>,
+    /// WASM 内存限制器（16MB 上限，防止恶意插件耗尽主机内存）
+    pub memory_limit: MemoryLimit,
 }
 
 /// WASM 插件运行时池
@@ -102,9 +129,15 @@ impl WasmRuntime {
             fuel_limit: 100_000_000,
             host_call_elapsed_ms: 0,
             granted_permissions,
+            memory_limit: MemoryLimit { max_bytes: 16 * 1024 * 1024 },
         };
         let mut store = Store::new(self.engine, plugin_state);
-        store.set_fuel(u64::MAX).map_err(|e| format!("{e}"))?;
+        // 限制 WASM 线性内存上限为 16MB（防止单个插件耗尽主机内存）
+        store.limiter(|state| &mut state.memory_limit);
+        // 初始化期间也使用燃料限制（而非 u64::MAX），防止恶意 _initialize 耗尽资源
+        store
+            .set_fuel(10_000_000)
+            .map_err(|e| format!("{e}"))?;
 
         // 实例化
         let instance = self
@@ -118,7 +151,7 @@ impl WasmRuntime {
                 .map_err(|e| format!("插件初始化失败: {e}"))?;
         }
 
-        let mut instances = self.instances.lock().unwrap();
+        let mut instances = crate::lock_or_recover(&self.instances, "WasmRuntime.instances");
         instances.insert(
             plugin_id.to_string(),
             WasmPluginInstance {
@@ -143,7 +176,7 @@ impl WasmRuntime {
         arg_ptr: i32,
         arg_len: i32,
     ) -> Result<i32, String> {
-        let mut instances = self.instances.lock().unwrap();
+        let mut instances = crate::lock_or_recover(&self.instances, "WasmRuntime.instances");
         let pi = instances
             .get_mut(plugin_id)
             .ok_or_else(|| format!("插件未加载: {plugin_id}"))?;
@@ -181,13 +214,13 @@ impl WasmRuntime {
 
     /// 卸载插件
     pub fn unload_plugin(&self, plugin_id: &str) -> bool {
-        let mut instances = self.instances.lock().unwrap();
+        let mut instances = crate::lock_or_recover(&self.instances, "WasmRuntime.instances");
         instances.remove(plugin_id).is_some()
     }
 
     /// 获取已加载插件列表
     pub fn loaded_plugins(&self) -> Vec<String> {
-        let instances = self.instances.lock().unwrap();
+        let instances = crate::lock_or_recover(&self.instances, "WasmRuntime.instances");
         instances.keys().cloned().collect()
     }
 

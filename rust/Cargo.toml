@@ -37,6 +37,10 @@ pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
 hex = "0.4"
 base64 = "0.22"
 regex = "1"
+# 内存清零保护（Drop 时擦除敏感数据）
+zeroize = { version = "1", features = ["derive"] }
+# 安全临时文件（原子创建，防符号链接攻击）
+tempfile = "3"
 
 # TLS (RustCrypto 纯 Rust 加密后端，无 ring/aws-lc-rs/native-tls)
 tokio-rustls = { version = "0.26", default-features = false, features = ["tls12", "logging"] }

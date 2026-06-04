@@ -1,121 +1,65 @@
 // vault.rs — BYOK 密钥金库（Layer 6 加密存储）
 //
-// 混合流水线第三道防线的物理基础：存储用户自带的 API Key。
-//
-// 加密方案：HMAC-SHA256 流密码 + HMAC-SHA256 认证标签
-//   1. 派生主密钥: K = PBKDF2-HMAC-SHA256(master_password, salt, iterations=100_000)
-//   2. 加密: cipher = plain XOR HMAC(K, nonce || counter)
-//   3. 认证: tag = HMAC(K, "xiyuan-vault" || nonce || cipher)
-//   4. 存储格式: salt(16) || nonce(16) || cipher(N) || tag(32)
-//
-// 注：当前 HMAC 方案在纯本地存储场景下安全等价位足够。
-//     如需升级，aes-gcm crate 已作为依赖就绪。
+// 加密方案：AES-256-GCM 认证加密
+//   1. 派生主密钥: K = PBKDF2-HMAC-SHA256(master_password, salt, iterations=600_000)
+//   2. 加密: AES-256-GCM(K, nonce, plaintext) → ciphertext + tag
+//   3. 存储格式: nonce(12) || ciphertext(N) || tag(16)
 
-use hmac::{Hmac, KeyInit, Mac};
+use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead};
 use sha2::Sha256;
 use std::collections::HashMap;
 use std::sync::RwLock;
 use tracing::{debug, info};
-
-type HmacSha256 = Hmac<Sha256>;
 
 // ═══════════════════════════════════════════════════════════
 // 加密原语
 // ═══════════════════════════════════════════════════════════
 
 const SALT_LEN: usize = 16;
-const NONCE_LEN: usize = 16;
-const TAG_LEN: usize = 32;
+const NONCE_LEN: usize = 12;
 const KEY_LEN: usize = 32;
-const ITERATIONS: u32 = 100_000;
-const KEYSTREAM_CHUNK: usize = 32; // SHA-256 输出 32 字节
+const ITERATIONS: u32 = 600_000;
 
-/// PBKDF2-HMAC-SHA256 派生主密钥（标准实现，10 万轮）
+/// PBKDF2-HMAC-SHA256 派生主密钥（600K 轮迭代）
 fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
     let mut key = [0u8; KEY_LEN];
     pbkdf2::pbkdf2_hmac::<Sha256>(master_password, salt, ITERATIONS, &mut key);
     key
 }
 
-/// 生成 keystream: HMAC(key, nonce || counter)
-fn keystream(key: &[u8; KEY_LEN], nonce: &[u8; NONCE_LEN], counter: u64) -> [u8; KEYSTREAM_CHUNK] {
-    let mut mac = HmacSha256::new_from_slice(key).expect("HMAC");
-    mac.update(nonce);
-    mac.update(&counter.to_be_bytes());
-    mac.finalize()
-        .into_bytes()
-        .as_slice()
-        .try_into()
-        .expect("keystream 输出长度不等于 KEYSTREAM_CHUNK")
-}
-
-/// 加密
+/// AES-256-GCM 加密
 fn encrypt(plain: &[u8], key: &[u8; KEY_LEN]) -> Vec<u8> {
     use rand::RngCore;
-    let mut rng = rand::thread_rng();
-
-    let mut nonce = [0u8; NONCE_LEN];
-    rng.fill_bytes(&mut nonce);
-
-    let mut cipher = Vec::with_capacity(NONCE_LEN + plain.len() + TAG_LEN);
-    cipher.extend_from_slice(&nonce);
-
-    // XOR 加密
-    for (i, chunk) in plain.chunks(KEYSTREAM_CHUNK).enumerate() {
-        let ks = keystream(key, &nonce, i as u64);
-        for (j, &b) in chunk.iter().enumerate() {
-            cipher.push(b ^ ks[j]);
-        }
-    }
-
-    // HMAC 认证标签
-    let mut mac = HmacSha256::new_from_slice(key).expect("HMAC");
-    mac.update(b"xiyuan-vault");
-    mac.update(&nonce);
-    mac.update(&cipher[NONCE_LEN..]); // 不含 nonce 的密文
-    let tag = mac.finalize().into_bytes();
-    cipher.extend_from_slice(&tag);
-
-    cipher
+    let cipher = Aes256Gcm::new_from_slice(key).expect("AES-256-GCM key");
+    let mut nonce_bytes = [0u8; NONCE_LEN];
+    rand::thread_rng().fill_bytes(&mut nonce_bytes);
+    let nonce = Nonce::from_slice(&nonce_bytes);
+    let ciphertext = cipher.encrypt(nonce, plain).expect("AES-256-GCM encrypt");
+    // 格式: nonce(12) || ciphertext(N含tag)
+    let mut result = Vec::with_capacity(NONCE_LEN + ciphertext.len());
+    result.extend_from_slice(&nonce_bytes);
+    result.extend_from_slice(&ciphertext);
+    result
 }
 
-/// 解密
+/// AES-256-GCM 解密
 fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
-    if encrypted.len() < NONCE_LEN + TAG_LEN {
+    if encrypted.len() < NONCE_LEN + 16 {
         return Err("密文过短".into());
     }
-
-    let nonce: &[u8; NONCE_LEN] = encrypted[..NONCE_LEN]
-        .try_into()
-        .map_err(|_| "nonce 长度不足".to_string())?;
-    let cipher = &encrypted[NONCE_LEN..encrypted.len() - TAG_LEN];
-    let tag = &encrypted[encrypted.len() - TAG_LEN..];
-
-    // 验证认证标签
-    let mut mac = HmacSha256::new_from_slice(key).map_err(|e| format!("HMAC: {e}"))?;
-    mac.update(b"xiyuan-vault");
-    mac.update(nonce);
-    mac.update(cipher);
-    mac.verify_slice(tag)
-        .map_err(|_| "认证失败：密钥错误或数据已损坏".to_string())?;
-
-    // XOR 解密
-    let mut plain = Vec::with_capacity(cipher.len());
-    for (i, chunk) in cipher.chunks(KEYSTREAM_CHUNK).enumerate() {
-        let ks = keystream(key, nonce, i as u64);
-        for (j, &b) in chunk.iter().enumerate() {
-            plain.push(b ^ ks[j]);
-        }
-    }
-
-    Ok(plain)
+    let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| format!("AES key: {e}"))?;
+    let nonce = Nonce::from_slice(&encrypted[..NONCE_LEN]);
+    let ciphertext = &encrypted[NONCE_LEN..];
+    cipher
+        .decrypt(nonce, ciphertext)
+        .map_err(|_| "解密失败：密钥错误或数据已损坏".to_string())
 }
 
 /// 生成随机盐
 fn random_salt() -> [u8; SALT_LEN] {
     use rand::RngCore;
     let mut salt = [0u8; SALT_LEN];
-    rand::thread_rng().fill_bytes(&mut salt);
+    rand::rngs::OsRng.fill_bytes(&mut salt);
     salt
 }
 
@@ -149,8 +93,8 @@ impl Vault {
         let salt = random_salt();
         let key = derive_key(master_password.as_bytes(), &salt);
 
-        *self.key.write().unwrap() = Some(key);
-        *self.salt.write().unwrap() = Some(salt);
+        *crate::write_or_recover(&self.key, "Vault.key") = Some(key);
+        *crate::write_or_recover(&self.salt, "Vault.salt") = Some(salt);
 
         info!("密钥金库已初始化（{} 轮密钥派生）", ITERATIONS);
     }
@@ -167,28 +111,21 @@ impl Vault {
         s.copy_from_slice(salt);
         let key = derive_key(master_password.as_bytes(), &s);
 
-        *self.key.write().unwrap() = Some(key);
-        *self.salt.write().unwrap() = Some(s);
+        *crate::write_or_recover(&self.key, "Vault.key") = Some(key);
+        *crate::write_or_recover(&self.salt, "Vault.salt") = Some(s);
         Ok(())
     }
 
     /// 存储 API Key
     pub fn store(&self, name: &str, value: &str) -> Result<(), String> {
-        let key = self
-            .key
-            .read()
-            .unwrap()
+        let key = crate::read_or_recover(&self.key, "Vault.key")
             .ok_or("金库未初始化，请先设置主密码")?;
 
         let encrypted = encrypt(value.as_bytes(), &key);
 
-        self.cache
-            .write()
-            .unwrap()
+        crate::write_or_recover(&self.cache, "Vault.cache")
             .insert(name.to_string(), value.to_string());
-        self.encrypted_store
-            .write()
-            .unwrap()
+        crate::write_or_recover(&self.encrypted_store, "Vault.encrypted_store")
             .insert(name.to_string(), encrypted);
 
         debug!("密钥已存储: {name}");
@@ -198,14 +135,14 @@ impl Vault {
     /// 读取 API Key
     pub fn get(&self, name: &str) -> Result<String, String> {
         // 优先从内存缓存读取
-        if let Some(v) = self.cache.read().unwrap().get(name) {
+        if let Some(v) = crate::read_or_recover(&self.cache, "Vault.cache").get(name) {
             return Ok(v.clone());
         }
 
         // 从加密存储解密
-        let key = self.key.read().unwrap().ok_or("金库未初始化")?;
+        let key = crate::read_or_recover(&self.key, "Vault.key").ok_or("金库未初始化")?;
 
-        let store = self.encrypted_store.read().unwrap();
+        let store = crate::read_or_recover(&self.encrypted_store, "Vault.encrypted_store");
         let encrypted = store
             .get(name)
             .ok_or_else(|| format!("密钥 '{name}' 不存在"))?;
@@ -213,24 +150,20 @@ impl Vault {
         let plain = decrypt(encrypted, &key)?;
         let value = String::from_utf8(plain).map_err(|e| format!("UTF-8 解码失败: {e}"))?;
 
-        self.cache
-            .write()
-            .unwrap()
+        crate::write_or_recover(&self.cache, "Vault.cache")
             .insert(name.to_string(), value.clone());
         Ok(value)
     }
 
     /// 删除密钥
     pub fn delete(&self, name: &str) -> bool {
-        self.cache.write().unwrap().remove(name);
-        self.encrypted_store.write().unwrap().remove(name).is_some()
+        crate::write_or_recover(&self.cache, "Vault.cache").remove(name);
+        crate::write_or_recover(&self.encrypted_store, "Vault.encrypted_store").remove(name).is_some()
     }
 
     /// 列出所有已存储的密钥名称
     pub fn list(&self) -> Vec<String> {
-        self.encrypted_store
-            .read()
-            .unwrap()
+        crate::read_or_recover(&self.encrypted_store, "Vault.encrypted_store")
             .keys()
             .cloned()
             .collect()
@@ -248,24 +181,52 @@ impl Vault {
         let bytes = crate::encoding::base64_decode(data).map_err(|e| format!("base64: {e}"))?;
         let map: HashMap<String, Vec<u8>> =
             serde_json::from_slice(&bytes).map_err(|e| format!("反序列化: {e}"))?;
-        *self.encrypted_store.write().unwrap() = map;
+        *crate::write_or_recover(&self.encrypted_store, "Vault.encrypted_store") = map;
         Ok(())
     }
 
     /// 获取盐值（用于持久化以恢复密钥派生）
     pub fn get_salt(&self) -> Option<[u8; SALT_LEN]> {
-        *self.salt.read().unwrap()
+        *crate::read_or_recover(&self.salt, "Vault.salt")
     }
 
     /// 是否已初始化
     pub fn is_initialized(&self) -> bool {
-        self.key.read().unwrap().is_some()
+        crate::read_or_recover(&self.key, "Vault.key").is_some()
     }
 }
 
 impl Default for Vault {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Drop 时清零所有敏感数据（密钥、缓存中的密码/Token）
+impl Drop for Vault {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        // 清零主密钥
+        if let Ok(mut guard) = self.key.write() {
+            if let Some(ref mut k) = *guard {
+                k.zeroize();
+            }
+            *guard = None;
+        }
+        // 清零缓存中的所有明文凭据
+        if let Ok(mut cache) = self.cache.write() {
+            for val in cache.values_mut() {
+                val.zeroize();
+            }
+            cache.clear();
+        }
+        // 清零加密存储
+        if let Ok(mut store) = self.encrypted_store.write() {
+            for val in store.values_mut() {
+                val.zeroize();
+            }
+            store.clear();
+        }
     }
 }
 

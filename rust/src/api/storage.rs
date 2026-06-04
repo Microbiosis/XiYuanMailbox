@@ -63,13 +63,13 @@ fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
 }
 
 pub(crate) fn init_storage_engine() -> anyhow::Result<()> {
-    let _lock = STORAGE_INIT.lock().unwrap();
+    let _lock = crate::lock_or_recover(&STORAGE_INIT, "STORAGE_INIT");
     if STORE.get().is_some() {
         return Ok(());
     }
 
     let data_dir = std::path::Path::new("data");
-    std::fs::create_dir_all(data_dir)?;
+    crate::platform::fs::secure_mkdir(data_dir)?;
 
     for (old, bak) in &[
         ("xiyuan.db", "xiyuan.db.v340.bak"),

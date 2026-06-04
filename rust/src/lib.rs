@@ -74,3 +74,44 @@ pub(crate) fn random_bytes(size: usize) -> Vec<u8> {
     OsRng.fill_bytes(&mut buf);
     buf
 }
+
+// ═══════════════════════════════════════════════════════════
+// 锁中毒恢复工具（防止 panic 连锁传播）
+//
+// 若任意线程在持锁时 panic，Mutex/RwLock 进入"中毒"状态，
+// 后续 .lock().unwrap() 将连锁 panic 导致全应用崩溃。
+// 以下辅助函数在毒化时自动恢复，记录警告日志。
+// ═══════════════════════════════════════════════════════════
+
+/// 获取 Mutex 锁，毒化时自动恢复
+pub(crate) fn lock_or_recover<'a, T>(mutex: &'a std::sync::Mutex<T>, name: &str) -> std::sync::MutexGuard<'a, T> {
+    match mutex.lock() {
+        Ok(g) => g,
+        Err(poisoned) => {
+            tracing::warn!("{name}: Mutex 已毒化，自动恢复");
+            poisoned.into_inner()
+        }
+    }
+}
+
+/// 获取 RwLock 读锁，毒化时自动恢复
+pub(crate) fn read_or_recover<'a, T>(rwlock: &'a std::sync::RwLock<T>, name: &str) -> std::sync::RwLockReadGuard<'a, T> {
+    match rwlock.read() {
+        Ok(g) => g,
+        Err(poisoned) => {
+            tracing::warn!("{name}: RwLock 读锁已毒化，自动恢复");
+            poisoned.into_inner()
+        }
+    }
+}
+
+/// 获取 RwLock 写锁，毒化时自动恢复
+pub(crate) fn write_or_recover<'a, T>(rwlock: &'a std::sync::RwLock<T>, name: &str) -> std::sync::RwLockWriteGuard<'a, T> {
+    match rwlock.write() {
+        Ok(g) => g,
+        Err(poisoned) => {
+            tracing::warn!("{name}: RwLock 写锁已毒化，自动恢复");
+            poisoned.into_inner()
+        }
+    }
+}

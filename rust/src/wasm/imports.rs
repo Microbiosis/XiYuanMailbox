@@ -21,17 +21,15 @@ const HOST_OP_TIMEOUT_MS: u128 = 2000;
 /// 检查插件是否拥有指定权限
 ///
 /// 权限列表从 PluginState.granted_permissions 读取（加载时从 manifest 解析）。
-/// 缺少权限时返回错误字符串，调用方应返回 0 并记录警告。
+/// 无权限声明时拒绝一切操作（零信任：不兼容旧插件）。
 fn check_permission(caller: &Caller<'_, PluginState>, required: &str) -> Result<(), String> {
     let granted = &caller.data().granted_permissions;
     if granted.is_empty() {
-        // 兼容旧插件：无权限声明时默认允许（但记录警告）
-        tracing::warn!(
-            "[WASM plugin] {} 未声明权限，允许 {}（兼容模式）",
+        return Err(format!(
+            "插件 {} 未声明任何权限，拒绝 {}（零信任模式）",
             caller.data().plugin_id,
             required
-        );
-        return Ok(());
+        ));
     }
     if granted.contains(&required.to_string()) {
         Ok(())

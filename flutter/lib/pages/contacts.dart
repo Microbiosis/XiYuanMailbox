@@ -217,7 +217,7 @@ class _ContactsPageState extends State<ContactsPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('删除失败: $e')));
+        ).showSnackBar(const SnackBar(content: Text('删除失败，请重试')));
       }
     }
   }
@@ -293,7 +293,7 @@ class _ContactsPageState extends State<ContactsPage> {
                     if (mounted) {
                       ScaffoldMessenger.of(
                         context,
-                      ).showSnackBar(SnackBar(content: Text('添加失败: $e')));
+                      ).showSnackBar(const SnackBar(content: Text('添加失败，请检查输入')));
                     }
                   }
                 },
@@ -375,7 +375,7 @@ class _ContactsPageState extends State<ContactsPage> {
                     if (mounted) {
                       ScaffoldMessenger.of(
                         context,
-                      ).showSnackBar(SnackBar(content: Text('更新失败: $e')));
+                      ).showSnackBar(const SnackBar(content: Text('更新失败，请重试')));
                     }
                   }
                 },

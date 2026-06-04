@@ -4,7 +4,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::ACTIVE_ACCOUNT;
 use crate::storage::Account;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -93,7 +92,6 @@ pub fn api_account_save(
     let _ = crate::config::config_set_value("accounts.name", toml::Value::String(name.clone()));
     let _ =
         crate::config::config_set_value("accounts.username", toml::Value::String(email.clone()));
-    let _ = crate::config::config_set_value("accounts.password", toml::Value::String(password));
     let _ = crate::config::config_set_value(
         "accounts.imap_host",
         toml::Value::String(imap_host.clone()),
@@ -120,7 +118,7 @@ pub fn api_account_save(
         "provider": detect_provider(&email),
     })
     .to_string();
-    *ACTIVE_ACCOUNT.lock().unwrap() = Some(account_json);
+    *crate::lock_or_recover(&super::ACTIVE_ACCOUNT, "ACTIVE_ACCOUNT") = Some(account_json);
 
     // 发布事件
     crate::event_bus::publish(crate::event_bus::Event::AccountStateChanged {
@@ -146,7 +144,7 @@ pub fn api_account_list() -> anyhow::Result<Vec<AccountListItem>> {
     let store = ensure_store()?;
     let accounts = store.list_accounts().map_err(|e| anyhow::anyhow!("{e}"))?;
 
-    let guard = ACTIVE_ACCOUNT.lock().unwrap();
+    let guard = crate::lock_or_recover(&super::ACTIVE_ACCOUNT, "ACTIVE_ACCOUNT");
     let active_email = guard
         .as_ref()
         .and_then(|json| {
@@ -247,7 +245,7 @@ pub fn api_account_set_active(id: String) -> anyhow::Result<bool> {
         "provider": detect_provider(&account.email),
     })
     .to_string();
-    *ACTIVE_ACCOUNT.lock().unwrap() = Some(account_json);
+    *crate::lock_or_recover(&super::ACTIVE_ACCOUNT, "ACTIVE_ACCOUNT") = Some(account_json);
 
     // 同步更新 TOML
     let _ = crate::config::config_set_value("accounts.id", toml::Value::String(account.id.clone()));
@@ -281,18 +279,17 @@ pub fn api_account_set_active(id: String) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-/// 从 Vault 或 TOML 获取账户密码
+/// 从 Vault 获取账户密码（零信任：必须通过加密 Vault，不回退到明文）
 fn get_account_password(id: &str) -> anyhow::Result<String> {
     let vault = crate::vault::global_vault();
-    if vault.is_initialized() {
-        match vault.get(&format!("account:{id}:password")) {
-            Ok(pw) => return Ok(pw),
-            Err(e) => tracing::warn!("Vault 读取密码失败: {e}，回退到 TOML"),
-        }
+    if !vault.is_initialized() {
+        return Err(anyhow::anyhow!(
+            "Vault 未初始化，请先设置主密码以保护账户凭据"
+        ));
     }
-    // 回退：从 TOML 配置读取
-    crate::config::config_get_string("accounts.password")
-        .ok_or_else(|| anyhow::anyhow!("未找到账户密码"))
+    vault
+        .get(&format!("account:{id}:password"))
+        .map_err(|e| anyhow::anyhow!("Vault 读取密码失败: {e}"))
 }
 
 /// 根据邮箱域名检测提供商

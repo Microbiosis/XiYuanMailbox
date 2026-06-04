@@ -5774,6 +5774,7 @@ dependencies = [
  "sha2 0.11.0",
  "sys-locale",
  "tantivy",
+ "tempfile",
  "terminal_size",
  "thiserror 2.0.18",
  "tokio",
@@ -5783,6 +5784,7 @@ dependencies = [
  "tracing-subscriber",
  "uuid",
  "wasmtime",
+ "zeroize",
  "zip",
 ]
 

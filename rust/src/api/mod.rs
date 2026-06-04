@@ -113,7 +113,7 @@ pub fn api_init() -> anyhow::Result<String> {
 ///
 /// V3.5.3: 通常由 init_app 自动从 config 注入，此函数保留供外部覆盖。
 pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
-    *ACTIVE_ACCOUNT.lock().unwrap() = Some(account_json);
+    *crate::lock_or_recover(&ACTIVE_ACCOUNT, "ACTIVE_ACCOUNT") = Some(account_json);
     Ok(true)
 }
 
@@ -133,7 +133,7 @@ pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
 
     // 注入账户信息到 ACTIVE_ACCOUNT
     if let Some(account_json) = crate::config::config_get_string("accounts") {
-        *ACTIVE_ACCOUNT.lock().unwrap() = Some(account_json);
+        *crate::lock_or_recover(&ACTIVE_ACCOUNT, "ACTIVE_ACCOUNT") = Some(account_json);
     }
 
     Ok(format!("Pearl {}", env!("CARGO_PKG_VERSION")))
@@ -162,7 +162,15 @@ pub fn api_send_mail(
     let username = crate::config::config_get_string("accounts.username")
         .or_else(|| crate::config::config_get_string("accounts.email"))
         .unwrap_or_default();
-    let password = crate::config::config_get_string("accounts.password").unwrap_or_default();
+    let password = {
+        let vault = crate::vault::global_vault();
+        let acct_id = crate::config::config_get_string("accounts.id").unwrap_or_default();
+        if vault.is_initialized() && !acct_id.is_empty() {
+            vault.get(&format!("account:{acct_id}:password")).unwrap_or_default()
+        } else {
+            String::new()
+        }
+    };
     let from_email =
         crate::config::config_get_string("accounts.email").unwrap_or_else(|| username.clone());
 
@@ -232,7 +240,7 @@ pub fn api_send_mail(
 
 /// 获取账户信息（直通轨，从 Rust 全局 ACTIVE_ACCOUNT 解析）
 pub fn api_account_info() -> anyhow::Result<AccountInfo> {
-    let guard = ACTIVE_ACCOUNT.lock().unwrap();
+    let guard = crate::lock_or_recover(&ACTIVE_ACCOUNT, "ACTIVE_ACCOUNT");
     match guard.as_ref() {
         Some(json_str) => {
             let v: serde_json::Value = serde_json::from_str(json_str)?;
@@ -475,32 +483,50 @@ fn install_from_zip(zip_path: &std::path::Path) -> anyhow::Result<PluginInspectR
     let mut archive =
         zip::ZipArchive::new(file).map_err(|e| anyhow::anyhow!("ZIP 解析失败: {e}"))?;
 
-    let temp_dir = std::env::temp_dir().join(format!("xiyuan_plugin_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&temp_dir);
-    std::fs::create_dir_all(&temp_dir).map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    // 零信任：解压前校验所有条目路径，拒绝路径遍历
+    for i in 0..archive.len() {
+        let entry = archive
+            .by_index(i)
+            .map_err(|e| anyhow::anyhow!("读取 ZIP 条目失败: {e}"))?;
+        let name = match entry.enclosed_name() {
+            Some(p) => p.to_path_buf(),
+            None => std::path::PathBuf::from(entry.name()),
+        };
+        if name.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+            return Err(anyhow::anyhow!(
+                "ZIP 包含路径遍历条目 '{}'，已拒绝（安全策略）",
+                entry.name()
+            ));
+        }
+    }
+
+    // 使用 tempfile 原子创建临时目录（防符号链接攻击）
+    let temp_dir = tempfile::TempDir::new()
+        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
 
     archive
-        .extract(&temp_dir)
+        .extract(temp_dir.path())
         .map_err(|e| anyhow::anyhow!("ZIP 解压失败: {e}"))?;
 
     // 定位 plugin.toml（根目录或唯一子目录）
-    let plugin_dir = find_plugin_in_dir(&temp_dir)?;
+    let plugin_dir = find_plugin_in_dir(temp_dir.path())?;
 
-    let result = install_from_prepared_dir(&plugin_dir);
-    let _ = std::fs::remove_dir_all(&temp_dir);
-    result
+    install_from_prepared_dir(&plugin_dir)
+    // temp_dir 在此自动删除（TempDir Drop）
 }
 
 /// 从 URL 下载 .zip 并安装
 fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
     let bytes = http_get_bytes(url).map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
 
-    let temp_path = std::env::temp_dir().join(format!("xiyuan_dl_{}.zip", std::process::id()));
-    std::fs::write(&temp_path, &bytes).map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
+    // 使用 tempfile 原子创建临时文件（防符号链接攻击）
+    let mut temp_file = tempfile::NamedTempFile::new()
+        .map_err(|e| anyhow::anyhow!("创建临时文件失败: {e}"))?;
+    std::io::Write::write_all(&mut temp_file, &bytes)
+        .map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
 
-    let result = install_from_zip(&temp_path);
-    let _ = std::fs::remove_file(&temp_path);
-    result
+    install_from_zip(temp_file.path())
+    // temp_file 在此自动删除（NamedTempFile Drop）
 }
 
 /// 从 URL 下载 plugin.toml + 同目录 .wasm 并安装
@@ -526,15 +552,14 @@ fn install_from_url_toml(url: &str) -> anyhow::Result<PluginInspectResult> {
         http_get_bytes(&wasm_url).map_err(|e| anyhow::anyhow!("下载 {wasm_filename} 失败: {e}"))?;
 
     // 写入临时目录，委托核心管线
-    let temp_dir = std::env::temp_dir().join(format!("xiyuan_dl_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&temp_dir);
-    std::fs::create_dir_all(&temp_dir).map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
-    std::fs::write(temp_dir.join("plugin.toml"), &toml_content)?;
-    std::fs::write(temp_dir.join(wasm_filename), &wasm_bytes)?;
+    // 使用 tempfile 原子创建临时目录（防符号链接攻击）
+    let temp_dir = tempfile::TempDir::new()
+        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    std::fs::write(temp_dir.path().join("plugin.toml"), &toml_content)?;
+    std::fs::write(temp_dir.path().join(wasm_filename), &wasm_bytes)?;
 
-    let result = install_from_prepared_dir(&temp_dir);
-    let _ = std::fs::remove_dir_all(&temp_dir);
-    result
+    install_from_prepared_dir(temp_dir.path())
+    // temp_dir 在此自动删除（TempDir Drop）
 }
 
 /// 在目录中查找含 plugin.toml 的插件目录（根目录或唯一子目录）
@@ -1739,7 +1764,7 @@ pub fn api_ai_setup_openai(
 /// 从配置读取 IMAP 连接信息，启动后台 IDLE 线程。
 /// 新邮件到达时通过 EventBus 发布 MailReceived 事件。
 pub fn api_idle_start(folder: Option<String>) -> anyhow::Result<bool> {
-    let mut watcher = IDLE_WATCHER.lock().unwrap();
+    let mut watcher = crate::lock_or_recover(&IDLE_WATCHER, "IDLE_WATCHER");
 
     // 先停止已有监视器
     if let Some(w) = watcher.as_mut() {
@@ -1755,7 +1780,15 @@ pub fn api_idle_start(folder: Option<String>) -> anyhow::Result<bool> {
     let username = crate::config::config_get_string("accounts.username")
         .or_else(|| crate::config::config_get_string("accounts.email"))
         .unwrap_or_default();
-    let password = crate::config::config_get_string("accounts.password").unwrap_or_default();
+    let password = {
+        let vault = crate::vault::global_vault();
+        let acct_id = crate::config::config_get_string("accounts.id").unwrap_or_default();
+        if vault.is_initialized() && !acct_id.is_empty() {
+            vault.get(&format!("account:{acct_id}:password")).unwrap_or_default()
+        } else {
+            String::new()
+        }
+    };
     let folder = folder.unwrap_or_else(|| "INBOX".to_string());
 
     if imap_host.is_empty() || username.is_empty() {
@@ -1771,7 +1804,7 @@ pub fn api_idle_start(folder: Option<String>) -> anyhow::Result<bool> {
 
 /// 停止 IMAP IDLE 推送监听
 pub fn api_idle_stop() -> anyhow::Result<bool> {
-    let mut watcher = IDLE_WATCHER.lock().unwrap();
+    let mut watcher = crate::lock_or_recover(&IDLE_WATCHER, "IDLE_WATCHER");
     if let Some(w) = watcher.as_mut() {
         w.stop();
     }
@@ -1781,7 +1814,7 @@ pub fn api_idle_stop() -> anyhow::Result<bool> {
 
 /// 查询 IDLE 是否正在运行
 pub fn api_idle_is_running() -> anyhow::Result<bool> {
-    let watcher = IDLE_WATCHER.lock().unwrap();
+    let watcher = crate::lock_or_recover(&IDLE_WATCHER, "IDLE_WATCHER");
     Ok(watcher.as_ref().is_some_and(|w| w.is_running()))
 }
 

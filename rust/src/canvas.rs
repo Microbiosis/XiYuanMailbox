@@ -39,6 +39,9 @@ pub struct PixelBuffer {
     back: Vec<u8>,
     /// 是否脏（后端有未同步的写入）
     dirty: AtomicBool,
+    /// Flutter 正在读取前端缓冲区（canvas_lock 期间为 true）
+    /// flush_all 在此标志为 true 时跳过该缓冲区，防止撕裂
+    locked_for_read: AtomicBool,
 }
 
 impl PixelBuffer {
@@ -50,6 +53,7 @@ impl PixelBuffer {
             front: vec![255u8; size], // 白色背景
             back: vec![255u8; size],
             dirty: AtomicBool::new(false),
+            locked_for_read: AtomicBool::new(false),
         }
     }
 
@@ -203,11 +207,13 @@ impl CanvasManager {
         self.canvases.write().unwrap().remove(name);
     }
 
-    /// 刷新所有画板
+    /// 刷新所有画板（跳过 Flutter 正在读取的缓冲区，防止撕裂）
     pub fn flush_all(&self) {
         for (_, buf) in self.canvases.read().unwrap().iter() {
             if let Ok(mut b) = buf.lock() {
-                b.flush();
+                if !b.locked_for_read.load(Ordering::Acquire) {
+                    b.flush();
+                }
             }
         }
     }
@@ -252,31 +258,39 @@ pub struct CanvasInfo {
     pub data_len: usize,
 }
 
+/// 全局锁持有表 — canvas_lock 期间保持 MutexGuard 存活，
+/// 防止 flush_all 在 Flutter 读取期间交换前后缓冲区。
+/// 改用 PixelBuffer 内的 locked_for_read 标志实现，无需外部锁持有。
+
 /// 获取画板的前端缓冲区信息（零拷贝，直接返回指针）
 /// Flutter 侧通过 TextureRegistry 映射此指针为 GPU 纹理
 ///
-/// 安全性：调用方在 canvas_unlock 之前不能释放或修改返回的指针数据。
-/// Rust 侧的 flush() 在 canvas_unlock 被调用前不会交换缓冲区。
+/// 安全性：设置 locked_for_read 标志，flush_all 将跳过此缓冲区，
+/// 直到 canvas_unlock 被调用清除标志。
 pub fn canvas_lock(name: &str) -> Option<CanvasInfo> {
     global_canvas().get(name).and_then(|buf| {
         buf.lock().ok().map(|guard| {
             let front = guard.front_buffer();
-            CanvasInfo {
+            let info = CanvasInfo {
                 data_ptr: front.as_ptr(),
                 width: guard.width(),
                 height: guard.height(),
                 data_len: front.len(),
-            }
+            };
+            // 标记缓冲区已锁定，flush_all 将跳过
+            guard.locked_for_read.store(true, Ordering::Release);
+            info
         })
     })
 }
 
 /// 通知 Rust 侧：Flutter 已完成本帧渲染，可以安全交换前后缓冲区
-/// 下一帧调用 canvas_lock 将获得新数据
+/// 清除 locked_for_read 标志，允许 flush_all 交换缓冲区
 pub fn canvas_unlock(name: &str) -> bool {
     if let Some(buf) = global_canvas().get(name)
         && let Ok(mut guard) = buf.lock()
     {
+        guard.locked_for_read.store(false, Ordering::Release);
         guard.flush();
         return true;
     }

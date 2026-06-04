@@ -2,9 +2,12 @@
 //
 // 问题：Access Token 通常 1 小时过期，无自动刷新会导致账号瘫痪。
 // 方案：存储 refresh_token，在 connect 时检查过期时间，过期则自动刷新。
+//
+// 安全：Drop 时自动清零 token 内存（zeroize），防止进程转储泄露。
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
+use zeroize::Zeroize;
 
 pub struct OAuth2Store {
     tokens: Mutex<HashMap<String, OAuth2Token>>,
@@ -15,6 +18,14 @@ pub struct OAuth2Token {
     pub access_token: String,
     pub refresh_token: String,
     pub expires_at: u64,
+}
+
+/// Drop 时清零 token 字符串，防止内存转储泄露
+impl Drop for OAuth2Token {
+    fn drop(&mut self) {
+        self.access_token.zeroize();
+        self.refresh_token.zeroize();
+    }
 }
 
 impl Default for OAuth2Store {

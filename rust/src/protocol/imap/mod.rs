@@ -181,6 +181,13 @@ impl ImapSession {
     }
 
     pub fn search_ids(&mut self, query: &str) -> Result<Vec<String>, String> {
+        // 零信任：校验输入长度和危险字符，防止 IMAP 命令注入
+        if query.len() > 4096 {
+            return Err("搜索查询过长（最大 4096 字符）".into());
+        }
+        if query.contains('\n') || query.contains('\r') || query.contains('\0') {
+            return Err("搜索查询包含非法字符（换行/空字节）".into());
+        }
         let session = self.session.as_mut().ok_or("not connected")?;
         let uids = session
             .uid_search(query)

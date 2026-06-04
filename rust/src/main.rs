@@ -233,7 +233,7 @@ fn preflight() -> Result<(), String> {
     for (dir, desc) in &[("logs", "日志"), ("data", "数据"), ("config", "配置")] {
         let p = std::path::Path::new(dir);
         if !p.exists() {
-            std::fs::create_dir_all(p).map_err(|e| format!("{desc}({dir}): {e}"))?;
+            xiyuan_core::platform::fs::secure_mkdir(p).map_err(|e| format!("{desc}({dir}): {e}"))?;
         }
         let test = p.join(".rw_test");
         std::fs::write(&test, b"x").map_err(|e| format!("{desc}({dir}) 不可写: {e}"))?;

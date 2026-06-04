@@ -194,7 +194,7 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('导出失败: $e')));
+        ).showSnackBar(const SnackBar(content: Text('导出失败，请重试')));
       }
     }
   }
@@ -222,7 +222,7 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
                     if (mounted) {
                       ScaffoldMessenger.of(
                         context,
-                      ).showSnackBar(SnackBar(content: Text('删除失败: $e')));
+                      ).showSnackBar(const SnackBar(content: Text('删除失败，请重试')));
                     }
                   }
                 },
@@ -309,7 +309,7 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
                                   setDialogState(() => generating = false);
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('生成失败: $e')),
+                                      const SnackBar(content: Text('生成失败，请重试')),
                                     );
                                   }
                                 }
@@ -381,7 +381,7 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
                     if (mounted) {
                       ScaffoldMessenger.of(
                         context,
-                      ).showSnackBar(SnackBar(content: Text('导入失败: $e')));
+                      ).showSnackBar(const SnackBar(content: Text('导入失败，请检查密钥格式')));
                     }
                   }
                 },

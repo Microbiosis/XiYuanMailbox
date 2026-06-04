@@ -1,7 +1,7 @@
 // keystore.rs — 密钥 CRUD、导入导出、AES-256-GCM 加密持久化
 // 纯 Rust 密钥管理。
 
-use crate::{now, random_bytes};
+use crate::now;
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead};
 use rand::RngCore;
 use rand::rngs::OsRng;
@@ -132,18 +132,28 @@ pub fn lock_store() -> Result<(), String> {
     let mut s = store.write().map_err(|e| e.to_string())?;
     s.locked = true;
     s.master_key = None;
+    s.salt = [0u8; 32];
     Ok(())
 }
 
-/// 解锁密钥库（纯 Rust）
+/// 解锁密钥库 — PBKDF2-HMAC-SHA256 密钥派生（600K 轮迭代 + 随机盐）
+///
+/// 盐值优先从已有 store 中读取（load_store 后设置），
+/// 首次解锁（无盐）时由 save_store 生成。
 pub fn unlock_store(password: &str) -> Result<(), String> {
-    use sha2::Digest;
-    let mut hasher = sha2::Sha256::new();
-    hasher.update(password.as_bytes());
-    let hash = hasher.finalize();
-    let mut key = [0u8; 32];
-    key.copy_from_slice(&hash);
+    use pbkdf2::pbkdf2_hmac;
+    use sha2::Sha256;
+
+    const PBKDF2_ITERATIONS: u32 = 600_000;
+
     let store = super::get_store();
+    let s = store.read().map_err(|e| e.to_string())?;
+    let salt = s.salt;
+    drop(s);
+
+    let mut key = [0u8; 32];
+    pbkdf2_hmac::<Sha256>(password.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut key);
+
     let mut s = store.write().map_err(|e| e.to_string())?;
     s.master_key = Some(key);
     s.locked = false;
@@ -153,7 +163,7 @@ pub fn unlock_store(password: &str) -> Result<(), String> {
 /// 保存密钥库到文件（AES-256-GCM 加密，纯 Rust）
 pub fn save_store(path: &str) -> Result<(), String> {
     let store = super::get_store();
-    let s = store.read().map_err(|e| e.to_string())?;
+    let mut s = store.write().map_err(|e| e.to_string())?;
     if s.locked {
         return Err("store locked".into());
     }
@@ -162,6 +172,12 @@ pub fn save_store(path: &str) -> Result<(), String> {
         None => return Err("not unlocked".into()),
     };
 
+    // 生成随机盐值（PBKDF2 密钥派生用）并存入 KeyStore
+    let mut salt = [0u8; 32];
+    OsRng.fill_bytes(&mut salt);
+    s.salt = salt;
+
+    // 构建 JSON（先释放不可变借用再写入）
     let mut map = serde_json::Map::new();
     for (id, info) in s.keys.iter() {
         let mut entry = serde_json::Map::new();
@@ -196,6 +212,9 @@ pub fn save_store(path: &str) -> Result<(), String> {
     }
     let keys_json = serde_json::Value::Object(map).to_string();
 
+    // 释放读锁后再加密写入
+    drop(s);
+
     let cipher = Aes256Gcm::new_from_slice(&master_key).map_err(|e| format!("cipher: {e}"))?;
     let mut nonce_bytes = [0u8; 12];
     OsRng.fill_bytes(&mut nonce_bytes);
@@ -204,7 +223,6 @@ pub fn save_store(path: &str) -> Result<(), String> {
         .encrypt(nonce, keys_json.as_bytes())
         .map_err(|e| format!("encrypt: {e}"))?;
 
-    let salt = random_bytes(32);
     let mut file_data = Vec::new();
     file_data.extend_from_slice(&salt);
     file_data.extend_from_slice(&nonce_bytes);
@@ -214,6 +232,9 @@ pub fn save_store(path: &str) -> Result<(), String> {
 }
 
 /// 从文件加载密钥库（AES-256-GCM 解密，纯 Rust）
+///
+/// 调用前须先调用 unlock_store 以派生 master_key。
+/// 此函数从文件头读取盐值存入 KeyStore（save_store 同步写入）。
 pub fn load_store(path: &str) -> Result<(), String> {
     let store = super::get_store();
     let mut s = store.write().map_err(|e| e.to_string())?;
@@ -226,8 +247,13 @@ pub fn load_store(path: &str) -> Result<(), String> {
     if file_data.len() < 44 {
         return Err("invalid file".into());
     }
-    let (_salt, rest) = file_data.split_at(32);
+    let (salt_bytes, rest) = file_data.split_at(32);
     let (nonce_bytes, ciphertext) = rest.split_at(12);
+
+    // 存入盐值（供后续 unlock_store 使用）
+    let mut stored_salt = [0u8; 32];
+    stored_salt.copy_from_slice(salt_bytes);
+    s.salt = stored_salt;
 
     let cipher = Aes256Gcm::new_from_slice(&master_key).map_err(|e| format!("cipher: {e}"))?;
     let nonce = Nonce::from_slice(nonce_bytes);

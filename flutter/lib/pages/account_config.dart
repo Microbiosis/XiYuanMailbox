@@ -117,7 +117,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('保存失败: $e')));
+        ).showSnackBar(const SnackBar(content: Text('保存失败，请检查输入后重试')));
       }
     }
   }
@@ -158,7 +158,7 @@ class _AccountConfigPageState extends State<AccountConfigPage> {
       if (mounted) {
         setState(() {
           _testing = false;
-          _testResult = '连接测试异常: $e';
+          _testResult = '连接测试失败，请检查服务器配置';
         });
       }
     }

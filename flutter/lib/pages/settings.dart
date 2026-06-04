@@ -340,7 +340,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                   setDialogState(() => saving = false);
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('配置失败: $e')),
+                                      const SnackBar(content: Text('配置失败，请重试')),
                                     );
                                   }
                                 }

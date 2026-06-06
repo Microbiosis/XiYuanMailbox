@@ -84,7 +84,10 @@ pub(crate) fn random_bytes(size: usize) -> Vec<u8> {
 // ═══════════════════════════════════════════════════════════
 
 /// 获取 Mutex 锁，毒化时自动恢复
-pub(crate) fn lock_or_recover<'a, T>(mutex: &'a std::sync::Mutex<T>, name: &str) -> std::sync::MutexGuard<'a, T> {
+pub(crate) fn lock_or_recover<'a, T>(
+    mutex: &'a std::sync::Mutex<T>,
+    name: &str,
+) -> std::sync::MutexGuard<'a, T> {
     match mutex.lock() {
         Ok(g) => g,
         Err(poisoned) => {
@@ -95,7 +98,10 @@ pub(crate) fn lock_or_recover<'a, T>(mutex: &'a std::sync::Mutex<T>, name: &str)
 }
 
 /// 获取 RwLock 读锁，毒化时自动恢复
-pub(crate) fn read_or_recover<'a, T>(rwlock: &'a std::sync::RwLock<T>, name: &str) -> std::sync::RwLockReadGuard<'a, T> {
+pub(crate) fn read_or_recover<'a, T>(
+    rwlock: &'a std::sync::RwLock<T>,
+    name: &str,
+) -> std::sync::RwLockReadGuard<'a, T> {
     match rwlock.read() {
         Ok(g) => g,
         Err(poisoned) => {
@@ -106,7 +112,10 @@ pub(crate) fn read_or_recover<'a, T>(rwlock: &'a std::sync::RwLock<T>, name: &st
 }
 
 /// 获取 RwLock 写锁，毒化时自动恢复
-pub(crate) fn write_or_recover<'a, T>(rwlock: &'a std::sync::RwLock<T>, name: &str) -> std::sync::RwLockWriteGuard<'a, T> {
+pub(crate) fn write_or_recover<'a, T>(
+    rwlock: &'a std::sync::RwLock<T>,
+    name: &str,
+) -> std::sync::RwLockWriteGuard<'a, T> {
     match rwlock.write() {
         Ok(g) => g,
         Err(poisoned) => {

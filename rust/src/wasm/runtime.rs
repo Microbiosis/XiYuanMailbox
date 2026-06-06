@@ -129,15 +129,15 @@ impl WasmRuntime {
             fuel_limit: 100_000_000,
             host_call_elapsed_ms: 0,
             granted_permissions,
-            memory_limit: MemoryLimit { max_bytes: 16 * 1024 * 1024 },
+            memory_limit: MemoryLimit {
+                max_bytes: 16 * 1024 * 1024,
+            },
         };
         let mut store = Store::new(self.engine, plugin_state);
         // 限制 WASM 线性内存上限为 16MB（防止单个插件耗尽主机内存）
         store.limiter(|state| &mut state.memory_limit);
         // 初始化期间也使用燃料限制（而非 u64::MAX），防止恶意 _initialize 耗尽资源
-        store
-            .set_fuel(10_000_000)
-            .map_err(|e| format!("{e}"))?;
+        store.set_fuel(10_000_000).map_err(|e| format!("{e}"))?;
 
         // 实例化
         let instance = self

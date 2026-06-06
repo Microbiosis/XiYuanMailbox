@@ -379,9 +379,9 @@ class _E2EEKeysPageState extends State<E2EEKeysPage> {
                     }
                   } catch (e) {
                     if (mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(const SnackBar(content: Text('导入失败，请检查密钥格式')));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('导入失败，请检查密钥格式')),
+                      );
                     }
                   }
                 },

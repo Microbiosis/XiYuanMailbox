@@ -166,7 +166,9 @@ pub fn api_send_mail(
         let vault = crate::vault::global_vault();
         let acct_id = crate::config::config_get_string("accounts.id").unwrap_or_default();
         if vault.is_initialized() && !acct_id.is_empty() {
-            vault.get(&format!("account:{acct_id}:password")).unwrap_or_default()
+            vault
+                .get(&format!("account:{acct_id}:password"))
+                .unwrap_or_default()
         } else {
             String::new()
         }
@@ -492,7 +494,10 @@ fn install_from_zip(zip_path: &std::path::Path) -> anyhow::Result<PluginInspectR
             Some(p) => p.to_path_buf(),
             None => std::path::PathBuf::from(entry.name()),
         };
-        if name.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        if name
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+        {
             return Err(anyhow::anyhow!(
                 "ZIP 包含路径遍历条目 '{}'，已拒绝（安全策略）",
                 entry.name()
@@ -501,8 +506,8 @@ fn install_from_zip(zip_path: &std::path::Path) -> anyhow::Result<PluginInspectR
     }
 
     // 使用 tempfile 原子创建临时目录（防符号链接攻击）
-    let temp_dir = tempfile::TempDir::new()
-        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    let temp_dir =
+        tempfile::TempDir::new().map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
 
     archive
         .extract(temp_dir.path())
@@ -520,8 +525,8 @@ fn install_from_url_zip(url: &str) -> anyhow::Result<PluginInspectResult> {
     let bytes = http_get_bytes(url).map_err(|e| anyhow::anyhow!("下载压缩包失败: {e}"))?;
 
     // 使用 tempfile 原子创建临时文件（防符号链接攻击）
-    let mut temp_file = tempfile::NamedTempFile::new()
-        .map_err(|e| anyhow::anyhow!("创建临时文件失败: {e}"))?;
+    let mut temp_file =
+        tempfile::NamedTempFile::new().map_err(|e| anyhow::anyhow!("创建临时文件失败: {e}"))?;
     std::io::Write::write_all(&mut temp_file, &bytes)
         .map_err(|e| anyhow::anyhow!("写入临时文件失败: {e}"))?;
 
@@ -553,8 +558,8 @@ fn install_from_url_toml(url: &str) -> anyhow::Result<PluginInspectResult> {
 
     // 写入临时目录，委托核心管线
     // 使用 tempfile 原子创建临时目录（防符号链接攻击）
-    let temp_dir = tempfile::TempDir::new()
-        .map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
+    let temp_dir =
+        tempfile::TempDir::new().map_err(|e| anyhow::anyhow!("创建临时目录失败: {e}"))?;
     std::fs::write(temp_dir.path().join("plugin.toml"), &toml_content)?;
     std::fs::write(temp_dir.path().join(wasm_filename), &wasm_bytes)?;
 
@@ -1784,7 +1789,9 @@ pub fn api_idle_start(folder: Option<String>) -> anyhow::Result<bool> {
         let vault = crate::vault::global_vault();
         let acct_id = crate::config::config_get_string("accounts.id").unwrap_or_default();
         if vault.is_initialized() && !acct_id.is_empty() {
-            vault.get(&format!("account:{acct_id}:password")).unwrap_or_default()
+            vault
+                .get(&format!("account:{acct_id}:password"))
+                .unwrap_or_default()
         } else {
             String::new()
         }

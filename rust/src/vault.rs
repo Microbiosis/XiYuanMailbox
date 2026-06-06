@@ -118,8 +118,8 @@ impl Vault {
 
     /// 存储 API Key
     pub fn store(&self, name: &str, value: &str) -> Result<(), String> {
-        let key = crate::read_or_recover(&self.key, "Vault.key")
-            .ok_or("金库未初始化，请先设置主密码")?;
+        let key =
+            crate::read_or_recover(&self.key, "Vault.key").ok_or("金库未初始化，请先设置主密码")?;
 
         let encrypted = encrypt(value.as_bytes(), &key);
 
@@ -150,15 +150,16 @@ impl Vault {
         let plain = decrypt(encrypted, &key)?;
         let value = String::from_utf8(plain).map_err(|e| format!("UTF-8 解码失败: {e}"))?;
 
-        crate::write_or_recover(&self.cache, "Vault.cache")
-            .insert(name.to_string(), value.clone());
+        crate::write_or_recover(&self.cache, "Vault.cache").insert(name.to_string(), value.clone());
         Ok(value)
     }
 
     /// 删除密钥
     pub fn delete(&self, name: &str) -> bool {
         crate::write_or_recover(&self.cache, "Vault.cache").remove(name);
-        crate::write_or_recover(&self.encrypted_store, "Vault.encrypted_store").remove(name).is_some()
+        crate::write_or_recover(&self.encrypted_store, "Vault.encrypted_store")
+            .remove(name)
+            .is_some()
     }
 
     /// 列出所有已存储的密钥名称

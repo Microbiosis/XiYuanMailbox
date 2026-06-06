@@ -1,29 +1,59 @@
 #!/bin/sh
-#[[
-    pre-commit - Git pre-commit hook
+#
+# pre-commit - Git pre-commit hook
+#
+# 在提交前对暂存文件做快速格式检查，避免 push 后被 CI 红回。
+# 检查项（与 .github/workflows/ci.yml 对齐）：
+#   1. rust/src/      → cargo fmt --check
+#   2. flutter/lib/   → dart format --output=none --set-exit-if-changed
+#
+# 仅对**有改动**的路径运行，未触及的不跑。
+#
+# 安装方法: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# 卸载方法: rm .git/hooks/pre-commit
+#
 
-    在提交前检查代码注释覆盖率。
-    安装方法: cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
-]]
+set -e
 
-# 获取脚本目录
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
 
-# 检查覆盖率
-echo "检查代码注释覆盖率..."
-lua "$SCRIPT_DIR/check_coverage.lua" --min=50
+FAILED=0
 
-# 如果检查失败，询问是否强制提交
-if [ $? -ne 0 ]; then
-    echo ""
-    echo "覆盖率检查失败。"
-    echo "要强制提交吗? (输入 'yes' 继续)"
-    read -r response
-    if [ "$response" != "yes" ]; then
-        echo "提交已取消。"
-        exit 1
+# ── 1. Rust 格式检查（仅当有暂存的 .rs 文件） ──
+RUST_STAGED=$(git diff --cached --name-only -- 'rust/**/*.rs' 2>/dev/null | head -1)
+if [ -n "$RUST_STAGED" ]; then
+    if command -v cargo >/dev/null 2>&1; then
+        echo "▸ cargo fmt --check (rust/)"
+        if ! (cd rust && cargo fmt --all -- --check); then
+            echo "  ✗ Rust 格式不符：cd rust && cargo fmt"
+            FAILED=1
+        fi
+    else
+        echo "  ⚠ cargo 未安装，跳过 rust 格式检查（CI 会兜底）"
     fi
-    echo "强制提交..."
+fi
+
+# ── 2. Flutter/Dart 格式检查（仅当有暂存的 .dart 文件） ──
+DART_STAGED=$(git diff --cached --name-only -- 'flutter/**/*.dart' 2>/dev/null | head -1)
+if [ -n "$DART_STAGED" ]; then
+    if command -v dart >/dev/null 2>&1; then
+        echo "▸ dart format --set-exit-if-changed (flutter/lib/)"
+        if ! (cd flutter && dart format --output=none --set-exit-if-changed lib/); then
+            echo "  ✗ Dart 格式不符：cd flutter && dart format lib/"
+            FAILED=1
+        fi
+    else
+        echo "  ⚠ dart 未安装，跳过 dart 格式检查（CI 会兜底）"
+    fi
+fi
+
+if [ "$FAILED" -ne 0 ]; then
+    echo ""
+    echo "✗ 格式检查未通过。"
+    echo "  选项 1：按上述提示运行格式化命令后重新 git add"
+    echo "  选项 2：git commit --no-verify 跳过本 hook（CI 仍会检查）"
+    exit 1
 fi
 
 exit 0

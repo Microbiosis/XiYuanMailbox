@@ -291,9 +291,9 @@ class _ContactsPageState extends State<ContactsPage> {
                     await _loadContacts();
                   } catch (e) {
                     if (mounted) {
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(const SnackBar(content: Text('添加失败，请检查输入')));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('添加失败，请检查输入')),
+                      );
                     }
                   }
                 },

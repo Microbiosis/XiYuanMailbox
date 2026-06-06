@@ -21,7 +21,10 @@ String _safeError(Object e) {
   var safe = msg.replaceAll(RegExp(r'[A-Z]:\\[^\s]*'), '');
   safe = safe.replaceAll(RegExp(r'/[^\s]*\.(rs|dart|toml|db)'), '');
   // 移除 IP:端口
-  safe = safe.replaceAll(RegExp(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d+)?'), '***');
+  safe = safe.replaceAll(
+    RegExp(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d+)?'),
+    '***',
+  );
   // 截断过长消息
   if (safe.length > 120) safe = '${safe.substring(0, 120)}...';
   return safe.trim();
@@ -31,8 +34,21 @@ String _safeError(Object e) {
 String _sanitizeHtml(String html) {
   var s = html;
   // 移除 <script> / <style> / <iframe> / <object> / <embed> 及其内容
-  s = s.replaceAll(RegExp(r'<\s*(script|style|iframe|object|embed)[^>]*>.*?<\s*/\s*\1\s*>', caseSensitive: false, dotAll: true), '');
-  s = s.replaceAll(RegExp(r'<\s*(script|style|iframe|object|embed)[^>]*/\s*>', caseSensitive: false), '');
+  s = s.replaceAll(
+    RegExp(
+      r'<\s*(script|style|iframe|object|embed)[^>]*>.*?<\s*/\s*\1\s*>',
+      caseSensitive: false,
+      dotAll: true,
+    ),
+    '',
+  );
+  s = s.replaceAll(
+    RegExp(
+      r'<\s*(script|style|iframe|object|embed)[^>]*/\s*>',
+      caseSensitive: false,
+    ),
+    '',
+  );
   // 移除 on* 事件属性
   s = s.replaceAll(RegExp(r'\s+on\w+\s*=\s*"[^"]*"', caseSensitive: false), '');
   s = s.replaceAll(RegExp(r"\s+on\w+\s*=\s*'[^']*'", caseSensitive: false), '');

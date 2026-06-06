@@ -31,7 +31,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 | 宿主 | Rust 1.95, Tokio, wasmtime |
 | UI | Flutter (flutter_rust_bridge 2.12) |
 | 数据库 | redb (KV) + tantivy (全文检索) |
-| TLS | rustls 0.23 + RustCrypto (纯 Rust, 无 native-tls/ring) |
+| TLS | rustls 0.23 (运行时 provider: rustls-rustcrypto；ring 作为传递依赖保留但不在代码路径上) |
 | 邮件协议 | IMAP/SMTP/POP3 (Rust), WebDAV (Rust) |
 | 加密 | AES-256-GCM, SHA2, HMAC, OpenPGP, E2EE |
 

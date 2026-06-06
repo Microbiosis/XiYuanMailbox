@@ -42,7 +42,11 @@ zeroize = { version = "1", features = ["derive"] }
 # 安全临时文件（原子创建，防符号链接攻击）
 tempfile = "3"
 
-# TLS (RustCrypto 纯 Rust 加密后端，无 ring/aws-lc-rs/native-tls)
+# TLS
+#   运行时 provider: rustls-rustcrypto 0.0.2-alpha（tls.rs:21 install_default）
+#   native-tls/aws-lc-rs 已禁用（依赖 cargo feature gate）
+#   ring 仍以传递依赖形式存在（rustls 0.23 + rustls-webpki 0.103 强依赖），
+#   但不在我们代码路径上调用 — rustls-rustcrypto 完全替代了它
 tokio-rustls = { version = "0.26", default-features = false, features = ["tls12", "logging"] }
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
 rustls-connector = "0.19"

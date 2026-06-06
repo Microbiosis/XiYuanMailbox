@@ -35,6 +35,7 @@ pub mod manifest;
 pub mod mbox;
 pub mod mime;
 pub mod offline;
+pub mod paths;
 pub mod pgp;
 pub mod platform;
 pub mod plugin_loader;

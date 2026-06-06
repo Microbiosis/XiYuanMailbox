@@ -174,7 +174,7 @@ pub fn parse_repo_url(url: &str) -> Result<PluginRepo, String> {
 }
 
 fn repos_config_path() -> PathBuf {
-    PathBuf::from("config").join("plugin_repos.toml")
+    crate::paths::config_dir().join("plugin_repos.toml")
 }
 
 pub fn load_registry() -> RepoRegistry {
@@ -367,7 +367,7 @@ pub fn install_from_repo(
         http_get_text(&toml_url).map_err(|e| format!("下载 plugin.toml 失败: {e}"))?;
 
     // 3. 写入 plugins/<id>/
-    let target_dir = PathBuf::from("plugins").join(plugin_id);
+    let target_dir = crate::paths::plugins_dir().join(plugin_id);
     std::fs::create_dir_all(&target_dir).map_err(|e| format!("创建目录: {e}"))?;
 
     let manifest = crate::wasm::manifest::parse_manifest(&toml_content)
@@ -427,7 +427,7 @@ pub fn check_updates() -> Result<Vec<PluginUpdateInfo>, String> {
 
 /// 更新单个插件（从 Release 重新下载）
 pub fn update_plugin(plugin_id: &str, download_url: &str, release_tag: &str) -> Result<(), String> {
-    let meta_path = PathBuf::from("plugins")
+    let meta_path = crate::paths::plugins_dir()
         .join(plugin_id)
         .join(".xiyuan_meta.json");
     let meta: PluginMeta = if let Ok(content) = std::fs::read_to_string(&meta_path) {
@@ -440,7 +440,7 @@ pub fn update_plugin(plugin_id: &str, download_url: &str, release_tag: &str) -> 
     let repo_name = meta.repo_name.ok_or("无来源仓库")?;
 
     // 删除旧版本
-    let _ = std::fs::remove_dir_all(PathBuf::from("plugins").join(plugin_id));
+    let _ = std::fs::remove_dir_all(crate::paths::plugins_dir().join(plugin_id));
 
     // 重新安装
     install_from_repo(
@@ -579,7 +579,7 @@ fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
 pub fn install_from_dir(dir: &Path) -> Result<(), String> {
     crate::api::copy_dir_recursive_api(
         dir,
-        &PathBuf::from("plugins").join(dir.file_name().unwrap_or_default()),
+        &crate::paths::plugins_dir().join(dir.file_name().unwrap_or_default()),
     )
     .map_err(|e| format!("复制目录: {e}"))?;
     Ok(())

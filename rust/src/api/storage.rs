@@ -68,8 +68,8 @@ pub(crate) fn init_storage_engine() -> anyhow::Result<()> {
         return Ok(());
     }
 
-    let data_dir = std::path::Path::new("data");
-    crate::platform::fs::secure_mkdir(data_dir)?;
+    let data_dir = crate::paths::data_dir();
+    crate::platform::fs::secure_mkdir(&data_dir)?;
 
     for (old, bak) in &[
         ("xiyuan.db", "xiyuan.db.v340.bak"),
@@ -84,7 +84,7 @@ pub(crate) fn init_storage_engine() -> anyhow::Result<()> {
         }
     }
 
-    let store = Arc::new(Store::open(data_dir).map_err(|e| anyhow::anyhow!("{e}"))?);
+    let store = Arc::new(Store::open(&data_dir).map_err(|e| anyhow::anyhow!("{e}"))?);
     let searcher = Arc::new(
         Searcher::open(
             &data_dir.join("xiyuan_index"),

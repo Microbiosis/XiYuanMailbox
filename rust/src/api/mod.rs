@@ -15,7 +15,6 @@ use std::sync::{Arc, Mutex, OnceLock};
 // storage 子模块在 api/storage.rs 中导入，此处保留全局句柄类型引用
 use crate::storage::{Searcher, Store};
 
-static DATA_ROOT: OnceLock<String> = OnceLock::new();
 /// 活跃账户配置 JSON — init_app 从 config 注入
 /// V3.5.3+: Mutex 支持多次设置（账户切换/更新）
 pub(crate) static ACTIVE_ACCOUNT: Mutex<Option<String>> = Mutex::new(None);
@@ -122,12 +121,12 @@ pub fn api_set_active_account(account_json: String) -> anyhow::Result<bool> {
 /// V3.5.3: 纯 Rust 初始化。
 /// 设置全局数据根路径，从 config 加载账户配置注入 ACTIVE_ACCOUNT。
 pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
-    // 存储数据根路径
-    let _ = DATA_ROOT.set(root_path.clone());
+    // 存储数据根路径（paths 模块的 DATA_ROOT 被所有持久化层共享）
+    let _ = crate::paths::set_data_root(&root_path);
 
     // 纯 Rust 配置加载
-    let config_path = format!("{}/config/default.toml", root_path);
-    if let Err(e) = crate::config::config_load_file(&config_path) {
+    let config_path = crate::paths::config_dir().join("default.toml");
+    if let Err(e) = crate::config::config_load_file(config_path.to_string_lossy().as_ref()) {
         tracing::warn!("配置加载失败: {e}");
     }
 
@@ -141,7 +140,7 @@ pub fn api_init_with_root(root_path: String) -> anyhow::Result<String> {
 
 /// 获取数据根路径
 pub fn api_data_root() -> anyhow::Result<String> {
-    Ok(DATA_ROOT.get().cloned().unwrap_or_else(|| ".".to_string()))
+    Ok(crate::paths::data_root().to_string_lossy().into_owned())
 }
 
 /// 发送邮件（直通轨，通过 Rust SmtpSession 直连 SMTP 服务器）
@@ -748,7 +747,7 @@ pub fn api_plugin_disable(plugin_id: String) -> anyhow::Result<bool> {
 // ── 插件启用状态持久化（disabled 集合存入 config） ──
 
 fn disabled_config_path() -> std::path::PathBuf {
-    std::path::Path::new("config").join("disabled_plugins.json")
+    crate::paths::config_dir().join("disabled_plugins.json")
 }
 
 fn load_disabled_set() -> std::collections::HashSet<String> {

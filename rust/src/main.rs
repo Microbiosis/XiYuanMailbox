@@ -54,11 +54,15 @@ fn main() -> anyhow::Result<()> {
 
     print_banner(mode, args.verbose);
 
+    // ── 初始化数据根路径（CLI 模式默认 CWD） ──
+    // Flutter 模式由 api_init_with_root 设置，此处仅在二进制模式生效
+    let _ = xiyuan_core::paths::set_data_root(".");
+
     // ── 环境预检 ──
     preflight().map_err(|e| anyhow::anyhow!("{e}"))?;
 
     // ── 破坏性变更: 旧 v3.4.0 SQLite 数据库重命名为 .bak ──
-    let data_dir = std::path::Path::new("data");
+    let data_dir = xiyuan_core::paths::data_dir();
     for (old_name, bak_suffix) in &[
         ("xiyuan.db", "xiyuan.db.v340.bak"),
         ("xiyuan_index.db", "xiyuan_index.db.v340.bak"),
@@ -74,7 +78,7 @@ fn main() -> anyhow::Result<()> {
 
     // ── 双核存储引擎 (redb + Tantivy) ──
     let store = Arc::new(
-        xiyuan_core::storage::Store::open(data_dir)
+        xiyuan_core::storage::Store::open(&data_dir)
             .map_err(|e| anyhow::anyhow!("存储引擎初始化失败: {e}"))?,
     );
     // 注入全局句柄，使 api 直通轨 API 共享同一引擎
@@ -230,14 +234,19 @@ fn init_logging(debug: bool, verbose: bool) {
 }
 
 fn preflight() -> Result<(), String> {
-    for (dir, desc) in &[("logs", "日志"), ("data", "数据"), ("config", "配置")] {
-        let p = std::path::Path::new(dir);
+    // 通过 paths 模块派生，禁止硬编码 "logs"/"data"/"config"
+    let dirs: [(std::path::PathBuf, &str); 3] = [
+        (xiyuan_core::paths::logs_dir(), "日志"),
+        (xiyuan_core::paths::data_dir(), "数据"),
+        (xiyuan_core::paths::config_dir(), "配置"),
+    ];
+    for (p, desc) in &dirs {
         if !p.exists() {
             xiyuan_core::platform::fs::secure_mkdir(p)
-                .map_err(|e| format!("{desc}({dir}): {e}"))?;
+                .map_err(|e| format!("{desc}({}): {e}", p.display()))?;
         }
         let test = p.join(".rw_test");
-        std::fs::write(&test, b"x").map_err(|e| format!("{desc}({dir}) 不可写: {e}"))?;
+        std::fs::write(&test, b"x").map_err(|e| format!("{desc}({}) 不可写: {e}", p.display()))?;
         let _ = std::fs::remove_file(&test);
     }
     Ok(())

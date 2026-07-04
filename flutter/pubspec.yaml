@@ -24,7 +24,7 @@ dependencies:
   path_provider: ^2.1.0
 
   # 通知
-  flutter_local_notifications: ^21.0.0
+  flutter_local_notifications: ^22.0.0
 
   # UI 组件
   lucide_icons: ^0.257.0

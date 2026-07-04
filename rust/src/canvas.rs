@@ -261,7 +261,7 @@ pub struct CanvasInfo {
 /// 全局锁持有表 — canvas_lock 期间保持 MutexGuard 存活，
 /// 防止 flush_all 在 Flutter 读取期间交换前后缓冲区。
 /// 改用 PixelBuffer 内的 locked_for_read 标志实现，无需外部锁持有。
-
+///
 /// 获取画板的前端缓冲区信息（零拷贝，直接返回指针）
 /// Flutter 侧通过 TextureRegistry 映射此指针为 GPU 纹理
 ///

@@ -62,7 +62,7 @@ mod tests {
         // 测试隔离：set_data_root 是全局 OnceLock，其他测试可能已 set 过。
         // 此处仅验证 API 可调用且返回 PathBuf。
         let r = data_root();
-        assert!(r.is_absolute() || r == PathBuf::from("."));
+        assert!(r.is_absolute() || r == Path::new("."));
     }
 
     #[test]

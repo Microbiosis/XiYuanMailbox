@@ -14,22 +14,6 @@ import '../services/ai_service.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 
-/// 净化异常消息（移除内部路径、网络地址等敏感信息）
-String _safeError(Object e) {
-  final msg = e.toString();
-  // 移除文件路径
-  var safe = msg.replaceAll(RegExp(r'[A-Z]:\\[^\s]*'), '');
-  safe = safe.replaceAll(RegExp(r'/[^\s]*\.(rs|dart|toml|db)'), '');
-  // 移除 IP:端口
-  safe = safe.replaceAll(
-    RegExp(r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d+)?'),
-    '***',
-  );
-  // 截断过长消息
-  if (safe.length > 120) safe = '${safe.substring(0, 120)}...';
-  return safe.trim();
-}
-
 /// 净化 HTML 邮件内容（移除脚本、iframe、事件属性等危险元素）
 String _sanitizeHtml(String html) {
   var s = html;
@@ -144,7 +128,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('下载失败，请重试')));
+        ).showSnackBar(const SnackBar(content: Text('下载失败，请重试')));
       }
     } finally {
       if (mounted) setState(() => _downloading = null);
@@ -589,7 +573,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('AI 摘要失败，请重试')));
+        ).showSnackBar(const SnackBar(content: Text('AI 摘要失败，请重试')));
       }
     }
   }
@@ -616,7 +600,7 @@ class _MailDetailPageState extends State<MailDetailPage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('AI 翻译失败，请重试')));
+        ).showSnackBar(const SnackBar(content: Text('AI 翻译失败，请重试')));
       }
     }
   }

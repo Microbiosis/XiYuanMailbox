@@ -45,6 +45,7 @@ test-results/
 data/xiyuan.redb
 data/xiyuan.redb-lock
 data/xiyuan_index/
+rust/data/
 
 # 运行时数据
 data/user_dictionary.txt
@@ -73,6 +74,9 @@ Thumbs.db
 
 # Claude Code 本地配置（含本机路径和权限，不应入库）
 .claude/settings.local.json
+
+# 本地 Agent 偏好与工具状态（不应入库）
+.commandcode/
 
 # Windows 保留设备名 (禁止误输出产生的文件)
 NUL

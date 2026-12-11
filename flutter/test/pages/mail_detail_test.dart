@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:xiyuan_mailbox/bridge/api.dart';
+import 'package:xiyuan_mailbox/bridge/api/models.dart';
 import 'package:xiyuan_mailbox/pages/mail_detail.dart';
 import 'package:xiyuan_mailbox/services/mail_service.dart';
+import 'package:xiyuan_mailbox/services/sentinel_service.dart';
 import 'package:xiyuan_mailbox/services/theme_notifier.dart';
 
 Future<void> _navigateToDetail(WidgetTester tester, MailInfo mail) async {
   await tester.pumpWidget(MultiProvider(
     providers: [
       ChangeNotifierProvider.value(value: MailService()),
+      ChangeNotifierProvider.value(value: SentinelService()),
       ChangeNotifierProvider.value(value: ThemeNotifier()),
     ],
     child: MaterialApp(

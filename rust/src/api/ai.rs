@@ -57,7 +57,7 @@ pub fn api_ai_setup(
     };
 
     let config = crate::ai::global_config();
-    *config.backend.write().unwrap() = Some(backend);
+    *crate::write_or_recover(&config.backend, "AiConfig.backend") = Some(backend);
 
     Ok(AiBackendInfo {
         endpoint,
@@ -71,7 +71,7 @@ pub fn api_ai_setup(
 /// 确认隐私风险（用于 selfhost/cloud 等级）
 pub fn api_ai_confirm_privacy() -> anyhow::Result<bool> {
     let config = crate::ai::global_config();
-    let mut guard = config.backend.write().unwrap();
+    let mut guard = crate::write_or_recover(&config.backend, "AiConfig.backend");
     if let Some(ref mut backend) = *guard {
         backend.privacy_confirmed = true;
         Ok(true)
@@ -83,7 +83,7 @@ pub fn api_ai_confirm_privacy() -> anyhow::Result<bool> {
 /// 获取 AI 状态
 pub fn api_ai_status() -> anyhow::Result<AiStatus> {
     let config = crate::ai::global_config();
-    let guard = config.backend.read().unwrap();
+    let guard = crate::read_or_recover(&config.backend, "AiConfig.backend");
     match guard.as_ref() {
         Some(backend) => {
             let warning = if !backend.privacy_confirmed {
@@ -116,7 +116,7 @@ pub fn api_ai_status() -> anyhow::Result<AiStatus> {
 /// 检查 AI 是否可用
 pub fn api_ai_is_available() -> anyhow::Result<bool> {
     let config = crate::ai::global_config();
-    let guard = config.backend.read().unwrap();
+    let guard = crate::read_or_recover(&config.backend, "AiConfig.backend");
     Ok(guard.as_ref().map(|b| b.privacy_confirmed).unwrap_or(false))
 }
 

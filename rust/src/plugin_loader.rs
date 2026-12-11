@@ -85,8 +85,8 @@ pub fn inspect_plugin_source(source: &str) -> Result<PluginLoadResult, String> {
 pub fn default_plugin_dirs() -> Vec<std::path::PathBuf> {
     let mut dirs = Vec::new();
 
-    // 项目本地（相对于可执行文件或当前目录）
-    dirs.push(Path::new("plugins").to_path_buf());
+    // 项目本地（数据根下的 plugins 目录）
+    dirs.push(crate::paths::plugins_dir());
 
     // 用户级（平台适配）
     #[cfg(target_os = "linux")]
@@ -151,6 +151,6 @@ mod tests {
     fn test_default_plugin_dirs() {
         let dirs = default_plugin_dirs();
         assert!(!dirs.is_empty());
-        assert_eq!(dirs[0], std::path::Path::new("plugins"));
+        assert_eq!(dirs[0], crate::paths::plugins_dir());
     }
 }

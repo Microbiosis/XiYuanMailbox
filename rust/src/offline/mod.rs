@@ -22,7 +22,8 @@ pub struct OfflineOp {
 }
 
 pub struct OfflineQueue {
-    pub ops: Vec<OfflineOp>,
+    /// 按优先级降序排列：索引 0 为最高优先级，出队顺序即 priority 从大到小
+    pub ops: std::collections::VecDeque<OfflineOp>,
     pub network: String,
     pub max_size: usize,
 }
@@ -31,11 +32,13 @@ static STORE: OnceLock<RwLock<OfflineQueue>> = OnceLock::new();
 
 pub(crate) fn get_store() -> &'static RwLock<OfflineQueue> {
     STORE.get_or_init(|| {
-        let mut ops = Vec::with_capacity(1000);
-        // 启动时从 redb 恢复队列
+        let mut ops = std::collections::VecDeque::with_capacity(1000);
+        // 启动时从 redb 恢复队列（按 priority 降序重排）
         if let Ok(store) = crate::api::storage::ensure_store() {
             if let Ok(saved) = store.get_offline_ops() {
-                ops = saved;
+                let mut saved = saved;
+                saved.sort_by_key(|o| std::cmp::Reverse(o.priority));
+                ops.extend(saved);
             }
         }
         RwLock::new(OfflineQueue {

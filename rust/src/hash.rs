@@ -87,7 +87,7 @@ impl XiYuanHash {
     }
 
     pub fn update(&self, data: &[u8]) -> Result<(), String> {
-        let mut guard = self.inner.lock().unwrap();
+        let mut guard = crate::lock_or_recover(&self.inner, "XiYuanHash.inner");
         if let Some(ref mut h) = *guard {
             match h {
                 HashInner::Md5(h) => h.update(data),
@@ -103,7 +103,7 @@ impl XiYuanHash {
     }
 
     pub fn finalize_hex(&self) -> Result<String, String> {
-        let mut guard = self.inner.lock().unwrap();
+        let mut guard = crate::lock_or_recover(&self.inner, "XiYuanHash.inner");
         match guard.take() {
             Some(h) => Ok(match h {
                 HashInner::Md5(h) => to_hex(h.finalize().as_slice()),
@@ -117,7 +117,7 @@ impl XiYuanHash {
     }
 
     pub fn reset(&self) -> Result<(), String> {
-        let mut guard = self.inner.lock().unwrap();
+        let mut guard = crate::lock_or_recover(&self.inner, "XiYuanHash.inner");
         *guard = XiYuanHash::new(&self.algo)
             .and_then(|h| h.inner.into_inner().ok())
             .ok_or_else(|| "unknown algorithm".to_string())?;

@@ -48,13 +48,23 @@ class _ComposePageState extends State<ComposePage> {
   Future<void> _send() async {
     setState(() => _sending = true);
     try {
-      await context.read<MailService>().send(
+      final result = await context.read<MailService>().send(
         to: _toCtrl.text,
         subject: _subjectCtrl.text,
         body: _bodyCtrl.text,
         cc: _ccCtrl.text.isNotEmpty ? _ccCtrl.text : null,
       );
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      if (result.success) {
+        Navigator.pop(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.message ?? '发送失败，请稍后重试'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

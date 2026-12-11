@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../bridge/api.dart';
+import '../bridge/api/models.dart';
 import '../tokens/design_tokens.dart';
 import '../utils/breakpoints.dart';
 

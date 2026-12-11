@@ -41,6 +41,8 @@ struct Args {
     verbose: bool,
     #[arg(long)]
     config: Option<String>,
+    #[arg(long, default_value = ".")]
+    data_root: String,
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -54,9 +56,9 @@ fn main() -> anyhow::Result<()> {
 
     print_banner(mode, args.verbose);
 
-    // ── 初始化数据根路径（CLI 模式默认 CWD） ──
+    // ── 初始化数据根路径（CLI 模式默认 CWD，可通过 --data-root 覆盖） ──
     // Flutter 模式由 api_init_with_root 设置，此处仅在二进制模式生效
-    let _ = xiyuan_core::paths::set_data_root(".");
+    let _ = xiyuan_core::paths::set_data_root(&args.data_root);
 
     // ── 环境预检 ──
     preflight().map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -91,6 +93,10 @@ fn main() -> anyhow::Result<()> {
         .map_err(|e| anyhow::anyhow!("搜索引擎初始化失败: {e}"))?,
     );
     xiyuan_core::api::storage::api_storage_set_engine(store.clone(), searcher_global);
+
+    // ── 安全哨兵初始化 ──
+    xiyuan_core::sentinel::init_sentinel(store.redb().clone());
+    info!("Sentinel 已初始化");
 
     // ── 事件总线 ──
     xiyuan_core::event_bus::init();

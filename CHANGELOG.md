@@ -2,6 +2,46 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
+## [未发布] 全面优化
+
+### 行为变更
+- **离线队列出队顺序** — 改为 priority 降序（数值越大越先执行），原实现为反序；队列改用 `VecDeque`
+- **搜索结果 `total`** — 返回真实命中数（原最多等于 limit）
+- **插件目录统一** — 全部路径收敛到 `data_root/plugins`（原部分为 CWD 相对路径）
+- **Sentinel 磁盘记录** — 键改为 `{target_hash}:{action}:{created_at}-{rand}` 前缀格式，旧记录清空（安全计数，可接受）
+- **删除 `api_event_poll`** — 推模式 EventStream 早已替代
+- **插件元数据解析失败** — 由 `unwrap_or_default()` 改为 `warn!` + 跳过
+- **索引写入** — 通道满时不再静默丢弃，改为告警；索引 Actor 改用定时提交
+- **存储 API 异步化** — `apiStorageToggleRead/Star/Delete/FetchMail/FetchInbox/SearchQuery` 去掉 `frb(sync)`，Dart 侧 `await`
+
+### 健壮性
+- **锁中毒面清零** — 全库 88 处 `.lock()/.read()/.write().unwrap()` 替换为 `lock_or_recover`/`read_or_recover`/`write_or_recover`；`Makefile audit-locks` 防回归
+- **bayes 三锁合一** — 词表与样本总数合并为 `RwLock<BayesModel>`，消除撕裂读
+- **vault 加密** — `encrypt` 返回 `Result`，不再 panic；`Drop` 在锁毒化时仍擦除敏感数据
+- **event_bus** — `subscribe()` 未初始化时自动初始化；`publish()` 毒化时恢复而非丢事件
+- **Store 背压** — `send_cmd` 通道满时退化为阻塞发送，Tokio 上下文中返回明确错误而非 panic
+- **HTTP 统一** — 新建 `net/http.rs`，移除 `feed.rs` 手写 HTTP（`Handle::current()` panic、chunked 截断、302 死代码）
+
+### 性能
+- **Sentinel** — 前缀键区间扫描替代全表扫描，策略缓存 60s，周期性清理过期记录
+- **规则/离线队列** — redb 写操作移出内存锁，避免阻塞读取
+- **`storage_mail_to_info`** — 改为所有权传递，去掉每封邮件约 15 次 String clone
+
+### Flutter UI 结构
+- **`api/mod.rs`** 1846 → 约 540 行，拆分为 `models`/`app`/`events`/`idle`/`template`/`plugin_install`/`plugin_lifecycle`/`plugin_actions`/`plugin_repo`
+- **`plugin_manager.dart`** 1444 行 → 10 个文件；`PluginStoreService` 构造期副作用移入 `init()`
+- **`mail_detail.dart`** 拆分为 8 个文件；状态改为 `ValueNotifier` 局部化；HTML 净化加固（无引号事件属性、srcset、`javascript:` 变体、`onTapUrl` 白名单）
+- **`settings.dart`** 拆分；AI 配置对话框改为自持并释放 controller
+- 新增 `utils/formatters.dart`、`widgets/empty_state.dart`、`widgets/loading_state.dart`
+
+### 依赖
+- `zip` 2→3、`mail-parser` 0.9→0.11、`pgp` 0.19→0.22、`wasmtime` 45→48、`aes-gcm` 0.10→0.11 + 全套兼容更新
+- **阻塞**：`imap` 3.0 稳定版尚未发布；`rand` 0.9 因 `rand_core` 多版本共存暂缓
+
+### 测试
+- Rust 214 → 235（+并发 bayes、毒化锁、前缀扫描、过期清理、队列优先级、引号解析）
+- Flutter 6 → 46 行文件（+HTML 净化攻击向量、格式化工具）
+
 ## [V3.5.3] "Pearl" 珍珠 - 2026-06-01
 
 ### 新功能

@@ -61,13 +61,13 @@ crossbeam = "0.8"
 rand = "0.8"
 
 # WASM 插件运行时 (V3.5.1)
-wasmtime = "45"
+wasmtime = "48"
 toml = "1.1"
 
 # 字节序
 byteorder = "1"
 # ZIP 压缩包读取（插件安装，需要支持所有压缩格式）
-zip = "2"
+zip = "3"
 
 # 终端尺寸检测 (Task 1.1 V3.5.1 refactor)
 terminal_size = "0.4"
@@ -107,12 +107,12 @@ redb = "4"
 tantivy = { version = "0.26", default-features = false, features = ["mmap", "lz4-compression", "stemmer", "stopwords"] }
 # 序列化
 bincode = { version = "2", features = ["serde"] }
-pgp = "0.19"
-mail-parser = "0.9"
-aes-gcm = "0.10"
+pgp = "0.22"
+mail-parser = "0.11"
+aes-gcm = "0.11.0"
 
 # Flutter ↔ Rust 类型安全桥接（编译期生成 Dart 类）
-flutter_rust_bridge = "2.12"
+flutter_rust_bridge = "=2.12.0"
 
 [build-dependencies]
 

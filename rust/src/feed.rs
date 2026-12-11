@@ -67,102 +67,12 @@ pub struct InstallResult {
 }
 
 // ═══════════════════════════════════════════════════════════
-// HTTP 下载
+// HTTP 下载（统一走 net::http）
 // ═══════════════════════════════════════════════════════════
 
 /// 从 URL 下载文本内容（用于获取插件源码和订阅源）
 fn http_get_text(url: &str) -> Result<String, String> {
-    let rt = tokio::runtime::Handle::current();
-
-    rt.block_on(tokio::time::timeout(HTTP_TIMEOUT, async {
-        // 解析 URL
-        let (use_tls, rest) = if let Some(r) = url.strip_prefix("https://") {
-            (true, r)
-        } else if let Some(r) = url.strip_prefix("http://") {
-            (false, r)
-        } else {
-            return Err("URL 必须以 http:// 或 https:// 开头".into());
-        };
-
-        let (host_port, path) = rest.split_once('/')
-            .map(|(h, p)| (h, format!("/{p}")))
-            .unwrap_or((rest, "/".into()));
-
-        let (host, port) = if let Some((h, p)) = host_port.split_once(':') {
-            (h.to_string(), p.parse::<u16>().map_err(|_| "无效端口")?)
-        } else {
-            (host_port.to_string(), if use_tls { 443 } else { 80 })
-        };
-
-        let addr = format!("{host}:{port}");
-        let request = format!(
-            "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: XiYuanMailbox/3.4\r\nAccept: text/plain, application/json\r\nConnection: close\r\n\r\n"
-        );
-
-        // TCP 连接
-        let mut stream = tokio::net::TcpStream::connect(&addr)
-            .await
-            .map_err(|e| format!("连接 {addr}: {e}"))?;
-
-        if use_tls {
-            let connector = tokio_rustls::TlsConnector::from(std::sync::Arc::new(
-                crate::tls::client_config()
-            ));
-            let host_owned = host.to_string();
-            let domain = rustls_pki_types::ServerName::try_from(host_owned.as_str())
-                .map(|s| s.to_owned())
-                .map_err(|e| format!("域名: {e}"))?;
-            let mut tls = connector.connect(domain, stream)
-                .await
-                .map_err(|e| format!("TLS: {e}"))?;
-            tokio::io::AsyncWriteExt::write_all(&mut tls, request.as_bytes())
-                .await
-                .map_err(|e| format!("发送: {e}"))?;
-            let mut buf = Vec::new();
-            tokio::io::AsyncReadExt::read_to_end(&mut tls, &mut buf)
-                .await
-                .map_err(|e| format!("接收: {e}"))?;
-            parse_http_body(&buf)
-        } else {
-            tokio::io::AsyncWriteExt::write_all(&mut stream, request.as_bytes())
-                .await
-                .map_err(|e| format!("发送: {e}"))?;
-            let mut buf = Vec::new();
-            tokio::io::AsyncReadExt::read_to_end(&mut stream, &mut buf)
-                .await
-                .map_err(|e| format!("接收: {e}"))?;
-            parse_http_body(&buf)
-        }
-    }))
-    .map_err(|_| "HTTP 下载超时 (60s)".to_string())?
-}
-
-fn parse_http_body(raw: &[u8]) -> Result<String, String> {
-    let header_end = raw
-        .windows(4)
-        .position(|w| w == b"\r\n\r\n")
-        .ok_or("无效 HTTP 响应")?;
-
-    let header_str = String::from_utf8_lossy(&raw[..header_end]);
-    let body = &raw[header_end + 4..];
-
-    // 检查状态码
-    if !header_str.contains("200 OK") && !header_str.contains("200 ") {
-        let first_line = header_str.lines().next().unwrap_or("unknown");
-        return Err(format!("HTTP 错误: {first_line}"));
-    }
-
-    // 检查重定向
-    if header_str.contains("302") || header_str.contains("301") {
-        for line in header_str.lines() {
-            if line.to_lowercase().starts_with("location:") {
-                let url = line.split_once(": ").map(|(_, u)| u).unwrap_or("");
-                return http_get_text(url); // 跟随重定向（最多一次）
-            }
-        }
-    }
-
-    Ok(String::from_utf8_lossy(body).to_string())
+    crate::net::http::get_text_with(url, HTTP_TIMEOUT, "XiYuanMailbox/3.5")
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -281,9 +191,7 @@ impl PluginRegistry {
 
     /// 列出已安装的插件
     pub fn list_installed(&self) -> Vec<(String, Manifest)> {
-        self.installed
-            .read()
-            .unwrap()
+        crate::read_or_recover(&self.installed, "Feed.installed")
             .iter()
             .map(|(id, (_, m))| (id.clone(), m.clone()))
             .collect()
@@ -291,7 +199,7 @@ impl PluginRegistry {
 
     /// 列出订阅源中的可用插件
     pub fn list_available(&self, feed_url: &str) -> Result<Vec<FeedEntry>, String> {
-        let subs = self.subscriptions.read().unwrap();
+        let subs = crate::read_or_recover(&self.subscriptions, "Feed.subscriptions");
         subs.get(feed_url)
             .map(|f| f.plugins.clone())
             .ok_or_else(|| format!("未订阅该源: {feed_url}"))
@@ -299,7 +207,10 @@ impl PluginRegistry {
 
     /// 列出所有订阅源
     pub fn list_feeds(&self) -> Vec<String> {
-        self.subscriptions.read().unwrap().keys().cloned().collect()
+        crate::read_or_recover(&self.subscriptions, "Feed.subscriptions")
+            .keys()
+            .cloned()
+            .collect()
     }
 
     /// 从订阅源安装指定插件
@@ -308,7 +219,7 @@ impl PluginRegistry {
         feed_url: &str,
         plugin_id: &str,
     ) -> Result<InstallResult, String> {
-        let subs = self.subscriptions.read().unwrap();
+        let subs = crate::read_or_recover(&self.subscriptions, "Feed.subscriptions");
         let feed = subs
             .get(feed_url)
             .ok_or_else(|| format!("未订阅该源: {feed_url}"))?;
@@ -331,11 +242,12 @@ fn permissions_as_strings(perms: &std::collections::HashSet<Permission>) -> Vec<
 // 全局单例
 // ═══════════════════════════════════════════════════════════
 
-use std::sync::OnceLock;
-static REGISTRY: OnceLock<PluginRegistry> = OnceLock::new();
+use std::sync::LazyLock;
+static REGISTRY: LazyLock<PluginRegistry> =
+    LazyLock::new(|| PluginRegistry::new(crate::paths::plugins_dir()));
 
 pub fn global_registry() -> &'static PluginRegistry {
-    REGISTRY.get_or_init(|| PluginRegistry::new(PathBuf::from("plugins")))
+    &REGISTRY
 }
 
 // ═══════════════════════════════════════════════════════════

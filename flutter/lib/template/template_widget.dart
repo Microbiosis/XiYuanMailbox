@@ -5,7 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import '../bridge/api.dart' as api;
+import '../bridge/api/template.dart' as api;
 import '../tokens/design_tokens.dart';
 
 class TemplateEditorWidget extends StatefulWidget {

@@ -196,7 +196,7 @@ pub fn execute_cleanup(preset: &super::CleanupPreset) -> anyhow::Result<Vec<Stri
 
     // 更新向导状态
     {
-        let mut state = super::get_store().write().unwrap();
+        let mut state = crate::write_or_recover(super::get_store(), "CleanupStore");
         state.step = "completed".into();
         state.suggestions = analysis.suggestions;
     }

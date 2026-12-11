@@ -191,4 +191,11 @@ pub const TABLE_OFFLINE: TableDefinition<&str, &[u8]> = TableDefinition::new("of
 pub const TABLE_RULES: TableDefinition<&str, &[u8]> = TableDefinition::new("rules");
 pub const TABLE_SETTINGS: TableDefinition<&str, &str> = TableDefinition::new("settings");
 pub const TABLE_META: TableDefinition<&str, u32> = TableDefinition::new("_meta");
+
+// ── Sentinel 安全哨兵表 ──
+pub const TABLE_SENTINEL_ACTIVITIES: TableDefinition<&str, &[u8]> =
+    TableDefinition::new("sentinel_activities");
+pub const TABLE_SENTINEL_POLICIES: TableDefinition<&str, &str> =
+    TableDefinition::new("sentinel_policies");
+
 pub const CURRENT_VERSION: u32 = 1;

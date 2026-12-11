@@ -10,20 +10,20 @@ use super::manifest::PluginManifest;
 
 /// 单次插件调用的主机操作累计超时（毫秒）—— 由 imports.rs 中的 HOST_OP_TIMEOUT_MS 控制
 /// WASM 引擎（全局复用，线程安全）
-static ENGINE: std::sync::OnceLock<Engine> = std::sync::OnceLock::new();
+static ENGINE: std::sync::LazyLock<Engine> = std::sync::LazyLock::new(|| {
+    let mut config = Config::default();
+    // 启用燃料计量（防止无限循环 CPU DoS）
+    config.consume_fuel(true);
+    // 启用 epoch 中断（超时强制终止）
+    config.epoch_interruption(true);
+    Engine::new(&config).expect("WASM engine init failed")
+});
 
 /// 全局 epoch 计数器（current_epoch 在 wasmtime 45 中是 crate-private）
 static EPOCH_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn get_engine() -> &'static Engine {
-    ENGINE.get_or_init(|| {
-        let mut config = Config::default();
-        // 启用燃料计量（防止无限循环 CPU DoS）
-        config.consume_fuel(true);
-        // 启用 epoch 中断（超时强制终止）
-        config.epoch_interruption(true);
-        Engine::new(&config).expect("WASM engine init failed")
-    })
+    &ENGINE
 }
 
 /// WASM 内存限制器 — 防止单个插件耗尽主机内存
@@ -228,7 +228,7 @@ impl WasmRuntime {
     pub fn instances_for_action(
         &self,
     ) -> std::sync::MutexGuard<'_, HashMap<String, WasmPluginInstance>> {
-        self.instances.lock().unwrap()
+        crate::lock_or_recover(&self.instances, "WasmRuntime.instances")
     }
 }
 

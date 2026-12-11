@@ -48,10 +48,21 @@ test-integration:
 # Linting
 lint:
 	@echo "$(GREEN)Running clippy...$(NC)"
-	@cd $(RUST_DIR) && cargo clippy -- -D warnings
+	@cd $(RUST_DIR) && cargo clippy --all-targets -- -D warnings
 	@echo "$(GREEN)Running fmt check...$(NC)"
 	@cd $(RUST_DIR) && cargo fmt --check
+	@echo "$(GREEN)Running lock-unwrap audit...$(NC)"
+	@$(MAKE) --no-print-directory audit-locks
 	@echo "$(GREEN)Lint check complete!$(NC)"
+
+# 锁 unwrap 审计：非测试代码不允许 .lock()/.read()/.write().unwrap()
+# 允许的白名单：注释（lib.rs 说明）与测试中故意毒化锁的代码（bayes.rs）
+audit-locks:
+	@cd $(RUST_DIR) && hits=$$(grep -rn '\.\(read\|write\|lock\)()\.unwrap()' src --include='*.rs' \
+		| grep -v '^src/bayes.rs:.*let _guard = ' \
+		| grep -v '^src/lib.rs:.*//' || true); \
+	if [ -n "$$hits" ]; then echo "$$hits"; echo "$(YELLOW)发现非测试代码中的锁 unwrap$(NC)"; exit 1; fi
+	@echo "$(GREEN)Lock-unwrap audit passed$(NC)"
 
 # Code formatting
 format:

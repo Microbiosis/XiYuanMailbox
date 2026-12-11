@@ -15,7 +15,8 @@ import 'services/mail_service.dart';
 import 'services/theme_notifier.dart';
 import 'services/locale_notifier.dart';
 import 'services/notification_service.dart';
-import 'bridge/api.dart';
+import 'services/sentinel_service.dart';
+import 'bridge/api/app.dart';
 import 'bridge/frb_generated.dart';
 
 void main() async {
@@ -25,15 +26,20 @@ void main() async {
   await RustLib.init();
 
   // ── 路径适配：移动端沙箱 vs 桌面端本地目录 ──
+  // 优先使用显式环境变量 `XiYuanDataRoot`；否则按平台选择：
+  //   - Android/iOS：平台文档目录（沙箱）
+  //   - 桌面端：application-support 目录（避免与部署目录重叠、可移植）
   String rootPath = '.';
   try {
-    if (Platform.isAndroid || Platform.isIOS) {
+    final override = Platform.environment['XiYuanDataRoot'];
+    if (override != null && override.isNotEmpty) {
+      rootPath = override;
+    } else if (Platform.isAndroid || Platform.isIOS) {
       // Android: /data/user/0/com.xiyuan.mail/app_flutter
       // iOS: NSDocumentDirectory
       final dir = await getApplicationDocumentsDirectory();
       rootPath = dir.path;
     } else {
-      // 桌面端：使用当前目录或 XDG 数据目录
       final dir = await getApplicationSupportDirectory();
       rootPath = dir.path;
     }
@@ -52,6 +58,10 @@ void main() async {
   final mailService = MailService();
   mailService.startEventListening();
 
+  // 安全哨兵服务
+  final sentinelService = SentinelService();
+  sentinelService.startListening();
+
   // 主题状态
   final themeNotifier = ThemeNotifier();
 
@@ -60,13 +70,14 @@ void main() async {
   final localeNotifier = LocaleNotifier(savedLocale);
 
   // ── 生命周期管理：App 前后台切换时控制 Rust 休眠/唤醒 ──
-  final lifecycleObserver = _AppLifecycleObserver(mailService);
+  final lifecycleObserver = _AppLifecycleObserver(mailService, sentinelService);
   WidgetsBinding.instance.addObserver(lifecycleObserver);
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: mailService),
+        ChangeNotifierProvider.value(value: sentinelService),
         ChangeNotifierProvider.value(value: themeNotifier),
         ChangeNotifierProvider.value(value: localeNotifier),
       ],
@@ -79,8 +90,9 @@ void main() async {
 /// 通过 EventBus 的 SystemShutdown / HealthPing 事件控制 Rust 侧休眠/唤醒
 class _AppLifecycleObserver with WidgetsBindingObserver {
   final MailService _mailService;
+  final SentinelService _sentinelService;
 
-  _AppLifecycleObserver(this._mailService);
+  _AppLifecycleObserver(this._mailService, this._sentinelService);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -89,15 +101,18 @@ class _AppLifecycleObserver with WidgetsBindingObserver {
       case AppLifecycleState.inactive:
         // 进入后台 → 通知 Rust 准备休眠
         _mailService.stopEventListening();
+        _sentinelService.stopListening();
         debugPrint('[XiYuan] App 进入后台，事件流已暂停');
       case AppLifecycleState.resumed:
         // 回到前台 → 唤醒 Rust 事件流
+        _sentinelService.startListening();
         _mailService.startEventListening();
         _mailService.loadInbox();
         debugPrint('[XiYuan] App 回到前台，事件流已恢复');
       case AppLifecycleState.detached:
         // App 即将被系统杀死 → 最终清理
         _mailService.stopEventListening();
+        _sentinelService.stopListening();
         debugPrint('[XiYuan] App 已分离，资源已释放');
       case AppLifecycleState.hidden:
         break; // Android 多窗口覆盖，暂不处理

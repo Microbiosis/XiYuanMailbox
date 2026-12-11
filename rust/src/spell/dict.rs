@@ -7,7 +7,7 @@ use std::fs;
 /// 初始化词典（纯 Rust）
 pub fn init(dict_dir: &str, language: &str) {
     let state = super::get_state();
-    let mut s = state.write().unwrap();
+    let mut s = crate::write_or_recover(state, "Spell.state");
     s.dict_dir = dict_dir.to_string();
     s.language = language.to_string();
     s.dictionary.clear();
@@ -471,14 +471,14 @@ pub fn get_builtin_words(language: &str) -> Vec<String> {
 /// 检查词典中是否包含某词（纯 Rust）
 pub fn has_word(word: &str) -> bool {
     let state = super::get_state();
-    let s = state.read().unwrap();
+    let s = crate::read_or_recover(state, "Spell.state");
     s.dictionary.contains(&word.to_lowercase())
 }
 
 /// 添加单词到词典（纯 Rust）
 pub fn add_word(word: &str) {
     let state = super::get_state();
-    let mut s = state.write().unwrap();
+    let mut s = crate::write_or_recover(state, "Spell.state");
     let w = word.to_lowercase();
     s.user_words.insert(w.clone());
     s.dictionary.insert(w);
@@ -487,7 +487,7 @@ pub fn add_word(word: &str) {
 /// 从词典移除单词（纯 Rust）
 pub fn remove_word(word: &str) {
     let state = super::get_state();
-    let mut s = state.write().unwrap();
+    let mut s = crate::write_or_recover(state, "Spell.state");
     let w = word.to_lowercase();
     s.user_words.remove(&w);
     s.dictionary.remove(&w);
@@ -496,6 +496,6 @@ pub fn remove_word(word: &str) {
 /// 设置语言（纯 Rust）
 pub fn set_language(lang: &str) {
     let state = super::get_state();
-    let mut s = state.write().unwrap();
+    let mut s = crate::write_or_recover(state, "Spell.state");
     s.language = lang.to_string();
 }

@@ -99,6 +99,18 @@ pub enum Event {
         op_type: String,
         success: bool,
     },
+    /// 安全哨兵锁定触发
+    SentinelBlocked {
+        target: String,
+        action: String,
+        expires_at: i64,
+    },
+    /// 安全哨兵活动已报告
+    SentinelActivityReported {
+        target: String,
+        action: String,
+        blocked: bool,
+    },
 }
 
 impl Event {
@@ -121,6 +133,8 @@ impl Event {
                 | "MailEncrypted"
                 | "MailDecrypted"
                 | "OfflineOpReplayed"
+                | "SentinelBlocked"
+                | "SentinelActivityReported"
         )
     }
 
@@ -141,6 +155,8 @@ impl Event {
             Event::MailEncrypted { .. } => "MailEncrypted",
             Event::MailDecrypted { .. } => "MailDecrypted",
             Event::OfflineOpReplayed { .. } => "OfflineOpReplayed",
+            Event::SentinelBlocked { .. } => "SentinelBlocked",
+            Event::SentinelActivityReported { .. } => "SentinelActivityReported",
         }
     }
 }
@@ -189,37 +205,33 @@ pub fn reset_for_test() {
 }
 
 /// 发布事件。若没有订阅者则静默丢弃。
-/// 锁毒化时静默丢弃事件（发布失败不影响主流程）。
+/// 锁毒化时自动恢复后继续发布（发布失败不影响主流程）。
 pub fn publish(event: Event) {
-    match EVENT_BUS.lock() {
-        Ok(guard) => {
-            if let Some(ref b) = *guard {
-                let _ = b.tx.send(event);
-            }
-        }
-        Err(_) => {
-            tracing::error!("EventBus: publish 时 Mutex 毒化，事件已丢失");
-        }
+    if let Some(ref b) = *lock_bus() {
+        let _ = b.tx.send(event);
     }
 }
 
-/// 订阅所有事件。未初始化时 panic。
+/// 订阅所有事件。未初始化时自动初始化（幂等）。
 pub fn subscribe() -> broadcast::Receiver<Event> {
-    let guard = lock_bus();
-    guard.as_ref().expect("EventBus 未初始化").tx.subscribe()
+    init();
+    lock_bus()
+        .as_ref()
+        .expect("EventBus 初始化后仍为空")
+        .tx
+        .subscribe()
 }
 
 /// 安全订阅 — EventBus 未初始化或毒化时返回 None
 pub fn try_subscribe() -> Option<broadcast::Receiver<Event>> {
-    EVENT_BUS.lock().ok()?.as_ref().map(|b| b.tx.subscribe())
+    lock_bus().as_ref().map(|b| b.tx.subscribe())
 }
 
 /// 当前订阅者数量
 pub fn subscriber_count() -> usize {
-    EVENT_BUS
-        .lock()
-        .ok()
-        .and_then(|g| g.as_ref().map(|b| b.tx.receiver_count()))
+    lock_bus()
+        .as_ref()
+        .map(|b| b.tx.receiver_count())
         .unwrap_or(0)
 }
 

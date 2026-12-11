@@ -10,11 +10,11 @@ use std::sync::Arc;
 use std::time::Duration;
 use tantivy::{Index, Term};
 use tokio::sync::{mpsc, oneshot};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::storage::schema::{
     CURRENT_VERSION, MailSchema, TABLE_ACCOUNTS, TABLE_CONTACTS, TABLE_MAILS, TABLE_META,
-    TABLE_OFFLINE, TABLE_RULES, TABLE_SETTINGS,
+    TABLE_OFFLINE, TABLE_RULES, TABLE_SENTINEL_ACTIVITIES, TABLE_SENTINEL_POLICIES, TABLE_SETTINGS,
 };
 use crate::storage::types::{Account, Contact, Mail, MailPatch};
 
@@ -26,6 +26,10 @@ pub enum StoreError {
     Tantivy(String),
     #[error("写通道已满")]
     ChannelFull,
+    #[error("写 Actor 已退出")]
+    ActorGone,
+    #[error("不能在 Tokio 运行时上下文中阻塞等待存储")]
+    BlockingInAsyncContext,
     #[error("序列化: {0}")]
     Serialize(String),
     #[error("未找到: {0}")]
@@ -108,13 +112,22 @@ impl Store {
     pub fn spawn(db: Arc<Database>, index: Index, schema: Arc<MailSchema>) -> StoreResult<Self> {
         {
             let txn = db.begin_write()?;
+            // 确保所有表在首次运行时被创建（redb 的 open_table 在写事务中自动建表）
             txn.open_table(TABLE_META)?
                 .insert("schema_version", CURRENT_VERSION)?;
+            let _ = txn.open_table(TABLE_MAILS)?;
+            let _ = txn.open_table(TABLE_ACCOUNTS)?;
+            let _ = txn.open_table(TABLE_CONTACTS)?;
+            let _ = txn.open_table(TABLE_OFFLINE)?;
+            let _ = txn.open_table(TABLE_RULES)?;
+            let _ = txn.open_table(TABLE_SETTINGS)?;
+            let _ = txn.open_table(TABLE_SENTINEL_ACTIVITIES)?;
+            let _ = txn.open_table(TABLE_SENTINEL_POLICIES)?;
             txn.commit()?;
         }
 
         let (cmd_tx, cmd_rx) = mpsc::channel::<WriteCmd>(1000);
-        let (idx_tx, idx_rx) = mpsc::channel::<IndexCmd>(500);
+        let (idx_tx, idx_rx) = crossbeam::channel::bounded::<IndexCmd>(500);
 
         let actor = WriteActor {
             redb: db.clone(),
@@ -170,11 +183,23 @@ impl Store {
         &self,
         make: impl FnOnce(oneshot::Sender<StoreResult<()>>) -> WriteCmd,
     ) -> StoreResult<()> {
+        // 在 Tokio 运行时内 blocking_recv 会 panic，提前返回明确错误
+        if tokio::runtime::Handle::try_current().is_ok() {
+            return Err(StoreError::BlockingInAsyncContext);
+        }
         let (tx, rx) = oneshot::channel();
-        self.cmd_tx
-            .try_send(make(tx))
-            .map_err(|_| StoreError::ChannelFull)?;
-        rx.blocking_recv().unwrap_or(Err(StoreError::ChannelFull))
+        match self.cmd_tx.try_send(make(tx)) {
+            Ok(()) => {}
+            // 通道满：退化为阻塞发送，形成真实背压
+            Err(mpsc::error::TrySendError::Full(cmd)) => self
+                .cmd_tx
+                .blocking_send(cmd)
+                .map_err(|_| StoreError::ActorGone)?,
+            Err(mpsc::error::TrySendError::Closed(_)) => {
+                return Err(StoreError::ActorGone);
+            }
+        }
+        rx.blocking_recv().unwrap_or(Err(StoreError::ActorGone))
     }
 
     pub fn put_mail(&self, mail: Mail) -> StoreResult<()> {
@@ -401,9 +426,28 @@ fn serialize<T: serde::Serialize>(val: &T) -> StoreResult<Vec<u8>> {
         .map_err(|e| StoreError::Serialize(e.to_string()))
 }
 
+/// 将 patch 的字段应用到邮件上（`handle_patch` 与 `handle_patch_redb_only` 共用）。
+fn apply_patch(mail: &mut Mail, patch: &MailPatch) {
+    if let Some(v) = patch.is_read {
+        mail.is_read = v;
+    }
+    if let Some(v) = patch.is_starred {
+        mail.is_starred = v;
+    }
+    if let Some(v) = patch.imap_flags.clone() {
+        mail.imap_flags = v;
+    }
+    if let Some(v) = patch.folder.clone() {
+        mail.folder = v;
+    }
+    if let Some(v) = patch.tags.clone() {
+        mail.tags = v;
+    }
+}
+
 struct WriteActor {
     redb: Arc<Database>,
-    idx_tx: mpsc::Sender<IndexCmd>,
+    idx_tx: crossbeam::channel::Sender<IndexCmd>,
 }
 
 impl WriteActor {
@@ -487,21 +531,7 @@ impl WriteActor {
                 .map_err(|e| StoreError::Serialize(e.to_string()))?
         };
 
-        if let Some(v) = patch.is_read {
-            mail.is_read = v;
-        }
-        if let Some(v) = patch.is_starred {
-            mail.is_starred = v;
-        }
-        if let Some(v) = patch.imap_flags {
-            mail.imap_flags = v;
-        }
-        if let Some(v) = patch.folder {
-            mail.folder = v;
-        }
-        if let Some(v) = patch.tags {
-            mail.tags = v;
-        }
+        apply_patch(&mut mail, &patch);
 
         let val = serialize(&mail)?;
         self.write_to_redb(&patch.id, &val)?;
@@ -527,21 +557,7 @@ impl WriteActor {
                 .map_err(|e| StoreError::Serialize(e.to_string()))?
         };
 
-        if let Some(v) = patch.is_read {
-            mail.is_read = v;
-        }
-        if let Some(v) = patch.is_starred {
-            mail.is_starred = v;
-        }
-        if let Some(v) = patch.imap_flags {
-            mail.imap_flags = v;
-        }
-        if let Some(v) = patch.folder {
-            mail.folder = v;
-        }
-        if let Some(v) = patch.tags {
-            mail.tags = v;
-        }
+        apply_patch(&mut mail, &patch);
 
         let val = serialize(&mail)?;
         self.write_to_redb(&patch.id, &val)?;
@@ -580,60 +596,86 @@ impl WriteActor {
 // ── Index Actor (蓝写守护线程) ──
 
 struct IndexActor {
-    idx_rx: mpsc::Receiver<IndexCmd>,
+    idx_rx: crossbeam::channel::Receiver<IndexCmd>,
     index: Index,
     schema: Arc<MailSchema>,
 }
 
 impl IndexActor {
-    fn run(mut self) {
+    fn run(self) {
         let mut writer = self
             .index
             .writer_with_num_threads(1, 50_000_000)
             .expect("IndexActor: 无法创建 IndexWriter");
         let mut batch_count: u64 = 0;
-        let mut last_commit = std::time::Instant::now();
+        let mut dirty = false;
+        let tick = crossbeam::channel::tick(Duration::from_millis(500));
 
         loop {
-            match self.idx_rx.blocking_recv() {
-                Some(cmd) => match cmd {
-                    IndexCmd::Reindex { mail } => {
-                        let mail = *mail;
-                        let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
-                        let _ = writer.delete_term(id_term);
-                        if let Ok(doc) = self.schema.build_doc(&mail) {
-                            let _ = writer.add_document(doc);
-                        }
-                        batch_count += 1;
-                    }
-                    IndexCmd::ReindexBatch { mails } => {
-                        for mail in &mails {
+            crossbeam::select! {
+                recv(self.idx_rx) -> msg => match msg {
+                    Ok(cmd) => match cmd {
+                        IndexCmd::Reindex { mail } => {
+                            let mail = *mail;
                             let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
                             let _ = writer.delete_term(id_term);
-                            if let Ok(doc) = self.schema.build_doc(mail) {
-                                let _ = writer.add_document(doc);
+                            match self.schema.build_doc(&mail) {
+                                Ok(doc) => {
+                                    if writer.add_document(doc).is_err() {
+                                        warn!("索引写入失败: {}", mail.id);
+                                    }
+                                }
+                                Err(e) => warn!("索引文档构建失败 {}: {e}", mail.id),
                             }
+                            batch_count += 1;
+                            dirty = true;
                         }
-                        batch_count += mails.len() as u64;
-                    }
-                    IndexCmd::Delete { id } => {
-                        let id_term = Term::from_field_text(self.schema.f_id, &id);
-                        let _ = writer.delete_term(id_term);
-                        batch_count += 1;
+                        IndexCmd::ReindexBatch { mails } => {
+                            for mail in &mails {
+                                let id_term = Term::from_field_text(self.schema.f_id, &mail.id);
+                                let _ = writer.delete_term(id_term);
+                                match self.schema.build_doc(mail) {
+                                    Ok(doc) => {
+                                        if writer.add_document(doc).is_err() {
+                                            warn!("索引写入失败: {}", mail.id);
+                                        }
+                                    }
+                                    Err(e) => warn!("索引文档构建失败 {}: {e}", mail.id),
+                                }
+                            }
+                            batch_count += mails.len() as u64;
+                            dirty = true;
+                        }
+                        IndexCmd::Delete { id } => {
+                            let id_term = Term::from_field_text(self.schema.f_id, &id);
+                            let _ = writer.delete_term(id_term);
+                            batch_count += 1;
+                            dirty = true;
+                        }
+                    },
+                    Err(_) => {
+                        let _ = writer.commit();
+                        return;
                     }
                 },
-                None => {
-                    let _ = writer.commit();
-                    return;
+                // 定时提交：空闲时也能及时让写入可见
+                recv(tick) -> _ => {
+                    if dirty {
+                        if let Err(e) = writer.commit() {
+                            warn!("索引提交失败: {e}");
+                        }
+                        batch_count = 0;
+                        dirty = false;
+                    }
                 }
             }
 
-            if (batch_count >= 1000 || last_commit.elapsed() >= Duration::from_millis(500))
-                && batch_count > 0
-            {
-                let _ = writer.commit();
+            if batch_count >= 1000 && dirty {
+                if let Err(e) = writer.commit() {
+                    warn!("索引提交失败: {e}");
+                }
                 batch_count = 0;
-                last_commit = std::time::Instant::now();
+                dirty = false;
             }
         }
     }

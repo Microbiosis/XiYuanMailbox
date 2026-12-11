@@ -83,7 +83,7 @@ impl Watchdog {
 
     /// 上次心跳距今的时长
     pub fn time_since_last_heartbeat(&self) -> Duration {
-        let last = *self.last_heartbeat.lock().unwrap();
+        let last = *crate::lock_or_recover(&self.last_heartbeat, "Watchdog.last_heartbeat");
         Instant::now().duration_since(last)
     }
 

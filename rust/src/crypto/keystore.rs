@@ -218,7 +218,7 @@ pub fn save_store(path: &str) -> Result<(), String> {
     let cipher = Aes256Gcm::new_from_slice(&master_key).map_err(|e| format!("cipher: {e}"))?;
     let mut nonce_bytes = [0u8; 12];
     OsRng.fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
+    let nonce = &Nonce::from(nonce_bytes);
     let ciphertext = cipher
         .encrypt(nonce, keys_json.as_bytes())
         .map_err(|e| format!("encrypt: {e}"))?;
@@ -256,9 +256,9 @@ pub fn load_store(path: &str) -> Result<(), String> {
     s.salt = stored_salt;
 
     let cipher = Aes256Gcm::new_from_slice(&master_key).map_err(|e| format!("cipher: {e}"))?;
-    let nonce = Nonce::from_slice(nonce_bytes);
+    let nonce = Nonce::try_from(nonce_bytes).map_err(|_| "nonce 长度错误".to_string())?;
     let plaintext = cipher
-        .decrypt(nonce, ciphertext)
+        .decrypt(&nonce, ciphertext)
         .map_err(|e| format!("decrypt: {e}"))?;
     let json_str = String::from_utf8_lossy(&plaintext);
     let parsed: serde_json::Value =

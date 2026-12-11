@@ -461,11 +461,11 @@ pub fn update_plugin(plugin_id: &str, download_url: &str, release_tag: &str) -> 
 /// 获取所有已安装插件的元数据（plugin_id → meta）
 fn get_installed_meta() -> std::collections::HashMap<String, PluginMeta> {
     let mut map = std::collections::HashMap::new();
-    let plugins_dir = Path::new("plugins");
+    let plugins_dir = crate::paths::plugins_dir();
     if !plugins_dir.exists() {
         return map;
     }
-    if let Ok(entries) = std::fs::read_dir(plugins_dir) {
+    if let Ok(entries) = std::fs::read_dir(&plugins_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
             let meta_path = path.join(".xiyuan_meta.json");
@@ -534,41 +534,17 @@ fn now_secs() -> u64 {
 
 /// HTTP GET JSON（GitHub API 风格，带 User-Agent）
 fn http_get_json(url: &str) -> Result<String, String> {
-    let client = reqwest::blocking::Client::new();
-    let resp = client
-        .get(url)
-        .header("User-Agent", "XiYuanMailbox-PluginRegistry/1.0")
-        .header("Accept", "application/vnd.github.v3+json")
-        .send()
-        .map_err(|e| format!("HTTP: {e}"))?;
-
-    if resp.status().is_success() {
-        resp.text().map_err(|e| format!("读取: {e}"))
-    } else {
-        Err(format!("HTTP {}: {}", resp.status(), url))
-    }
+    crate::net::http::get_json(url, "application/vnd.github.v3+json")
 }
 
 /// HTTP GET 文本
 fn http_get_text(url: &str) -> Result<String, String> {
-    let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP: {e}"))?;
-    if resp.status().is_success() {
-        resp.text().map_err(|e| format!("读取: {e}"))
-    } else {
-        Err(format!("HTTP {}: {}", resp.status(), url))
-    }
+    crate::net::http::get_text(url)
 }
 
 /// HTTP GET 字节
 fn http_get_bytes(url: &str) -> Result<Vec<u8>, String> {
-    let resp = reqwest::blocking::get(url).map_err(|e| format!("HTTP: {e}"))?;
-    if resp.status().is_success() {
-        resp.bytes()
-            .map(|b| b.to_vec())
-            .map_err(|e| format!("读取: {e}"))
-    } else {
-        Err(format!("HTTP {}: {}", resp.status(), url))
-    }
+    crate::net::http::get_bytes(url)
 }
 
 // ═══════════════════════════════════════════════════════════

@@ -28,6 +28,52 @@ impl ImapSession {
     }
 
     pub fn connect(&mut self, password: &str) -> Result<(), String> {
+        let target = format!("{}@{}:{}", self.username, self.host, self.port);
+
+        // Sentinel 检查：失败次数锁定（Fail Open — 未初始化或内部错误放行）
+        if let Some(sentinel) = crate::sentinel::try_global_sentinel() {
+            match sentinel.is_blocked(&target, crate::sentinel::SentinelAction::ImapConnect) {
+                Ok(Some(expires_at)) => {
+                    let remaining = expires_at.saturating_sub(crate::now());
+                    return Err(format!("账户暂时被锁定，请 {remaining} 秒后重试"));
+                }
+                Ok(None) => {}
+                Err(e) => tracing::warn!("Sentinel 检查失败（Fail Open）: {e}"),
+            }
+        }
+
+        let kind = match self.do_connect(password) {
+            Ok(()) => ConnectOutcome::Success,
+            Err(err) => classify_connect_error(&err),
+        };
+
+        if let Some(sentinel) = crate::sentinel::try_global_sentinel() {
+            let action_result = match kind {
+                ConnectOutcome::Success => crate::sentinel::SentinelActionResult::Success,
+                ConnectOutcome::AuthFailure => crate::sentinel::SentinelActionResult::Failed,
+                // 网络 / TLS / 超时类故障不消耗密码错误配额
+                ConnectOutcome::Infrastructure => {
+                    tracing::debug!("IMAP 基础设施错误，不计入认证失败计数: target={target}");
+                    crate::sentinel::SentinelActionResult::Success
+                }
+            };
+            if let Err(e) = sentinel.report_activity(
+                &target,
+                crate::sentinel::SentinelAction::ImapConnect,
+                action_result,
+            ) {
+                tracing::warn!("Sentinel 报告失败: {e}");
+            }
+        }
+
+        match kind {
+            ConnectOutcome::Success => Ok(()),
+            ConnectOutcome::AuthFailure => Err("IMAP 登录失败：用户名或密码错误".to_string()),
+            ConnectOutcome::Infrastructure => Err("IMAP 登录失败：网络或 TLS 错误".to_string()),
+        }
+    }
+
+    fn do_connect(&mut self, password: &str) -> Result<(), String> {
         let tcp = TcpStream::connect((self.host.as_str(), self.port))
             .map_err(|e| format!("IMAP TCP connect: {e}"))?;
         tcp.set_read_timeout(Some(Duration::from_secs(30)))
@@ -215,6 +261,32 @@ fn format_addr(mailbox: Option<&str>, host: Option<&str>) -> String {
     }
 }
 
+/// IMAP 连接结果分类 — 仅"密码错"会消耗 Sentinel 失败配额
+#[derive(Debug, PartialEq, Eq)]
+enum ConnectOutcome {
+    Success,
+    AuthFailure,
+    Infrastructure,
+}
+
+fn classify_connect_error(err: &str) -> ConnectOutcome {
+    let lower = err.to_lowercase();
+    if lower.contains("imap login") {
+        ConnectOutcome::AuthFailure
+    } else if lower.contains("tcp connect")
+        || lower.contains("tcp timeout")
+        || lower.contains("tls")
+        || lower.contains("connection")
+        || lower.contains("timed out")
+        || lower.contains("network")
+    {
+        ConnectOutcome::Infrastructure
+    } else {
+        // 未识别的错误保守视为基础设施错误，避免误锁合法账户
+        ConnectOutcome::Infrastructure
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,5 +298,29 @@ mod tests {
         assert_eq!(session.port, 993);
         assert_eq!(session.username, "user@example.com");
         assert!(!session.connected());
+    }
+
+    #[test]
+    fn test_classify_connect_error_distinguishes_auth() {
+        assert_eq!(
+            classify_connect_error("IMAP login: invalid credentials"),
+            ConnectOutcome::AuthFailure
+        );
+        assert_eq!(
+            classify_connect_error("IMAP TCP connect: connection refused"),
+            ConnectOutcome::Infrastructure
+        );
+        assert_eq!(
+            classify_connect_error("TLS handshake: certificate verify failed"),
+            ConnectOutcome::Infrastructure
+        );
+        assert_eq!(
+            classify_connect_error("TCP timeout: operation timed out"),
+            ConnectOutcome::Infrastructure
+        );
+        assert_eq!(
+            classify_connect_error("unknown failure"),
+            ConnectOutcome::Infrastructure
+        );
     }
 }

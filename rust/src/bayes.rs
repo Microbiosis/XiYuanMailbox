@@ -13,7 +13,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::RwLock;
+use std::sync::{LazyLock, RwLock};
 use tracing::info;
 
 // ═══════════════════════════════════════════════════════════
@@ -37,12 +37,8 @@ pub struct ClassifyResult {
 
 /// Naive Bayes 分类器
 pub struct BayesClassifier {
-    /// 词 → (垃圾次数, 正常次数)
-    words: RwLock<HashMap<String, WordStats>>,
-    /// 总垃圾邮件数
-    spam_total: RwLock<u64>,
-    /// 总正常邮件数
-    ham_total: RwLock<u64>,
+    /// 词表与样本总数（单锁保证读写一致性）
+    model: RwLock<BayesModel>,
     /// 阈值（spam_prob >= threshold → is_spam = true）
     threshold: f64,
 }
@@ -50,9 +46,11 @@ pub struct BayesClassifier {
 impl BayesClassifier {
     pub fn new(threshold: f64) -> Self {
         Self {
-            words: RwLock::new(HashMap::with_capacity(100_000)),
-            spam_total: RwLock::new(0),
-            ham_total: RwLock::new(0),
+            model: RwLock::new(BayesModel {
+                words: HashMap::with_capacity(100_000),
+                spam_total: 0,
+                ham_total: 0,
+            }),
             threshold,
         }
     }
@@ -86,18 +84,16 @@ impl BayesClassifier {
     /// 训练：输入邮件正文 + 是否为垃圾邮件
     pub fn train(&self, text: &str, is_spam: bool) {
         let tokens = Self::tokenize(text);
-        let mut words = self.words.write().unwrap();
+        let mut model = crate::write_or_recover(&self.model, "Bayes.model");
 
         if is_spam {
-            let mut total = self.spam_total.write().unwrap();
-            *total += 1;
+            model.spam_total += 1;
         } else {
-            let mut total = self.ham_total.write().unwrap();
-            *total += 1;
+            model.ham_total += 1;
         }
 
         for token in tokens {
-            let entry = words.entry(token).or_default();
+            let entry = model.words.entry(token).or_default();
             if is_spam {
                 entry.spam_count += 1;
             } else {
@@ -109,9 +105,10 @@ impl BayesClassifier {
     /// 分类：返回垃圾邮件概率
     pub fn classify(&self, text: &str) -> ClassifyResult {
         let tokens = Self::tokenize(text);
-        let words = self.words.read().unwrap();
-        let spam_total = *self.spam_total.read().unwrap();
-        let ham_total = *self.ham_total.read().unwrap();
+        let model = crate::read_or_recover(&self.model, "Bayes.model");
+        let words = &model.words;
+        let spam_total = model.spam_total;
+        let ham_total = model.ham_total;
 
         // 先验概率（Laplace 平滑，k=1）
         let vocab_size = words.len() as f64;
@@ -166,37 +163,32 @@ impl BayesClassifier {
 
     /// 统计信息
     pub fn stats(&self) -> ClassifierStats {
+        let model = crate::read_or_recover(&self.model, "Bayes.model");
         ClassifierStats {
-            spam_count: *self.spam_total.read().unwrap(),
-            ham_count: *self.ham_total.read().unwrap(),
-            word_count: self.words.read().unwrap().len() as u64,
+            spam_count: model.spam_total,
+            ham_count: model.ham_total,
+            word_count: model.words.len() as u64,
             threshold: self.threshold,
         }
     }
 
     /// 序列化模型用于持久化
     pub fn serialize_model(&self) -> String {
-        let model = BayesModel {
-            words: self.words.read().unwrap().clone(),
-            spam_total: *self.spam_total.read().unwrap(),
-            ham_total: *self.ham_total.read().unwrap(),
-        };
-        serde_json::to_string(&model).unwrap_or_default()
+        let model = crate::read_or_recover(&self.model, "Bayes.model");
+        serde_json::to_string(&*model).unwrap_or_default()
     }
 
     /// 从序列化数据恢复模型
     pub fn deserialize_model(&self, json: &str) -> Result<(), String> {
-        let model: BayesModel =
+        let loaded: BayesModel =
             serde_json::from_str(json).map_err(|e| format!("反序列化失败: {e}"))?;
-        let mut words = self.words.write().unwrap();
-        *words = model.words;
-        *self.spam_total.write().unwrap() = model.spam_total;
-        *self.ham_total.write().unwrap() = model.ham_total;
+        let mut model = crate::write_or_recover(&self.model, "Bayes.model");
+        *model = loaded;
         info!(
             "贝叶斯模型已加载: {} 垃圾 / {} 正常 / {} 词",
             model.spam_total,
             model.ham_total,
-            words.len()
+            model.words.len()
         );
         Ok(())
     }
@@ -333,11 +325,10 @@ fn is_stop_word(word: &str) -> bool {
 // 全局单例
 // ═══════════════════════════════════════════════════════════
 
-use std::sync::OnceLock;
-static CLASSIFIER: OnceLock<BayesClassifier> = OnceLock::new();
+static CLASSIFIER: LazyLock<BayesClassifier> = LazyLock::new(|| BayesClassifier::new(0.9));
 
 pub fn global_classifier() -> &'static BayesClassifier {
-    CLASSIFIER.get_or_init(|| BayesClassifier::new(0.9))
+    &CLASSIFIER
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -423,5 +414,43 @@ mod tests {
                 .iter()
                 .any(|t| t == "垃圾邮件请勿相信" || t.contains("垃圾"))
         );
+    }
+
+    #[test]
+    fn test_concurrent_train_classify() {
+        let c = std::sync::Arc::new(BayesClassifier::new(0.9));
+        let handles: Vec<_> = (0..8)
+            .map(|i| {
+                let c = c.clone();
+                std::thread::spawn(move || {
+                    for n in 0..10_000 {
+                        c.train("buy cheap viagra now", i % 2 == 0);
+                        if n % 100 == 0 {
+                            let r = c.classify("cheap offer winner");
+                            assert!((0.0..=1.0).contains(&r.spam_prob));
+                        }
+                    }
+                })
+            })
+            .collect();
+        for h in handles {
+            h.join().unwrap();
+        }
+        let s = c.stats();
+        assert_eq!(s.spam_count + s.ham_count, 80_000);
+    }
+
+    #[test]
+    fn test_poisoned_lock_recovers() {
+        let c = std::sync::Arc::new(BayesClassifier::new(0.9));
+        let c2 = c.clone();
+        let _ = std::thread::spawn(move || {
+            let _guard = c2.model.write().unwrap();
+            panic!("毒化锁");
+        })
+        .join();
+        // 锁已毒化，但调用不应 panic
+        c.train("hello world", false);
+        assert_eq!(c.stats().ham_count, 1);
     }
 }

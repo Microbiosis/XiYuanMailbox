@@ -43,7 +43,7 @@ pub fn api_offline_enqueue(
 /// 列出所有离线操作
 pub fn api_offline_list() -> anyhow::Result<Vec<OfflineOpInfo>> {
     let store = crate::offline::get_store();
-    let s = store.read().unwrap();
+    let s = crate::read_or_recover(store, "OfflineQueue");
     Ok(s.ops.iter().map(op_to_info).collect())
 }
 
@@ -102,10 +102,10 @@ fn replay_pending_ops() -> u32 {
                     op.status = "retry".into();
                     // 重新入队
                     let store = crate::offline::get_store();
-                    let mut s = store.write().unwrap();
+                    let mut s = crate::write_or_recover(store, "OfflineQueue");
                     let idx = s
                         .ops
-                        .binary_search_by_key(&op.priority, |o| o.priority)
+                        .binary_search_by(|o| op.priority.cmp(&o.priority))
                         .unwrap_or_else(|i| i);
                     s.ops.insert(idx, op.clone());
                     if let Ok(db) = super::storage::ensure_store() {

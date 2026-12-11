@@ -142,13 +142,13 @@ impl Default for MailCache {
 // 全局缓存单例
 // ═══════════════════════════════════════════════════════════
 
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
-static GLOBAL_MAIL_CACHE: OnceLock<MailCache> = OnceLock::new();
+static GLOBAL_MAIL_CACHE: LazyLock<MailCache> = LazyLock::new(|| MailCache::new(50));
 
 /// 获取全局邮件缓存实例
 pub fn global_cache() -> &'static MailCache {
-    GLOBAL_MAIL_CACHE.get_or_init(|| MailCache::new(50))
+    &GLOBAL_MAIL_CACHE
 }
 
 // ═══════════════════════════════════════════════════════════

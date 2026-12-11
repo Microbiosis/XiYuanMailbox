@@ -85,13 +85,13 @@ impl XiYuanTls {
             .map_err(|_| format!("TLS 握手超时 ({CONNECT_TIMEOUT:.0?})"))?
             .map_err(|e| format!("TLS: {e}"))?;
 
-        *self.stream.lock().unwrap() = Some(tls_stream);
-        *self.connected.lock().unwrap() = true;
+        *crate::lock_or_recover(&self.stream, "Tls.stream") = Some(tls_stream);
+        *crate::lock_or_recover(&self.connected, "Tls.connected") = true;
         Ok(true)
     }
 
     pub fn send(&self, data: &[u8]) -> Result<i64, String> {
-        let mut guard = self.stream.lock().unwrap();
+        let mut guard = crate::lock_or_recover(&self.stream, "Tls.stream");
         if let Some(ref mut s) = *guard {
             let bytes = data.to_vec();
             rt().block_on(tokio::time::timeout(IO_TIMEOUT, s.write_all(&bytes)))
@@ -107,7 +107,7 @@ impl XiYuanTls {
         let len = size.unwrap_or(4096);
         let mut buf = vec![0u8; len];
 
-        let mut guard = self.stream.lock().unwrap();
+        let mut guard = crate::lock_or_recover(&self.stream, "Tls.stream");
         if let Some(ref mut s) = *guard {
             match rt().block_on(tokio::time::timeout(IO_TIMEOUT, s.read(&mut buf))) {
                 Ok(Ok(0)) => Ok(None),
@@ -124,8 +124,8 @@ impl XiYuanTls {
     }
 
     pub fn close(&self) {
-        *self.stream.lock().unwrap() = None;
-        *self.connected.lock().unwrap() = false;
+        *crate::lock_or_recover(&self.stream, "Tls.stream") = None;
+        *crate::lock_or_recover(&self.connected, "Tls.connected") = false;
     }
 }
 

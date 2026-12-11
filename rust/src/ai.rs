@@ -176,7 +176,7 @@ impl AiClient {
         model: Option<&str>,
     ) -> Result<String, String> {
         let config = global_config();
-        let guard = config.backend.read().unwrap();
+        let guard = crate::read_or_recover(&config.backend, "AiConfig.backend");
         let backend = guard
             .as_ref()
             .ok_or("AI 未配置：请先在设置中配置 AI 服务")?;
@@ -450,7 +450,7 @@ mod tests {
     #[test]
     fn test_ai_disabled_by_default() {
         let config = AiConfig::default();
-        assert!(config.backend.read().unwrap().is_none());
+        assert!(crate::read_or_recover(&config.backend, "AiConfig.backend").is_none());
     }
 
     #[test]
@@ -480,7 +480,7 @@ mod tests {
     #[test]
     fn test_privacy_confirmed_blocks_chat() {
         let config = global_config();
-        *config.backend.write().unwrap() = Some(AiBackend {
+        *crate::write_or_recover(&config.backend, "AiConfig.backend") = Some(AiBackend {
             endpoint: "http://localhost:11434".into(),
             api_key: None,
             model: "llama3".into(),

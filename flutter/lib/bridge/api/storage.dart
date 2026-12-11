@@ -3,12 +3,12 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
-import '../api.dart';
 import '../frb_generated.dart';
+import 'models.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `ensure_searcher`, `ensure_store`, `init_storage_engine`, `storage_mail_to_info`
-// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `api_storage_set_engine`
+// These functions are ignored (category: IgnoreBecauseExplicitAttribute): `api_storage_delete`, `api_storage_fetch_inbox`, `api_storage_fetch_mail`, `api_storage_search_query`, `api_storage_set_engine`, `api_storage_toggle_read`, `api_storage_toggle_star`
 
 bool apiStorageInit() => RustLib.instance.api.crateApiStorageApiStorageInit();
 
@@ -29,32 +29,3 @@ Future<List<MailInfo>> apiStorageSearch({
   limit: limit,
   offset: offset,
 );
-
-bool apiStorageToggleRead({required String mailId}) =>
-    RustLib.instance.api.crateApiStorageApiStorageToggleRead(mailId: mailId);
-
-bool apiStorageToggleStar({required String mailId}) =>
-    RustLib.instance.api.crateApiStorageApiStorageToggleStar(mailId: mailId);
-
-bool apiStorageDelete({required String mailId}) =>
-    RustLib.instance.api.crateApiStorageApiStorageDelete(mailId: mailId);
-
-MailInfo? apiStorageFetchMail({required String mailId}) =>
-    RustLib.instance.api.crateApiStorageApiStorageFetchMail(mailId: mailId);
-
-/// 按文件夹获取邮件列表（直通轨）
-List<MailInfo> apiStorageFetchInbox({
-  required String folder,
-  required int limit,
-  required int offset,
-}) => RustLib.instance.api.crateApiStorageApiStorageFetchInbox(
-  folder: folder,
-  limit: limit,
-  offset: offset,
-);
-
-/// IMAP 风格查询字符串搜索（直通轨）
-///
-/// 支持语法: from:xxx to:xxx is:read has:attachment after:YYYY-MM-DD folder:xxx tag:xxx
-SearchResult apiStorageSearchQuery({required String query}) =>
-    RustLib.instance.api.crateApiStorageApiStorageSearchQuery(query: query);

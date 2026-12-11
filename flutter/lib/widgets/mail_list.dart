@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import '../bridge/api.dart';
+import '../bridge/api/models.dart';
 
 class MailList extends StatelessWidget {
   final List<MailInfo> mails;

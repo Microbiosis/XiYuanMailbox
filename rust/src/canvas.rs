@@ -189,7 +189,7 @@ impl CanvasManager {
         }
         let buf = Arc::new(Mutex::new(PixelBuffer::new(width, height)));
         let id = self.next_texture_id.fetch_add(1, Ordering::Relaxed);
-        self.canvases.write().unwrap().insert(name.to_string(), buf);
+        crate::write_or_recover(&self.canvases, "Canvas.canvases").insert(name.to_string(), buf);
         debug!(
             "Canvas '{}' created: {}x{}, texture_id={}",
             name, width, height, id
@@ -199,17 +199,19 @@ impl CanvasManager {
 
     /// 获取画板引用
     pub fn get(&self, name: &str) -> Option<Arc<Mutex<PixelBuffer>>> {
-        self.canvases.read().unwrap().get(name).cloned()
+        crate::read_or_recover(&self.canvases, "Canvas.canvases")
+            .get(name)
+            .cloned()
     }
 
     /// 销毁画板
     pub fn destroy(&self, name: &str) {
-        self.canvases.write().unwrap().remove(name);
+        crate::write_or_recover(&self.canvases, "Canvas.canvases").remove(name);
     }
 
     /// 刷新所有画板（跳过 Flutter 正在读取的缓冲区，防止撕裂）
     pub fn flush_all(&self) {
-        for (_, buf) in self.canvases.read().unwrap().iter() {
+        for (_, buf) in crate::read_or_recover(&self.canvases, "Canvas.canvases").iter() {
             if let Ok(mut b) = buf.lock() {
                 if !b.locked_for_read.load(Ordering::Acquire) {
                     b.flush();
@@ -223,11 +225,11 @@ impl CanvasManager {
 // 全局画板管理器
 // ═══════════════════════════════════════════════════════════
 
-use std::sync::OnceLock;
-static CANVAS_MGR: OnceLock<CanvasManager> = OnceLock::new();
+use std::sync::LazyLock;
+static CANVAS_MGR: LazyLock<CanvasManager> = LazyLock::new(CanvasManager::new);
 
 pub fn global_canvas() -> &'static CanvasManager {
-    CANVAS_MGR.get_or_init(CanvasManager::new)
+    &CANVAS_MGR
 }
 
 // ═══════════════════════════════════════════════════════════

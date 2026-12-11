@@ -32,6 +32,76 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
+# ── ATL/MFC 探测 ──
+# 第三方插件 `flutter_local_notifications_windows` 直接 `#include <atlbase.h>`，
+# 需要宿主 VS 安装包含 ATL/MFC 组件。我们通过 CMake / vswhere 自动发现最新
+# MSVC 工具集的路径，避免将绝对路径硬编码到某个具体开发机上。
+#
+# 优先级：
+#   1. 用户通过环境变量 `XIYUAN_MSVC_ATLMFC` 显式指定（CI 上常用）
+#   2. 通过 vswhere 找到最新 VS 实例 → 最新 MSVC 工具集 → atlmfc 子目录
+#   3. 退避到标准默认位置（仅在单开发机场景下生效；CI 建议使用方法 1）
+if(MSVC)
+  set(_atlmfc_path "")
+  if(DEFINED ENV{XIYUAN_MSVC_ATLMFC} AND NOT "$ENV{XIYUAN_MSVC_ATLMFC}" STREQUAL "")
+    set(_atlmfc_path "$ENV{XIYUAN_MSVC_ATLMFC}")
+  else()
+    # vswhere 通常位于 %ProgramFiles(x86)%/Microsoft Visual Studio/Installer/vswhere.exe，
+    # CMake 不能直接展开带括号的 env 名，所以直接列举已知位置。
+    if(EXISTS "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe")
+      set(_vswhere_exe "C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe")
+    elseif(EXISTS "C:/Program Files/Microsoft Visual Studio/Installer/vswhere.exe")
+      set(_vswhere_exe "C:/Program Files/Microsoft Visual Studio/Installer/vswhere.exe")
+    else()
+      set(_vswhere_exe "")
+    endif()
+    if(_vswhere_exe)
+      execute_process(
+        COMMAND "${_vswhere_exe}" -all -products * -property installationPath
+        OUTPUT_VARIABLE _vs_install_paths
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+      )
+      string(REPLACE "\n" ";" _vs_install_paths "${_vs_install_paths}")
+      foreach(_vs_install_path IN LISTS _vs_install_paths)
+        if(NOT _vs_install_path OR NOT EXISTS "${_vs_install_path}")
+          continue()
+        endif()
+        file(GLOB _msvc_toolsets
+          LIST_DIRECTORIES true
+          "${_vs_install_path}/VC/Tools/MSVC/*"
+        )
+        if(_msvc_toolsets)
+          list(SORT _msvc_toolsets COMPARE NATURAL ORDER DESCENDING)
+          list(GET _msvc_toolsets 0 _msvc_root)
+          if(EXISTS "${_msvc_root}/atlmfc/include")
+            set(_atlmfc_path "${_msvc_root}/atlmfc")
+            break()
+          endif()
+        endif()
+      endforeach()
+    endif()
+  endif()
+
+  if(EXISTS "${_atlmfc_path}/include")
+    include_directories("${_atlmfc_path}/include")
+  endif()
+  if(EXISTS "${_atlmfc_path}/lib/x64")
+    link_directories("${_atlmfc_path}/lib/x64")
+  endif()
+endif()
+
+# ── Rust 宿主 DLL ──
+set(RUST_PROJECT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../rust")
+set(RUST_DLL "${RUST_PROJECT_DIR}/target/release/xiyuan_core.dll")
+
+add_custom_command(
+  OUTPUT "${RUST_DLL}"
+  COMMAND cargo build --release --manifest-path "${RUST_PROJECT_DIR}/Cargo.toml"
+  COMMENT "Building Rust host library..."
+  WORKING_DIRECTORY "${RUST_PROJECT_DIR}"
+)
+add_custom_target(rust_lib DEPENDS "${RUST_DLL}")
+
 # Compilation settings that should be applied to most targets.
 #
 # Be cautious about adding new options here, as plugins use this function by
@@ -106,3 +176,11 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# ── Rust cdylib 安装规则 ──
+# 仅当 Cargo 产物存在时安装，避免在纯 Flutter 调试构建（未运行 cargo build）下报错。
+if(EXISTS "${RUST_DLL}")
+  install(FILES "${RUST_DLL}"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endif()

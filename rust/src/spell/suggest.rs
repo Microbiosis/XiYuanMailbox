@@ -100,7 +100,7 @@ pub fn suggest(word: &str, limit: Option<usize>) -> Vec<String> {
 
     // 2. 遍历词典计算编辑距离
     let state = super::get_state();
-    let s = state.read().unwrap();
+    let s = crate::read_or_recover(state, "Spell.state");
     let mut candidates: Vec<(usize, String)> = s
         .dictionary
         .iter()

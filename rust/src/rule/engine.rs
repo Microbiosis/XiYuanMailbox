@@ -6,28 +6,38 @@ use std::collections::HashMap;
 
 use crate::now;
 
+const LOCK_NAME: &str = "RuleStore";
+
 /// 添加规则（内存 + redb 双写）
 pub fn add_rule(rule: super::Rule) {
-    let store = super::get_store();
-    let mut s = store.write().unwrap();
+    {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        let id = rule.id.clone();
+        s.rules.insert(id, rule.clone());
+        s.rebuild_cache();
+    }
+    // 锁外持久化：redb 写事务会 fsync，不应阻塞其他读取
     if let Ok(db) = crate::api::storage::ensure_store() {
         let _ = db.put_rule(&rule);
     }
-    let id = rule.id.clone();
-    s.rules.insert(id, rule);
-    s.rebuild_cache();
 }
 
 /// 删除规则（内存 + redb 双删）
 pub fn remove_rule(id: &str) -> bool {
-    let store = super::get_store();
-    let mut s = store.write().unwrap();
-    let removed = s.rules.remove(id).is_some();
+    let removed = {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        let removed = s.rules.remove(id).is_some();
+        if removed {
+            s.rebuild_cache();
+        }
+        removed
+    };
     if removed {
         if let Ok(db) = crate::api::storage::ensure_store() {
             let _ = db.delete_rule(id);
         }
-        s.rebuild_cache();
     }
     removed
 }
@@ -35,21 +45,21 @@ pub fn remove_rule(id: &str) -> bool {
 /// 获取规则
 pub fn get_rule(id: &str) -> Option<super::Rule> {
     let store = super::get_store();
-    let s = store.read().unwrap();
+    let s = crate::read_or_recover(store, LOCK_NAME);
     s.rules.get(id).cloned()
 }
 
 /// 获取规则 ID 列表（按优先级排序）
 pub fn get_rules() -> Vec<String> {
     let store = super::get_store();
-    let s = store.read().unwrap();
+    let s = crate::read_or_recover(store, LOCK_NAME);
     s.sorted_cache.clone()
 }
 
 /// 评估单条规则是否匹配
 pub fn evaluate(rule_id: &str, fields: &HashMap<String, String>, folder: Option<&str>) -> bool {
     let store = super::get_store();
-    let s = store.read().unwrap();
+    let s = crate::read_or_recover(store, LOCK_NAME);
     let rule = match s.rules.get(rule_id) {
         Some(r) => r,
         None => return false,
@@ -73,7 +83,7 @@ pub fn execute(
 ) -> (Vec<String>, Vec<super::Action>) {
     let exec_mode = mode.unwrap_or("first_match");
     let store = super::get_store();
-    let s = store.read().unwrap();
+    let s = crate::read_or_recover(store, LOCK_NAME);
     let mut matched_ids = Vec::new();
     let mut all_actions = Vec::new();
 
@@ -250,94 +260,115 @@ fn eval_logic(rule: &super::Rule, fields: &HashMap<String, String>) -> bool {
 
 /// 设置规则启用状态（内存 + redb 双写）
 pub fn set_enabled(id: &str, enabled: bool) -> bool {
-    let store = super::get_store();
-    let mut s = store.write().unwrap();
-    if let Some(r) = s.rules.get_mut(id) {
-        r.enabled = enabled;
-        if let Ok(db) = crate::api::storage::ensure_store() {
-            let _ = db.put_rule(r);
+    let updated = {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        match s.rules.get_mut(id) {
+            Some(r) => {
+                r.enabled = enabled;
+                let snapshot = r.clone();
+                s.rebuild_cache();
+                Some(snapshot)
+            }
+            None => None,
         }
-        s.rebuild_cache();
-        true
-    } else {
-        false
+    };
+    match updated {
+        Some(rule) => {
+            if let Ok(db) = crate::api::storage::ensure_store() {
+                let _ = db.put_rule(&rule);
+            }
+            true
+        }
+        None => false,
     }
 }
 
 /// 清空规则（内存 + redb 双清）
 pub fn clear_rules() {
-    let store = super::get_store();
-    let mut s = store.write().unwrap();
-    // 从 redb 中删除所有规则
+    let ids: Vec<String> = {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        let ids = s.rules.keys().cloned().collect();
+        s.rules.clear();
+        s.sorted_cache.clear();
+        ids
+    };
+    // 锁外删除持久化
     if let Ok(db) = crate::api::storage::ensure_store() {
-        for id in s.rules.keys() {
+        for id in &ids {
             let _ = db.delete_rule(id);
         }
     }
-    s.rules.clear();
-    s.sorted_cache.clear();
 }
 
 /// 更新规则（内存 + redb 双写）
 pub fn update_rule(id: &str, patch: &HashMap<String, String>) -> bool {
-    let store = super::get_store();
-    let mut s = store.write().unwrap();
-    let rule = match s.rules.get_mut(id) {
-        Some(r) => r,
-        None => return false,
+    let updated = {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        let rule = match s.rules.get_mut(id) {
+            Some(r) => r,
+            None => return false,
+        };
+        if let Some(name) = patch.get("name") {
+            rule.name = name.clone();
+        }
+        if let Some(t) = patch.get("type") {
+            rule.rule_type = t.clone();
+        }
+        if let Some(st) = patch.get("status") {
+            rule.status = st.clone();
+        }
+        if let Some(p) = patch.get("priority") {
+            rule.priority = p.parse().unwrap_or(5);
+        }
+        if let Some(logic) = patch.get("logic") {
+            rule.logic = logic.clone();
+        }
+        if let Some(en) = patch.get("enabled") {
+            rule.enabled = en == "true";
+        }
+        if let Some(som) = patch.get("stop_on_match") {
+            rule.stop_on_match = som == "true";
+        }
+        let snapshot = rule.clone();
+        s.rebuild_cache();
+        snapshot
     };
-    if let Some(name) = patch.get("name") {
-        rule.name = name.clone();
-    }
-    if let Some(t) = patch.get("type") {
-        rule.rule_type = t.clone();
-    }
-    if let Some(st) = patch.get("status") {
-        rule.status = st.clone();
-    }
-    if let Some(p) = patch.get("priority") {
-        rule.priority = p.parse().unwrap_or(5);
-    }
-    if let Some(logic) = patch.get("logic") {
-        rule.logic = logic.clone();
-    }
-    if let Some(en) = patch.get("enabled") {
-        rule.enabled = en == "true";
-    }
-    if let Some(som) = patch.get("stop_on_match") {
-        rule.stop_on_match = som == "true";
-    }
     if let Ok(db) = crate::api::storage::ensure_store() {
-        let _ = db.put_rule(rule);
+        let _ = db.put_rule(&updated);
     }
-    s.rebuild_cache();
     true
 }
 
 /// 复制规则
 pub fn duplicate_rule(id: &str, new_name: Option<&str>) -> Option<String> {
-    let store = super::get_store();
-    let mut s = store.write().unwrap();
-    let source = s.rules.get(id)?.clone();
-    let new_id = format!("{:x}", now());
-    let mut dup = source;
-    dup.id = new_id.clone();
-    dup.name = new_name
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| format!("{} (副本)", dup.name));
-    dup.created_at = now();
+    let (new_id, dup) = {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        let source = s.rules.get(id)?.clone();
+        let new_id = format!("{:x}", now());
+        let mut dup = source;
+        dup.id = new_id.clone();
+        dup.name = new_name
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| format!("{} (副本)", dup.name));
+        dup.created_at = now();
+        s.rules.insert(new_id.clone(), dup.clone());
+        s.rebuild_cache();
+        (new_id, dup)
+    };
     if let Ok(db) = crate::api::storage::ensure_store() {
         let _ = db.put_rule(&dup);
     }
-    s.rules.insert(new_id.clone(), dup);
-    s.rebuild_cache();
     Some(new_id)
 }
 
 /// 导出规则为 JSON（完整序列化，含 conditions/actions/folders）
 pub fn export_rules() -> Result<String, String> {
     let store = super::get_store();
-    let s = store.read().map_err(|e| e.to_string())?;
+    let s = crate::read_or_recover(store, LOCK_NAME);
     let arr: Vec<serde_json::Value> = s
         .rules
         .values()
@@ -350,23 +381,27 @@ pub fn export_rules() -> Result<String, String> {
 pub fn import_rules(json: &str) -> Result<usize, String> {
     let arr: Vec<super::Rule> =
         serde_json::from_str(json).map_err(|e| format!("json parse: {e}"))?;
-    let store = super::get_store();
-    let mut s = store.write().map_err(|e| e.to_string())?;
     let count = arr.len();
-    for rule in arr {
-        if let Ok(db) = crate::api::storage::ensure_store() {
-            let _ = db.put_rule(&rule);
+    {
+        let store = super::get_store();
+        let mut s = crate::write_or_recover(store, LOCK_NAME);
+        for rule in &arr {
+            s.rules.insert(rule.id.clone(), rule.clone());
         }
-        s.rules.insert(rule.id.clone(), rule);
+        s.rebuild_cache();
     }
-    s.rebuild_cache();
+    if let Ok(db) = crate::api::storage::ensure_store() {
+        for rule in &arr {
+            let _ = db.put_rule(rule);
+        }
+    }
     Ok(count)
 }
 
 /// 规则统计
 pub fn get_stats() -> HashMap<String, u32> {
     let store = super::get_store();
-    let s = store.read().unwrap();
+    let s = crate::read_or_recover(store, LOCK_NAME);
     let mut stats = HashMap::new();
     stats.insert("total".to_string(), s.rules.len() as u32);
     let mut enabled = 0u32;

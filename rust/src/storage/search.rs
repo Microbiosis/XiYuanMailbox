@@ -7,7 +7,7 @@ use tantivy::{
     Index,
     IndexReader,
     ReloadPolicy,
-    collector::TopDocs, // tantivy 0.26: TopDocs 不再 impl Collector, 需 terminal 方法 (见 L70)
+    collector::{Count, TopDocs}, // tantivy 0.26: TopDocs 不再 impl Collector, 需 terminal 方法 (见 L70)
     query::{BooleanQuery, Occur, QueryParser, TermQuery},
     schema::OwnedValue, // tantivy 0.26: CompactDocValue → OwnedValue 通过 From trait (见 L82)
     snippet::SnippetGenerator, // tantivy 0.22: 导出从根模块移至子模块
@@ -74,12 +74,13 @@ impl Searcher {
         let collector = TopDocs::with_limit(q.limit)
             .and_offset(q.offset)
             .order_by_score();
-        let top_docs = searcher
-            .search(&query, &collector)
+        // Count 与 TopDocs 组合成元组 collector，一次检索同时拿到真实总数与当前页
+        let (top_docs, total) = searcher
+            .search(&query, &(collector, Count))
             .map_err(|e| StoreError::Tantivy(e.to_string()))?;
 
-        // 提取 mail_id → redb 回表
-        let mail_ids: Vec<String> = top_docs
+        // 提取 mail_id → redb 回表（同时缓存文档地址，避免 snippet 阶段二次解码）
+        let hits: Vec<(String, tantivy::DocAddress)> = top_docs
             .iter()
             .filter_map(|(_score, doc_addr)| {
                 let doc: tantivy::TantivyDocument = searcher.doc(*doc_addr).ok()?;
@@ -88,11 +89,12 @@ impl Searcher {
                 // Source: https://docs.rs/tantivy/0.26.0/tantivy/schema/document/struct.CompactDocValue.html
                 let owned: OwnedValue = val.into();
                 match owned {
-                    OwnedValue::Str(s) => Some(s.to_string()),
+                    OwnedValue::Str(s) => Some((s.to_string(), *doc_addr)),
                     _ => None,
                 }
             })
             .collect();
+        let mail_ids: Vec<String> = hits.iter().map(|(id, _)| id.clone()).collect();
 
         let mails = self.batch_get_from_redb(&mail_ids)?;
 
@@ -100,13 +102,9 @@ impl Searcher {
             .text
             .as_ref()
             .and_then(|_| {
-                if top_docs.is_empty() {
-                    return None;
-                }
+                let (_, doc_addr) = hits.first()?;
                 let sg = SnippetGenerator::create(&searcher, &query, self.schema.f_body).ok()?;
-                let doc = searcher
-                    .doc::<tantivy::TantivyDocument>(top_docs[0].1)
-                    .ok()?;
+                let doc = searcher.doc::<tantivy::TantivyDocument>(*doc_addr).ok()?;
                 Some(vec![sg.snippet_from_doc(&doc).to_html()])
             })
             .unwrap_or_default();
@@ -114,7 +112,7 @@ impl Searcher {
         Ok(SearchResult {
             mails,
             highlights,
-            total: top_docs.len(),
+            total,
             facets: FacetCounts::default(),
         })
     }
@@ -259,101 +257,71 @@ pub fn parse_query_string(input: &str) -> SearchQuery {
         return q;
     }
 
-    let mut remaining = input.to_string();
+    // 分词：空白分隔，双引号内保留空格
+    let tokens = tokenize_query(input);
+    let mut free_text: Vec<String> = Vec::new();
 
-    // 布尔操作符
-    type BoolOp = (&'static str, fn(&mut SearchQuery));
-    let bool_ops: &[BoolOp] = &[
-        ("is:read", |q| q.is_read = Some(true)),
-        ("is:unread", |q| q.is_read = Some(false)),
-        ("is:starred", |q| q.is_starred = Some(true)),
-        ("has:attachment", |q| q.has_attachments = Some(true)),
-        ("has:attachments", |q| q.has_attachments = Some(true)),
-    ];
-
-    for &(pattern, setter) in bool_ops {
-        if remaining.contains(pattern) {
-            setter(&mut q);
-            remaining = remaining.replace(pattern, "");
-        }
-    }
-
-    // Extract value operators
-    macro_rules! extract_val {
-        ($prefix:expr, $setter:expr) => {
-            while let Some(pos) = remaining.find($prefix) {
-                let after = &remaining[pos + $prefix.len()..];
-                let val = if let Some(stripped) = after.strip_prefix('"') {
-                    stripped.find('"').map(|end| stripped[..end].to_string())
-                } else {
-                    after.split_whitespace().next().map(|s| s.to_string())
-                };
-                if let Some(v) = val {
-                    let is_quoted = after.starts_with('"');
-                    let full_len = $prefix.len() + if is_quoted { v.len() + 2 } else { v.len() };
-                    remaining.replace_range(pos..pos + full_len, "");
-                    $setter(&mut q, v);
-                } else {
-                    break;
+    for token in tokens {
+        match token.split_once(':') {
+            Some(("is", "read")) => q.is_read = Some(true),
+            Some(("is", "unread")) => q.is_read = Some(false),
+            Some(("is", "starred")) => q.is_starred = Some(true),
+            Some(("has", "attachment")) | Some(("has", "attachments")) => {
+                q.has_attachments = Some(true)
+            }
+            Some(("folder", v)) => q.folder = Some(v.to_string()),
+            Some(("tag", v)) => q.tags.get_or_insert_with(Vec::new).push(v.to_string()),
+            Some(("after", v)) => {
+                if let Some(ts) = parse_date(v) {
+                    q.date_from = Some(ts);
                 }
             }
-        };
+            Some(("before", v)) => {
+                if let Some(ts) = parse_date(v) {
+                    q.date_to = Some(ts);
+                }
+            }
+            // 字段前缀（from/to/subject）以及未知前缀：原样进入全文检索
+            Some(("body", v)) => free_text.push(v.to_string()),
+            _ => free_text.push(token),
+        }
     }
 
-    extract_val!("from:", |q: &mut SearchQuery, v: String| {
-        q.text = Some(match q.text.take() {
-            Some(existing) => format!("{existing} from:{v}"),
-            None => format!("from:{v}"),
-        });
-    });
-    extract_val!("to:", |q: &mut SearchQuery, v: String| {
-        q.text = Some(match q.text.take() {
-            Some(existing) => format!("{existing} to:{v}"),
-            None => format!("to:{v}"),
-        });
-    });
-    extract_val!("subject:", |q: &mut SearchQuery, v: String| {
-        q.text = Some(match q.text.take() {
-            Some(existing) => format!("{existing} subject:{v}"),
-            None => format!("subject:{v}"),
-        });
-    });
-    extract_val!("body:", |q: &mut SearchQuery, v: String| {
-        q.text = Some(match q.text.take() {
-            Some(existing) => format!("{existing} {v}"),
-            None => v,
-        });
-    });
-    extract_val!("after:", |q: &mut SearchQuery, v: String| {
-        if let Some(ts) = parse_date(&v) {
-            q.date_from = Some(ts);
-        }
-    });
-    extract_val!("before:", |q: &mut SearchQuery, v: String| {
-        if let Some(ts) = parse_date(&v) {
-            q.date_to = Some(ts);
-        }
-    });
-    extract_val!("folder:", |q: &mut SearchQuery, v: String| {
-        q.folder = Some(v);
-    });
-    extract_val!("tag:", |q: &mut SearchQuery, v: String| {
-        q.tags.get_or_insert_with(Vec::new).push(v);
-    });
-
-    // Clean up remaining text
-    let remaining = remaining.replace(" AND ", " ").replace(" OR ", " ");
-    let remaining = remaining.trim_start_matches("NOT ");
-    let remaining = remaining.trim();
+    // AND/OR/NOT 连接词不进入全文
+    let remaining: Vec<&str> = free_text
+        .iter()
+        .map(|s| s.as_str())
+        .filter(|s| !matches!(*s, "AND" | "OR" | "NOT"))
+        .collect();
 
     if !remaining.is_empty() {
-        q.text = Some(match q.text.take() {
-            Some(existing) => format!("{existing} {remaining}"),
-            None => remaining.to_string(),
-        });
+        q.text = Some(remaining.join(" "));
     }
 
     q
+}
+
+/// 按空白分词，双引号内的内容视为一个 token（引号被剥离）。
+fn tokenize_query(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut current = String::new();
+    let mut in_quotes = false;
+
+    for ch in input.chars() {
+        match ch {
+            '"' => in_quotes = !in_quotes,
+            c if c.is_whitespace() && !in_quotes => {
+                if !current.is_empty() {
+                    tokens.push(std::mem::take(&mut current));
+                }
+            }
+            c => current.push(c),
+        }
+    }
+    if !current.is_empty() {
+        tokens.push(current);
+    }
+    tokens
 }
 
 /// 解析 YYYY-MM-DD 日期为 Unix 时间戳
@@ -514,6 +482,23 @@ mod tests {
     fn parse_quoted_value() {
         let q = parse_query_string(r#"from:"Alice Smith""#);
         assert_eq!(q.text.as_deref(), Some("from:Alice Smith"));
+    }
+
+    #[test]
+    fn parse_quoted_folder_with_space() {
+        let q = parse_query_string(r#"folder:"Sent Items" is:unread"#);
+        assert_eq!(q.folder.as_deref(), Some("Sent Items"));
+        assert_eq!(q.is_read, Some(false));
+        assert!(q.text.is_none());
+    }
+
+    #[test]
+    fn parse_unquoted_multi_token() {
+        let q = parse_query_string("from:alice subject:report meeting notes");
+        let text = q.text.as_deref().unwrap();
+        assert!(text.contains("from:alice"));
+        assert!(text.contains("subject:report"));
+        assert!(text.contains("meeting notes"));
     }
 
     #[test]

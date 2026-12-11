@@ -21,7 +21,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import '../bridge/api.dart';
+import '../bridge/api/events.dart';
 
 /// 简化的事件数据类型
 class AppEvent {
@@ -36,6 +36,29 @@ class AppEvent {
 
 /// 事件流 — 通过 frb 推送流消费 Rust EventBus 事件
 class EventStream {
+  EventStream();
+
+  // ── 共享单例（引用计数） ──
+  // 多个服务共享同一个底层推送流，避免每次订阅都在 Rust 侧起一个线程。
+  static EventStream? _shared;
+  static int _sharedRefs = 0;
+
+  /// 获取共享实例（每个 [release] 配对一次）。
+  static EventStream shared() {
+    _shared ??= EventStream();
+    _sharedRefs++;
+    return _shared!;
+  }
+
+  /// 释放共享实例引用；归零时停止底层订阅。
+  void release() {
+    _sharedRefs--;
+    if (_sharedRefs <= 0) {
+      _sharedRefs = 0;
+      _shared?.stop();
+    }
+  }
+
   StreamSubscription<Uint8List>? _subscription;
 
   /// 公开的事件流（广播模式，允许多个监听器）

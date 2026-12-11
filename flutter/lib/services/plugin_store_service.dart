@@ -2,7 +2,9 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import '../bridge/api.dart';
+import '../bridge/api/plugin_install.dart';
+import '../bridge/api/plugin_lifecycle.dart';
+import '../bridge/api/plugin_repo.dart';
 
 /// 插件视图类型
 enum PluginView { discover, installed, updates, detail }
@@ -80,19 +82,19 @@ class PluginStoreService extends ChangeNotifier {
   String? _error;
   String? get error => _error;
 
-  PluginStoreService() {
-    refreshInstalled();
-    refreshRepos();
-    _autoRefreshOnStart();
-  }
+  PluginStoreService();
 
-  /// 启动时后台自动刷新仓库 + 检查更新
-  void _autoRefreshOnStart() async {
+  /// 初始化：加载本地状态并后台刷新仓库/发现/更新。
+  /// 由页面在 initState 中显式调用，构造期不再产生副作用。
+  Future<void> init() async {
+    await refreshInstalled();
+    await refreshRepos();
     try {
-      await refreshRepos();
       await discoverPlugins();
       await refreshUpdates();
-    } catch (_) {}
+    } catch (_) {
+      // 网络不可用时静默，错误已写入 _error
+    }
   }
 
   // ════════════════════════════════════════════════════════════

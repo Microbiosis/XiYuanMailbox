@@ -28,18 +28,20 @@ fn derive_key(master_password: &[u8], salt: &[u8]) -> [u8; KEY_LEN] {
 }
 
 /// AES-256-GCM 加密
-fn encrypt(plain: &[u8], key: &[u8; KEY_LEN]) -> Vec<u8> {
+fn encrypt(plain: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
     use rand::RngCore;
-    let cipher = Aes256Gcm::new_from_slice(key).expect("AES-256-GCM key");
+    let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| format!("AES-256-GCM key: {e}"))?;
     let mut nonce_bytes = [0u8; NONCE_LEN];
     rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    let nonce = Nonce::from_slice(&nonce_bytes);
-    let ciphertext = cipher.encrypt(nonce, plain).expect("AES-256-GCM encrypt");
+    let nonce = &Nonce::from(nonce_bytes);
+    let ciphertext = cipher
+        .encrypt(nonce, plain)
+        .map_err(|_| "AES-256-GCM 加密失败".to_string())?;
     // 格式: nonce(12) || ciphertext(N含tag)
     let mut result = Vec::with_capacity(NONCE_LEN + ciphertext.len());
     result.extend_from_slice(&nonce_bytes);
     result.extend_from_slice(&ciphertext);
-    result
+    Ok(result)
 }
 
 /// AES-256-GCM 解密
@@ -48,10 +50,11 @@ fn decrypt(encrypted: &[u8], key: &[u8; KEY_LEN]) -> Result<Vec<u8>, String> {
         return Err("密文过短".into());
     }
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|e| format!("AES key: {e}"))?;
-    let nonce = Nonce::from_slice(&encrypted[..NONCE_LEN]);
+    let nonce =
+        Nonce::try_from(&encrypted[..NONCE_LEN]).map_err(|_| "nonce 长度错误".to_string())?;
     let ciphertext = &encrypted[NONCE_LEN..];
     cipher
-        .decrypt(nonce, ciphertext)
+        .decrypt(&nonce, ciphertext)
         .map_err(|_| "解密失败：密钥错误或数据已损坏".to_string())
 }
 
@@ -121,7 +124,7 @@ impl Vault {
         let key =
             crate::read_or_recover(&self.key, "Vault.key").ok_or("金库未初始化，请先设置主密码")?;
 
-        let encrypted = encrypt(value.as_bytes(), &key);
+        let encrypted = encrypt(value.as_bytes(), &key)?;
 
         crate::write_or_recover(&self.cache, "Vault.cache")
             .insert(name.to_string(), value.to_string());
@@ -172,7 +175,7 @@ impl Vault {
 
     /// 序列化加密密钥库（用于 redb 持久化）
     pub fn export_encrypted(&self) -> String {
-        let store = self.encrypted_store.read().unwrap();
+        let store = crate::read_or_recover(&self.encrypted_store, "Vault.encrypted_store");
         let map: HashMap<&String, &Vec<u8>> = store.iter().collect();
         crate::encoding::base64_encode(&serde_json::to_vec(&map).unwrap_or_default())
     }
@@ -191,6 +194,19 @@ impl Vault {
         *crate::read_or_recover(&self.salt, "Vault.salt")
     }
 
+    /// 验证主密码是否正确。
+    /// 若金库已存在加密条目，则尝试解密第一个条目验证 key；
+    /// 若金库为空（首次初始化），则返回 true。
+    pub fn verify_password(&self, master_password: &str, salt: &[u8]) -> Result<bool, String> {
+        let key = derive_key(master_password.as_bytes(), salt);
+        let store = crate::read_or_recover(&self.encrypted_store, "Vault.encrypted_store");
+        if let Some((_, encrypted)) = store.iter().next() {
+            decrypt(encrypted, &key).map(|_| true).or(Ok(false))
+        } else {
+            Ok(true)
+        }
+    }
+
     /// 是否已初始化
     pub fn is_initialized(&self) -> bool {
         crate::read_or_recover(&self.key, "Vault.key").is_some()
@@ -207,22 +223,25 @@ impl Default for Vault {
 impl Drop for Vault {
     fn drop(&mut self) {
         use zeroize::Zeroize;
-        // 清零主密钥
-        if let Ok(mut guard) = self.key.write() {
+        // 清零主密钥（毒化时也要擦除）
+        {
+            let mut guard = crate::write_or_recover(&self.key, "Vault.key");
             if let Some(ref mut k) = *guard {
                 k.zeroize();
             }
             *guard = None;
         }
         // 清零缓存中的所有明文凭据
-        if let Ok(mut cache) = self.cache.write() {
+        {
+            let mut cache = crate::write_or_recover(&self.cache, "Vault.cache");
             for val in cache.values_mut() {
                 val.zeroize();
             }
             cache.clear();
         }
         // 清零加密存储
-        if let Ok(mut store) = self.encrypted_store.write() {
+        {
+            let mut store = crate::write_or_recover(&self.encrypted_store, "Vault.encrypted_store");
             for val in store.values_mut() {
                 val.zeroize();
             }
@@ -235,11 +254,11 @@ impl Drop for Vault {
 // 全局单例
 // ═══════════════════════════════════════════════════════════
 
-use std::sync::OnceLock;
-static VAULT: OnceLock<Vault> = OnceLock::new();
+use std::sync::LazyLock;
+static VAULT: LazyLock<Vault> = LazyLock::new(Vault::new);
 
 pub fn global_vault() -> &'static Vault {
-    VAULT.get_or_init(Vault::new)
+    &VAULT
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -255,7 +274,7 @@ mod tests {
         let key = derive_key(b"test-master-password", b"0123456789abcdef");
         let plain = b"sk-abc123def456ghi789";
 
-        let encrypted = encrypt(plain, &key);
+        let encrypted = encrypt(plain, &key).unwrap();
         let decrypted = decrypt(&encrypted, &key).unwrap();
         assert_eq!(decrypted, plain);
     }
@@ -265,7 +284,7 @@ mod tests {
         let key1 = derive_key(b"password1", b"0123456789abcdef");
         let key2 = derive_key(b"password2", b"0123456789abcdef");
 
-        let encrypted = encrypt(b"secret", &key1);
+        let encrypted = encrypt(b"secret", &key1).unwrap();
         assert!(decrypt(&encrypted, &key2).is_err());
     }
 

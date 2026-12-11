@@ -80,7 +80,7 @@ pub fn should_skip(word: &str, patterns: &[String], min_word_length: usize) -> b
 /// 检查单个单词（纯 Rust）
 pub fn check_word(word: &str) -> bool {
     let state = super::get_state();
-    let s = state.read().unwrap();
+    let s = crate::read_or_recover(state, "Spell.state");
     let lower = word.to_lowercase();
     if s.dictionary.contains(&lower) {
         return true;
@@ -110,7 +110,7 @@ pub struct SpellStats {
 /// 检查文本（纯 Rust）
 pub fn check_text(text: &str) -> (Vec<SpellError>, SpellStats) {
     let state = super::get_state();
-    let s = state.read().unwrap();
+    let s = crate::read_or_recover(state, "Spell.state");
     let min_word_length = 2usize;
     let mut words_checked = 0i64;
     let mut errors_found = 0i64;
@@ -164,13 +164,13 @@ pub fn check_text(text: &str) -> (Vec<SpellError>, SpellStats) {
 /// 添加忽略模式（纯 Rust）
 pub fn add_ignore(pattern: &str) {
     let state = super::get_state();
-    let mut s = state.write().unwrap();
+    let mut s = crate::write_or_recover(state, "Spell.state");
     s.ignore_patterns.push(pattern.to_string());
 }
 
 /// 清空忽略模式（纯 Rust）
 pub fn clear_ignores() {
     let state = super::get_state();
-    let mut s = state.write().unwrap();
+    let mut s = crate::write_or_recover(state, "Spell.state");
     s.ignore_patterns.clear();
 }

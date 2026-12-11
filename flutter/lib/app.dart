@@ -12,7 +12,7 @@ import 'pages/inbox.dart';
 import 'pages/compose.dart';
 import 'pages/settings.dart';
 import 'pages/mail_detail.dart';
-import 'pages/plugin_manager.dart';
+import 'pages/plugins/plugin_manager_page.dart';
 import 'pages/contacts.dart';
 import 'pages/account_config.dart';
 import 'pages/e2ee_keys.dart';
@@ -22,6 +22,7 @@ import 'tokens/design_tokens.dart';
 import 'utils/breakpoints.dart';
 import 'i18n/app_localizations.dart';
 import 'i18n/app_localizations_delegate.dart';
+import 'widgets/sentinel_banner.dart';
 
 class XiYuanApp extends StatelessWidget {
   const XiYuanApp({super.key});
@@ -192,6 +193,7 @@ class XiYuanApp extends StatelessWidget {
         '/detail': (_) => const MailDetailPage(),
         '/account': (_) => const AccountConfigPage(),
         '/e2ee': (_) => const E2EEKeysPage(),
+        '/plugins': (_) => const PluginManagerPage(),
       },
     );
   }
@@ -240,18 +242,19 @@ class _AppShellState extends State<_AppShell> {
   ];
 
   Widget _buildPage(int index) {
-    switch (index) {
-      case 0:
-        return const InboxPage();
-      case 1:
-        return const ContactsPage();
-      case 2:
-        return const PluginManagerPage();
-      case 3:
-        return const SettingsPage();
-      default:
-        return const InboxPage();
-    }
+    final page = switch (index) {
+      0 => const InboxPage(),
+      1 => const ContactsPage(),
+      2 => const PluginManagerPage(),
+      3 => const SettingsPage(),
+      _ => const InboxPage(),
+    };
+    return Column(
+      children: [
+        const SentinelBanner(),
+        Expanded(child: page),
+      ],
+    );
   }
 
   @override

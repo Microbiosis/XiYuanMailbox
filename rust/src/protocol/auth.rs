@@ -67,7 +67,7 @@ impl OAuth2Store {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
-        self.tokens.lock().unwrap().insert(
+        crate::lock_or_recover(&self.tokens, "OAuth2Store.tokens").insert(
             account_id.to_string(),
             OAuth2Token {
                 access_token: access_token.to_string(),
@@ -144,7 +144,7 @@ mod tests {
     fn test_expired_token_filtered() {
         let store = OAuth2Store::new();
         // expires_at = 0 → 已过期
-        store.tokens.lock().unwrap().insert(
+        crate::lock_or_recover(&store.tokens, "OAuth2Store.tokens").insert(
             "acc1".to_string(),
             OAuth2Token {
                 access_token: "old".to_string(),

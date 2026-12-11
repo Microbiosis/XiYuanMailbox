@@ -4,22 +4,22 @@ use super::{AttachmentInfo, MailInfo, SEARCHER, STORAGE_INIT, STORE, SearchResul
 use crate::storage::{Mail as StorageMail, MailPatch, SearchQuery, Searcher, Store};
 use std::sync::Arc;
 
-fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
+fn storage_mail_to_info(m: StorageMail) -> MailInfo {
     MailInfo {
-        id: m.id.clone(),
+        id: m.id,
         message_id: if m.message_id.is_empty() {
             None
         } else {
-            Some(m.message_id.clone())
+            Some(m.message_id)
         },
-        from: m.from_field.clone(),
-        to: m.to_field.clone(),
+        from: m.from_field,
+        to: m.to_field,
         cc: if m.cc_field.is_empty() {
             None
         } else {
-            Some(m.cc_field.clone())
+            Some(m.cc_field)
         },
-        subject: m.subject_field.clone(),
+        subject: m.subject_field,
         body: if m.body_html.is_empty() {
             Some(m.body_text.clone())
         } else {
@@ -28,32 +28,32 @@ fn storage_mail_to_info(m: &StorageMail) -> MailInfo {
         body_html: if m.body_html.is_empty() {
             None
         } else {
-            Some(m.body_html.clone())
+            Some(m.body_html)
         },
         body_text: if m.body_text.is_empty() {
             None
         } else {
-            Some(m.body_text.clone())
+            Some(m.body_text)
         },
         date: if m.date.is_empty() {
             None
         } else {
-            Some(m.date.clone())
+            Some(m.date)
         },
         is_read: m.is_read,
         is_starred: m.is_starred,
-        tags: m.tags.clone(),
+        tags: m.tags,
         attachments: m
             .attachments
-            .iter()
+            .into_iter()
             .map(|a| AttachmentInfo {
-                filename: a.filename.clone(),
-                mime_type: a.mime_type.clone(),
+                filename: a.filename,
+                mime_type: a.mime_type,
                 size: a.size,
                 content_id: if a.content_id.is_empty() {
                     None
                 } else {
-                    Some(a.content_id.clone())
+                    Some(a.content_id)
                 },
             })
             .collect(),
@@ -102,12 +102,16 @@ pub(crate) fn init_storage_engine() -> anyhow::Result<()> {
 
 pub(crate) fn ensure_store() -> anyhow::Result<&'static Arc<Store>> {
     init_storage_engine()?;
-    Ok(STORE.get().unwrap())
+    STORE
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("存储引擎未初始化"))
 }
 
 pub(crate) fn ensure_searcher() -> anyhow::Result<&'static Arc<Searcher>> {
     init_storage_engine()?;
-    Ok(SEARCHER.get().unwrap())
+    SEARCHER
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("搜索引擎未初始化"))
 }
 
 #[cfg_attr(feature = "flutter", frb(sync))]
@@ -144,10 +148,10 @@ pub fn api_storage_search(
         ..Default::default()
     };
     let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(result.mails.iter().map(storage_mail_to_info).collect())
+    Ok(result.mails.into_iter().map(storage_mail_to_info).collect())
 }
 
-#[cfg_attr(feature = "flutter", frb(sync))]
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     let store = ensure_store()?;
     store
@@ -163,7 +167,7 @@ pub fn api_storage_toggle_read(mail_id: String) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-#[cfg_attr(feature = "flutter", frb(sync))]
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
     let store = ensure_store()?;
     store
@@ -179,7 +183,7 @@ pub fn api_storage_toggle_star(mail_id: String) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-#[cfg_attr(feature = "flutter", frb(sync))]
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
     let store = ensure_store()?;
     store
@@ -188,17 +192,17 @@ pub fn api_storage_delete(mail_id: String) -> anyhow::Result<bool> {
     Ok(true)
 }
 
-#[cfg_attr(feature = "flutter", frb(sync))]
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_fetch_mail(mail_id: String) -> anyhow::Result<Option<MailInfo>> {
     let store = ensure_store()?;
     let mail = store
         .get_mail(&mail_id)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(mail.as_ref().map(storage_mail_to_info))
+    Ok(mail.map(storage_mail_to_info))
 }
 
 /// 按文件夹获取邮件列表（直通轨）
-#[cfg_attr(feature = "flutter", frb(sync))]
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_fetch_inbox(
     folder: String,
     limit: u32,
@@ -212,19 +216,19 @@ pub fn api_storage_fetch_inbox(
         ..Default::default()
     };
     let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
-    Ok(result.mails.iter().map(storage_mail_to_info).collect())
+    Ok(result.mails.into_iter().map(storage_mail_to_info).collect())
 }
 
 /// IMAP 风格查询字符串搜索（直通轨）
 ///
 /// 支持语法: from:xxx to:xxx is:read has:attachment after:YYYY-MM-DD folder:xxx tag:xxx
-#[cfg_attr(feature = "flutter", frb(sync))]
+#[cfg_attr(feature = "flutter", frb(ignore))]
 pub fn api_storage_search_query(query: String) -> anyhow::Result<SearchResult> {
     let searcher = ensure_searcher()?;
     let q = crate::storage::search::parse_query_string(&query);
     let result = searcher.search(&q).map_err(|e| anyhow::anyhow!("{e}"))?;
     Ok(SearchResult {
-        mails: result.mails.iter().map(storage_mail_to_info).collect(),
+        mails: result.mails.into_iter().map(storage_mail_to_info).collect(),
         total: result.total as u64,
     })
 }

@@ -94,7 +94,7 @@ pub fn api_e2ee_generate_keypair(
         expires_at: 0,
     };
     {
-        let mut store = crate::e2ee::get_store().write().unwrap();
+        let mut store = crate::write_or_recover(crate::e2ee::get_store(), "E2eeStore");
         store.key_meta.insert(fp_secret.clone(), meta.clone());
         store.key_meta.insert(format!("{fp_secret}:pub"), pub_meta);
         store.active_secret_fingerprint = Some(fp_secret.clone());
@@ -171,7 +171,7 @@ pub fn api_e2ee_import_public_key(armored_key: String) -> anyhow::Result<E2EEKey
         expires_at: 0,
     };
     {
-        let mut store = crate::e2ee::get_store().write().unwrap();
+        let mut store = crate::write_or_recover(crate::e2ee::get_store(), "E2eeStore");
         store.key_meta.insert(format!("{fingerprint}:pub"), meta);
     }
 
@@ -209,7 +209,7 @@ pub fn api_e2ee_load_private_key(
 
     // 更新活跃私钥
     {
-        let mut store = crate::e2ee::get_store().write().unwrap();
+        let mut store = crate::write_or_recover(crate::e2ee::get_store(), "E2eeStore");
         store.active_secret_fingerprint = Some(fingerprint);
     }
 
@@ -222,7 +222,7 @@ pub fn api_e2ee_load_private_key(
 
 /// 列出所有已知密钥
 pub fn api_e2ee_list_keys() -> anyhow::Result<Vec<E2EEKeyInfo>> {
-    let store = crate::e2ee::get_store().read().unwrap();
+    let store = crate::read_or_recover(crate::e2ee::get_store(), "E2eeStore");
     let active_fp = store.active_secret_fingerprint.clone();
     Ok(store
         .key_meta
@@ -246,7 +246,7 @@ pub fn api_e2ee_delete_key(fingerprint: String) -> anyhow::Result<E2EEOperationR
     vault.delete(&format!("pgp:pub:{fingerprint}"));
     vault.delete(&format!("pgp:passphrase:{fingerprint}"));
 
-    let mut store = crate::e2ee::get_store().write().unwrap();
+    let mut store = crate::write_or_recover(crate::e2ee::get_store(), "E2eeStore");
     store.key_meta.remove(&fingerprint);
     store.key_meta.remove(&format!("{fingerprint}:pub"));
     if store.active_secret_fingerprint.as_ref() == Some(&fingerprint) {

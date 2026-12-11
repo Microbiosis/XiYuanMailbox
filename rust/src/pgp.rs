@@ -62,7 +62,7 @@ impl PgpEngine {
 
     pub fn decrypt(&self, ciphertext: &str, passphrase: &str) -> Result<String, String> {
         let (msg, _) = Message::from_string(ciphertext).map_err(|e| format!("parse: {e}"))?;
-        let guard = self.secret_key.lock().unwrap();
+        let guard = crate::lock_or_recover(&self.secret_key, "Pgp.secret_key");
         if let Some(ref key) = *guard {
             let pw = Password::from(passphrase);
             let mut decrypted = msg.decrypt(&pw, key).map_err(|e| format!("decrypt: {e}"))?;
@@ -76,7 +76,7 @@ impl PgpEngine {
 
     pub fn sign(&self, plaintext: &str, passphrase: &str) -> Result<String, String> {
         let mut rng = PgpRng;
-        let guard = self.secret_key.lock().unwrap();
+        let guard = crate::lock_or_recover(&self.secret_key, "Pgp.secret_key");
         if let Some(ref key) = *guard {
             let pw = Password::from(passphrase);
             let mut builder = MessageBuilder::from_bytes("", plaintext.as_bytes().to_vec());
@@ -90,7 +90,7 @@ impl PgpEngine {
 
     pub fn verify(&self, signed_data: &str) -> Result<String, String> {
         let (mut msg, _) = Message::from_string(signed_data).map_err(|e| format!("parse: {e}"))?;
-        let pub_keys = self.public_keys.lock().unwrap();
+        let pub_keys = crate::lock_or_recover(&self.public_keys, "Pgp.public_keys");
         if pub_keys.is_empty() {
             return Err("no public keys loaded".into());
         }
@@ -108,19 +108,19 @@ impl PgpEngine {
         key.unlock(&pw, |_, _| Ok(()))
             .map_err(|e| format!("unlock: {e}"))?
             .map_err(|e| format!("unlock inner: {e}"))?;
-        *self.secret_key.lock().unwrap() = Some(key);
+        *crate::lock_or_recover(&self.secret_key, "Pgp.secret_key") = Some(key);
         Ok(true)
     }
 
     pub fn load_public_key(&self, armored: &str) -> Result<bool, String> {
         let (key, _) = SignedPublicKey::from_string(armored).map_err(|e| format!("parse: {e}"))?;
         key.verify_bindings().map_err(|e| format!("verify: {e}"))?;
-        self.public_keys.lock().unwrap().push(key);
+        crate::lock_or_recover(&self.public_keys, "Pgp.public_keys").push(key);
         Ok(true)
     }
 
     pub fn list_keys(&self) -> Vec<String> {
-        let pk = self.public_keys.lock().unwrap();
+        let pk = crate::lock_or_recover(&self.public_keys, "Pgp.public_keys");
         pk.iter()
             .map(|k| {
                 k.fingerprint()

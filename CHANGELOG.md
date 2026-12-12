@@ -49,11 +49,14 @@
 - 修复 1.100.1 新增 Clippy lint 3 处：`canvas.rs` 的 `chunks_exact_mut` → `as_chunks_mut`、`canvas.rs` 与 `crypto/keystore.rs` 的 `for_kv_map`
 - 已知告警：cargo 清单 lint 提示 `include_dir` 依赖未被使用（不阻断构建）
 
+### 移除
+- 删除遗留桥接 crate `flutter/rust/`（`xiyuan-flutter-bridge` v3.5.0，5 个文件），连同 Makefile 的 `flutter-dll` 目标与 `.gitignore` 的 `flutter/rust/target/` 条目；该 crate 不被任何代码或 CI 使用，`flutter/lib/bridge/` 由 `rust/src/api/` 经 flutter_rust_bridge 2.12.0 生成
+
 ### 文档
 - 全量更新：仓库内 1.95 版本表述统一为 1.100.1；AGENTS / CLAUDE / CONTEXT / README / Windows 文档对齐当前事实
 - 新增 `docs/DOC_INVENTORY.md`（文档状态与正本对照的唯一正本，含 152 份 Markdown 的状态清单）
 - 新写 `docs/ARCHITECTURE.md` 与 `docs/PROJECT_PROGRESS.md`；重写 `docs/README.md` 索引
-- 重写 `docs/API.md`：覆盖 Rust 侧 170 个 `pub fn api_*` 与 Dart 侧 163 个绑定，删除旧文档中并不存在的 7 个错误码，补齐 12 个此前未记录的域，并记录遗留桥接 crate `flutter/rust/`
+- 重写 `docs/API.md`：覆盖 Rust 侧 170 个 `pub fn api_*` 与 Dart 侧 163 个绑定，删除旧文档中并不存在的 7 个错误码，补齐 12 个此前未记录的域
 - 重写 `docs/COMPONENT_SPECS.md`（令牌链路改为 `AppColors → SemanticTokens → ComponentTokens`，删除不存在的 `TerminalView` / `PluginCard`，`RiskBadge` 改为 0–10 分制）与 `docs/PLATFORM_MATRIX.md`（逐格按 CI 与工具链重建，修正 i686 / Windows ARM64 / macOS / Android 等级，通知与 TUI/CLI 改为实际实现）
 - 修订 `docs/CODE_COMMENT_SPEC.md` 的示例与分隔线宽度统计；`docs/ENCODING.md` 补核对标注
 - 归档过期整篇（归档区共 41 份）：旧版 `docs/ARCHITECTURE.md` → `docs/archive/ARCHITECTURE_V3.5.2.md`、旧版 `docs/PROJECT_PROGRESS.md` → `docs/archive/PROJECT_PROGRESS_2026-06-02.md`、`MIGRATION_PLAN.md` → `docs/archive/MIGRATION_PLAN_V3.5.2.md`、`docs/MIGRATION_V3.5.1_OBSIDIAN.md`、`docs/logto-analysis-report.md`、`docs/PROTOCOL_DESIGN.md`，以及 `docs/superpowers/` 整目录（15 份规格与计划）→ `docs/archive/superpowers/`；引用方（`docs/README.md`、ADR-0014、归档文档内部路径）同步改指

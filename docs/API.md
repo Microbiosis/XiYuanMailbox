@@ -1,6 +1,6 @@
 # XiYuan Mailbox API 文档
 
-> 最后核对：2026-12-12（依据：`rust/src/api/` 全部 20 个 `.rs` 的 `pub fn api_*` / `pub struct`、`rust/src/wasm/{imports,runtime,manifest,mod}.rs`、`flutter/lib/bridge/` 生成绑定、`rust/src/event_bus.rs`、`CHANGELOG.md` 未发布章节）
+> 最后核对：2026-12-13（依据：`rust/src/api/` 全部 20 个 `.rs` 的 `pub fn api_*` / `pub struct`、`rust/src/wasm/{imports,runtime,manifest,mod}.rs`、`flutter/lib/bridge/` 生成绑定、`rust/src/event_bus.rs`、`CHANGELOG.md` 未发布章节；2026-12-13 移除遗留 crate `flutter/rust/` 后复核）
 > 本文件是 Flutter Bridge API 与 WASM 插件 API 的**唯一正本**（登记见 [DOC_INVENTORY.md](./DOC_INVENTORY.md) §2）；其他文档只引用，不复制清单。架构与目录结构见 [ARCHITECTURE.md](./ARCHITECTURE.md)。
 
 **版本**：V3.5.3 "Pearl"
@@ -39,7 +39,7 @@ Rust 宿主通过 `flutter_rust_bridge` 2.12.0 向 Flutter 暴露类型安全的
 
 **函数总数**：Rust 侧 `rust/src/api/` 共 **170** 个 `pub fn api_*`（按域见 §1.3）。其中 7 个标注 `frb(ignore)` 不直接暴露，Dart 侧可见绑定共 **163** 个。
 
-**遗留桥接层**：仓库另有 `flutter/rust/`（crate `xiyuan-flutter-bridge` v3.5.0，依赖 `xiyuan-core = { path = "../../rust" }`），是 FRB 早期布局留下的薄壳 crate，内含 20 个 `pub fn api_*`（含已从 `rust/src/api/` 删除的 `api_event_poll`）与一份已过期的 `frb_generated.rs`。`make flutter-dll` 仍会构建它，但当前 `flutter/lib/bridge/` 的绑定并非由它生成，Dart 侧也不调用 `apiEventPoll`（见 `flutter/lib/services/event_stream.dart` 注释）。本文件的清单以 `rust/src/api/` 为准。
+**遗留桥接层（已移除）**：仓库曾有 `flutter/rust/`（crate `xiyuan-flutter-bridge` v3.5.0，依赖 `xiyuan-core = { path = "../../rust" }`），是 FRB 早期布局留下的薄壳 crate，内含 20 个 `pub fn api_*`（含已从 `rust/src/api/` 删除的 `api_event_poll`）与一份已过期的 `frb_generated.rs`；唯一构建入口是 Makefile 的 `flutter-dll`，不被任何代码或 CI 使用。2026-12-13 已连同该 Makefile 目标一并移除（历史可从 git 追溯）。本文件的清单以 `rust/src/api/` 为准。
 
 ### 1.2 数据模型
 
@@ -522,8 +522,6 @@ shortcut = "Ctrl+Shift+T"                # 可选
 2. **`api_ai_setup_ollama` / `api_ai_setup_openai`**：源码注释写「向后兼容包装（frb_generated.rs 旧版引用，codegen 后删除）」，但二者当前仍生成 Dart 绑定（`flutter/lib/bridge/api.dart`），是否保留需确认。
 3. **`api_storage_search` 的双重绑定**：`storage.rs` 中其余 7 个存储函数都标了 `frb(ignore)`，唯独 `api_storage_search` 未标，导致它在模块路径与 `crate::api` 路径各有一份绑定。是否属遗漏需确认。
 4. **`[entry] lua` 字段**：`EntryConfig` 仍保留 `lua: Option<String>`，但 Lua 运行时已移除、该字段解析后不被使用。是否保留待确认。
-5. **遗留桥接 crate `flutter/rust/`**：`xiyuan-flutter-bridge` v3.5.0 仍保留 `api_event_poll` 等 20 个旧函数，且 `make flutter-dll` 仍会构建它，但其 Dart 绑定已被 `flutter/lib/bridge/` 取代。该 crate 应移除、归档还是与 `rust/src/api/` 合并，需确认。
-
 ---
 
 ## 许可

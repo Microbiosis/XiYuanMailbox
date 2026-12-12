@@ -1,7 +1,7 @@
 # 文档清单与正本对照（DOC_INVENTORY）
 
-> 最后核对：2026-12-12
-> 依据：`git ls-files`、仓库源码、Rust 1.100.1 下 `cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo test` 的实跑结果
+> 最后核对：2026-12-13
+> 依据：`git ls-files`、仓库源码、Rust 1.100.1 下 `cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo test` 的实跑结果；2026-12-13 移除遗留 crate `flutter/rust/` 后复核
 > 本文件是「文档状态」的唯一正本：每份 Markdown 的类别、状态、是否正本、最后核对时间、引用方都在此登记。
 
 ---
@@ -72,7 +72,7 @@
 - 测试 **243**：lib 单元测试 235 + `tests/moonbit_wasm_compat.rs` 2 + `tests/storage_integration.rs` 6
 - 主要依赖：tokio 1、rustls 0.23（运行时 provider 为 rustls-rustcrypto）、redb 4、tantivy 0.26、wasmtime 48、zip 3、pgp 0.22、mail-parser 0.11、aes-gcm 0.11、imap 3.0.0-alpha.15、lettre 0.11、reqwest 0.12、flutter_rust_bridge =2.12.0
 - 本轮新增模块：`rust/src/sentinel.rs`（安全哨兵，见 `docs/adr/0014-sentinel-security.md`）、`rust/src/net/`（统一 HTTP 封装）
-- **遗留桥接 crate**：`flutter/rust/`（`xiyuan-flutter-bridge` v3.5.0）仍在仓库内，含 `api_event_poll` 等 20 个旧函数，`make flutter-dll` 仍会构建它（产出 `xiyuan_flutter_bridge.dll`）；但当前 `flutter/lib/bridge/` **不是**由它生成，而是由 `rust/src/api/` 经 flutter_rust_bridge 2.12.0 生成。详见 `docs/API.md` §3.5
+- **遗留桥接 crate（已移除）**：`flutter/rust/`（`xiyuan-flutter-bridge` v3.5.0，含 `api_event_poll` 等 20 个旧函数，唯一构建入口 `make flutter-dll`）已于 2026-12-13 删除，连同 Makefile 目标与 `.gitignore` 条目；当前 `flutter/lib/bridge/` 由 `rust/src/api/` 经 flutter_rust_bridge 2.12.0 生成
 - 已不存在的旧模块（历史文档中出现属正常）：`database.rs`、`bridge.rs`、`json.rs`、`error.rs`、根目录 `api.rs`、`event_bus/` 目录（现为 `event_bus.rs`）、Lua 运行时（`lua_host`、`event_lua`、`vm_pool`）
 
 ### 3.3 Flutter UI
@@ -168,12 +168,12 @@
 
 | 文档 | 标题 | 状态 | 最后核对 |
 |------|------|------|----------|
-| `docs/API.md` | XiYuan Mailbox API 文档 | 现状·正本 | 2026-12-12 |
+| `docs/API.md` | XiYuan Mailbox API 文档 | 现状·正本 | 2026-12-13 |
 | `docs/ARCHITECTURE.md` | XiYuan Mailbox 架构详解 | 现状·正本 | 2026-12-12 |
 | `docs/CODE_COMMENT_SPEC.md` | XiYuan Mailbox 代码注释规范 v2.0 | 现状 | 2026-12-12 |
 | `docs/COMPONENT_SPECS.md` | XiYuan Mailbox 组件规格文档 | 现状·正本 | 2026-12-12 |
 | `docs/DEVELOPMENT_HISTORY.md` | XiYuan Mailbox 开发历史 | 历史记录 | 2026-12-12 |
-| `docs/DOC_INVENTORY.md` | 文档清单与正本对照（DOC_INVENTORY） | 现状·正本 | 2026-12-12 |
+| `docs/DOC_INVENTORY.md` | 文档清单与正本对照（DOC_INVENTORY） | 现状·正本 | 2026-12-13 |
 | `docs/ENCODING.md` | 编码准则 | 现状 | 2026-12-12 |
 | `docs/PLATFORM_MATRIX.md` | XiYuan Mailbox 平台支持矩阵 | 现状 | 2026-12-12 |
 | `docs/PROJECT_PROGRESS.md` | XiYuan Mailbox V3.5.3 "Pearl" — 项目进度快照 | 现状 | 2026-12-12 |
@@ -322,7 +322,7 @@
 | `vault/module/app.md` | app | 现状 | 2026-12-12 |
 | `vault/module/AppLocalizations.md` | AppLocalizations | 现状 | 2026-12-12 |
 | `vault/module/Breakpoints.md` | Breakpoints | 现状 | 2026-12-12 |
-| `vault/module/bridge-api.md` | bridge-api | 现状 | 2026-12-12 |
+| `vault/module/bridge-api.md` | bridge-api | 现状 | 2026-12-13 |
 | `vault/module/buffer.md` | buffer | 现状 | 2026-12-12 |
 | `vault/module/canvas.md` | canvas | 现状 | 2026-12-12 |
 | `vault/module/cleanup.md` | cleanup | 现状 | 2026-12-12 |

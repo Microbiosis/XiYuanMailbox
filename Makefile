@@ -152,12 +152,6 @@ flutter-android-release:
 	@cd flutter && flutter build apk --release
 	@echo "$(GREEN)产出: flutter/build/app/outputs/flutter-apk/app-release.apk$(NC)"
 
-# Flutter bridge DLL
-flutter-dll:
-	@echo "$(GREEN)编译 Flutter 桥接 DLL...$(NC)"
-	@cd flutter/rust && cargo build --release
-	@echo "$(GREEN)产出: flutter/rust/target/release/xiyuan_flutter_bridge.dll$(NC)"
-
 # Flutter App
 flutter-run:
 	@echo "$(GREEN)启动 Flutter 应用...$(NC)"

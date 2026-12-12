@@ -1,6 +1,6 @@
 # bridge-api
 
-> 最后核对：2026-12-12（依据：`flutter/lib/bridge/api.dart`、`flutter/lib/bridge/api/` 19 个域文件、`flutter/lib/bridge/frb_generated.dart`、`rust/src/api/` 全部 20 个文件）
+> 最后核对：2026-12-13（依据：`flutter/lib/bridge/api.dart`、`flutter/lib/bridge/api/` 19 个域文件、`flutter/lib/bridge/frb_generated.dart`、`rust/src/api/` 全部 20 个文件；2026-12-13 移除遗留 crate `flutter/rust/` 后复核）
 
 > flutter_rust_bridge 自动生成的 Dart ↔ Rust 类型安全 API
 
@@ -16,7 +16,7 @@ Rust 侧 `rust/src/api/` 20 个文件共 170 处 `pub fn api_*` 定义（唯一�
 
 `frb_generated.dart` 内实际生成 164 个 FFI 方法：69 个顶层 `crateApiApi*` + 94 个域级 `crateApi<域>*` + 1 个模型默认构造辅助。
 
-> 仓库内另有遗留桥接 crate `flutter/rust/`（`xiyuan-flutter-bridge` v3.5.0，含已删除的 `api_event_poll` 等 20 个旧函数，`make flutter-dll` 仍会构建它），但当前 `flutter/lib/bridge/` **不是**由它生成。
+> 仓库曾有遗留桥接 crate `flutter/rust/`（`xiyuan-flutter-bridge` v3.5.0，含已删除的 `api_event_poll` 等 20 个旧函数，唯一构建入口是 `make flutter-dll`），2026-12-13 已连同该 Makefile 目标移除；当前 `flutter/lib/bridge/` 由 `rust/src/api/` 经 flutter_rust_bridge 2.12.0 生成。
 
 ## API 函数
 

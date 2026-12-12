@@ -2,6 +2,8 @@
 
 > Flutter 响应式断点工具
 
+> 最后核对：2026-12-12（依据：flutter/lib/utils/breakpoints.dart、flutter/lib/app.dart）
+
 ## 文件
 
 `flutter/lib/utils/breakpoints.dart`

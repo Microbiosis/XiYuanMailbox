@@ -1,12 +1,14 @@
 # rule
 
+> 最后核对：2026-12-12（依据：`rust/src/rule/mod.rs`、`rust/src/rule/engine.rs`、`rust/src/rule/matcher.rs`、`rust/src/api/rule.rs`）
+
 > 规则引擎：条件匹配 + 动作执行
 
 ## 文件
 
-- `mod.rs` — 模块导出
-- `engine.rs` — [[rule/engine]] 规则 CRUD + 执行 (510 行)
-- `matcher.rs` — [[rule/matcher]] 条件匹配器 (122 行)
+- `rust/src/rule/mod.rs` — 模块导出 + 数据结构 (108 行)
+- `rust/src/rule/engine.rs` — [[rule-engine]] 规则 CRUD + 执行 (419 行)
+- `rust/src/rule/matcher.rs` — [[rule-matcher]] 条件匹配器 (86 行)
 
 ## 全局状态
 
@@ -15,36 +17,31 @@
 ## 核心结构
 
 ```rust
-struct Rule { id, name, priority, conditions, actions, enabled, ... }
+struct Rule { id, name, rule_type, status, priority, logic, conditions, actions, folders, stop_on_match, created_at, enabled }
 struct Condition { field, operator, value, header }
 struct Action { action_type, params }
 ```
 
-## Rust API（通过 flutter_rust_bridge 暴露）
+## Rust API
+
+通过 flutter_rust_bridge 暴露（`rust/src/api/rule.rs`）：
 
 ```
--- CRUD
-add_rule(rule)                   → true
-remove_rule(id)                  → true
-get_rule(id)                     → Rule
-get_rules()                      → [id] (按优先级排序)
-update_rule(rule)                → true
-duplicate_rule(id)               → new_id
-set_enabled(id, bool)            → true
-clear_rules()                    → true
-
--- 执行
-evaluate(id, mail)               → bool
-execute(mail)                    → {matched_ids, actions}
-evaluate_smart_folder(id, mail)  → bool
-
--- 导入导出
-export_rules()                   → string
-import_rules(data)               → true
-
--- 统计
-get_stats()                      → {total, enabled, ...}
+api_rule_add(rule)                → String
+api_rule_get(id)                  → RuleInfo | nil
+api_rule_list()                   → [id] (按优先级排序)
+api_rule_delete(id)               → bool
+api_rule_update(id, patch)        → bool
+api_rule_set_enabled(id, enabled) → bool
+api_rule_duplicate(id, new_name?) → String | nil
+api_rule_execute(fields, folder?, mode?, mail_id?) → 执行结果
+api_rule_stats()                  → {total, enabled, disabled}
+api_rule_export()                 → string
+api_rule_import(json)             → count
+api_rule_clear()                  → bool
 ```
+
+引擎层函数（`rust/src/rule/engine.rs`）：add_rule / remove_rule / get_rule / get_rules / update_rule / duplicate_rule / set_enabled / clear_rules / evaluate / execute / execute_actions / export_rules / import_rules / get_stats。
 
 ## 设计模式
 
@@ -52,4 +49,6 @@ get_stats()                      → {total, enabled, ...}
 
 ## 关联
 
-无外部模块依赖（self-contained）
+- `crate::api::storage` — 规则通过 redb 持久化（`ensure_store()`）
+
+> 需复核：原笔记写「无外部模块依赖（self-contained）」，实际本模块依赖 `crate::api::storage` 做持久化。

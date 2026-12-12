@@ -1,5 +1,8 @@
 # plugin_sandbox
 
+> **历史记录**（核对 2026-12-12）：本文档记录 V3.5.1 时期的状态，数字与结构不代表现状。
+> **现状入口**：[rust/src/wasm/runtime.rs](../../rust/src/wasm/runtime.rs)（Wasmtime 的燃料计量 / epoch 中断 / 内存限制取代了原 WASI 沙箱）
+
 > 插件沙箱环境（WASI 沙箱模式，Lua _ENV 沙箱已废弃）
 
 ## 文件

@@ -1,6 +1,7 @@
-> **状态**: 已废弃 (V3.5.2)。该模块已随 Lua 移除而删除，本文档保留作为历史参考。
-
 # Lua stub 清理
+
+> **历史记录**（核对 2026-12-12）：本文档记录 V3.5.2 时期的状态，数字与结构不代表现状。
+> **现状入口**：[rust/src/lib.rs](../../rust/src/lib.rs)（当前 Rust 宿主模块清单；Lua 运行时与全部 Lua 桥接文件已移除）
 
 > 删除 26 个已被 Rust 替代的 Lua 桥接文件
 
@@ -47,7 +48,7 @@ src/xiyan/
 
 ## 为什么安全
 
-- [[lib.rs]] 中的 inline Lua 已在 package.preloaded 注册所有旧模块名映射
+- `lib.rs` 中的 inline Lua 已在 package.preloaded 注册所有旧模块名映射
 - stub 文件只是 `require("ext.xxx")` 的透传，零业务逻辑
 - 4 个 init.lua 聚合器已更新为直接 require ext
 

@@ -1,6 +1,8 @@
 # XiYuan Mailbox Windows Quick Reference
 
-**Version**: V3.5.2 "Pearl"
+**Version**: V3.5.3 "Pearl"
+
+> 最后核对：2026-12-12（依据：`rust/Cargo.toml`；文档状态见 [DOC_INVENTORY.md](./DOC_INVENTORY.md)）
 
 ---
 
@@ -9,7 +11,7 @@
 ```batch
 cd XiYuanMailbox\rust
 cargo build --release
-target\release\xiyuan-core.exe
+target\release\xiyuan.exe
 ```
 
 ---

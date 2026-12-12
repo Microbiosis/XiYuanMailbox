@@ -1,43 +1,56 @@
 # webdav
 
+> 最后核对：2026-12-12（依据：`rust/src/webdav/` 全部源文件）
+
 > WebDAV 云同步客户端
 
 ## 文件
 
-- `mod.rs` — 模块导出
-- `client.rs` — WebDavClient (254 行)
-- `http.rs` — HTTP 请求构建 (101 行)
-- `bridge.rs` — 桥接层导出 (149 行)
-- `propfind.rs` — PROPFIND 响应解析 (81 行)
+- `rust/src/webdav/mod.rs` — 模块导出 (35 行)
+- `rust/src/webdav/client.rs` — WebDavClient (286 行)
+- `rust/src/webdav/http.rs` — HTTP/1.1 请求构建与响应解析 (115 行)
+- `rust/src/webdav/propfind.rs` — PROPFIND 响应解析 (93 行)
+
+> 需复核：原笔记列出的 `rust/src/webdav/bridge.rs` 在仓库中不存在；桥接层也没有 `api_webdav_*` 函数。
 
 ## 核心结构
 
 ```rust
-struct WebDavClient { base_url, username, password, client }
-struct WebDavEntry { name, is_directory, size }
+struct WebDavClient { server_url, host, port, use_tls, auth_header, root_path }
+struct WebDavEntry { name, is_directory, size, modified }
 ```
 
 ## 全局状态
 
-`OnceLock<tokio::sync::Mutex<Option<WebDavClient>>>`
+无全局单例（`WebDavClient` 由调用方持有）
 
-## Rust API（通过 flutter_rust_bridge 暴露）
+> 需复核：原笔记写有 `OnceLock<tokio::sync::Mutex<Option<WebDavClient>>>`；当前 `rust/src/webdav/` 内没有 `OnceLock` 全局状态。
+
+## Rust API
+
+纯 Rust 模块，无 Lua 绑定，未通过 flutter_rust_bridge 暴露（仓库内没有 `api_webdav_*` 桥接函数）。
 
 ```
-connect(url, user, pass)               → true
-put(remote_path, content)               → true
-get(remote_path)                        → content (string)
-list(remote_dir)                        → [{name, is_dir, size}]
-sync_push(local_dir, remote_dir)        → synced_count
-sync_pull(remote_dir, local_dir)         → synced_count
+WebDavClient::new(server_url, username, password) → Result<Self, String>
+put(remote_path, data)              → Result<(), String>
+get(remote_path)                    → Result<Vec<u8>, String>
+list(remote_path)                   → Result<Vec<WebDavEntry>, String>
+mkdir(remote_path)                  → Result<(), String>
+delete(remote_path)                 → Result<(), String>
+sync_file(local_path, remote_path)  → Result<(), String>
+sync_dir_push(local_dir, remote_dir) → Result<usize, String>
+sync_dir_pull(remote_dir, local_dir) → Result<usize, String>
 ```
 
 ## 超时保护
 
-所有 `rt.block_on()` 调用均包裹 `tokio::time::timeout`：
-- 单文件操作 (connect/put/get/list): 60s
-- 目录同步 (sync_push/sync_pull): 300s
+- TCP connect: 30s
+- TLS handshake: 30s
+
+（均为同一常量 `HTTP_TIMEOUT = 30s`，见 `rust/src/webdav/client.rs`）
+
+> 需复核：原笔记写有「单文件操作 60s / 目录同步 300s」；当前实现只有 `HTTP_TIMEOUT = 30s` 一处超时常量。
 
 ## 关联
 
-- [[I/O 隔离策略]] — 超时保护方案
+- [[I-O 隔离策略]] — 超时保护方案

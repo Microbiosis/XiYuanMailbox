@@ -1,5 +1,8 @@
 # XiYuan Mailbox V3.5.3 "Pearl" 发布说明
 
+> **历史记录**（核对 2026-12-12）：本文档是 V3.5.3 / V3.5.2 发布时的说明，测试数等数字为当时状态，不代表现状；未发布改动见 [CHANGELOG.md](./CHANGELOG.md)。
+> **现状入口**：[README.md](./README.md)、[docs/DOC_INVENTORY.md](./docs/DOC_INVENTORY.md)
+
 **发布日期**: 2026-06-01
 **代号**: Pearl (珍珠)
 **版本**: 3.5.3
@@ -67,7 +70,7 @@ Rust 宿主 → Flutter UI 双层架构全面稳定：
 
 ### Rust 工具链锁定
 
-- 锁定 Rust 1.95 (`rust/rust-toolchain.toml`)
+- 锁定 Rust 1.100.1 (`rust/rust-toolchain.toml`)
 - `cargo build --release` 一键构建
 
 ### 设计系统

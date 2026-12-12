@@ -1,9 +1,11 @@
 # ADR-0014: 安全哨兵系统 (Sentinel)
 
+> 最后核对：2026-12-12（依据：`rust/src/sentinel.rs`、`rust/src/storage/schema.rs` 的 `sentinel_activities` / `sentinel_policies` 表、`CHANGELOG.md` 未发布章节；决策正文不改写）
+
 **状态**: 已采纳 (Accepted)
 **日期**: 2026-07-07
 **作者**: XiYuan Agent (基于 Logto Sentinel 架构移植)
-**关联 PRD**: [logto-analysis-report.md](../logto-analysis-report.md)
+**关联 PRD**: [logto-analysis-report.md](../archive/logto-analysis-report.md)
 
 ---
 

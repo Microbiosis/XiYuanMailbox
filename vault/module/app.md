@@ -2,6 +2,8 @@
 
 > Flutter MaterialApp 根组件 + 响应式导航壳
 
+> 最后核对：2026-12-12（依据：flutter/lib/app.dart）
+
 ## 文件
 
 `flutter/lib/app.dart`
@@ -21,10 +23,12 @@ _buildTheme(Brightness) → ThemeData (从 ComponentTokens 驱动所有组件主
 
 | 路径 | 页面 |
 |------|------|
-| / | _AppShell (响应式导航壳) |
+| / | _AppShell (响应式导航壳，即 `MaterialApp.home`) |
 | /compose | ComposePage |
 | /detail | MailDetailPage |
 | /account | AccountConfigPage |
+| /e2ee | E2EEKeysPage |
+| /plugins | PluginManagerPage |
 
 ### 本地化
 
@@ -43,6 +47,8 @@ _buildTheme(Brightness) → ThemeData (从 ComponentTokens 驱动所有组件主
 | 1 | users | ContactsPage |
 | 2 | puzzle | PluginManagerPage |
 | 3 | settings | SettingsPage |
+
+页面区顶部统一挂 `SentinelBanner`（安全哨兵锁定横幅）。
 
 ### 响应式布局
 

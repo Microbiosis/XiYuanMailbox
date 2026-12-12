@@ -1,5 +1,7 @@
 # Issue tracker: GitHub
 
+> 最后核对：2026-12-12（依据：`git remote -v`（origin = `https://github.com/Microbiosis/XiYuanMailbox.git`）、`gh repo view`；`gh` CLI 可用，仓库推断方式未变）
+
 Issues and PRDs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
 ## Conventions

@@ -2,6 +2,8 @@
 
 所有重要的版本更新将记录在此文件中。遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/) 规范。
 
+> 最后核对：2026-12-12（「未发布」章节依据本轮实跑结果；历史版本条目为当时记录，不改写）
+
 ## [未发布] 全面优化
 
 ### 行为变更
@@ -39,8 +41,25 @@
 - **阻塞**：`imap` 3.0 稳定版尚未发布；`rand` 0.9 因 `rand_core` 多版本共存暂缓
 
 ### 测试
-- Rust 214 → 235（+并发 bayes、毒化锁、前缀扫描、过期清理、队列优先级、引号解析）
-- Flutter 6 → 46 行文件（+HTML 净化攻击向量、格式化工具）
+- Rust 214 → 243（235 单元 + 8 集成；+并发 bayes、毒化锁、前缀扫描、过期清理、队列优先级、引号解析）
+- Flutter 测试文件 8 个（+HTML 净化攻击向量、格式化工具、Sentinel 服务）
+
+### 工具链
+- Rust 1.95.0 → **1.100.1**（`rust/rust-toolchain.toml` + CI `RUST_VERSION`；交叉编译镜像 `rust:1.100.1-slim`）
+- 修复 1.100.1 新增 Clippy lint 3 处：`canvas.rs` 的 `chunks_exact_mut` → `as_chunks_mut`、`canvas.rs` 与 `crypto/keystore.rs` 的 `for_kv_map`
+- 已知告警：cargo 清单 lint 提示 `include_dir` 依赖未被使用（不阻断构建）
+
+### 文档
+- 全量更新：仓库内 1.95 版本表述统一为 1.100.1；AGENTS / CLAUDE / CONTEXT / README / Windows 文档对齐当前事实
+- 新增 `docs/DOC_INVENTORY.md`（文档状态与正本对照的唯一正本，含 152 份 Markdown 的状态清单）
+- 新写 `docs/ARCHITECTURE.md` 与 `docs/PROJECT_PROGRESS.md`；重写 `docs/README.md` 索引
+- 重写 `docs/API.md`：覆盖 Rust 侧 170 个 `pub fn api_*` 与 Dart 侧 163 个绑定，删除旧文档中并不存在的 7 个错误码，补齐 12 个此前未记录的域，并记录遗留桥接 crate `flutter/rust/`
+- 重写 `docs/COMPONENT_SPECS.md`（令牌链路改为 `AppColors → SemanticTokens → ComponentTokens`，删除不存在的 `TerminalView` / `PluginCard`，`RiskBadge` 改为 0–10 分制）与 `docs/PLATFORM_MATRIX.md`（逐格按 CI 与工具链重建，修正 i686 / Windows ARM64 / macOS / Android 等级，通知与 TUI/CLI 改为实际实现）
+- 修订 `docs/CODE_COMMENT_SPEC.md` 的示例与分隔线宽度统计；`docs/ENCODING.md` 补核对标注
+- 归档过期整篇（归档区共 41 份）：旧版 `docs/ARCHITECTURE.md` → `docs/archive/ARCHITECTURE_V3.5.2.md`、旧版 `docs/PROJECT_PROGRESS.md` → `docs/archive/PROJECT_PROGRESS_2026-06-02.md`、`MIGRATION_PLAN.md` → `docs/archive/MIGRATION_PLAN_V3.5.2.md`、`docs/MIGRATION_V3.5.1_OBSIDIAN.md`、`docs/logto-analysis-report.md`、`docs/PROTOCOL_DESIGN.md`，以及 `docs/superpowers/` 整目录（15 份规格与计划）→ `docs/archive/superpowers/`；引用方（`docs/README.md`、ADR-0014、归档文档内部路径）同步改指
+- 历史 / 计划 / 规格 / 归档文档统一加「历史记录 / 已归档」横幅与现状入口，不改写历史数字（归档区 41 份 + ADR 与 agents 文档）
+- 知识库与外围文档：`vault/MOC.md`、`vault/arch/` 5 份、`vault/module/` 70 份、`themes/*/README.md` 6 份、`flutter/README.md`、`assets/tidal-resonance.md`、`.github/PULL_REQUEST_TEMPLATE.md` 对齐源码并补核对标注
+- 修复全仓 Markdown 断链（相对链接与 vault 内 wikilink），并把无法由代码证实的说法标为「需复核」（主题目录无加载方、`AGENTS.md` 的 4 个自定义分诊标签尚未创建、ADR-0002 的 AES-256-GCM 迁移状态已过期）
 
 ## [V3.5.3] "Pearl" 珍珠 - 2026-06-01
 

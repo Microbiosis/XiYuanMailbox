@@ -1,10 +1,12 @@
-# mime/parse
+# mime-parse
+
+> 最后核对：2026-12-12（依据：`rust/src/mime/parse.rs`、`rust/src/mail/parse.rs`）
 
 > MIME 解码工具函数
 
 ## 文件
 
-`mime/parse.rs`
+`rust/src/mime/parse.rs` (325 行)
 
 ## 函数
 
@@ -24,5 +26,5 @@
 ## 关联
 
 - [[mime]] — 父模块
-- [[mail/parse]] — 调用方（split_headers_body, mime_parse_content_type, mime_is_multipart, mime_decode_header_word, mime_decode_content）
+- [[mail-parse]] — 调用方（split_headers_body, mime_parse_content_type, mime_is_multipart, mime_decode_header_word, mime_decode_content）
 - [[encoding]] — Base64 底层实现

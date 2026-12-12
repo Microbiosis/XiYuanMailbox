@@ -1,6 +1,8 @@
 # XiYuan Mailbox Windows Development Setup
 
-**Version**: V3.5.2 "Pearl"
+**Version**: V3.5.3 "Pearl"
+
+> 最后核对：2026-12-12（依据：`rust/Cargo.toml`；文档状态见 [DOC_INVENTORY.md](./DOC_INVENTORY.md)）
 
 ---
 
@@ -61,7 +63,7 @@ Built-in Rust support with cargo integration.
 | `cargo build` | Debug build |
 | `cargo build --release` | Release build |
 | `cargo test` | Run Rust tests |
-| `cargo clippy` | Lint |
+| `cargo clippy --all-targets -- -D warnings` | Lint（CI 门禁） |
 | `flutter run -d windows` | Run Flutter UI |
 
 ### Manual Run

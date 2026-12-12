@@ -2,6 +2,8 @@
 
 > 像素画板 Widget (双缓冲渲染)
 
+> 最后核对：2026-12-12（依据：flutter/lib/widgets/pixel_canvas.dart、rust/src/canvas.rs、rust/src/api/canvas.rs）
+
 ## 文件
 
 `flutter/lib/widgets/pixel_canvas.dart`
@@ -9,10 +11,12 @@
 ## 架构
 
 ```
-Rust: painter.fill_rect("chart", x, y, w, h, r, g, b)
-Rust: painter.flush("chart")
+Rust: PixelBuffer::fill_rect(x, y, w, h, pixel) / set_pixel_rgb(x, y, r, g, b)
+Rust: PixelBuffer::flush() — 原子交换前后缓冲
 Dart: CanvasFactory.flush("chart") → 触发 repaint
 ```
+
+经 FRB 暴露给 Dart 的只有三个：`api_canvas_create(name, width, height)`、`api_canvas_destroy(name)`、`api_canvas_flush(name)`（`rust/src/api/canvas.rs`）；画板生命周期由 `canvas::global_canvas()`（`CanvasManager`）管理。像素数据的零拷贝路径走 Rust 侧 C FFI `xiyuan_canvas_lock` / `xiyuan_canvas_unlock`。
 
 像素数据绝不通过 frb 传输 (2MB+/帧会卡死 UI)。当前: CustomPainter 占位渲染。生产: TextureRegistry + Texture widget (GPU 零拷贝)。
 

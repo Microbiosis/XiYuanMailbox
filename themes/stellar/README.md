@@ -1,5 +1,7 @@
 # Stellar 星辰主题
 
+> 最后核对：2026-12-12（依据：`themes/stellar/theme.toml`）
+
 XiYuan Mailbox v3.2 主题
 
 > 如璀璨星空般绚丽的暗色主题，紫色星云与金色星光交织

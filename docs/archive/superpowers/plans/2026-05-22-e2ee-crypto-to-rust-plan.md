@@ -1,5 +1,8 @@
 # E2EE 密钥管理迁移至 Rust 实现计划
 
+> **已归档**（2026-12-12）：「2026-05 的 E2EE 密钥管理迁移至 Rust」已完成，结论已被当前实现取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[架构与模块](../../../ARCHITECTURE.md) ｜ [文档状态](../../../DOC_INVENTORY.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 将 XiYuanKeyManager.lua (1136行) + XiYuanKeyGenerator.lua (283行) 迁移至 Rust `crypto/` 模块组，暴露 `ext.crypto.*` 子表 API。

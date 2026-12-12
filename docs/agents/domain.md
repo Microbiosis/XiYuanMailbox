@@ -1,5 +1,7 @@
 # Domain Docs
 
+> 最后核对：2026-12-12（依据：仓库根目录 `CONTEXT.md`、`docs/adr/` 目录、`git ls-files`；本仓库为单一上下文布局，不存在 `CONTEXT-MAP.md`，文中「多上下文」分支不适用）
+
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
 ## Before exploring, read these

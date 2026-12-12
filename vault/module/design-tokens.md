@@ -1,5 +1,7 @@
 # design-tokens
 
+> 最后核对：2026-12-12（依据：`flutter/lib/tokens/design_tokens.dart`、`flutter/lib/app.dart`）
+
 > Flutter 三层令牌架构 (AppColors → SemanticTokens → ComponentTokens)
 
 ## 文件
@@ -10,12 +12,12 @@
 
 ```
 AppColors (原始)  →  SemanticTokens (语义)  →  ComponentTokens (组件)
-只定义 hex         按用途命名, light/dark     组件专用, 引用语义令牌
+主色板 hex         按用途命名, light/dark      组件专用, 引用语义令牌
 ```
 
 ## Layer 1: AppColors (原始令牌)
 
-唯一允许出现 hex 字面量的层。
+品牌主色板层。
 
 | 令牌             | 值       | 说明        |
 | -------------- | ------- | --------- |
@@ -30,6 +32,8 @@ AppColors (原始)  →  SemanticTokens (语义)  →  ComponentTokens (组件)
 | warning        | #F59E0B | 警告黄       |
 | darkSurface    | #1A1A2E | 深色背景      |
 
+另有灰阶（gray50…gray900）、容器色（primaryBg / surfaceContainer / secondaryContainer / tertiaryContainer）与深色变体（darkSurfaceElevated / darkError）令牌，均为 `static const Color`。
+
 ## Layer 2: SemanticTokens (语义令牌)
 
 按用途命名: surface / text / border / action / status / interactive。
@@ -39,17 +43,19 @@ AppColors (原始)  →  SemanticTokens (语义)  →  ComponentTokens (组件)
 | Surface | surfaceDefault, surfaceElevated, surfaceDim, surfaceContainer | 表面色 |
 | Text | textPrimary, textSecondary, textDisabled, textOnPrimary | 文字色 |
 | Border | borderDefault, borderFocus, borderError | 边框色 |
-| Action | actionPrimary, actionHover, actionPressed, actionDisabledBg/Fg | 操作色 |
-| Status | statusSuccess, statusWarning, statusError + Bg 变体 | 状态色 |
+| Action | actionPrimary, actionHover, actionPressed, actionDisabledBg, actionDisabledFg | 操作色 |
+| Status | statusSuccess, statusWarning, statusError + statusSuccessBg, statusWarningBg, statusErrorBg | 状态色 |
 | Interactive | interactiveHover, interactivePressed | 交互反馈色 |
 
-`SemanticTokens.of(Brightness)` → light / dark 双实例。
+`SemanticTokens.of(Brightness)` → light / dark 双实例（`static const light` / `static const dark`）。
+
+状态背景色与交互反馈色在语义层内直接写了 hex 字面量（如 `statusSuccessBg: Color(0xFFE8F5F4)`、`interactiveHover: Color(0x1466327C)`），并非全部引用 AppColors。
 
 ## Layer 3: ComponentTokens (组件令牌)
 
 组件专用，引用语义令牌。覆盖: Button (Primary/Outline/Text/Icon/FAB), Input, Card, Chip, Dialog, Tab, AppBar, NavigationBar, Scaffold, Divider, Loading, SnackBar。
 
-`ComponentTokens.of(Brightness)` → light / dark 双实例。
+`ComponentTokens.of(Brightness)` → light / dark 双实例（`static final light` / `static final dark`）。
 
 ## 辅助令牌
 
@@ -62,4 +68,4 @@ AppColors (原始)  →  SemanticTokens (语义)  →  ComponentTokens (组件)
 ## 关联
 
 - [[app]] — XiYuanApp._buildTheme() 使用三层令牌
-- [[COMPONENT_SPECS]] — 组件规格文档
+- [docs/COMPONENT_SPECS.md](../../docs/COMPONENT_SPECS.md) — 组件规格文档

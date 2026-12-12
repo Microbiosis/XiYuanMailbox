@@ -1,5 +1,7 @@
 # Deep Ocean 深邃海洋主题
 
+> 最后核对：2026-12-12（依据：`themes/deep-ocean/theme.toml`、`effects.toml`、`gradients.toml`；引入版本见 [CHANGELOG.md](../../CHANGELOG.md)）
+
 XiYuan Mailbox 推荐主题 — 贴合「潮汐之源」品牌理念
 
 > 深邃海军蓝侧边栏 + 冷调浅灰内容区，海洋蓝 `#0A8BB8` 为主色调
@@ -37,4 +39,4 @@ XiYuan Mailbox 推荐主题 — 贴合「潮汐之源」品牌理念
 
 ## 适用版本
 
-- XiYuan Mailbox v3.3.0 "Tide" 及以上
+- XiYuan Mailbox v3.4.0 "Coral" 及以上

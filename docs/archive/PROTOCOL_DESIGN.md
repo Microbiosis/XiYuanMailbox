@@ -1,5 +1,8 @@
 # XiYuan Mailbox 协议层设计
 
+> **已归档**（2026-12-12）：协议层迁移到 Rust 之前的设计参考，其中的 Lua 伪代码与结构不代表现状实现。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[ARCHITECTURE.md](../ARCHITECTURE.md)、[DOC_INVENTORY.md](../DOC_INVENTORY.md)
+
 > **注意**: 协议层已完整迁移至 Rust (`rust/src/protocol/`)。本文档保留作为设计参考。
 > Rust 实现: IMAP (`protocol/imap/`), SMTP (`protocol/smtp/`), POP3 (`protocol/pop3/`)
 > 代码示例中的 Lua 语法为历史设计阶段的伪代码，实际实现见 `rust/src/protocol/`。

@@ -1,5 +1,8 @@
 # Tidal Resonance
 
+> 最后核对：2026-12-12（依据：`assets/tidal-resonance.html`（p5.js 实现）、`git log` 2026-05-14 `feat(art): add Tidal Resonance generative art (p5.js)`）
+> **现状入口**：`assets/tidal-resonance.html` — 本文的可运行实现；客户端内的像素画板实现另见 [`rust/src/canvas.rs`](../rust/src/canvas.rs) 与 [`flutter/lib/widgets/pixel_canvas.dart`](../flutter/lib/widgets/pixel_canvas.dart)，与本文所述的噪声场粒子算法无关。
+
 An algorithmic philosophy of rhythmic flow, layered depth, and emergent coherence.
 
 ## Computational Expression

@@ -2,6 +2,8 @@
 
 > 语言切换状态管理 (替代 Lua XiYuanI18n:set_language)
 
+> 最后核对：2026-12-12（依据：flutter/lib/services/locale_notifier.dart）
+
 ## 文件
 
 `flutter/lib/services/locale_notifier.dart`

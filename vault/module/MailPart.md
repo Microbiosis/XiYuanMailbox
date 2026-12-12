@@ -2,9 +2,11 @@
 
 > 递归 MIME 部件树节点
 
+> 最后核对：2026-12-12（依据：rust/src/mail/types.rs、rust/src/mail/parse.rs、rust/src/mail/helpers.rs）
+
 ## 定义
 
-`mail/types.rs`
+`mail/types.rs`（相对 `rust/src/`）
 
 ```rust
 pub struct MailPart {
@@ -31,14 +33,14 @@ multipart/mixed
 
 ## 生产者
 
-- [[mail/parse]] — `parse_multipart_parts()` 递归解析 boundary
+- [[mail-parse]] — `parse_multipart_parts()` 递归解析 boundary
 
 ## 消费者
 
-- [[mail/helpers]] — `get_text_body`, `get_html_body`, `extract_attachments`
+- [[mail-helpers]] — `get_text_body`, `get_html_body`, `extract_attachments`
 
 ## 关联
 
 - [[MailMessage]] — 父结构，持有 `parts: Vec<MailPart>`
-- [[mail/parse]] — 解析器
-- [[mime/parse]] — 底层 Content-Type 解码
+- [[mail-parse]] — 解析器
+- [[mime-parse]] — 底层 Content-Type 解码（`mail/parse.rs` 直接 `use crate::mime::parse::{…}`）

@@ -1,5 +1,8 @@
 # XiYuan Mailbox V3.5.1 "Obsidian" — Lua 模块跨层迁移规划
 
+> **已归档**（2026-12-12）：V3.5.1 → V3.5.2 的 Lua 模块跨层迁移已完成，规划内容已被当前实现取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[ARCHITECTURE.md](../ARCHITECTURE.md)、[DOC_INVENTORY.md](../DOC_INVENTORY.md)
+
 > **状态**: 迁移已完成 (V3.5.2)。本文档保留作为迁移过程记录。
 > 最终结果: Lua 140→6 文件, Rust 28→94 文件, Flutter 0→29 文件。
 

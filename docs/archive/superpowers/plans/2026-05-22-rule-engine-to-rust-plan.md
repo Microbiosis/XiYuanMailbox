@@ -1,5 +1,8 @@
 # 规则引擎迁移至 Rust 实现计划
 
+> **已归档**（2026-12-12）：「2026-05 的规则引擎迁移至 Rust」已完成，结论已被当前实现取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[架构与模块](../../../ARCHITECTURE.md) ｜ [文档状态](../../../DOC_INVENTORY.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 将 XiYuanRule.lua (859行) + XiYuanRuleEngine.lua (960行) + XiYuanRuleManager.lua (941行) 迁移至 Rust `rule/` 模块组。

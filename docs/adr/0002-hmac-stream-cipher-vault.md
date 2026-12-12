@@ -1,5 +1,9 @@
 # ADR-0002: Vault 使用 HMAC-SHA256 流密码加密
 
+> **历史记录**（核对 2026-12-12）：本 ADR 记录当时的设计决策，文中结构与数字不代表现状。
+> **现状入口**：[../ARCHITECTURE.md](../ARCHITECTURE.md)（当前 Vault 加密方案见 `rust/src/vault.rs`）；安全相关决策见 [./0014-sentinel-security.md](./0014-sentinel-security.md)。
+> **需复核**（2026-12-12）：下方「状态」行仍写「计划迁移到 AES-256-GCM」，但 `rust/src/vault.rs` 已是 AES-256-GCM（PBKDF2-HMAC-SHA256 600,000 轮派生 + `Aes256Gcm`）。按「不改决策正文」保留原文，现状以源码为准。
+
 **日期:** 2026-05-14  
 **状态:** 已采纳，计划迁移到 AES-256-GCM
 

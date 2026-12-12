@@ -1,5 +1,7 @@
 # CONTEXT — XiYuan Mailbox 领域术语表
 
+> 最后核对：2026-12-12（依据：仓库源码；文档状态见 [docs/DOC_INVENTORY.md](./docs/DOC_INVENTORY.md)）
+
 ## 核心实体
 
 | 术语 | 英文 | 定义 |
@@ -68,8 +70,16 @@
 | **账户状态变更** | AccountStateChanged | 账户连接/断开 |
 | **系统关闭** | SystemShutdown | 应用退出前的清理通知 |
 | **心跳** | HealthPing | 看门狗健康检查 |
+| **密钥已生成** | KeyGenerated | PGP 密钥对生成完成 |
+| **密钥已导入** | KeyImported | PGP 公钥导入完成 |
+| **邮件已加密** | MailEncrypted | 邮件加密完成 |
+| **邮件已解密** | MailDecrypted | 邮件解密完成（含签名验证结果） |
+| **离线操作已重放** | OfflineOpReplayed | 离线队列中的操作在网络恢复后重放 |
+| **哨兵已锁定** | SentinelBlocked | 安全哨兵触发锁定（见 ADR-0014） |
+| **哨兵活动已报告** | SentinelActivityReported | 安全哨兵记录了一次活动 |
 | **写线程** | Write Actor | 单一 redb 写线程，消息通道排队写入 |
-| **画布** | Canvas | 像素级渲染画布，通过 C FFI 零拷贝传输给 Flutter |
+| **画布** | Canvas | 像素级渲染画布，通过 flutter_rust_bridge 暴露（`rust/src/api/canvas.rs`），Flutter 侧读取前端缓冲区 |
+| **安全哨兵** | Sentinel | 失败尝试计数锁定 + 发送速率限制；Fail Open、目标 SHA-256 哈希落盘、动作池隔离、原子预留限流。设计见 [ADR-0014](./docs/adr/0014-sentinel-security.md) |
 | **本地 AI** | Ollama | 接入本地 Ollama 服务，离线运行，数据不外传 |
 | **云端 AI** | OpenAI / Cloud AI | 接入 OpenAI 兼容 API，需在 Vault 中存储 API Key |
 | **端到端加密** | E2EE | 邮件端到端加密：支持 PGP、密码加密、密钥交换。模块已实现，待接入邮件收发流程 |
@@ -88,7 +98,7 @@
 
 | 术语 | 英文 | 定义 |
 |---|---|---|
-| **主题** | Theme | 预定义的配色方案和排版设置：moonlight（暗色）、ocean（暗色）、stellar、tide 等。定义于 `themes/*/theme.toml` |
+| **主题** | Theme | 预定义的配色方案和排版设置。`themes/` 6 套（deep-ocean、moonlight、ocean、starry-purple-night、stellar、tide），`config/themes/` 另有 9 套 |
 | **设计令牌** | Design Tokens | 三层令牌架构：原始值 → 语义映射 → 组件绑定 |
 | **原始令牌** | Primitive / AppColors | 基础色板、间距、字体尺寸的纯值定义，无语义含义 |
 | **语义令牌** | Semantic Tokens | 将原始令牌映射为功能含义：`primary`、`background`、`surface`、`text`、`error`、`success` |

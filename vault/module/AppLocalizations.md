@@ -2,9 +2,13 @@
 
 > Flutter 国际化系统 (替代 Lua XiYuanI18n + XiYuanLocale)
 
+> 最后核对：2026-12-12（依据：flutter/lib/i18n/app_localizations.dart）
+
 ## 文件
 
 `flutter/lib/i18n/app_localizations.dart`
+
+Dart 硬编码：11 套文案全部以 `_Strings` 常量写在本文件内，仓库内**没有** `.arb` 文件，也没有 `l10n.yaml`。
 
 ## 支持语言 (11 种)
 

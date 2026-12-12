@@ -1,8 +1,10 @@
 # XiYuan Mailbox Windows Guide
 
 **Version**: V3.5.3 "Pearl"
-**Last Updated**: 2026-06-02
+**Last Updated**: 2026-12-12
 **OS**: Windows 10 / Windows 11
+
+> 最后核对：2026-12-12（依据：`rust/Cargo.toml`、`git ls-files`；文档状态见 [DOC_INVENTORY.md](./DOC_INVENTORY.md)）
 
 ---
 
@@ -13,7 +15,14 @@
 ```batch
 cd XiYuanMailbox\rust
 cargo build --release
-target\release\xiyuan-core.exe
+target\release\xiyuan.exe
+```
+
+### Method 3: One-click release build / deploy
+
+```batch
+build.bat    :: 定位 ATL/MFC 后执行 flutter build windows --release
+deploy.bat   :: 构建并复制产物到 dist\release（可用 XIYUAN_DEPLOY_DIR 覆盖）
 ```
 
 ### Method 2: Flutter UI
@@ -32,7 +41,7 @@ flutter run -d windows
 | OS | Windows 10 (1809+) or Windows 11 |
 | RAM | 4 GB |
 | Disk | 200 MB free |
-| Toolchain | Rust 1.95 (rust-toolchain.toml locked) |
+| Toolchain | Rust 1.100.1 (rust-toolchain.toml locked) |
 | Flutter | Flutter SDK (for UI) |
 
 ---
@@ -61,7 +70,7 @@ cargo --version
 
 ```
 XiYuanMailbox\
-|-- rust\               # Rust host (94 .rs files)
+|-- rust\               # Rust host (107 .rs files)
 |   |-- Cargo.toml
 |   |-- rust-toolchain.toml
 |   \-- src\
@@ -83,9 +92,9 @@ XiYuanMailbox\
 ```batch
 cd rust
 cargo build --release    # Build release binary
-cargo test               # Run Rust tests (214)
-cargo clippy             # Lint
-cargo fmt --check        # Format check
+cargo test                                  # Run Rust tests (243)
+cargo clippy --all-targets -- -D warnings   # Lint (CI gate)
+cargo fmt --check                           # Format check
 ```
 
 ### Flutter UI

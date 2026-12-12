@@ -2,9 +2,11 @@
 
 > IMAP 邮件数据结构
 
+> 最后核对：2026-12-12（依据：rust/src/protocol/imap/types.rs、rust/src/protocol/imap/mod.rs）
+
 ## 定义
 
-`protocol/imap/types.rs`
+`protocol/imap/types.rs`（相对 `rust/src/`）
 
 ```rust
 pub struct ImapMail {
@@ -26,6 +28,7 @@ pub struct AttachmentInfo {
     pub content_id: Option<String>,
     pub content: Vec<u8>,  // 二进制内容（serde skip，不序列化到 JSON）
 }
+// 注意：AttachmentInfo 所在文件没有对应的 vault 笔记，引用时用代码写法 `AttachmentInfo`。
 
 pub struct FetchOptions {
     pub limit: u32,

@@ -1,5 +1,8 @@
 # 汐源邮箱 (XiYuan Mailbox) 更新日志
 
+> **已归档**（2026-12-12）：记录 Lua 时代的模块更新日志，已被根目录 CHANGELOG.md 取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[CHANGELOG.md](../../CHANGELOG.md)
+
 ## [Unreleased]
 
 ### 新增

@@ -1,10 +1,12 @@
 # watchdog
 
+> 最后核对：2026-12-12（依据：`rust/src/watchdog.rs`、`rust/src/main.rs`）
+
 > 插件运行时心跳监控（原 Lua VM 监控已迁移至 WASM）
 
 ## 文件
 
-`watchdog.rs` (223 行)
+`rust/src/watchdog.rs` (223 行)
 
 ## 核心结构
 
@@ -26,7 +28,7 @@ main.rs                    watchdog task
   │── watchdog.start() ──────► │ 启动定时器 (500ms 间隔)
   │                            │
   │── watchdog.heartbeat() ──► │ 更新最后心跳时间
-  │   (插件每帧调用)            │
+  │   (主循环 / panic 清理路径)  │
   │                            │
   │                    [定时检查循环]
   │                         │
@@ -34,8 +36,10 @@ main.rs                    watchdog task
   │◄───────────────────────────│
   │                            │
   │ 检查 restart_needed()      │
-  │ 是 → 回收 VM，重建启动      │
+  │ 是 → 崩溃恢复循环接管        │
 ```
+
+> 需复核：原笔记写「回收 VM，重建启动」；当前 `rust/src/main.rs` 的崩溃恢复循环是 `catch_unwind` + 指数退避（`BACKOFF_BASE_SECS = 1`，最多 `MAX_RESTARTS = 3` 次）。
 
 ## API
 
@@ -63,4 +67,4 @@ main.rs                    watchdog task
 ## 关联
 
 - [[event_bus]] — HealthPing 事件
-- [[wasm]] — 心跳来源（原 lua_host 已废弃）
+- [[wasm]] — 与插件运行时相关；实际心跳来源是 `rust/src/main.rs`（主循环与 panic 清理路径，原 lua_host 已废弃）

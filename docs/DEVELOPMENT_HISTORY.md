@@ -1,5 +1,8 @@
 # XiYuan Mailbox 开发历史
 
+> **历史记录**（核对 2026-12-12）：本文档按版本记录当时的发展历程，各版本的文件数、测试数与结构为当时状态，不代表现状。
+> **现状入口**：[README.md](../README.md)、[CHANGELOG.md](../CHANGELOG.md)、[DOC_INVENTORY.md](./DOC_INVENTORY.md)
+
 > 汐源邮箱 - 潮汐之源，连接无限
 
 本文档记录 XiYuan Mailbox 从 v1.0 到 V3.5.3 的完整发展历程。
@@ -212,12 +215,12 @@ XiYuan Mailbox 采用天象命名约定，每个版本代号代表不同的开�
 
 | 文档 | 版本 | 说明 |
 |------|------|------|
-| [XiYuanPlan_v3.0.md](./XiYuanPlan_v3.0.md) | v3.0 | v3.0 开发规划 |
-| [XiYuanPlan_v3.1.md](./XiYuanPlan_v3.1.md) | v3.1 | v3.1 开发规划 |
-| [XiYuanProgress_v3.0.md](./XiYuanProgress_v3.0.md) | v3.0 | v3.0 开发进度 |
-| [V1_V2_DETAILED_ANALYSIS.md](./V1_V2_DETAILED_ANALYSIS.md) | v1-v2 | v1/v2 版本详细分析 |
-| [V1_V2_PROBLEM_ANALYSIS.md](./V1_V2_PROBLEM_ANALYSIS.md) | v1-v2 | v1/v2 问题分析 |
-| [V2_V3_FEATURE_COMPARISON.md](./V2_V3_FEATURE_COMPARISON.md) | v2-v3 | v2/v3 功能对比 |
+| [XiYuanPlan_v3.0.md](./archive/XiYuanPlan_v3.0.md) | v3.0 | v3.0 开发规划 |
+| [XiYuanPlan_v3.1.md](./archive/XiYuanPlan_v3.1.md) | v3.1 | v3.1 开发规划 |
+| [XiYuanProgress_v3.0.md](./archive/XiYuanProgress_v3.0.md) | v3.0 | v3.0 开发进度 |
+| [V1_V2_DETAILED_ANALYSIS.md](./archive/V1_V2_DETAILED_ANALYSIS.md) | v1-v2 | v1/v2 版本详细分析 |
+| [V1_V2_PROBLEM_ANALYSIS.md](./archive/V1_V2_PROBLEM_ANALYSIS.md) | v1-v2 | v1/v2 问题分析 |
+| [V2_V3_FEATURE_COMPARISON.md](./archive/V2_V3_FEATURE_COMPARISON.md) | v2-v3 | v2/v3 功能对比 |
 
 ---
 

@@ -1,5 +1,7 @@
 # Starry Purple Night 星辰紫夜主题
 
+> 最后核对：2026-12-12（依据：`themes/starry-purple-night/theme.toml`、`effects.toml`、`gradients.toml`；引入版本见 [CHANGELOG.md](../../CHANGELOG.md)）
+
 XiYuan Mailbox 推荐主题 — 保留紫色基因，加入星光金色点缀
 
 > 暗紫黑侧边栏 + 暖调浅紫内容区，星辰紫 `#7C5CBF` 为主色调，星光金 `#C8A040` 为星标色
@@ -37,4 +39,4 @@ XiYuan Mailbox 推荐主题 — 保留紫色基因，加入星光金色点缀
 
 ## 适用版本
 
-- XiYuan Mailbox v3.3.0 "Tide" 及以上
+- XiYuan Mailbox v3.4.0 "Coral" 及以上

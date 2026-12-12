@@ -1,6 +1,8 @@
 # Ocean 海洋主题
 
-XiYuan Mailbox v3.0 默认主题
+> 最后核对：2026-12-12（依据：`themes/ocean/theme.toml`）
+
+XiYuan Mailbox v3.0 主题
 
 > 如海洋般深邃的暗色主题，灵感来自无垠深海
 

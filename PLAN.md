@@ -1,10 +1,12 @@
 # XiYuan Mailbox V3.5.3 "Pearl" — 当前状态与后续规划
 
+> 最后核对：2026-12-12（依据：`rust/Cargo.toml`、`flutter/pubspec.yaml`、`git ls-files`；文档状态见 [docs/DOC_INVENTORY.md](./docs/DOC_INVENTORY.md)）
+
 ## 当前状态
 
 | 层 | 完成度 | 说明 |
 |----|--------|------|
-| Rust 宿主 | ~95% | 94 个模块, 核心功能完整 |
+| Rust 宿主 | ~95% | 107 个 .rs 文件, 核心功能完整 |
 | Flutter UI | ~70% | 邮件核心流程可用, 更多页面待完善 |
 | 设计系统 | 完成 | 三层令牌架构 + 组件规格文档 |
 
@@ -29,9 +31,9 @@
 ## 待完成
 
 ### P0 — 打通 Flutter ↔ Rust 链路
-- [ ] 执行 `flutter_rust_bridge_codegen generate`
-- [ ] Flutter `MailService` 连接 Rust 真实数据
-- [ ] 验证收件箱 → 邮件详情 → 写邮件完整流程
+- [x] 执行 `flutter_rust_bridge_codegen generate`（2026-12-12 核对：生成代码已入库，见 `flutter/lib/bridge/frb_generated.dart` 与 `flutter/lib/bridge/api/`）
+- [ ] Flutter `MailService` 连接 Rust 真实数据（需按实际运行验证）
+- [ ] 验证收件箱 → 邮件详情 → 写邮件完整流程（需按实际运行验证）
 
 ### P1 — Flutter UI 功能补全
 - [ ] 邮件详情页完整实现 (附件/标签/星标)
@@ -52,22 +54,23 @@
 - [x] rand 统一：移除 `rand08` 别名，统一为 `rand = "0.8"`
 - [x] Rust 全量 patch 更新（29 个依赖）
 - [x] Flutter：flutter_widget_from_html_core 0.15.2 → 0.17.2
-- [x] flutter_rust_bridge：`=2.12.0` → `2.12`（放宽约束）
+- [x] flutter_rust_bridge：曾放宽为 `2.12`，2026-12-12 核对已回到 `=2.12.0` 精确锁定
+- [x] 工具链：Rust 1.95.0 → **1.100.1**（`rust/rust-toolchain.toml` + CI `RUST_VERSION`），并修复 1.100.1 新增 Clippy lint 3 处
+- [x] 依赖大版本：wasmtime 45 → 48、zip 2 → 3、mail-parser 0.9 → 0.11、pgp 0.19 → 0.22、aes-gcm 0.10 → 0.11
 
-### 待执行 — RustCrypto 生态整体升级
+### 部分完成 — RustCrypto 生态整体升级
 
-当前 `aes-gcm 0.10` 绑定 `rand_core 0.6`，导致 `rand` 必须停留在 0.8。
-RustCrypto 新生态（RC 阶段）使用 `rand_core 0.10`，升级后可统一 rand 版本。
+2026-12-12 核对：`aes-gcm` 已升到 0.11.0（`rust/Cargo.toml`），但 `rand` 仍停留在 0.8（`rand_core` 多版本共存），统一 rand 版本仍待上游稳定。
 
 | Crate | 当前 | 目标 | 状态 |
 |-------|------|------|------|
-| `aes-gcm` | 0.10.3 | 0.11.0 | RC (0.11.0-rc.4) |
-| `aead` | 0.5.2 | 0.6.0 | RC (0.6.0-rc.10) |
-| `cipher` | 0.4.4 | 0.5 | RC |
-| `rand` | 0.8 | 0.10 | 等 RustCrypto 稳定后统一 |
-| `rand_core` | 0.6 | 0.10 | 等 RustCrypto 稳定后统一 |
+| `aes-gcm` | 0.11.0 | 0.11.0 | ✅ 已完成 |
+| `aead` | 随 aes-gcm 0.11 | 0.6 | ✅ 已完成 |
+| `cipher` | 随 aes-gcm 0.11 | 0.5 | ✅ 已完成 |
+| `rand` | 0.8 | 0.10 | 待 RustCrypto 稳定后统一 |
+| `rand_core` | 多版本共存 | 0.10 | 待 RustCrypto 稳定后统一 |
 
-**触发条件**：aes-gcm 0.11.0 稳定版发布（预计 1-3 个月）
+**触发条件**：`rand` 新生态稳定且可与现有依赖共存
 **改动范围**：`vault.rs`、`crypto/keystore.rs`、`lib.rs`、`offline/queue.rs`、`pgp.rs`
 **工作量**：1-2 天
 
@@ -76,10 +79,10 @@ RustCrypto 新生态（RC 阶段）使用 `rand_core 0.10`，升级后可统一 
 | 依赖 | 当前 | 目标 | 改动范围 | 工作量 |
 |------|------|------|----------|--------|
 | `imap` | 3.0.0-alpha.15 | 3.0.0 稳定版 | `protocol/imap/` | 3-5 天 |
-| `mail-parser` | 0.9 | 0.11+ | `mime/eml.rs`、`mail/` | 2-3 天 |
-| `wasmtime` | 45 | 48+ | `wasm/` 全部模块 | 5-7 天 |
-| `zip` | 2 | 3+ | `plugin_loader.rs` | 1-2 天 |
-| `pgp` | 0.19 | 最新 | `pgp.rs`、`e2ee/` | 2-3 天 |
+| `mail-parser` | 0.11 | — | `mime/eml.rs`、`mail/` | ✅ 已完成 |
+| `wasmtime` | 48 | — | `wasm/` 全部模块 | ✅ 已完成 |
+| `zip` | 3 | — | `plugin_loader.rs` | ✅ 已完成 |
+| `pgp` | 0.22 | — | `pgp.rs`、`e2ee/` | ✅ 已完成 |
 
 ### TLS 后端决策
 
@@ -97,5 +100,5 @@ RustCrypto 新生态（RC 阶段）使用 `rand_core 0.10`，升级后可统一 
 
 1. **Flutter 永远不直连外部** — 必经 Rust 和 flutter_rust_bridge
 2. **入口是 Rust main.rs** — 不是 Flutter
-3. **Rust 工具链 1.95** — 锁定在 `rust/rust-toolchain.toml`
+3. **Rust 工具链 1.100.1** — 锁定在 `rust/rust-toolchain.toml`
 4. **纯 Rust TLS** — 使用 rustls + RustCrypto，禁止 native-tls/ring

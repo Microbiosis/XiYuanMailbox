@@ -2,9 +2,11 @@
 
 > 账户配置结构
 
+> 最后核对：2026-12-12（依据：rust/src/protocol/account.rs、rust/src/protocol/pool.rs）
+
 ## 定义
 
-`protocol/account.rs`
+`protocol/account.rs`（相对 `rust/src/`）
 
 ```rust
 pub struct AccountConfig {
@@ -23,9 +25,13 @@ pub enum AuthMethod {
 }
 ```
 
+`AuthMethod` 带 `#[serde(tag = "type")]`（变体名 `password` / `oauth2`）；`password`、`access_token`、`refresh_token` 标 `#[serde(skip_serializing)]`，不随配置序列化输出。
+
 ## 来源
 
-Flutter 通过 FRB 传入 → Rust 反序列化为 `AccountConfig` 结构体
+Rust 内部类型：仅 `protocol/pool.rs` 使用（`connect(pool, config)` 与 `SessionPool.configs`）。
+
+Flutter 侧账户不走这个结构：`api/account.rs` 的 `api_account_save(name, email, password, imap_host, imap_port, smtp_host, smtp_port, auth_type)` 直接写 redb + Vault + TOML 配置，返回 `AccountListItem`。
 
 ## 消费者
 

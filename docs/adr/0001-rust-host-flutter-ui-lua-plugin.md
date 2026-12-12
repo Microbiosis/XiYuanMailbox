@@ -1,5 +1,8 @@
 # ADR-0001: Rust 宿主 + Flutter 前端 + WASM 插件运行时
 
+> **历史记录**（核对 2026-12-12）：本 ADR 记录当时的设计决策，文中结构与数字不代表现状。
+> **现状入口**：[../ARCHITECTURE.md](../ARCHITECTURE.md)；安全相关决策见 [./0014-sentinel-security.md](./0014-sentinel-security.md)。
+
 **日期:** 2026-05-14  
 **修订:** 2026-05-28  
 **状态:** 已修订 (V3.5.2)

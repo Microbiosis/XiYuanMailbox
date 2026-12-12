@@ -1,3 +1,5 @@
+<!-- 最后核对：2026-12-12（依据：.github/workflows/ci.yml） -->
+
 ## 变更摘要
 <!-- 简要描述此 PR 做了什么 -->
 
@@ -12,9 +14,11 @@
 
 ## 测试
 <!-- 描述你如何测试了这些变更 -->
-- [ ] `cargo test` 通过
-- [ ] `cargo clippy` 无警告
+- [ ] `cargo fmt --all --check` 通过
+- [ ] `cargo clippy --all-targets -- -D warnings` 通过
+- [ ] `cargo test` 通过（含 `cargo test --doc`）
 - [ ] `flutter analyze` 无问题
+- [ ] `dart format --output=none --set-exit-if-changed lib/` 通过
 - [ ] `flutter test` 通过
 - [ ] 新增/更新了测试用例
 

@@ -2,6 +2,7 @@
 
 > 汐源邮箱 — 跨平台原生桌面邮件客户端
 > **架构**: Rust 宿主 → Flutter UI
+> 最后核对：2026-12-12（依据：`git ls-files`、仓库源码、Rust 1.100.1 下 `cargo fmt --check` / `cargo clippy --all-targets -- -D warnings` / `cargo test` 实跑；文档状态见 [docs/DOC_INVENTORY.md](docs/DOC_INVENTORY.md)）
 
 ## 项目状态
 
@@ -11,7 +12,7 @@
 | Flutter 源文件 | 76（`flutter/lib/`，含 `frb_generated*.dart`） |
 | Rust 测试 | 243（235 单元 + 8 集成） |
 | Flutter 测试文件 | 8（`flutter/test/`） |
-| 工具链 | Rust 1.95（`rust-toolchain.toml` 锁定） |
+| 工具链 | Rust 1.100.1（`rust-toolchain.toml` 锁定） |
 
 尚未发布的优化改动记录在 [CHANGELOG.md](./CHANGELOG.md) 的「未发布」章节。
 
@@ -31,7 +32,7 @@ Flutter UI  ──flutter_rust_bridge──►  Rust 宿主
 
 | 层 | 技术 |
 |----|------|
-| 宿主 | Rust 1.95, Tokio, wasmtime 48 |
+| 宿主 | Rust 1.100.1, Tokio, wasmtime 48 |
 | UI | Flutter (flutter_rust_bridge 2.12) |
 | 数据库 | redb 4 (KV) + tantivy 0.26 (全文检索) |
 | TLS | rustls 0.23 (运行时 provider: rustls-rustcrypto；ring 作为传递依赖保留但不在代码路径上) |
@@ -121,7 +122,7 @@ XiYuanMailbox/
 
 - **端到端加密** — OpenPGP + E2EE
 - **多端同步** — WebDAV 配置同步
-- **跨平台** — Linux / macOS / Windows / Android
+- **跨平台** — Linux / macOS / Windows / Android（各平台 × 架构的支持等级与依据见 [docs/PLATFORM_MATRIX.md](docs/PLATFORM_MATRIX.md)；CI 实际构建 Linux x86_64 / ARM64 与 Windows x86_64，macOS 与 Android 仅有配置、无 CI 覆盖）
 - **离线支持** — 操作暂存 + 自动重试
 - **导入导出** — CSV/VCF/ICS/EML/Mbox
 - **全文搜索** — Tantivy FTS 引擎
@@ -140,6 +141,7 @@ XiYuanMailbox/
 | [docs/COMPONENT_SPECS.md](./docs/COMPONENT_SPECS.md) | 组件规格 |
 | [CHANGELOG.md](./CHANGELOG.md) | 版本变更 |
 | [docs/adr/](./docs/adr/) | 架构决策记录（含 [ADR-0014 安全哨兵](./docs/adr/0014-sentinel-security.md)） |
+| [docs/DOC_INVENTORY.md](./docs/DOC_INVENTORY.md) | 文档清单与正本对照 |
 
 ## 许可证
 

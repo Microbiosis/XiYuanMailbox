@@ -2,6 +2,8 @@
 
 > 邮件列表 Widget
 
+> 最后核对：2026-12-12（依据：flutter/lib/widgets/mail_list.dart）
+
 ## 文件
 
 `flutter/lib/widgets/mail_list.dart`

@@ -1,20 +1,22 @@
 # feed
 
+> 最后核对：2026-12-12（依据：`rust/src/feed.rs`、`rust/src/net/http.rs`、`rust/src/manifest.rs`）
+
 > 去中心化插件订阅源引擎 + URL 安装
 
 ## 文件
 
-`feed.rs` (551 行, 单文件模块)
+`rust/src/feed.rs` (325 行, 单文件模块)
 
 ## 全局状态
 
-`OnceLock<PluginRegistry>` (内部用 RwLock)
+`LazyLock<PluginRegistry>` (内部用 RwLock)
 
 ## 核心结构
 
 ```rust
 struct FeedEntry { id, name, version, description, download_url, checksum, permissions }
-struct SubscriptionFeed { name, version, plugins: Vec<FeedEntry> }
+struct SubscriptionFeed { name, version: u32, plugins: Vec<FeedEntry> }
 struct PluginRegistry { installed: RwLock<HashMap>, subscriptions: RwLock<HashMap>, plugin_dir: PathBuf }
 struct InstallResult { success, plugin_id, message, risk_level, permissions }
 ```
@@ -40,11 +42,11 @@ struct InstallResult { success, plugin_id, message, risk_level, permissions }
 
 ## Rust API (纯 Rust)
 
-通过 flutter_rust_bridge 暴露给 Flutter，Lua API (`ext.feed.*`) 已移除。
+纯 Rust 模块，未通过 flutter_rust_bridge 暴露（Dart 侧无对应绑定）。Lua API (`ext.feed.*`) 已移除。
 
 ## 超时保护
 
-HTTP 下载包裹 60s 超时：`tokio::time::timeout(Duration::from_secs(60), ...)`
+HTTP 下载走统一封装 `crate::net::http::get_text_with(url, HTTP_TIMEOUT, "XiYuanMailbox/3.5")`，超时 60s（`HTTP_TIMEOUT = Duration::from_secs(60)`）。
 
 ## 设计模式
 
@@ -53,5 +55,5 @@ HTTP 下载包裹 60s 超时：`tokio::time::timeout(Duration::from_secs(60), ..
 ## 关联
 
 - [[manifest]] — 插件清单解析
-- [[tls]] — HTTPS 请求
-- [[I/O 隔离策略]] — 超时保护方案
+- `rust/src/net/http.rs` — 统一 HTTP 封装（reqwest blocking）
+- [[I-O 隔离策略]] — 超时保护方案

@@ -1,5 +1,9 @@
 # Lua 跨平台层迁移至 Rust 设计规范
 
+> **已归档**（2026-12-12）：「2026-05 的 Lua 跨平台层迁移至 Rust 设计」已完成，结论已被当前实现取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[架构与模块](../../../ARCHITECTURE.md) ｜ [文档状态](../../../DOC_INVENTORY.md)
+> **路径变更**：文中 `docs/CROSS_PLATFORM_PLAN.md` 现已归档为 [`docs/archive/CROSS_PLATFORM_PLAN.md`](../../../archive/CROSS_PLATFORM_PLAN.md)。
+
 **版本**: V1.0  
 **日期**: 2026-05-22  
 **关联**: CROSS_PLATFORM_PLAN.md, ARCHITECTURE.md V3.4.0

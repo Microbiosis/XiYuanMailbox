@@ -1,5 +1,8 @@
 # Logto 架构解析与 XiYuanMailbox 借鉴报告
 
+> **已归档**（2026-12-12）：2026-07-07 的阶段性分析报告，报告中的建议不代表都已落地；已采纳的部分见 [ADR-0014](../adr/0014-sentinel-security.md)。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[ARCHITECTURE.md](../ARCHITECTURE.md)、[DOC_INVENTORY.md](../DOC_INVENTORY.md)
+
 **报告编号**: XY-ARCH-2026-0707
 **日期**: 2026-07-07
 **分析对象**: [logto-io/logto](https://github.com/logto-io/logto) (master, 截至 2026-07-07)

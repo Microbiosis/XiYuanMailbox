@@ -1,8 +1,9 @@
 # XiYuan Mailbox 代码注释规范 v2.0
 
 > **版本**: v2.0
-> **更新时间**: 2026-05-29
+> **更新时间**: 2026-12-12
 > **目标**: 清晰、简洁、有价值的注释
+> 最后核对：2026-12-12（依据：`rust/src/` 全量 `.rs` 实读、`grep` 统计 `pub` 项文档注释覆盖率与 `///` 行样式）
 
 ---
 
@@ -21,7 +22,7 @@
 
 | 注释位置 | 语言要求 | 示例 |
 |----------|----------|------|
-| 模块头部 | 中文 | `// mime/parse.rs — MIME 邮件解析器` |
+| 模块头部 | 中文 | `// mime/parse.rs — MIME 解析` |
 | 函数文档 | 中文 | `/// 解析 MIME 头部，返回键值对` |
 | 行内注释 | 中文 | `// 跳过空行` |
 | 复杂逻辑 | 中文 + 必要时英文 | `// RFC 2047: encoded-word = "=?" charset "?" encoding "?" encoded-text "?="` |
@@ -32,26 +33,44 @@
 
 ### 2.1 模块头部注释
 
+仓库实际采用「一行定位 + 一行职责」的精简写法：首行是 `// <路径> — <简述>`，其后可跟 1–3 行自由文本说明用途或设计要点。**没有**结构化的「职责：/ 依赖：」字段清单。
+
 ```rust
-// mime/parse.rs — MIME 邮件解析器
-//
-// 职责：
-//   - 解析原始邮件的 MIME 结构
-//   - 处理 multipart/mixed, multipart/alternative 等
-//   - 提取正文、附件、内联资源
-//
-// 依赖: mime/encode.rs, mime/eml.rs
+// mime/parse.rs — MIME 解析
+// 纯 Rust MIME 解析。
+
+use crate::encoding;
 ```
+
+带设计要点的写法（`rust/src/event_bus.rs`）：
+
+```rust
+// event_bus.rs — 异步事件总线
+//
+// 基于 tokio::sync::broadcast 的多消费者事件广播系统。
+// 支持两类订阅者:
+//   1. Rust 内部订阅者 — 通过 subscribe() 获取 broadcast::Receiver
+//   2. Flutter 订阅者 — 通过 frb Stream 推送到 Dart 层
+```
+
+路径写法有两种，仓库内并存：
+
+- 带目录前缀：`// api/account.rs — 账户管理 API (Flutter → Rust)`、`// spell/suggest.rs — Levenshtein 距离、建议生成、常见错词映射`
+- 仅文件名：`// ai.rs — 本地 + 自建 + 云端 AI 客户端（重构版）`、`// bayes.rs — Naive Bayes 垃圾邮件分类器`
 
 ### 2.2 分隔线格式
 
 ```rust
-// ═══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // 章节标题
-// ═══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 ```
 
+> 仓库内 `═` 分隔线实际有 3 种宽度（按整行长度计，含 `// ` 前缀）：42（72 处）、58（12 处）、62（185 处，最常见）；对应 `═` 连续个数为 39 / 55 / 59。新增时与所在文件保持一致即可。
+
 ### 2.3 函数文档注释
+
+仓库实际以**单行 `///` 摘要**为主，复杂说明在下一行续写；未使用 rustdoc 的 `# 参数` / `# 返回` 分节标题。
 
 ```rust
 /// 解析 MIME 头部，返回键值对
@@ -68,21 +87,25 @@ pub fn parse_headers(raw: &[u8]) -> HashMap<String, String> {
 }
 ```
 
+> `# 参数` / `# 返回` 是 rustdoc 标准写法，仓库中目前**没有**实际用例（`grep "# 参数"` 无命中）。日常以单行 `///` 摘要为主，需要成段说明时才展开多行。
+
 ### 2.4 结构体/枚举文档
 
 ```rust
-/// 邮件附件元数据
-///
-/// 包含附件的文件名、MIME 类型、大小和内容。
-/// 大附件通过 `content` 字段直接存储二进制数据。
-#[derive(Clone, Debug, Serialize, Deserialize)]
+/// 邮件附件
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Attachment {
     pub filename: String,
     pub mime_type: String,
     pub size: u64,
+    pub content_id: String,
+    /// 附件二进制内容（base64 编码或原始字节）
+    #[serde(default)]
     pub content: Vec<u8>,
 }
 ```
+
+> 字段级注释只在语义不能从字段名推断时添加（如上例的 `content`）。
 
 ### 2.5 复杂逻辑注释
 
@@ -104,17 +127,22 @@ static GMAIL_FOLDERS: Lazy<HashMap<&str, &str>> = Lazy::new(|| {
 });
 ```
 
+> 仓库中同类写法的实例：`rust/src/net/http.rs` 的 `const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);`（**无** `///` 文档注释）。常量文档注释为可选。
+
 ---
 
 ## 第三章：注释检查清单
 
 ### 3.1 模块级别
 
-- [ ] 模块头部注释（文件路径、职责、依赖）
-- [ ] 每个章节有分隔线和标题
+- [ ] 模块头部注释（首行 `// <路径> — <简述>`）
+- [ ] 大段落用 `═` 分隔线 + 章节标题
 - [ ] `pub fn` 有文档注释（`///`）
 - [ ] `pub struct` / `pub enum` 有文档注释
 - [ ] 重要常量有文档注释
+
+> 现状参考：`rust/src/` 中 `pub fn` / `pub struct` / `pub enum` / `pub const` / `pub static` 共 639 项，其中 387 项（≈61%）的前一行是 `///`。清单是**目标**而非当前全覆盖。
+> 仓库**不使用** `//!` 内联文档（`grep "^//! "` 无命中），也不用 `TODO` / `FIXME` / `HACK` 标记。
 
 ### 3.2 函数级别
 
@@ -138,29 +166,36 @@ static GMAIL_FOLDERS: Lazy<HashMap<&str, &str>> = Lazy::new(|| {
 ### 4.1 完整模块示例
 
 ```rust
-// spell/suggest.rs — 拼写纠错建议
-//
-// 基于编辑距离算法生成候选词。
-// 当词典中无精确匹配时，返回最接近的 N 个建议。
+// spell/suggest.rs — Levenshtein 距离、建议生成、常见错词映射
+// 纯 Rust 建议生成。
 
-use super::dict::Dictionary;
+use std::collections::HashMap;
 
-// ═══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // 公开 API
-// ═══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 
-/// 为单词生成拼写建议
-///
-/// 使用 Damerau-Levenshtein 编辑距离，最多返回 `limit` 个建议，
-/// 按编辑距离从小到大排序。
-pub fn suggest(word: &str, dict: &Dictionary, limit: usize) -> Vec<String> {
-    let lower = word.to_lowercase();
-    let mut candidates: Vec<(usize, String)> = dict
+/// 生成拼写建议（纯 Rust）
+pub fn suggest(word: &str, limit: Option<usize>) -> Vec<String> {
+    let limit = limit.unwrap_or(5);
+    let word_lower = word.to_lowercase();
+
+    // 1. 先检查常见错词映射
+    let misspellings = common_misspellings();
+    if let Some(correct) = misspellings.get(word_lower.as_str()) {
+        return vec![correct.to_string()];
+    }
+
+    // 2. 遍历词典计算编辑距离
+    let state = super::get_state();
+    let s = crate::read_or_recover(state, "Spell.state");
+    let mut candidates: Vec<(usize, String)> = s
+        .dictionary
         .iter()
-        .filter_map(|entry| {
-            let dist = edit_distance(&lower, &entry.word.to_lowercase());
-            if dist > 0 && dist <= MAX_DISTANCE {
-                Some((dist, entry.word.clone()))
+        .filter_map(|dict_word| {
+            let dist = levenshtein(&word_lower, dict_word);
+            if dist <= 2 {
+                Some((dist, dict_word.clone()))
             } else {
                 None
             }
@@ -172,21 +207,18 @@ pub fn suggest(word: &str, dict: &Dictionary, limit: usize) -> Vec<String> {
     candidates.into_iter().take(limit).map(|(_, w)| w).collect()
 }
 
-// ═══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // 内部实现
-// ═══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 
-/// 最大编辑距离阈值
-const MAX_DISTANCE: usize = 2;
-
-/// 计算 Damerau-Levenshtein 编辑距离
-///
-/// 包含相邻字符转位操作，比标准 Levenshtein 更适合拼写纠错场景。
-fn edit_distance(a: &str, b: &str) -> usize {
+/// 计算 Levenshtein 编辑距离（DP 优化：单行滚动）
+pub fn levenshtein(s1: &str, s2: &str) -> usize {
     // 动态规划实现...
-    todo!()
 }
 ```
+
+> 上例取自 `rust/src/spell/suggest.rs` 的真实结构（略去实现细节）。
+> 注意：仓库实现的是**标准 Levenshtein**（`levenshtein`），**不是** Damerau-Levenshtein；也**没有** `MAX_DISTANCE` 常量（阈值 `dist <= 2` 直接内联）。
 
 ---
 
@@ -199,7 +231,7 @@ fn edit_distance(a: &str, b: &str) -> usize {
 **A**: 不需要。只在分支逻辑非显而易见时添加（如处理边界条件、特殊协议格式）。
 
 ### Q3: 测试函数需要注释吗？
-**A**: 简单测试不需要。复杂测试可以在函数名中表达意图（如 `test_parse_multipart_with_nested_boundary`）。
+**A**: 简单测试不需要。复杂测试可以在函数名中表达意图（如 `test_classify_privacy_trusted`）。测试统一放在 `#[cfg(test)] mod tests` 内，函数名以 `test_` 前缀命名。
 
 ### Q4: 注释与代码不一致怎么办？
 **A**: 以代码为准，更新注释。任何时候不得有误导性注释。

@@ -1,5 +1,9 @@
 # Lua 跨平台层迁移至 Rust 实现计划
 
+> **已归档**（2026-12-12）：「2026-05 的 Lua 跨平台层迁移至 Rust」已完成，结论已被当前实现取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[架构与模块](../../../ARCHITECTURE.md) ｜ [文档状态](../../../DOC_INVENTORY.md)
+> **路径变更**：文中 `docs/CROSS_PLATFORM_PLAN.md` 现已归档为 [`docs/archive/CROSS_PLATFORM_PLAN.md`](../../../archive/CROSS_PLATFORM_PLAN.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 将 `src/xiyan/platform/` 的跨平台实现从 Lua (shell 命令) 迁移至 Rust `platform/` 模块组 (stdlib)，彻底消除命令注入风险和跨平台碎片化。
@@ -8,7 +12,7 @@
 
 **Tech Stack:** Rust stdlib (`std::fs`, `std::env`, `std::path`, `std::process::Command`), mlua 0.11.6, Lua 5.5
 
-**Spec:** `docs/superpowers/specs/2026-05-22-lua-platform-to-rust-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-05-22-lua-platform-to-rust-design.md`
 
 ---
 

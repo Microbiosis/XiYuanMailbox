@@ -2,9 +2,11 @@
 
 > 核心邮件数据结构
 
+> 最后核对：2026-12-12（依据：rust/src/mail/types.rs、rust/src/mail/parse.rs、rust/src/mail/helpers.rs）
+
 ## 定义
 
-`mail/types.rs`
+`mail/types.rs`（相对 `rust/src/`）
 
 ```rust
 pub struct MailMessage {
@@ -28,19 +30,20 @@ pub struct MailMessage {
 ## 关联结构
 
 - [[MailPart]] — 递归 MIME 部件
-- [[MailAttachment]] — 附件元信息
-- [[MailAddress]] — 地址解析
+- `MailAttachment` — 附件元信息（同文件 `mail/types.rs`，无独立笔记）
+- `MailAddress` — 地址解析（同文件 `mail/types.rs`，无独立笔记）
 
 ## 生产者
 
-- [[mail/parse]] — `parse_raw_email()` 从原始字节解析
+- [[mail-parse]] — `parse_raw_email()` 从原始字节解析
 
 ## 消费者
 
-- [[IMAP]] — fetch_messages 返回
-- [[mail/helpers]] — build_reply, build_forward
-- [[storage]] — 存入 redb
+- [[IMAP]] — fetch_messages 内部用它解析 MIME 提取附件
+- [[mail-helpers]] — build_reply, build_forward
 
 ## 关联
 
 - [[mail]] — 父模块
+
+> 注意：redb 里存的是 `storage::types::Mail`（`storage/types.rs`），与 `mail::types::MailMessage` 是两套独立类型，没有转换代码。

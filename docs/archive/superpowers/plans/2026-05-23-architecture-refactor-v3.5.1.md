@@ -1,5 +1,8 @@
 # V3.5.1 "Obsidian" 架构全盘重构 — 实施计划
 
+> **已归档**（2026-12-12）：「V3.5.1 "Obsidian" 架构全盘重构」已完成，结论已被当前实现取代。文中数字与结构为当时状态，不代表现状。
+> **现状入口**：[架构与模块](../../../ARCHITECTURE.md) ｜ [文档状态](../../../DOC_INVENTORY.md)
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 消灭所有历史遗留 — 统一平台层到 Rust、PGP 迁 Rust、协议层全迁 Rust、TUI+通知迁 Flutter、删除 33 个死文件
@@ -8,7 +11,7 @@
 
 **Tech Stack:** Rust + mlua + sequoia-openpgp + async-imap + lettre + flutter_local_notifications
 
-**Source spec:** `docs/superpowers/specs/2026-05-23-architecture-refactor-v3.5.1-design.md`
+**Source spec:** `docs/archive/superpowers/specs/2026-05-23-architecture-refactor-v3.5.1-design.md`
 
 ---
 

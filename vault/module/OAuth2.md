@@ -2,9 +2,11 @@
 
 > OAuth2 token 存储与自动刷新
 
+> 最后核对：2026-12-12（依据：rust/src/protocol/auth.rs、rust/src/protocol/pool.rs）
+
 ## 文件
 
-`protocol/auth.rs`
+`protocol/auth.rs`（相对 `rust/src/`）
 
 ## 核心结构
 
@@ -24,8 +26,11 @@ pub struct OAuth2Token {
 
 | 方法 | 功能 |
 |------|------|
-| get_token(account_id) | 获取 token（5 分钟缓冲视为过期） |
+| get_token(account_id) | 获取 token（5 分钟缓冲视为过期：`expires_at > now + 300`） |
 | store_token(account_id, at, rt, expires_in) | 存储 token |
+| refresh_access_token(token_url, refresh_token, client_id) | 自由函数 — 异步 POST 刷新，返回 `(access_token, expires_in)`，`expires_in` 缺省 3600 |
+
+`OAuth2Token` 实现了 `Drop`，析构时用 `zeroize` 清零 `access_token` / `refresh_token`，防止进程转储泄露。
 
 ## 自动刷新流程
 

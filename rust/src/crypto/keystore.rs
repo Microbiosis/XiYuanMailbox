@@ -63,7 +63,7 @@ pub fn delete_key(key_id: &str) -> Result<(), String> {
     let mut s = store.write().map_err(|e| e.to_string())?;
     s.keys.remove(key_id);
     s.revoked.remove(key_id);
-    for (_uid, ids) in s.keyring.iter_mut() {
+    for ids in s.keyring.values_mut() {
         ids.retain(|id| id != key_id);
     }
     Ok(())

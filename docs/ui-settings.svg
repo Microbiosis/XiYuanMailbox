@@ -108,6 +108,6 @@
 
   <!-- 底部状态栏 -->
   <rect x="0" y="780" width="1280" height="20" fill="#121220"/>
-  <text x="12" y="794" fill="#71717A" font-size="10">Rust 1.95 · Flutter 3.38 · redb 4.1.0</text>
+  <text x="12" y="794" fill="#71717A" font-size="10">Rust 1.100.1 · Flutter 3.38 · redb 4.1.0</text>
   <text x="1260" y="794" fill="#71717A" font-size="10" text-anchor="end">V3.5.3 "Pearl"</text>
 </svg>

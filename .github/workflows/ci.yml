@@ -12,7 +12,7 @@ on:
     branches: [main, develop, feature/**]
 
 env:
-  RUST_VERSION: "1.95.0"
+  RUST_VERSION: "1.100.1"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

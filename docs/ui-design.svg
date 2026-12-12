@@ -220,7 +220,7 @@
 
   <!-- 底部状态栏 -->
   <rect x="0" y="780" width="1280" height="20" fill="#121220"/>
-  <text x="12" y="794" fill="#71717A" font-size="10">redb 4.1.0 · Tantivy 0.26 · Rust 1.95</text>
+  <text x="12" y="794" fill="#71717A" font-size="10">redb 4.1.0 · Tantivy 0.26 · Rust 1.100.1</text>
   <use href="#icon-wifi" x="488" y="783" width="12" height="12" fill="none" stroke="#4DB6AC" stroke-width="1.5"/>
   <text x="504" y="794" fill="#71717A" font-size="10">IMAP IDLE · 已连接</text>
   <text x="680" y="794" fill="#4DB6AC" font-size="10">● 在线</text>

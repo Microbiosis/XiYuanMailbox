@@ -147,7 +147,7 @@ impl PixelBuffer {
 
     /// 清空后端缓冲区
     pub fn clear(&mut self, pixel: Pixel) {
-        for chunk in self.back.chunks_exact_mut(4) {
+        for chunk in self.back.as_chunks_mut::<4>().0 {
             chunk[0] = pixel.r;
             chunk[1] = pixel.g;
             chunk[2] = pixel.b;
@@ -211,7 +211,7 @@ impl CanvasManager {
 
     /// 刷新所有画板（跳过 Flutter 正在读取的缓冲区，防止撕裂）
     pub fn flush_all(&self) {
-        for (_, buf) in crate::read_or_recover(&self.canvases, "Canvas.canvases").iter() {
+        for buf in crate::read_or_recover(&self.canvases, "Canvas.canvases").values() {
             if let Ok(mut b) = buf.lock() {
                 if !b.locked_for_read.load(Ordering::Acquire) {
                     b.flush();

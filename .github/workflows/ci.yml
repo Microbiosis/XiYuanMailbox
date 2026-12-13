@@ -351,18 +351,14 @@ jobs:
     steps:
       - name: Evaluate results
         shell: bash
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
           echo "=== XiYuan Mailbox CI Summary ==="
-          RESULTS=$(cat <<'ENDOFJSON'
-          ${{ toJson(needs) }}
-          ENDOFJSON
-          )
-          echo "$RESULTS"
-          FAILED=0
-          echo "$RESULTS" | grep -q '"result":"failure"' && { echo "❌ Some jobs FAILED"; FAILED=1; }
-          echo "$RESULTS" | grep -q '"result":"cancelled"' && { echo "⚠ Some jobs CANCELLED"; FAILED=1; }
-          if [ "$FAILED" -ne 0 ]; then
-            echo "::error::CI 门禁未通过，请检查上方失败 Job 的日志"
+          printf '%s\n' "$NEEDS_JSON"
+          if ! jq -e 'type == "object" and length > 0 and all(.[]; .result == "success" or .result == "skipped")' \
+            <<< "$NEEDS_JSON" >/dev/null; then
+            echo "::error::CI 门禁未通过，请检查失败、取消或无法识别的 Job 结果"
             exit 1
           fi
-          echo "✅ All required jobs passed"
+          echo "✅ No dependency jobs failed or were cancelled"

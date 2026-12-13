@@ -96,17 +96,16 @@ class DetailView extends StatelessWidget {
             Wrap(
               spacing: 8,
               runSpacing: 4,
-              children: plugin.permissions
-                  .map(PermissionChip.forPermission)
-                  .toList(),
+              children:
+                  plugin.permissions.map(PermissionChip.forPermission).toList(),
             ),
           const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () =>
-                      store.togglePlugin(plugin.id, !plugin.enabled),
+                  onPressed:
+                      () => store.togglePlugin(plugin.id, !plugin.enabled),
                   icon: Icon(
                     plugin.enabled ? LucideIcons.pause : LucideIcons.play,
                   ),
@@ -134,24 +133,25 @@ class DetailView extends StatelessWidget {
   void _confirmUninstall(BuildContext context, PluginInfo plugin) {
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('卸载「${plugin.name}」？'),
-        content: const Text('此操作不可撤销，插件数据将被删除。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+      builder:
+          (ctx) => AlertDialog(
+            title: Text('卸载「${plugin.name}」？'),
+            content: const Text('此操作不可撤销，插件数据将被删除。'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.read<PluginStoreService>().uninstallPlugin(plugin.id);
+                },
+                child: const Text('确认卸载'),
+              ),
+            ],
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () {
-              Navigator.pop(ctx);
-              context.read<PluginStoreService>().uninstallPlugin(plugin.id);
-            },
-            child: const Text('确认卸载'),
-          ),
-        ],
-      ),
     );
   }
 }

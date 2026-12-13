@@ -12,66 +12,69 @@ import '../widgets/install_option.dart';
 Future<void> showInstallDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('安装插件'),
-      content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            InstallOption(
-              icon: LucideIcons.globe,
-              color: AppColors.primary,
-              title: '远程安装',
-              subtitle: '输入 URL，自动识别 .toml / .zip / Release',
-              onTap: () {
-                Navigator.pop(ctx);
-                showInputInstall(
-                  context,
-                  title: '远程安装',
-                  hint:
-                      'https://github.com/user/repo/releases/download/v1.0/plugin.toml',
+    builder:
+        (ctx) => AlertDialog(
+          title: const Text('安装插件'),
+          content: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InstallOption(
                   icon: LucideIcons.globe,
-                  description:
-                      '输入插件 URL，系统自动下载并安装。\n'
-                      '支持 .toml URL、.zip URL、GitHub Release URL。',
-                  onSubmit:
-                      (url) =>
-                          context.read<PluginStoreService>().installFromUrl(url),
-                );
-              },
-            ),
-            InstallOption(
-              icon: LucideIcons.folderOpen,
-              color: AppColors.success,
-              title: '本地安装',
-              subtitle: '输入路径，自动识别目录 / .zip / .toml',
-              onTap: () {
-                Navigator.pop(ctx);
-                showInputInstall(
-                  context,
-                  title: '本地安装',
-                  hint: r'C:\Downloads\my-plugin.zip',
+                  color: AppColors.primary,
+                  title: '远程安装',
+                  subtitle: '输入 URL，自动识别 .toml / .zip / Release',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showInputInstall(
+                      context,
+                      title: '远程安装',
+                      hint:
+                          'https://github.com/user/repo/releases/download/v1.0/plugin.toml',
+                      icon: LucideIcons.globe,
+                      description:
+                          '输入插件 URL，系统自动下载并安装。\n'
+                          '支持 .toml URL、.zip URL、GitHub Release URL。',
+                      onSubmit:
+                          (url) => context
+                              .read<PluginStoreService>()
+                              .installFromUrl(url),
+                    );
+                  },
+                ),
+                InstallOption(
                   icon: LucideIcons.folderOpen,
-                  description:
-                      '输入本地文件或目录路径，系统自动识别格式并安装。\n'
-                      '支持目录（含 plugin.toml + plugin.wasm）、.zip 压缩包。',
-                  onSubmit:
-                      (path) =>
-                          context.read<PluginStoreService>().installFromPath(path),
-                );
-              },
+                  color: AppColors.success,
+                  title: '本地安装',
+                  subtitle: '输入路径，自动识别目录 / .zip / .toml',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showInputInstall(
+                      context,
+                      title: '本地安装',
+                      hint: r'C:\Downloads\my-plugin.zip',
+                      icon: LucideIcons.folderOpen,
+                      description:
+                          '输入本地文件或目录路径，系统自动识别格式并安装。\n'
+                          '支持目录（含 plugin.toml + plugin.wasm）、.zip 压缩包。',
+                      onSubmit:
+                          (path) => context
+                              .read<PluginStoreService>()
+                              .installFromPath(path),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
             ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('取消'),
-        ),
-      ],
-    ),
   );
 }
 
@@ -85,14 +88,15 @@ Future<void> showInputInstall(
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _InputInstallDialog(
-      title: title,
-      hint: hint,
-      icon: icon,
-      description: description,
-      onSubmit: onSubmit,
-      store: context.read<PluginStoreService>(),
-    ),
+    builder:
+        (_) => _InputInstallDialog(
+          title: title,
+          hint: hint,
+          icon: icon,
+          description: description,
+          onSubmit: onSubmit,
+          store: context.read<PluginStoreService>(),
+        ),
   );
 }
 
@@ -169,9 +173,7 @@ class _InputInstallDialogState extends State<_InputInstallDialog> {
             final ok = await widget.onSubmit(input);
             messenger.showSnackBar(
               SnackBar(
-                content: Text(
-                  ok ? '插件已安装' : '安装失败: ${widget.store.error}',
-                ),
+                content: Text(ok ? '插件已安装' : '安装失败: ${widget.store.error}'),
                 backgroundColor: ok ? AppColors.success : AppColors.error,
               ),
             );

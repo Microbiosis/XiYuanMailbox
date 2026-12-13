@@ -98,10 +98,7 @@ class _AddRepoDialogState extends State<_AddRepoDialog> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => setState(() => _advanced = true),
-                  child: const Text(
-                    '手动填写字段',
-                    style: TextStyle(fontSize: 12),
-                  ),
+                  child: const Text('手动填写字段', style: TextStyle(fontSize: 12)),
                 ),
               ),
             ] else ...[
@@ -147,10 +144,7 @@ class _AddRepoDialogState extends State<_AddRepoDialog> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => setState(() => _advanced = false),
-                  child: const Text(
-                    '粘贴链接',
-                    style: TextStyle(fontSize: 12),
-                  ),
+                  child: const Text('粘贴链接', style: TextStyle(fontSize: 12)),
                 ),
               ),
             ],

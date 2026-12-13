@@ -27,7 +27,8 @@ class SentinelLock {
   bool get isExpired => DateTime.now().isAfter(expiresAt);
 
   /// 剩余锁定秒数
-  int get remainingSeconds => expiresAt.difference(DateTime.now()).inSeconds.clamp(0, 999999);
+  int get remainingSeconds =>
+      expiresAt.difference(DateTime.now()).inSeconds.clamp(0, 999999);
 }
 
 /// Sentinel 状态与事件处理器
@@ -91,7 +92,11 @@ class SentinelService extends ChangeNotifier {
     final expires = DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000);
 
     final lock = SentinelLock(
-      id: '$target' '_' '$action' '_$expiresAt',
+      id:
+          '$target'
+          '_'
+          '$action'
+          '_$expiresAt',
       target: target,
       action: action,
       expiresAt: expires,

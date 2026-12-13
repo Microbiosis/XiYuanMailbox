@@ -9,6 +9,7 @@ import '../../../utils/formatters.dart';
 
 class MailAttachmentsSection extends StatelessWidget {
   final List<AttachmentInfo> attachments;
+
   /// 正在下载的文件名；null 表示空闲
   final String? downloading;
   final ValueChanged<AttachmentInfo> onDownload;
@@ -38,13 +39,14 @@ class MailAttachmentsSection extends StatelessWidget {
             leading: const Icon(LucideIcons.paperclip),
             title: Text(a.filename),
             subtitle: Text('${a.mimeType} · ${formatSize(a.size)}'),
-            trailing: downloading == a.filename
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(LucideIcons.download, size: 18),
+            trailing:
+                downloading == a.filename
+                    ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : const Icon(LucideIcons.download, size: 18),
             onTap: downloading == null ? () => onDownload(a) : null,
           ),
         ),

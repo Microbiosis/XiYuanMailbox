@@ -84,59 +84,62 @@ class _PluginStoreShellState extends State<PluginStoreShell>
             ),
           ],
         ],
-        bottom: store.currentView == PluginView.detail
-            ? null
-            : TabBar(
+        bottom:
+            store.currentView == PluginView.detail
+                ? null
+                : TabBar(
+                  controller: _tabCtrl,
+                  onTap: (i) {
+                    final views = [
+                      PluginView.discover,
+                      PluginView.installed,
+                      PluginView.updates,
+                    ];
+                    final view = views[i];
+                    store.setView(view);
+                    if (view == PluginView.discover) store.discoverPlugins();
+                    if (view == PluginView.updates) store.refreshUpdates();
+                  },
+                  tabs: [
+                    const Tab(text: '发现', icon: Icon(LucideIcons.compass)),
+                    Tab(
+                      text: '已安装',
+                      icon: Badge(
+                        isLabelVisible: store.installedPlugins.isNotEmpty,
+                        label: Text('${store.installedPlugins.length}'),
+                        child: const Icon(LucideIcons.puzzle),
+                      ),
+                    ),
+                    Tab(
+                      text: '更新',
+                      icon: Badge(
+                        isLabelVisible: store.availableUpdates.isNotEmpty,
+                        label: Text('${store.availableUpdates.length}'),
+                        child: const Icon(LucideIcons.refreshCw),
+                      ),
+                    ),
+                  ],
+                ),
+      ),
+      body:
+          store.currentView == PluginView.detail
+              ? const DetailView()
+              : TabBarView(
                 controller: _tabCtrl,
-                onTap: (i) {
-                  final views = [
-                    PluginView.discover,
-                    PluginView.installed,
-                    PluginView.updates,
-                  ];
-                  final view = views[i];
-                  store.setView(view);
-                  if (view == PluginView.discover) store.discoverPlugins();
-                  if (view == PluginView.updates) store.refreshUpdates();
-                },
-                tabs: [
-                  const Tab(text: '发现', icon: Icon(LucideIcons.compass)),
-                  Tab(
-                    text: '已安装',
-                    icon: Badge(
-                      isLabelVisible: store.installedPlugins.isNotEmpty,
-                      label: Text('${store.installedPlugins.length}'),
-                      child: const Icon(LucideIcons.puzzle),
-                    ),
-                  ),
-                  Tab(
-                    text: '更新',
-                    icon: Badge(
-                      isLabelVisible: store.availableUpdates.isNotEmpty,
-                      label: Text('${store.availableUpdates.length}'),
-                      child: const Icon(LucideIcons.refreshCw),
-                    ),
-                  ),
+                children: const [
+                  DiscoverView(),
+                  InstalledView(),
+                  UpdatesView(),
                 ],
               ),
-      ),
-      body: store.currentView == PluginView.detail
-          ? const DetailView()
-          : TabBarView(
-              controller: _tabCtrl,
-              children: const [
-                DiscoverView(),
-                InstalledView(),
-                UpdatesView(),
-              ],
-            ),
-      floatingActionButton: store.currentView == PluginView.detail
-          ? null
-          : FloatingActionButton(
-              onPressed: () => showInstallDialog(context),
-              tooltip: '本地安装',
-              child: const Icon(LucideIcons.plus),
-            ),
+      floatingActionButton:
+          store.currentView == PluginView.detail
+              ? null
+              : FloatingActionButton(
+                onPressed: () => showInstallDialog(context),
+                tooltip: '本地安装',
+                child: const Icon(LucideIcons.plus),
+              ),
     );
   }
 }

@@ -90,34 +90,34 @@ class SentinelCompactIndicator extends StatelessWidget {
   void _showSentinelDetails(BuildContext context, SentinelService service) {
     showModalBottomSheet<void>(
       context: context,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '安全锁定状态',
-              style: Theme.of(context).textTheme.titleMedium,
+      builder:
+          (_) => Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('安全锁定状态', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                ...service.activeLocks.map(
+                  (lock) => ListTile(
+                    leading: Icon(
+                      LucideIcons.lock,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    title: Text(sentinelActionLabel(lock.action)),
+                    subtitle: Text(
+                      '${lock.target} · 剩余 ${lock.remainingSeconds ~/ 60} 分钟',
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => service.dismissLock(lock.id),
+                      child: const Text('忽略'),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            ...service.activeLocks.map((lock) => ListTile(
-                  leading: Icon(
-                    LucideIcons.lock,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(sentinelActionLabel(lock.action)),
-                  subtitle: Text(
-                    '${lock.target} · 剩余 ${lock.remainingSeconds ~/ 60} 分钟',
-                  ),
-                  trailing: TextButton(
-                    onPressed: () => service.dismissLock(lock.id),
-                    child: const Text('忽略'),
-                  ),
-                )),
-          ],
-        ),
-      ),
+          ),
     );
   }
 }

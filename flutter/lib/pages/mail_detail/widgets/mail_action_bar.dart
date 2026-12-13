@@ -79,9 +79,10 @@ class MailActionBar extends StatelessWidget {
                   child: ActionButton(
                     icon: pluginIcon(action.icon),
                     label: action.label,
-                    onTap: pluginActionLoading != null
-                        ? () {}
-                        : () => onPluginAction(action),
+                    onTap:
+                        pluginActionLoading != null
+                            ? () {}
+                            : () => onPluginAction(action),
                     loading:
                         pluginActionLoading ==
                         '${action.pluginId}:${action.actionId}',

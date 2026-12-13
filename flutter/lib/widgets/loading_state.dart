@@ -17,7 +17,10 @@ class LoadingState extends StatelessWidget {
           const CircularProgressIndicator(strokeWidth: 2),
           if (label != null) ...[
             const SizedBox(height: 12),
-            Text(label!, style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+            Text(
+              label!,
+              style: TextStyle(color: Theme.of(context).colorScheme.outline),
+            ),
           ],
         ],
       ),

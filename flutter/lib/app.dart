@@ -249,12 +249,7 @@ class _AppShellState extends State<_AppShell> {
       3 => const SettingsPage(),
       _ => const InboxPage(),
     };
-    return Column(
-      children: [
-        const SentinelBanner(),
-        Expanded(child: page),
-      ],
-    );
+    return Column(children: [const SentinelBanner(), Expanded(child: page)]);
   }
 
   @override

@@ -84,15 +84,16 @@ class _DiscoverViewState extends State<DiscoverView> {
             decoration: InputDecoration(
               hintText: '搜索插件名称、ID、描述...',
               prefixIcon: const Icon(LucideIcons.search, size: 18),
-              suffixIcon: _query.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(LucideIcons.x, size: 16),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() => _query = '');
-                      },
-                    )
-                  : null,
+              suffixIcon:
+                  _query.isNotEmpty
+                      ? IconButton(
+                        icon: const Icon(LucideIcons.x, size: 16),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _query = '');
+                        },
+                      )
+                      : null,
               isDense: true,
               border: const OutlineInputBorder(),
               contentPadding: const EdgeInsets.symmetric(
@@ -210,9 +211,10 @@ class _DiscoverTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: p.installed
-              ? AppColors.success.withValues(alpha: 0.15)
-              : scheme.primaryContainer,
+          backgroundColor:
+              p.installed
+                  ? AppColors.success.withValues(alpha: 0.15)
+                  : scheme.primaryContainer,
           child: Icon(
             p.installed ? LucideIcons.check : LucideIcons.download,
             color: p.installed ? AppColors.success : scheme.primary,
@@ -236,34 +238,35 @@ class _DiscoverTile extends StatelessWidget {
           ],
         ),
         isThreeLine: p.description != null && p.description!.isNotEmpty,
-        trailing: p.installed
-            ? const Text(
-                '已安装',
-                style: TextStyle(color: AppColors.success, fontSize: 12),
-              )
-            : FilledButton(
-                onPressed: () async {
-                  final ok = await store.installFromRepo(
-                    p.repoOwner,
-                    p.repoName,
-                    p.pluginId,
-                    downloadUrl: p.downloadUrl,
-                    releaseTag: p.releaseTag,
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok ? '${p.name} 已安装' : '安装失败: ${store.error}',
-                        ),
-                        backgroundColor:
-                            ok ? AppColors.success : AppColors.error,
-                      ),
+        trailing:
+            p.installed
+                ? const Text(
+                  '已安装',
+                  style: TextStyle(color: AppColors.success, fontSize: 12),
+                )
+                : FilledButton(
+                  onPressed: () async {
+                    final ok = await store.installFromRepo(
+                      p.repoOwner,
+                      p.repoName,
+                      p.pluginId,
+                      downloadUrl: p.downloadUrl,
+                      releaseTag: p.releaseTag,
                     );
-                  }
-                },
-                child: const Text('安装'),
-              ),
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok ? '${p.name} 已安装' : '安装失败: ${store.error}',
+                          ),
+                          backgroundColor:
+                              ok ? AppColors.success : AppColors.error,
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('安装'),
+                ),
       ),
     );
   }

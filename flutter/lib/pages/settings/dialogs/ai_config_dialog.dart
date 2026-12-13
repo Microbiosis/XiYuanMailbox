@@ -74,26 +74,27 @@ class _AiConfigDialogState extends State<AiConfigDialog> {
   Future<bool?> _confirmPrivacy(String endpoint, String model) {
     return showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('隐私风险确认'),
-        content: Text(
-          '邮件内容将发送到 $endpoint（$model）。\n\n'
-          '建议：\n'
-          '• 仅对非敏感邮件使用 AI 功能\n'
-          '• 或使用本地 AI 服务（Ollama）\n'
-          '• 或使用你自己的服务器',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('隐私风险确认'),
+            content: Text(
+              '邮件内容将发送到 $endpoint（$model）。\n\n'
+              '建议：\n'
+              '• 仅对非敏感邮件使用 AI 功能\n'
+              '• 或使用本地 AI 服务（Ollama）\n'
+              '• 或使用你自己的服务器',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('确认风险，继续使用'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认风险，继续使用'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -153,7 +154,9 @@ class _AiConfigDialogState extends State<AiConfigDialog> {
                 child: Row(
                   children: [
                     Icon(
-                      trusted ? LucideIcons.shieldCheck : LucideIcons.alertTriangle,
+                      trusted
+                          ? LucideIcons.shieldCheck
+                          : LucideIcons.alertTriangle,
                       size: 18,
                       color: trusted ? Colors.green : Colors.orange,
                     ),
@@ -178,13 +181,14 @@ class _AiConfigDialogState extends State<AiConfigDialog> {
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
-          child: _saving
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('保存'),
+          child:
+              _saving
+                  ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                  : const Text('保存'),
         ),
       ],
     );

@@ -66,13 +66,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   ListTile(
                     leading: const Icon(LucideIcons.user),
                     title: const Text('账户管理'),
-                    subtitle: _loadingAccount
-                        ? const Text('加载中...')
-                        : _account != null
-                        ? Text(
-                            '${_account!.name} · ${_account!.email} · ${_account!.provider}',
-                          )
-                        : const Text('添加 IMAP/SMTP 账户'),
+                    subtitle:
+                        _loadingAccount
+                            ? const Text('加载中...')
+                            : _account != null
+                            ? Text(
+                              '${_account!.name} · ${_account!.email} · ${_account!.provider}',
+                            )
+                            : const Text('添加 IMAP/SMTP 账户'),
                     trailing: const Icon(LucideIcons.chevronRight),
                     onTap: () => Navigator.pushNamed(context, '/account'),
                   ),
@@ -143,11 +144,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     leading: const Icon(LucideIcons.hardDrive),
                     title: const Text('缓存管理'),
                     subtitle: const Text('LRU 缓存 · 自动清理'),
-                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('缓存管理：LRU 策略自动淘汰 · 最大 1000 条目'),
-                      ),
-                    ),
+                    onTap:
+                        () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('缓存管理：LRU 策略自动淘汰 · 最大 1000 条目'),
+                          ),
+                        ),
                   ),
                 ],
               ),

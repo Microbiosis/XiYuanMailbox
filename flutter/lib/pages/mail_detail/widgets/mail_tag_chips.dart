@@ -16,15 +16,16 @@ class MailTagChips extends StatelessWidget {
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
-        children: tags
-            .map(
-              (t) => Chip(
-                label: Text(t, style: const TextStyle(fontSize: 12)),
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                visualDensity: VisualDensity.compact,
-              ),
-            )
-            .toList(),
+        children:
+            tags
+                .map(
+                  (t) => Chip(
+                    label: Text(t, style: const TextStyle(fontSize: 12)),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                )
+                .toList(),
       ),
     );
   }

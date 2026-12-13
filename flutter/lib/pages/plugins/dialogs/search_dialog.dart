@@ -38,13 +38,14 @@ class _SearchDialogState extends State<_SearchDialog> {
   void _onChanged(String q) {
     final lower = q.toLowerCase();
     setState(() {
-      _results = widget.store.installedPlugins
-          .where(
-            (p) =>
-                p.name.toLowerCase().contains(lower) ||
-                p.id.toLowerCase().contains(lower),
-          )
-          .toList();
+      _results =
+          widget.store.installedPlugins
+              .where(
+                (p) =>
+                    p.name.toLowerCase().contains(lower) ||
+                    p.id.toLowerCase().contains(lower),
+              )
+              .toList();
     });
   }
 

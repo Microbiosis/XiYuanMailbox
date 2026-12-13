@@ -12,11 +12,12 @@ class RiskBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = level <= 3
-        ? AppColors.success
-        : level <= 6
-        ? AppColors.warning
-        : AppColors.error;
+    final color =
+        level <= 3
+            ? AppColors.success
+            : level <= 6
+            ? AppColors.warning
+            : AppColors.error;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(

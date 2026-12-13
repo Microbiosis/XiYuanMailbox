@@ -40,15 +40,11 @@ class MailBodyView extends StatelessWidget {
         key: ValueKey(safe),
         textStyle: _textStyle,
         onTapUrl: (url) async => isSafeUrl(url),
-        onErrorBuilder: (context, element, error) => SelectableText(
-          bodyText ?? body ?? '(渲染失败)',
-          style: _textStyle,
-        ),
+        onErrorBuilder:
+            (context, element, error) =>
+                SelectableText(bodyText ?? body ?? '(渲染失败)', style: _textStyle),
       );
     }
-    return SelectableText(
-      bodyText ?? body ?? '(无正文)',
-      style: _textStyle,
-    );
+    return SelectableText(bodyText ?? body ?? '(无正文)', style: _textStyle);
   }
 }

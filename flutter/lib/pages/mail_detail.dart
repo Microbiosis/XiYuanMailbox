@@ -132,20 +132,24 @@ class _MailDetailPageState extends State<MailDetailPage> {
     final navigator = Navigator.of(context);
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除邮件'),
-        content: Text('确定要删除 "${mail.subject}" 吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('删除邮件'),
+            content: Text('确定要删除 "${mail.subject}" 吗？'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text(
+                  '删除',
+                  style: TextStyle(color: AppColors.error),
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除', style: TextStyle(color: AppColors.error)),
-          ),
-        ],
-      ),
     );
     if (confirm != true || !mounted) return;
     await context.read<MailService>().delete(mail.id);
@@ -195,23 +199,24 @@ class _MailDetailPageState extends State<MailDetailPage> {
     if (action.confirm) {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(action.label),
-          content: Text(
-            '确定要对这封邮件执行「${action.label}」吗？\n'
-            '来自插件: ${action.pluginName}',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+        builder:
+            (ctx) => AlertDialog(
+              title: Text(action.label),
+              content: Text(
+                '确定要对这封邮件执行「${action.label}」吗？\n'
+                '来自插件: ${action.pluginName}',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('执行'),
+                ),
+              ],
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('执行'),
-            ),
-          ],
-        ),
       );
       if (ok != true || !mounted) return;
     }
@@ -278,16 +283,18 @@ class _MailDetailPageState extends State<MailDetailPage> {
         title: Text(mail.subject, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            icon: mail.isStarred
-                ? const Icon(LucideIcons.star, color: AppColors.warning)
-                : const Icon(LucideIcons.star),
+            icon:
+                mail.isStarred
+                    ? const Icon(LucideIcons.star, color: AppColors.warning)
+                    : const Icon(LucideIcons.star),
             onPressed: () => mailService.toggleStar(mail.id),
             tooltip: mail.isStarred ? '取消星标' : '添加星标',
           ),
           IconButton(
-            icon: mail.isRead
-                ? const Icon(LucideIcons.mail)
-                : const Icon(LucideIcons.mailOpen),
+            icon:
+                mail.isRead
+                    ? const Icon(LucideIcons.mail)
+                    : const Icon(LucideIcons.mailOpen),
             onPressed: () => mailService.toggleRead(mail.id),
             tooltip: mail.isRead ? '标记未读' : '标记已读',
           ),
@@ -308,40 +315,46 @@ class _MailDetailPageState extends State<MailDetailPage> {
             MailTagChips(tags: mail.tags),
             ValueListenableBuilder<String?>(
               valueListenable: _downloading,
-              builder: (context, downloading, child) => MailAttachmentsSection(
-                attachments: mail.attachments,
-                downloading: downloading,
-                onDownload: (a) => _downloadAttachment(a, mail.id),
-              ),
+              builder:
+                  (context, downloading, child) => MailAttachmentsSection(
+                    attachments: mail.attachments,
+                    downloading: downloading,
+                    onDownload: (a) => _downloadAttachment(a, mail.id),
+                  ),
             ),
             const Divider(),
             ValueListenableBuilder<bool>(
               valueListenable: _loadingBody,
-              builder: (context, loading, child) => MailBodyView(
-                bodyHtml: mail.bodyHtml,
-                bodyText: mail.bodyText,
-                body: mail.body,
-                loading: loading,
-              ),
+              builder:
+                  (context, loading, child) => MailBodyView(
+                    bodyHtml: mail.bodyHtml,
+                    bodyText: mail.bodyText,
+                    body: mail.body,
+                    loading: loading,
+                  ),
             ),
             const SizedBox(height: 16),
             ValueListenableBuilder<bool>(
               valueListenable: _aiLoading,
-              builder: (context, loading, child) => ValueListenableBuilder<String?>(
-                valueListenable: _aiResult,
-                builder: (context, result, child) => ValueListenableBuilder<String?>(
-                  valueListenable: _aiAction,
-                  builder: (context, action, child) => AiResultCard(
-                    loading: loading,
-                    action: action,
-                    result: result,
-                    onClose: () {
-                      _aiResult.value = null;
-                      _aiAction.value = null;
-                    },
+              builder:
+                  (context, loading, child) => ValueListenableBuilder<String?>(
+                    valueListenable: _aiResult,
+                    builder:
+                        (context, result, child) =>
+                            ValueListenableBuilder<String?>(
+                              valueListenable: _aiAction,
+                              builder:
+                                  (context, action, child) => AiResultCard(
+                                    loading: loading,
+                                    action: action,
+                                    result: result,
+                                    onClose: () {
+                                      _aiResult.value = null;
+                                      _aiAction.value = null;
+                                    },
+                                  ),
+                            ),
                   ),
-                ),
-              ),
             ),
             const SizedBox(height: 16),
             const Divider(),
@@ -350,21 +363,23 @@ class _MailDetailPageState extends State<MailDetailPage> {
       ),
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: _aiLoading,
-        builder: (context, aiLoading, child) => ValueListenableBuilder<String?>(
-          valueListenable: _pluginActionLoading,
-          builder: (context, pluginLoading, child) => MailActionBar(
-            mail: mail,
-            pluginActions: _pluginActions,
-            pluginActionLoading: pluginLoading,
-            aiLoading: aiLoading,
-            onReply: () => _composeReply(mail),
-            onReplyAll: () => _composeReply(mail, all: true),
-            onForward: () => _composeReply(mail, forward: true),
-            onSummarize: () => _aiSummarize(mail),
-            onTranslate: () => _aiTranslate(mail),
-            onPluginAction: (a) => _callPluginAction(a, mail),
-          ),
-        ),
+        builder:
+            (context, aiLoading, child) => ValueListenableBuilder<String?>(
+              valueListenable: _pluginActionLoading,
+              builder:
+                  (context, pluginLoading, child) => MailActionBar(
+                    mail: mail,
+                    pluginActions: _pluginActions,
+                    pluginActionLoading: pluginLoading,
+                    aiLoading: aiLoading,
+                    onReply: () => _composeReply(mail),
+                    onReplyAll: () => _composeReply(mail, all: true),
+                    onForward: () => _composeReply(mail, forward: true),
+                    onSummarize: () => _aiSummarize(mail),
+                    onTranslate: () => _aiTranslate(mail),
+                    onPluginAction: (a) => _callPluginAction(a, mail),
+                  ),
+            ),
       ),
     );
   }

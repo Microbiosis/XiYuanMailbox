@@ -16,13 +16,14 @@ import 'notification_service.dart';
 
 /// SMTP 发送可注入函数 — 默认走 FRB 通轨。
 /// 暴露给测试，便于注入失败路径。
-typedef SendMailFn = Future<SendResult> Function({
-  required String to,
-  required String subject,
-  required String body,
-  String? cc,
-  bool? encrypt,
-});
+typedef SendMailFn =
+    Future<SendResult> Function({
+      required String to,
+      required String subject,
+      required String body,
+      String? cc,
+      bool? encrypt,
+    });
 
 Future<SendResult> _defaultSendMail({
   required String to,
@@ -31,7 +32,13 @@ Future<SendResult> _defaultSendMail({
   String? cc,
   bool? encrypt,
 }) {
-  return apiSendMail(to: to, subject: subject, body: body, cc: cc, encrypt: encrypt);
+  return apiSendMail(
+    to: to,
+    subject: subject,
+    body: body,
+    cc: cc,
+    encrypt: encrypt,
+  );
 }
 
 class MailService extends ChangeNotifier {
@@ -44,6 +51,7 @@ class MailService extends ChangeNotifier {
 
   /// 收件箱刷新防抖：短时间内多次事件只触发一次加载
   Timer? _loadDebounce;
+
   /// 请求代次：丢弃过期的加载结果
   int _loadGeneration = 0;
 
@@ -99,10 +107,9 @@ class MailService extends ChangeNotifier {
     final action = (data['action'] as String?) ?? 'Unknown';
     final target = (data['target'] as String?) ?? 'unknown';
     final expiresAt = (data['expires_at'] as int?) ?? 0;
-    final remaining = DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000)
-        .difference(DateTime.now())
-        .inSeconds
-        .clamp(0, 999999);
+    final remaining = DateTime.fromMillisecondsSinceEpoch(
+      expiresAt * 1000,
+    ).difference(DateTime.now()).inSeconds.clamp(0, 999999);
 
     final minutes = (remaining / 60).ceil();
     String message;
@@ -178,7 +185,12 @@ class MailService extends ChangeNotifier {
     String? cc,
   }) async {
     try {
-      final result = await _sendMail(to: to, subject: subject, body: body, cc: cc);
+      final result = await _sendMail(
+        to: to,
+        subject: subject,
+        body: body,
+        cc: cc,
+      );
       if (result.success) {
         // 仅在发送成功时刷新收件箱
         await loadInbox();
